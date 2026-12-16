@@ -23,6 +23,7 @@ mod author;
 mod copies;
 mod evaluate;
 mod interpolate;
+mod line;
 mod links;
 mod properties;
 mod timing;

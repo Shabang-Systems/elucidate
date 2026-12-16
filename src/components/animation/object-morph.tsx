@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Morph } from "../../api/animation";
-import { mix } from "../../api/morph/contour";
+import { mix, mixAngle } from "../../api/morph/contour";
 import { displayText } from "../../api/references";
 import { useAppSelector } from "../../api/store";
 import type { Item } from "../scene";
@@ -27,7 +27,7 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   const start = { x: from.x + from.width/2, y: from.y + from.height/2 };
   const end = { x: to.x + to.width/2, y: to.y + to.height/2 };
   const x = mix(start.x, end.x, t), y = mix(start.y, end.y, t);
-  const angle = mix(from.rotation ?? 0, to.rotation ?? 0, t);
+  const angle = mixAngle(from.rotation ?? 0, to.rotation ?? 0, t);
   let body: ReactNode;
   if (t === 0 || t === 1) body = t === 0 ? source : target;
   else if (mode === "crossfade" || (mode === "move" && !(a && b))) {

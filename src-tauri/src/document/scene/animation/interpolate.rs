@@ -27,6 +27,16 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+pub(super) fn mix_angle(from: f64, to: f64, t: f64) -> f64 {
+    let delta = (to - from) % 360.;
+    let turn = if delta.abs() > 180. {
+        delta - delta.signum() * 360.
+    } else {
+        delta
+    };
+    from + turn * t
+}
+
 pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
     if t == 0. || start == end {
         return start.clone();
@@ -94,7 +104,21 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
-                    result.insert(k.clone(), mix(old, v, t));
+                    if (k == "rotation" || (k == "start" && a.contains_key("sweep")))
+                        && let (Some(from), Some(to)) = (old.as_f64(), v.as_f64())
+                    {
+                        let angle = mix_angle(from, to, t);
+                        result.insert(
+                            k.clone(),
+                            json!(if k == "start" {
+                                angle.rem_euclid(360.)
+                            } else {
+                                angle
+                            }),
+                        );
+                    } else {
+                        result.insert(k.clone(), mix(old, v, t));
+                    }
                 } else if k == "paragraphs"
                     && let Some(weights) = v.as_array()
                 {

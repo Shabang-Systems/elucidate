@@ -1,6 +1,7 @@
 import type { Change } from "../animation";
 import type { Scene } from "../scene";
 import { savedStyle } from "../selection-style";
+import { mixAngle } from "../morph/contour";
 import { fullCircle } from "../arc";
 
 type Fields = Record<string, unknown>;
@@ -49,8 +50,11 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
   const next: Fields = { ...a };
   for (const [k, v] of Object.entries(b)) {
     const prior = a[k];
-    if (typeof v === "number" && typeof prior === "number") next[k] = prior + (v - prior) * p;
-    else if (v && typeof v === "object" && !Array.isArray(v)) {
+    if (typeof v === "number" && typeof prior === "number") {
+      if (k === "rotation") next[k] = mixAngle(prior, v, p);
+      else if (k === "start" && "sweep" in a && p !== 1) next[k] = (mixAngle(prior, v, p) % 360 + 360) % 360;
+      else next[k] = prior + (v - prior) * p;
+    } else if (v && typeof v === "object" && !Array.isArray(v)) {
       const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p);
       next[k] = Array.isArray(prior) ? Object.assign([...prior], nested) : nested;
     } else if (Array.isArray(v) && Array.isArray(prior) && v.length === prior.length && p !== 1) {

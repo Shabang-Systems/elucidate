@@ -237,7 +237,9 @@ impl Animation {
                         value.clone_from(old);
                         continue;
                     }
-                    *value = mix(old, value, t);
+                    let mut sample = mix(old, value, t);
+                    super::line::interpolate(old, value, t, &mut sample);
+                    *value = sample;
                     if let Some(patch) = change {
                         for axis in ["x", "y"] {
                             if let (Some(x), Some(delta)) =

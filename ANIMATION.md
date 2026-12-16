@@ -30,6 +30,8 @@ All changes in a transition share one clock. Use successive automatic cels to st
 
 Use **Select** to edit the object's position, size, rotation, appearance, text, and anchors. Double-click a path to edit individual knots. A filled diamond marks a property set here. Click it to resume inheritance. An explicit change on a later cel still wins.
 
+Rotations and arc start angles take the shortest turn. To turn farther than 180°, add an intermediate keyframe. Lines and arrows interpolate their length and direction. If one endpoint stays put, the line turns around it.
+
 Drag a property diamond into empty space to expose a control on the canvas. Drag it to another compatible diamond or object to drive that property. Click a faint link or its center icon, then press Delete or choose **Disconnect**. Both objects stay on the canvas. The **Constraint** tool links both position axes with their current offsets. The **Motion path** tool exposes a draggable control point between two poses.
 
 Each bulleted item has a blue visibility dot. Click it to show or hide the entire item, including its marker and wrapped lines. The other items keep their positions.

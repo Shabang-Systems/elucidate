@@ -1,3 +1,4 @@
+import { interpolateLine } from "../src/api/cels/line";
 import { expect, test } from "bun:test";
 import { publish, seek, selectAnimation, selectIndex, setDesk, studioReducer } from "../src/api/cels/studio";
 import { emptyAnimation, entrance } from "../src/api/animation";
@@ -147,4 +148,23 @@ test("leaving an inserted draft preserves its neighbor and a timing edit commits
 test("bullet visibility toggles one paragraph and preserves sibling opacity", () => {
   expect(toggleParagraph(undefined, 3, 1)).toEqual([1, 0, 1]);
   expect(toggleParagraph([0.25, 0], 3, 1)).toEqual([0.25, 1, 1]);
+});
+
+test("rotation and arc starts cross zero along the short way, sweeps retain their size", () => {
+  const a = { rotation: 350, arc: { start: 10, sweep: 30 } };
+  const b = { rotation: 10, arc: { start: 350, sweep: 330 } };
+  expect(mergeFields(a, b, 0.5)).toEqual({ rotation: 360, arc: { start: 0, sweep: 180 } });
+  expect(mergeFields(a, b)).toEqual(b);
+});
+
+test("a reversing arrow keeps its length and pivots around a fixed endpoint", () => {
+  const a = { ...document().objects.a, x: 0, y: 0, width: 150, height: 140,
+    content: { kind: "path" as const, tool: "line" as const, closed: false, nodes: [{ x: 0, y: 0 }, { x: 1, y: 1 }] } };
+  const b = { ...a, x: 360, y: -60, width: 1, height: 220, content: { ...a.content, nodes: [...a.content.nodes].reverse() } };
+  const mid = interpolateLine(a, b, 0.5)!;
+  expect(Math.hypot(mid.width, mid.height)).toBeCloseTo((Math.hypot(150, 140) + Math.hypot(1, 220)) / 2);
+  expect(mid.content.nodes[1]).toMatchObject({ x: 1, y: 0 });
+  const pivot = interpolateLine(a, { ...b, x: 150, y: 140 }, 0.5)!;
+  expect(pivot.x + pivot.width).toBeCloseTo(150);
+  expect(pivot.y).toBeCloseTo(140);
 });

@@ -2,6 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { connections, emptyAnimation, entrance, type Animation } from "../animation";
 import { editScene, type Scene, type SceneEdit } from "../scene";
 import { assignField, changedFields, field, mergeFields, properties } from "./values";
+import { interpolateLine } from "./line";
 import type { Cursor } from "./studio";
 
 // The browser-only canvas has no Tauri solver. Mirror the cel deltas locally.
@@ -36,7 +37,12 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields(slides[id], change, p) };
       if (!objects[id]) continue;
-      const item = objects[id] = { ...objects[id], ...mergeFields(properties(objects[id]), change, p) };
+      const start = objects[id];
+      const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p) };
+      if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
+        const end = { ...start, ...mergeFields(properties(start), change) };
+        Object.assign(item, interpolateLine(start, end, p));
+      }
       if (motion) {
         item.x += 2 * p * (1 - p) * motion.x;
         item.y += 2 * p * (1 - p) * motion.y;

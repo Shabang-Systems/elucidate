@@ -15,9 +15,14 @@ type Props = { leftText: string; rightText: string; from: Item; to: Item; morph:
 
 function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: number }) {
   const style = paint(item);
-  return <text textAnchor={run.marker ? "end" : "start"} x={run.x} y={run.y + run.height / 2} dominantBaseline="central" fill={style.fill}
-    stroke={style.stroke} strokeWidth={style.strokeWidth} opacity={opacity * run.opacity}
-    style={textLayout(style.typography ?? defaultType)}>{run.text}</text>;
+  // Match the settled HTML text's line box and pixel rounding at fractional zoom.
+  const type = style.typography ?? defaultType;
+  return <foreignObject x={run.marker ? run.x - run.width : run.x} y={run.y}
+    width={run.width} height={run.height} overflow="visible" opacity={opacity * run.opacity}>
+    <div className="whitespace-pre" style={{ ...textLayout(type), paddingLeft: 0,
+      textAlign: run.marker ? "right" : "left", color: style.fill,
+      WebkitTextStroke: `${style.strokeWidth}px ${style.stroke}` }}>{run.text}</div>
+  </foreignObject>;
 }
 
 function Background({ item, opacity }: { item: Item; opacity: number }) {

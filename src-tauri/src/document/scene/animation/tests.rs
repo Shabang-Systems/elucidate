@@ -368,3 +368,31 @@ fn draft_needs_a_real_pose_change_to_create_a_keyframe() {
         .unwrap();
     assert_eq!(mid.objects["a"].local.x, 160.);
 }
+
+#[test]
+fn arrows_turn_without_collapsing_and_respect_a_stationary_tip() {
+    let start = json!({"x":0,"y":0,"width":150,"height":140,"content":{"tool":"line","nodes":[{"x":0,"y":0},{"x":1,"y":1}]}});
+    let mut end = json!({"x":360,"y":-60,"width":1,"height":220,"content":{"tool":"line","nodes":[{"x":1,"y":1},{"x":0,"y":0}]}});
+    let mut mid = super::interpolate::mix(&start, &end, 0.5);
+    super::line::interpolate(&start, &end, 0.5, &mut mid);
+    let w = mid["width"].as_f64().unwrap();
+    let h = mid["height"].as_f64().unwrap();
+    assert!((w.hypot(h) - (150f64.hypot(140.) + 1f64.hypot(220.)) / 2.).abs() < 1e-8);
+    assert_eq!(mid["content"]["nodes"][1], json!({"x":1.,"y":0.}));
+    end["x"] = json!(150);
+    end["y"] = json!(140);
+    super::line::interpolate(&start, &end, 0.5, &mut mid);
+    assert!((mid["x"].as_f64().unwrap() + mid["width"].as_f64().unwrap() - 150.).abs() < 1e-8);
+    assert!((mid["y"].as_f64().unwrap() - 140.).abs() < 1e-8);
+}
+
+#[test]
+fn angles_take_the_shortest_turn_without_wrapping_sweep_lengths() {
+    use super::interpolate::mix;
+    let a = json!({"rotation":350, "arc":{"start":10,"sweep":30}});
+    let b = json!({"rotation":10, "arc":{"start":350,"sweep":330}});
+    let mid = mix(&a, &b, 0.5);
+    assert_eq!(mid["rotation"], 360.);
+    assert_eq!(mid["arc"], json!({"start":0.,"sweep":180.}));
+    assert_eq!(mix(&a, &b, 1.), b);
+}

@@ -20,6 +20,10 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   probe.append(node);
   document.body.append(probe);
   const range = new Range();
+  range.setStart(node, 0);
+  range.collapse(true);
+  const inset = range.getBoundingClientRect().top;
+  const lineHeight = type.size * type.lineHeight / 100;
   const fragments = new Map<number, Fragment>();
   const words = unit === "word" || unit === "custom";
   const tokens = words ? segments(text, "word") : [];
@@ -36,18 +40,18 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
       const key = unit === "textbox" ? 0 : unit === "line" ? rect.y : unit === "paragraph" ? paragraph : words ? word : index;
       const part: Fragment = fragments.get(key) ?? { text: "", runs: [], markers: [] };
       const last = part.runs[part.runs.length - 1];
-      const x = item.x + rect.x, y = top + rect.y;
+      const x = item.x + rect.x, y = top + rect.y - inset;
       // Keep the marker with its first visible word without changing text matching or manual indices.
       if (rows[paragraph] && marked !== paragraph) {
         marked = paragraph;
-        part.markers.push({ x: x - (type.bulletGap ?? type.size / 2), y, width: type.size, height: rect.height,
+        part.markers.push({ x: x - (type.bulletGap ?? type.size / 2), y, width: type.size, height: lineHeight,
           text: rows[paragraph].marker, marker: true, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && last.y === y && Math.abs(last.x + last.width - x) < 1.5) {
         last.text += segment;
         last.width = x + rect.width - last.x;
       } else {
-        part.runs.push({ x, y, width: rect.width, height: rect.height, text: segment, opacity: item.paragraphs?.[paragraph] ?? 1 });
+        part.runs.push({ x, y, width: rect.width, height: lineHeight, text: segment, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && last !== part.runs[part.runs.length - 1]) part.text += " ";
       part.text += segment;
