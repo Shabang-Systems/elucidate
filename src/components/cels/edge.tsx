@@ -10,34 +10,52 @@ import { setSelection } from "../../api/slides";
 import { setDesk } from "../../api/cels/studio";
 
 type Props = {
-  start: Point; end: Point; zoom: number; offset?: number; atDestination?: boolean;
+  start: Point; end: Point; zoom: number; offset?: number; curved?: boolean;
   label: string; children?: ReactNode; remove: () => void;
 };
 
-export function Edge({ start, end, zoom, offset = 0, atDestination = false, label, children, remove }: Props) {
+export function Edge({ start, end, zoom, offset = 0, curved = false, label, children, remove }: Props) {
   const x = (end.x - start.x) * zoom, y = (end.y - start.y) * zoom;
   const loop = Math.hypot(x, y) < 24;
-  const cx = x / 2, cy = y / 2 + offset - (loop ? 25 : 0);
-  let path = loop ? `M0 0 C-34 -34 34 -34 ${x} ${y}` : `M0 0 Q${cx} ${cy + offset} ${x} ${y}`;
-  if (atDestination) path = loop ? "" : `M0 0 Q${cx} ${Math.min(0, y) - Math.min(Math.abs(x)/10, 72)} ${x} ${y}`;
+  const controlY = curved ? Math.min(0, y) - Math.min(Math.abs(x)/10, 72) : y/2 + 2*offset;
+  const path = loop
+    ? curved ? "" : `M0 0 C-34 -34 34 -34 ${x} ${y}`
+    : `M0 0 Q${x/2} ${controlY} ${x} ${y}`;
   return <SelectableEdge path={path} label={label} remove={remove} fields={children}
-    transform={`translate(${start.x} ${start.y}) scale(${1/zoom})`}>
-    {atDestination && path && <circle r={2.5} fill="currentColor" />}
-    <g transform={`translate(${atDestination ? x : cx} ${atDestination ? y : cy})`} pointerEvents="all" data-edge-button="">
+    transform={`translate(${start.x} ${start.y}) scale(${1/zoom})`}
+    start={{ x: 0, y: 0 }} end={{ x, y }} zoom={1}>
+    <g pointerEvents="all" data-edge-button="">
       <circle r={8} className="fill-tray" stroke="currentColor" />
       <Link2 size={11} x={-5.5} y={-5.5} pointerEvents="none" />
     </g>
   </SelectableEdge>;
 }
 
-type StrokeProps = Pick<Props, "label" | "remove" | "children"> & {
-  path: string; transform?: string; fields?: ReactNode;
+type StrokeProps = Omit<Props, "offset" | "curved"> & {
+  path: string; orientMarker?: boolean; transform?: string; fields?: ReactNode;
 };
 
-export function SelectableEdge({ label, remove, path, transform, fields, children }: StrokeProps) {
+export function SelectableEdge({ label, remove, path, transform, fields, children, start, end, zoom, orientMarker }: StrokeProps) {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.studio.tool);
   const panel = useRef<HTMLDivElement>(null);
+  const stroke = useRef<SVGPathElement>(null);
+  const marker = useRef<SVGGElement>(null);
+  const hasMarker = !!children;
+  useLayoutEffect(() => {
+    if (!marker.current || !stroke.current) return;
+    // Half the arc length keeps the icon centered even on a steep curve.
+    const line = stroke.current;
+    const half = path ? line.getTotalLength() / 2 : 0;
+    const mid = half ? line.getPointAtLength(half) : end;
+    let angle = 0;
+    if (half && orientMarker) {
+      const a = line.getPointAtLength(half - 0.5/zoom);
+      const b = line.getPointAtLength(half + 0.5/zoom);
+      angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    }
+    marker.current.setAttribute("transform", `translate(${mid.x} ${mid.y}) rotate(${angle}) scale(${1/zoom})`);
+  }, [path, end.x, end.y, zoom, orientMarker, hasMarker]);
   const [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
@@ -79,11 +97,15 @@ export function SelectableEdge({ label, remove, path, transform, fields, childre
       popover.style.top = Math.max(8, Math.min(e.clientY + 10, innerHeight - popover.offsetHeight - 8)) + "px";
     }}>
     <title>{label}</title>
-    <path d={path} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke"
+    <path ref={stroke} d={path} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke"
       strokeWidth={open ? 2 : 1} strokeDasharray={open ? undefined : "3 3"} pointerEvents="none" />
     <path d={path} fill="none" stroke="transparent" strokeWidth={12} vectorEffect="non-scaling-stroke"
       pointerEvents={tool && tool !== "connect" && tool !== "constraint" && tool !== "motion" ? "none" : "stroke"} />
-    {children}
+    {path && <g fill="currentColor" pointerEvents="none">
+      <circle cx={start.x} cy={start.y} r={2.5/zoom} />
+      <circle cx={end.x} cy={end.y} r={2.5/zoom} />
+    </g>}
+    {hasMarker && <g ref={marker}>{children}</g>}
     {createPortal(<div ref={panel} popover="auto" data-animation="true" data-properties="" data-cel-control=""
       onToggle={e => setOpen(e.newState === "open")} onClick={e => e.stopPropagation()}
       className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-60 overflow-auto rounded-lg border border-tray-edge bg-tray p-2 text-xs text-ink shadow-tray">

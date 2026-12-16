@@ -36,7 +36,7 @@ Each bulleted item has a blue visibility dot. Click it to show or hide the entir
 
 ## Transforming one object into another
 
-On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect objects** and drag from the previous object's position until the destination highlights. Release to link them. Click the link icon above the destination’s upper-left corner to choose the transition method and text units. Easing applies to the entire step. Select **Keep source** to animate a copy.
+On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect objects** and drag from the previous object's position until the destination highlights. Release to link them. Click the line or the link icon at its midpoint to choose the transition method and text units. Easing applies to the entire step. Select **Keep source** to animate a copy.
 
 Use **Move** to rearrange text fragments or **Morph** to interpolate outlines. With **Word** and **Content**, Morph keeps matching words together, then pairs replacements in reading order. Choose **Position** to pair words strictly by index. Manual pairs count from 1 in the inspector. Custom text pairs work on words. All object pairs offer the same effects. A text-to-shape connection starts with Crossfade. Choose Morph to interpolate outlines, Move to travel between centers, or Typewriter to erase and reveal in steps.
 

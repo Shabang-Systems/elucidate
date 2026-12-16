@@ -66,7 +66,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
       end.y = cy + Math.sin(angle) * (to.height/2 + 12/zoom);
     }
     const title = from.id === to.id ? s.textTransition : s.linkLabel(label(from), label(to));
-    return <Edge key={to.id} atDestination start={ghosts ? start : end} end={end} zoom={zoom} label={title}
+    return <Edge key={to.id} curved start={ghosts ? start : end} end={end} zoom={zoom} label={title}
       remove={() => modify((_, t) => {
         t.morphs = t.morphs.filter(m => m.to !== to.id);
         if (text && from.id === to.id) (t.changes[to.id] ??= {}).unlinked = true;

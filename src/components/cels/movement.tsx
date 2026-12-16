@@ -41,18 +41,15 @@ export function MotionPath({ item, previous, zoom, preview }: { item: Item; prev
   const x = (start.x + end.x)/2 + (draft ?? saved).x;
   const y = (start.y + end.y)/2 + (draft ?? saved).y;
   const path = `M${start.x} ${start.y} Q${x} ${y} ${end.x} ${end.y}`;
-  const edge = (marker?: React.ReactNode) => <SelectableEdge path={path} label={STRINGS.animation.motion}
+  const edge = (marker?: React.ReactNode) => <SelectableEdge orientMarker path={path} start={start} end={end} zoom={zoom}
+    label={STRINGS.animation.motion}
     remove={() => modify((_, step) => {
       const patch = step.changes[item.id] ??= {};
       patch.unlinked = true;
       delete patch.motion;
     })}>{marker}</SelectableEdge>;
   if (preview) {
-    // The tangent at the midpoint of a quadratic is parallel to the chord.
-    const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
-    const midX = (start.x + 2*x + end.x)/4, midY = (start.y + 2*y + end.y)/4;
     return edge(<path data-motion={item.id} pointerEvents="none" stroke="currentColor" fill="none"
-      transform={`translate(${midX} ${midY}) rotate(${angle}) scale(${1/zoom})`}
       d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />);
   }
   return <g data-cel-control="">
