@@ -2,10 +2,21 @@ import { expect, test } from "bun:test";
 import { matchContours, contourPath } from "../src/api/morph/contour";
 import { vectorContours } from "../src/api/morph/vector";
 import { traceInk } from "../src/api/morph/glyph";
-import { matchFragments, segments } from "../src/api/morph/fragments";
+import { matchFragments, movingRun, segments } from "../src/api/morph/fragments";
 import type { Morph } from "../src/api/animation";
 
 const move: Morph = { mode: "move", from: "a", to: "b", matching: "content", unit: "word" };
+
+test("inserted and removed lines and bullets follow the translating textbox", () => {
+  const start = { x: 96, y: 96, width: 1728, height: 240 };
+  const end = { ...start, x: 118, y: 505 };
+  const word = { x: 190, y: 685, width: 120, height: 60, text: "new", opacity: 1 };
+  const bullet = { ...word, x: 166, text: "•", marker: true };
+  const middle = movingRun(word, end, start, 0.25);
+  expect(middle).toMatchObject({ x: 184.5, y: 582.75 });
+  expect(movingRun(bullet, end, start, 0.25)).toMatchObject({ x: middle.x - 24, y: middle.y });
+  expect(movingRun(middle, start, end, 0.25)).toEqual(word);
+});
 
 test("Move matches repeated words once and retains independent insertions", () => {
   expect(matchFragments(["a", "b", "a"], ["a", "a", "c"], move)).toEqual([[0,0], [1,-1], [2,1], [-1,2]]);

@@ -150,6 +150,10 @@ test("bullet visibility toggles one paragraph and preserves sibling opacity", ()
   expect(toggleParagraph([0.25, 0], 3, 1)).toEqual([0.25, 1, 1]);
 });
 
+test("a first line fade starts at full visibility and leaves adjacent rows alone", () => {
+  expect(mergeFields({}, { paragraphs: [1, 0, 1] }, 0.25).paragraphs).toEqual([1, 0.75, 1]);
+});
+
 test("rotation and arc starts cross zero along the short way, sweeps retain their size", () => {
   const a = { rotation: 350, arc: { start: 10, sweep: 30 } };
   const b = { rotation: 10, arc: { start: 350, sweep: 330 } };

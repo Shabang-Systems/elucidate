@@ -49,7 +49,8 @@ export function changedFields(a: Fields, b: Fields): Change {
 export function mergeFields(a: Fields, b: Fields, p = 1): Change {
   const next: Fields = { ...a };
   for (const [k, v] of Object.entries(b)) {
-    const prior = a[k];
+    // The first paragraph fade starts with every row visible, as in the Rust sampler.
+    const prior = a[k] ?? (k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
     if (typeof v === "number" && typeof prior === "number") {
       if (k === "rotation") next[k] = mixAngle(prior, v, p);
       else if (k === "start" && "sweep" in a && p !== 1) next[k] = (mixAngle(prior, v, p) % 360 + 360) % 360;

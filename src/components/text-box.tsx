@@ -7,7 +7,7 @@ import { displayText } from "../api/references";
 import { SHORTCUTS } from "../shotcuts.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Box } from "../api/scene";
-import { measureTextHeight, textLayout, textStyle } from "./text-metrics";
+import { measureTextHeight, textLayout, textPaint, textStyle } from "./text-metrics";
 import { defaultType, type ObjectStyle } from "../api/style";
 import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
@@ -69,15 +69,14 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   const style = {
     ...textLayout(type),
     gridArea: "1 / 1",
-    color: appearance.fill,
-    WebkitTextStroke: `${appearance.strokeWidth}px ${appearance.stroke}`,
+    ...textPaint(appearance),
     paddingTop: type.vertical === "bottom" ? space : type.vertical === "middle" ? space / 2 : 0,
   };
 
   return <>
     <foreignObject x={box.x} y={box.y} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
       <div ref={grid} className="grid size-full grid-cols-1 grid-rows-1">
-        {bullet && <ListMarkers paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
+        {bullet && <ListMarkers appearance={appearance} paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
         {editing ? (
           <textarea readOnly={paused} data-object={id} {...edit} style={style} ref={field} defaultValue={text} aria-label={STRINGS.editor.textBox}
             placeholder={STRINGS.editor.text} spellCheck={false}
@@ -131,7 +130,7 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
               }
             }}>
             {paragraphs?.length && visible ? visible.split("\n").map((line, index) =>
-              <span key={index} style={{ opacity: paragraphs[index] }}>{index > 0 && "\n"}{line}</span>)
+              <span key={index} style={textPaint(appearance, paragraphs[index])}>{index > 0 && "\n"}{line}</span>)
               : visible || STRINGS.editor.text}
           </div>
         )}

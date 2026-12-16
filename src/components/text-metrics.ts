@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { initialTextSize } from "../api/scene";
-import type { Typography } from "../api/style";
+import type { ObjectStyle, Typography } from "../api/style";
 
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLTextAreaElement | undefined;
@@ -11,6 +11,14 @@ export function fontFace(t: Pick<Typography, "font" | "face">): CSSProperties {
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
     fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
   };
+}
+
+// WebKit can composite translucent HTML inside an SVG foreignObject outside
+// the canvas transform. Fade the ink without creating a new opacity layer.
+export function textPaint(style: ObjectStyle, opacity = 1): CSSProperties {
+  const ink = (color: string) => opacity >= 1 ? color :
+    `color-mix(in srgb, ${color} ${Math.max(0, opacity) * 100}%, transparent)`;
+  return { color: ink(style.fill), WebkitTextStroke: `${style.strokeWidth}px ${ink(style.stroke)}` };
 }
 
 export function textLayout(t: Typography): CSSProperties {

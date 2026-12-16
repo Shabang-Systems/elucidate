@@ -5,6 +5,11 @@ import type { Box } from "../scene";
 export type Run = Box & { text: string; opacity: number; marker?: boolean };
 export type Fragment = { text: string; runs: Run[]; markers: Run[] };
 
+// Inserted and removed runs keep their local position while the textbox moves.
+export function movingRun(run: Run, origin: Box, destination: Box, t: number): Run {
+  return { ...run, x: run.x + (destination.x - origin.x) * t, y: run.y + (destination.y - origin.y) * t };
+}
+
 // Keep UTF-16 offsets for DOM ranges, but never bisect an emoji or combining mark.
 export function segments(text: string, granularity: "word" | "grapheme") {
   if (typeof Intl.Segmenter === "function") {
