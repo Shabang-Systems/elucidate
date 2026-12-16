@@ -1,0 +1,52 @@
+import { shallowEqual } from "react-redux";
+import type { Scene } from "./scene";
+import { defaultFrame, defaultCircle, defaultText, defaultPath, type ObjectStyle, type Typography } from "./style";
+
+export type Paint = Omit<ObjectStyle, "typography">;
+export type StylePatch = Partial<Paint> & { typography?: Partial<Typography> };
+
+export function hasCaps(object: Scene["objects"][string]) {
+  return object.content.kind === "path" && !object.content.closed;
+}
+
+export function hasFill(object: Scene["objects"][string]) {
+  return object.content.kind !== "path" || object.content.closed;
+}
+
+export function savedStyle(object: Scene["objects"][string]) {
+  if (object.style) return object.style;
+  if (object.content.kind === "frame") return defaultFrame;
+  if (object.content.kind === "path") return defaultPath;
+  return object.content.kind === "text" ? defaultText : defaultCircle;
+}
+
+export function mixedKeys<T extends object>(values: T[]) {
+  const mixed = new Set<keyof T>();
+  if (values.length < 2) return mixed;
+  for (const key of Object.keys(values[0]) as (keyof T)[]) {
+    if (values.some(value => value[key] !== values[0][key])) mixed.add(key);
+  }
+  return mixed;
+}
+
+// Apply only the edited property. Mixed selections can have unrelated faces and stroke widths.
+export function styleChanges(objects: Scene["objects"], ids: string[], patch: StylePatch) {
+  const changes: Record<string, ObjectStyle> = {};
+  for (const id of ids) {
+    if ((patch.startCap || patch.endCap) && !hasCaps(objects[id])) continue;
+    if (patch.background && objects[id].content.kind !== "text") continue;
+    if (patch.fill && !hasFill(objects[id])) continue;
+    const saved = savedStyle(objects[id]);
+    if (patch.typography) {
+      const type = saved.typography;
+      if (!type) continue;
+      const typography = { ...type, ...patch.typography };
+      if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };
+    } else {
+      const next = { ...saved, ...patch, typography: saved.typography };
+      if (patch.stroke && !next.strokeWidth) next.strokeWidth = 1;
+      if (!shallowEqual(saved, next)) changes[id] = next;
+    }
+  }
+  return changes;
+}

@@ -1,0 +1,74 @@
+@theme static {
+  --color-crimson: #b9314f;
+  --color-ink: #0d1821;
+  --color-ocean: #3e7cb1;
+  --color-snow: #f1fffa;
+  --color-mint: #a0eec0;
+
+  --color-canvas: var(--color-slate-50);
+  --color-map-background: var(--color-slate-100);
+  --color-map-surface: var(--color-white);
+  --color-map-edge: var(--color-ocean);
+  --color-map-view: color-mix(in srgb, var(--color-ocean) 9%, transparent);
+  --color-object-focus: var(--color-ocean);
+  --color-object-hover: color-mix(in srgb, var(--color-ocean) 50%, transparent);
+  --color-object-glow: color-mix(in srgb, var(--color-ocean) 22%, transparent);
+  --color-handle: var(--color-white);
+  --color-selection-edge: var(--color-blue-500);
+  --color-selection-fill: color-mix(in srgb, var(--color-selection-edge) 15%, transparent);
+  --color-slide: var(--color-white);
+  --color-spacing-band: color-mix(in srgb, var(--color-ocean) 8%, transparent);
+  --color-spacing-stripe: color-mix(in srgb, var(--color-ocean) 42%, transparent);
+  --color-frame-guide: color-mix(in srgb, var(--color-slate-500) 45%, transparent);
+  --color-slide-edge: var(--color-slate-300);
+  --color-alignment: rgb(135 135 135 / 25%);
+  --color-slide-focus: var(--color-ocean);
+  --color-slide-label: var(--color-slate-500);
+  --color-slide-shadow: rgb(13 24 33 / 9%);
+  --color-slide-preview: rgb(62 124 177 / 8%);
+  --color-circle: var(--color-ocean);
+  --color-text-selection: color-mix(in srgb, var(--color-ocean) 25%, transparent);
+  --color-text-box: var(--color-ink);
+  --color-text-placeholder: var(--color-slate-400);
+  --color-object: var(--color-mint);
+
+  --color-tray: var(--color-white);
+  --color-tray-edge: var(--color-slate-300);
+  --color-tray-icon: var(--color-ink);
+  --color-tray-shadow: rgb(13 24 33 / 8%);
+  --shadow-tray: 0 0 3px var(--color-tray-shadow);
+  --color-tool-hover: rgb(13 24 33 / 5%);
+  --color-tool-active: var(--color-ocean);
+  --color-tool-selected: var(--color-white);
+  --color-scope-focus: color-mix(in srgb, var(--color-ocean) 45%, var(--color-slate-300));
+  --color-tool-focus: var(--color-ocean);
+  --color-tree-edge: var(--color-slate-300);
+  --color-tree-muted: var(--color-slate-600);
+  --color-tree-path: var(--color-ocean);
+  --color-tree-current: color-mix(in srgb, var(--color-ocean) 10%, var(--color-white));
+  --color-tooltip: var(--color-ink);
+  --color-tooltip-text: var(--color-white);
+}
+
+body {
+  --rt-color-dark: var(--color-tooltip);
+  --rt-color-white: var(--color-tooltip-text);
+}
+
+::selection {
+  background-color: var(--color-text-selection);
+}
+
+@theme {
+  --color-control: var(--color-slate-100);
+  --color-control-muted: var(--color-slate-600);
+  --color-control-edge: color-mix(in srgb, var(--color-ink) 15%, transparent);
+}
+
+@utility control {
+  @apply h-7 rounded-md bg-control px-2 text-xs font-medium outline-none transition-colors hover:bg-tool-hover focus-within:inset-ring focus-within:inset-ring-tool-focus;
+}
+:root {
+  --transparent-paint: linear-gradient(135deg, transparent 45%, var(--color-crimson) 46% 54%, transparent 55%), var(--color-white);
+  --mixed-paint: linear-gradient(135deg, var(--color-slate-200) 50%, var(--color-slate-500) 50%);
+}

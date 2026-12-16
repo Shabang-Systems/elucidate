@@ -1,0 +1,12 @@
+# slides.org --- Elucidate outline  -*- mode: org; coding: utf-8 -*-
+# Commentary:
+# * Title starts a slide. Each plain paragraph becomes a text box.
+# A list becomes one text box. Indent nested items. Escape a literal marker with a comma.
+# ** Frame creates a flex container. Use *** Text or *** Frame to nest children.
+# ** Text, Circle, Rectangle, Line, Sketch or Path adds an object.
+# Every heading gets a UUID in :ID: automatically. Keep it when moving a subtree.
+# Duplicate a subtree to copy it. Later occurrences receive fresh IDs.
+# Objects stack back to front in outline order. The canvas has :ELUCIDATE: canvas.
+# [[id:field]] mirrors a field. [[id:field][label]] displays a fixed label.
+# Escape literal headings with a comma. Save to update the canvas.
+#+STARTUP: showall

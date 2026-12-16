@@ -1,0 +1,44 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub(crate) struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+impl Point {
+    pub fn valid(self) -> bool {
+        self.x.is_finite() && self.y.is_finite()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(super) struct Slide {
+    #[serde(flatten)]
+    pub origin: Point,
+    pub width: f64,
+    pub height: f64,
+    pub background: Option<String>,
+    pub name: Option<String>,
+    pub children: Vec<String>,
+}
+
+impl Slide {
+    pub const WIDTH: f64 = 1920.;
+
+    pub fn new(origin: Point) -> Self {
+        Self {
+            origin,
+            width: Self::WIDTH,
+            name: None,
+            background: None,
+            height: 1080.0,
+            children: Vec::new(),
+        }
+    }
+
+    pub fn contains(&self, point: Point) -> bool {
+        (self.origin.x..self.origin.x + self.width).contains(&point.x)
+            && (self.origin.y..self.origin.y + self.height).contains(&point.y)
+    }
+}

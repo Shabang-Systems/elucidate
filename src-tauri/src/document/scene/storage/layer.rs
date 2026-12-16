@@ -1,0 +1,133 @@
+use super::{
+    Content, Object, Point,
+    kind::Kind,
+    outline::Field,
+    path::{Knot, Tool},
+    style::{Bullet, Style},
+};
+use crate::document::scene::{
+    arc::CircularArc,
+    flex::{Flex, Sizing},
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Layer {
+    pub background: Option<String>,
+    pub layout: Option<Flex>,
+    pub sizing: Option<Sizing>,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    #[serde(rename = "autoSize")]
+    pub auto_size: Option<bool>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    pub style: Option<Style>,
+    pub arc: Option<CircularArc>,
+    pub nodes: Option<Vec<Knot>>,
+    pub closed: Option<bool>,
+}
+
+impl Field {
+    pub fn object(
+        &self,
+        layer: Option<&Layer>,
+        parent: Option<String>,
+        y: f64,
+    ) -> Result<Object, String> {
+        let (width, height) = match self.kind {
+            Kind::Text => (
+                1728.,
+                if self.bullet.is_some() {
+                    (self.text.lines().count() as f64 * 60.).max(96.)
+                } else {
+                    96.
+                },
+            ),
+            Kind::Frame => (720., 480.),
+            Kind::Circle => (200., 200.),
+            Kind::Path(Tool::Line) => (320., 1.),
+            _ => (320., 180.),
+        };
+        let defaults = Layer::default();
+        let l = layer.unwrap_or(&defaults);
+        let width = l
+            .width
+            .or_else(|| l.sizing.as_ref().map(|s| s.basis_width))
+            .unwrap_or(width);
+        let height = l
+            .height
+            .or_else(|| l.sizing.as_ref().map(|s| s.basis_height))
+            .unwrap_or(height);
+        let sizing = self.frame.as_ref().map(|_| {
+            l.sizing
+                .clone()
+                .unwrap_or_else(|| Sizing::new(width, height))
+        });
+        let content = match self.kind {
+            Kind::Text => Content::Text {
+                auto_size: l.auto_size.unwrap_or(false),
+                text: self.text.clone(),
+            },
+            Kind::Rectangle => Content::Rectangle,
+            Kind::Frame => Content::Frame {
+                layout: l.layout.clone().unwrap_or_default(),
+            },
+            Kind::Circle => Content::Circle { arc: l.arc },
+            Kind::Path(tool) => {
+                let closed = l.closed.unwrap_or(false);
+                let nodes = l.nodes.clone().unwrap_or_else(|| {
+                    if tool == Tool::Line {
+                        vec![Knot::new(0., 0.5), Knot::new(1., 0.5)]
+                    } else {
+                        vec![Knot::new(0., 1.), Knot::new(0.5, 0.), Knot::new(1., 1.)]
+                    }
+                });
+                tool.validate(&nodes, closed)?;
+                Content::Path {
+                    tool,
+                    nodes,
+                    closed,
+                }
+            }
+        };
+        let mut object = Object {
+            frame: self.frame.clone(),
+            sizing,
+            local: Point {
+                x: l.x.unwrap_or(96.),
+                y: l.y.unwrap_or(y),
+            },
+            width,
+            height,
+            style: None,
+            content,
+            parent,
+        };
+        if !object.local.valid()
+            || width <= 0.
+            || height <= 0.
+            || (self.kind == Kind::Circle && self.frame.is_none() && width != height)
+        {
+            return Err(format!("layout.lisp: invalid bounds for {}", self.id));
+        }
+        let default = Style::from(&object.content);
+        let mut style = l.style.clone().unwrap_or_else(|| default.clone());
+        // Org owns list membership. The layout keeps the chosen glyph.
+        if let Some(t) = &mut style.typography {
+            t.bullet = match (self.bullet, t.bullet) {
+                (Some(Bullet::Disc), Some(Bullet::None | Bullet::Number) | None) => {
+                    Some(Bullet::Disc)
+                }
+                (Some(Bullet::Disc), custom) => custom,
+                (None, Some(Bullet::None)) => Some(Bullet::None),
+                (other, _) => other,
+            };
+        }
+        if style != default {
+            object.set_style(style)?;
+        }
+        Ok(object)
+    }
+}

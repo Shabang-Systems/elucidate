@@ -1,0 +1,21 @@
+import { expect, test } from "bun:test";
+import { listEdit, listRows } from "../src/api/list";
+import { defaultType } from "../src/api/style";
+import { textLayout } from "../src/components/text-metrics";
+
+test("nesting preserves UTF-16 selections and leaves the next item untouched", () => {
+  const text = "🦦\nTwo\nThree";
+  const change = listEdit(text, 0, 7, "indent");
+  expect(change).toEqual({ from: 0, to: 6, insert: "\t🦦\n\tTwo", start: 1, end: 9 });
+  expect(listEdit("\tTwo", 4, 4, "enter").insert).toBe("\n\t");
+  expect(listEdit("\tTwo", 0, 0, "outdent")).toMatchObject({ from: 0, to: 1, insert: "" });
+  expect(listRows("A\n\tB\n\tC\nD\n\tE", "number").map(row => row.marker))
+    .toEqual(["1.", "1.", "2.", "2.", "1."]);
+});
+
+test("bullet gap only affects horizontal list metrics", () => {
+  const style = { ...defaultType, bullet: "disc" as const };
+  expect(textLayout(style).paddingLeft).toBe("72px");
+  expect(textLayout({ ...style, bulletGap: 0 })).toMatchObject({ paddingLeft: "48px", lineHeight: "1.25" });
+  expect(textLayout({ ...style, bullet: "none", bulletGap: 90 }).paddingLeft).toBe("0px");
+});

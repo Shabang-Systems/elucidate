@@ -1,0 +1,21 @@
+import { PathStroke } from "./path-stroke";
+import { useAppSelector } from "../api/store";
+import { PathEditor } from "./path-editor";
+import type { Box } from "../api/scene";
+import { pathData, type PathContent } from "../api/path";
+import type { ObjectStyle } from "../api/style";
+
+type Props = { id: string; box: Box; content: PathContent; style: ObjectStyle; interactive?: boolean; zoom?: number };
+
+export function VectorPath({ id, box, content, style, interactive, zoom }: Props) {
+  const editing = useAppSelector(state => state.slides.viewport.editingPath === id);
+  if (editing && zoom) return <PathEditor id={id} box={box} content={content} style={style} zoom={zoom} />;
+  const d = pathData(content.nodes, content.closed, box.width, box.height);
+  return <g transform={`translate(${box.x} ${box.y})`}>
+    <PathStroke data-object={id} d={d} paint={style} closed={content.closed}
+      fill={content.closed ? style.fill : "none"} className="cursor-move"
+      pointerEvents={interactive && content.closed ? "all" : "none"} />
+    {interactive && zoom && <path data-object={id} d={d} fill="none" stroke="transparent"
+      strokeWidth={Math.max(10 / zoom, style.strokeWidth)} pointerEvents="stroke" className="cursor-move" />}
+  </g>;
+}

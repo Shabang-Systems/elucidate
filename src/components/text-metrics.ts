@@ -1,0 +1,58 @@
+import type { CSSProperties } from "react";
+import { initialTextSize } from "../api/scene";
+import type { Typography } from "../api/style";
+
+export const textStyle = "whitespace-pre-wrap wrap-anywhere";
+let probe: HTMLTextAreaElement | undefined;
+
+export function fontFace(t: Pick<Typography, "font" | "face">): CSSProperties {
+  return {
+    fontFamily: `${JSON.stringify(t.font)}, Arial, sans-serif`,
+    fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
+    fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
+  };
+}
+
+export function textLayout(t: Typography): CSSProperties {
+  const gutter = t.bullet && t.bullet !== "none" ? t.size + (t.bulletGap ?? t.size / 2) : 0;
+  return {
+    ...fontFace(t),
+    paddingLeft: gutter + "px",
+    tabSize: gutter ? gutter + "px" : "8",
+    fontSize: `${t.size}px`,
+    lineHeight: String(t.lineHeight / 100),
+    textAlign: t.align,
+    textTransform: t.casing === "uppercase" || t.casing === "lowercase" ? t.casing : "none",
+    fontVariantCaps: t.casing === "small-caps" ? "small-caps" : "normal",
+  };
+}
+
+// The browser has the actual system font and fallback glyphs. Preserve trailing
+// spaces and the empty line after a final newline when measuring the draft.
+export function measureTextSize(text: string, type: Typography): [number, number] {
+  const span = document.createElement("span");
+  span.className = "invisible pointer-events-none fixed top-0 left-0 w-max whitespace-pre";
+  Object.assign(span.style, textLayout(type));
+  span.textContent = text + "\u200b";
+  document.body.append(span);
+  const { width, height } = span.getBoundingClientRect();
+  span.remove();
+  return [Math.max(initialTextSize.width, Math.ceil(width) + 2), Math.max(initialTextSize.height, Math.ceil(height))];
+}
+
+// Measure in world coordinates with the same line breaking as the editable field.
+export function measureTextHeight(text: string, width: number, type: Typography) {
+  if (!probe) {
+    probe = document.createElement("textarea");
+    probe.className = `${textStyle} invisible pointer-events-none fixed top-0 left-0 h-0 resize-none overflow-hidden p-0`;
+    probe.setAttribute("aria-hidden", "true");
+    probe.tabIndex = -1;
+  }
+  Object.assign(probe.style, textLayout(type));
+  probe.style.width = `${width}px`;
+  probe.value = text;
+  document.body.append(probe);
+  const height = probe.scrollHeight;
+  probe.remove();
+  return height;
+}

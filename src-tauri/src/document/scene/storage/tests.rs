@@ -1,0 +1,638 @@
+use super::*;
+use crate::document::Command;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+struct Fixture(Session);
+impl Fixture {
+    fn new() -> Self {
+        let root = std::env::temp_dir().join(format!("{}.elucidation", Uuid::new_v4()));
+        let session = Session::open(root, 800.);
+        assert_eq!(session.issue, None);
+        Self(session)
+    }
+
+    fn edit(&mut self, edit: Value) {
+        Command::Edit {
+            edit: serde_json::from_value(edit).unwrap(),
+        }
+        .apply(&mut self.0.history)
+        .unwrap();
+        self.0.refresh();
+        assert_eq!(self.0.issue, None);
+    }
+
+    fn replace(&mut self, name: &str, body: &str) {
+        let temp = self.0.root.join("replacement");
+        fs::write(&temp, body).unwrap();
+        fs::rename(temp, self.0.root.join(name)).unwrap();
+        self.0.refresh();
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0.root).unwrap();
+    }
+}
+
+#[test]
+fn outline_import_assigns_stable_ids_and_text_edits_leave_layout_alone() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "#+TITLE: Project\n* One\nHello 🌍\n\nMore\n* Two\n[[id:93453219-346c-4a8b-b262-150dbb134087]]\n",
+    );
+    let doc = f.0.history.current();
+    assert_eq!(doc.scene.order.len(), 2);
+    assert_eq!(doc.scene.object_order.len(), 3);
+    let key = doc.scene.object_order[0].clone();
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(raw.org.starts_with("#+TITLE: Project"));
+    assert!(raw.org.contains(&key));
+    assert!(!raw.lisp.contains("Hello"));
+    f.edit(
+        json!({"type":"setText","id":key,"text":"* Heading\n,** comma\n:PROPERTIES:\n\nlast\n"}),
+    );
+    let changed = Files::read(&f.0.root).unwrap();
+    assert_eq!(raw.lisp, changed.lisp);
+    let restored = Session::open(f.0.root.clone(), 1200.);
+    assert_eq!(restored.issue, None);
+    assert!(restored.history.current() == f.0.history.current());
+    assert_eq!(fs::read_dir(&f.0.root).unwrap().count(), 2);
+}
+
+#[test]
+fn move_shape_subtree_and_change_style_then_undo_on_disk() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\n* Second\n");
+    let ring = Uuid::new_v4().to_string();
+    f.edit(
+        json!({"type":"addObject","id":ring,"origin":{"x":100,"y":100},"width":80,"height":80,
+        "content":{"kind":"circle","arc":{"start":30,"sweep":270,"ratio":25}}}),
+    );
+    let raw = Files::read(&f.0.root).unwrap();
+    let link = format!("** Circle\n:PROPERTIES:\n:ID: {ring}\n:END:\n");
+    assert!(raw.org.contains(&link));
+    f.replace("slides.org", &(raw.org.replace(&link, "") + &link));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&ring].parent.as_ref(), Some(&scene.order[1]));
+    f.replace("layout.lisp", &raw.lisp.replace("#3E7CB1", "#123456"));
+    assert!(f.0.history.current().scene.objects[&ring].style.is_some());
+    f.0.history.undo();
+    f.0.refresh();
+    assert_eq!(Files::read(&f.0.root).unwrap().lisp, raw.lisp);
+    f.0.history.redo();
+    f.0.refresh();
+    assert!(Files::read(&f.0.root).unwrap().lisp.contains("#123456"));
+    f.edit(json!({"type":"deleteItems","ids":[ring]}));
+    assert!(!Files::read(&f.0.root).unwrap().lisp.contains(&ring));
+}
+
+#[test]
+fn bezier_tangents_and_escaped_font_names_round_trip() {
+    let mut f = Fixture::new();
+    f.edit(json!({"type":"addObject","id":Uuid::new_v4().to_string(),"origin":{"x":-100,"y":200},"width":90,"height":80,
+        "content":{"kind":"path","tool":"pen","closed":false,"nodes":[{"x":0,"y":1,"handle":{"x":0.1,"y":-0.7}},{"x":1,"y":0}]}}));
+    let restored = Session::open(f.0.root.clone(), 320.);
+    assert_eq!(restored.issue, None);
+    assert!(restored.history.current() == f.0.history.current());
+    let font = "a \"name\" \\ b";
+    assert_eq!(
+        sexp::decode::<String>(&sexp::encode(&font).unwrap()).unwrap(),
+        font
+    );
+}
+
+#[test]
+fn malformed_files_and_stale_writes_leave_both_versions_intact() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\nHello\n");
+    let raw = Files::read(&f.0.root).unwrap();
+    let doc = f.0.history.current().clone();
+    for invalid in [
+        "",
+        "* A\n:PROPERTIES:\n",
+        "* A\n:PROPERTIES:\n:ID: bad\n:END:\n",
+        "* A\n** [[file:layout.lisp::absent][Circle]]",
+        "* A\n** Circle\nInvalid body",
+    ] {
+        f.replace("slides.org", invalid);
+        assert!(f.0.issue.is_some());
+        assert!(f.0.history.current() == &doc);
+        assert_eq!(Files::read(&f.0.root).unwrap().org, invalid);
+    }
+    f.replace("slides.org", &raw.org);
+    assert_eq!(f.0.issue, None);
+    for invalid in [
+        "#.(delete-file \"x\")",
+        "(:x 1 :x 2)",
+        "(:version 1",
+        "() ()",
+    ] {
+        f.replace("layout.lisp", invalid);
+        assert!(f.0.issue.is_some());
+        assert!(Files::default().save(&f.0.root, Some(&raw)).is_err());
+        assert_eq!(Files::read(&f.0.root).unwrap().lisp, invalid);
+    }
+    f.replace("layout.lisp", &raw.lisp);
+    assert_eq!(f.0.issue, None);
+}
+
+#[test]
+fn simultaneous_text_and_paint_edits_merge_and_same_file_conflicts_pause() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Text\n:PROPERTIES:\n:ID: EBEE2BAD-F733-4A08-82E9-942B1FE223A7\n:END:\nInitial\n",
+    );
+    let raw = Files::read(&f.0.root).unwrap();
+    let hero = f.0.history.current().scene.object_order[0].clone();
+    assert_eq!(hero, "EBEE2BAD-F733-4A08-82E9-942B1FE223A7");
+    let local = |text: &str| Command::Edit {
+        edit: serde_json::from_value(json!({"type":"setText","id":hero,"text":text})).unwrap(),
+    };
+    local("Local").apply(&mut f.0.history).unwrap();
+    f.replace("layout.lisp", &raw.lisp.replace("#0D1821", "#B9314F"));
+    assert_eq!(f.0.issue, None);
+    let merged = Files::read(&f.0.root).unwrap();
+    assert!(merged.org.contains("Local") && merged.lisp.contains("#B9314F"));
+    local("New").apply(&mut f.0.history).unwrap();
+    f.replace("slides.org", &merged.org.replace("Local", "Disk"));
+    assert!(f.0.issue.is_some());
+    assert!(Files::read(&f.0.root).unwrap().org.contains("Disk"));
+    f.replace("slides.org", &merged.org);
+    assert_eq!(f.0.issue, None);
+    assert!(Files::read(&f.0.root).unwrap().org.contains("New"));
+}
+
+#[test]
+fn repeated_plain_outline_saves_keep_the_frame_and_text_positions() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Draft\nOriginal\n");
+    let raw = Files::read(&f.0.root).unwrap();
+    f.replace("slides.org", "* Final\nRevised\n");
+    let updated = Files::read(&f.0.root).unwrap();
+    assert_eq!(f.0.issue, None);
+    assert_eq!(updated.lisp, raw.lisp);
+    assert!(updated.org.contains("* Final") && updated.org.contains("Revised"));
+}
+
+#[test]
+fn all_heading_types_gain_persistent_ids_and_org_controls_order() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Intro\nHello\n\n** Circle\n** Rectangle\n** Path\n** Line\n** Sketch\n",
+    );
+    assert_eq!(f.0.issue, None);
+    let raw = Files::read(&f.0.root).unwrap();
+    assert_eq!(raw.org.matches("\n:ID: ").count(), 7);
+    assert!(!raw.org.contains("[[file:"));
+    assert!(!raw.lisp.contains(":kind"));
+    let before = f.0.history.current().clone();
+    let circle = before.scene.object_order[1].clone();
+    let subtree = format!("** Circle\n:PROPERTIES:\n:ID: {circle}\n:END:\n");
+    f.replace("slides.org", &(raw.org.replace(&subtree, "") + &subtree));
+    let after = f.0.history.current();
+    assert_eq!(after.scene.object_order.last(), Some(&circle));
+    assert_eq!(Files::read(&f.0.root).unwrap().lisp, raw.lisp);
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert!(reopened.history.current() == after);
+    f.replace("slides.org", &raw.org.replace(&subtree, ""));
+    assert!(!Files::read(&f.0.root).unwrap().lisp.contains(&circle));
+}
+
+#[test]
+fn pasted_slide_gets_independent_ids_and_copies_local_geometry_and_style() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Intro\nWelcome\n** Circle\n");
+    let raw = Files::read(&f.0.root).unwrap();
+    f.replace(
+        "layout.lisp",
+        &raw.lisp
+            .replace("#3E7CB1", "#ABCDEF")
+            .replace(":x 96.0", ":x 51.0"),
+    );
+    let start = raw.org.find("\n* Intro").unwrap() + 1;
+    f.replace("slides.org", &format!("{}{}", raw.org, &raw.org[start..]));
+    assert_eq!(f.0.issue, None);
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.slides.len(), 2);
+    assert_eq!(scene.objects.len(), 4);
+    let a = &scene.slides[&scene.order[0]];
+    let b = &scene.slides[&scene.order[1]];
+    assert_ne!(a.origin, b.origin);
+    for (left, right) in a.children.iter().zip(&b.children) {
+        assert_ne!(left, right);
+        let original = &scene.objects[left];
+        let copy = &scene.objects[right];
+        assert_eq!(original.style, copy.style);
+        assert_eq!(original.local, copy.local);
+        assert_eq!(original.content, copy.content);
+        assert_ne!(original.parent, copy.parent);
+    }
+    assert!(scene.objects[&b.children[1]].style.is_some());
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert!(reopened.history.current() == f.0.history.current());
+}
+
+#[test]
+fn canvas_gets_a_unique_persistent_org_uuid() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Canvas\n:PROPERTIES:\n:ELUCIDATE: canvas\n:END:\n** Circle\n",
+    );
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(raw.org.contains(":ELUCIDATE: canvas"));
+    let ids: Vec<_> = raw
+        .org
+        .lines()
+        .filter_map(|line| line.strip_prefix(":ID: "))
+        .map(|id| Uuid::parse_str(id).unwrap())
+        .collect();
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert!(reopened.history.current().scene.order.is_empty());
+    assert!(reopened.history.current() == f.0.history.current());
+}
+
+#[test]
+fn nested_frames_fill_reorder_detach_and_round_trip() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Test\n** Frame\n*** Frame\n**** Rectangle\n**** Circle\n*** Text\nWords\n",
+    );
+    assert_eq!(f.0.issue, None);
+    let scene = &f.0.history.current().scene;
+    let slide = scene.order[0].clone();
+    let [root, inner, rect, circle, text]: [String; 5] =
+        scene.object_order.clone().try_into().unwrap();
+    assert_eq!(scene.objects[&inner].width, 360.);
+    assert_eq!(scene.objects[&rect].width, 180.);
+    assert_eq!(scene.objects[&circle].width, 180.);
+    assert_eq!(scene.objects[&text].local.x, 456.);
+    f.edit(json!({"type":"setBackground","id":slide,"color":"#A0EEC0"}));
+    f.edit(json!({"type":"setLayout","id":root,"layout":{"direction":"column","gapY":20,"padding":[10,20,10,20]}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&inner].height, 220.);
+    assert_eq!(scene.objects[&rect].width, 340.);
+    assert_eq!(scene.objects[&circle].width, 220.);
+    f.edit(json!({"type":"moveObject","id":text,"origin":{"x":100,"y":100},"pointer":{"x":102,"y":101}}));
+    assert_eq!(f.0.history.current().scene.object_order[1], text);
+    f.edit(json!({"type":"moveObject","id":inner,"origin":{"x":2010,"y":20},"pointer":{"x":2050,"y":120}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&inner].frame, None);
+    assert_eq!(scene.objects[&inner].height, 220.);
+    assert_eq!(scene.objects[&rect].parent, None);
+    assert_eq!(scene.objects[&rect].frame.as_ref(), Some(&inner));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert!(reopened.history.current() == f.0.history.current());
+    f.edit(json!({"type":"deleteItems","ids":[inner]}));
+    assert!(!f.0.history.current().scene.objects.contains_key(&circle));
+    f.0.history.undo();
+    assert!(f.0.history.current().scene.objects.contains_key(&circle));
+}
+
+#[test]
+fn drawing_in_a_frame_uses_weights_and_margin_without_persisting_computed_bounds() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* A\n** Frame\n*** Rectangle\n");
+    let scene = &f.0.history.current().scene;
+    let first = scene.object_order[1].clone();
+    let second = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"addObject","id":second,"origin":{"x":620,"y":320},"width":120,"height":70,"content":{"kind":"rectangle"}}));
+    f.edit(json!({"type":"setLayout","id":first,"sizing":{"width":"fill","height":"fixed","basisWidth":88,"basisHeight":55,"weight":2,"margin":[5,0,0,0]}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&first].width, 480.);
+    assert_eq!(scene.objects[&first].height, 55.);
+    assert_eq!(scene.objects[&first].local.y, 101.);
+    assert_eq!(scene.objects[&second].width, 240.);
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(raw.lisp.contains(":basis-width 88.0") && !raw.lisp.contains(":width 480.0"));
+    assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
+}
+
+#[test]
+fn wrapped_rows_and_hug_follow_the_parent_and_copy_as_a_subtree() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* A\n** Frame\n*** Rectangle\n*** Rectangle\n*** Rectangle\n",
+    );
+    let [root, a, b, c]: [String; 4] =
+        f.0.history
+            .current()
+            .scene
+            .object_order
+            .clone()
+            .try_into()
+            .unwrap();
+    f.edit(json!({"type":"setLayout","id":root,"layout":{"wrap":true,"gapX":20,"gapY":10,"clip":true}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&a].width, 350.);
+    assert_eq!(scene.objects[&b].local.y, scene.objects[&a].local.y);
+    assert!(scene.objects[&c].local.y > scene.objects[&b].local.y);
+    f.edit(json!({"type":"setLayout","id":a,"sizing":{"width":"hug","height":"hug","weight":1,"basisWidth":200,"basisHeight":80,"margin":[0,0,0,0]}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&a].width, 200.);
+    assert_eq!(scene.objects[&a].height, 80.);
+    let copies: std::collections::HashMap<_, _> = scene
+        .object_order
+        .iter()
+        .map(|id| (id.clone(), Uuid::new_v4().to_string()))
+        .collect();
+    f.edit(json!({"type":"duplicate","copies":copies,"delta":{"x":900,"y":0},"pointer":{"x":1190,"y":150}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(
+        scene.objects[&copies[&a]].frame.as_ref(),
+        Some(&copies[&root])
+    );
+    assert_eq!(
+        scene.objects[&copies[&a]].local.x,
+        scene.objects[&a].local.x + 900.
+    );
+    assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
+}
+
+#[test]
+fn invalid_nesting_and_background_keep_the_last_good_scene() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Text\nBody\n");
+    let original = f.0.history.current().clone();
+    let raw = Files::read(&f.0.root).unwrap();
+    f.replace("slides.org", &(raw.org.clone() + "*** Circle\n"));
+    assert!(f.0.issue.is_some());
+    assert!(f.0.history.current() == &original);
+    f.replace("slides.org", &raw.org);
+    f.replace(
+        "layout.lisp",
+        &raw.lisp
+            .replace(":height 1080.0", ":height 1080.0 :background \"garbage\""),
+    );
+    assert!(f.0.issue.is_some());
+    assert!(f.0.history.current() == &original);
+}
+
+#[test]
+fn frame_edges_split_siblings_and_centers_nest() {
+    for (direction, x, y) in [("row", 810, 300), ("column", 300, 100)] {
+        let mut f = Fixture::new();
+        f.replace("slides.org", "* A\n** Frame\n*** Frame\n**** Frame\n");
+        let [outer, parent, child]: [String; 3] =
+            f.0.history
+                .current()
+                .scene
+                .object_order
+                .clone()
+                .try_into()
+                .unwrap();
+        f.edit(json!({"type":"setLayout","id":parent,"layout":{"direction":direction}}));
+        let sibling = Uuid::new_v4().to_string();
+        f.edit(json!({"type":"addObject","id":sibling,"origin":{"x":x,"y":y},"width":130,"height":80,"content":{"kind":"frame","layout":{}}}));
+        let scene = &f.0.history.current().scene;
+        assert_eq!(scene.objects[&sibling].frame.as_ref(), Some(&parent));
+        assert_eq!(scene.objects[&parent].frame.as_ref(), Some(&outer));
+        let a = &scene.objects[&child];
+        let b = &scene.objects[&sibling];
+        assert_eq!((a.width, a.height), (b.width, b.height));
+        if direction == "row" {
+            assert_eq!(b.local.x, a.local.x + a.width);
+        } else {
+            assert_eq!(a.local.y, b.local.y + b.height);
+        }
+        let center = json!({"x":a.local.x+a.width/2.,"y":a.local.y+a.height/2.});
+        f.edit(json!({"type":"moveObject","id":sibling,"origin":center,"pointer":center}));
+        assert_eq!(
+            f.0.history.current().scene.objects[&sibling].frame.as_ref(),
+            Some(&child)
+        );
+    }
+}
+
+#[test]
+fn nested_text_snaps_to_its_column_and_follows_later_layout_changes() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Columns\n** Frame\n*** Frame\n**** Text\nLeft\n*** Frame\n**** Text\nRight\n",
+    );
+    let [outer, left, first, right, second]: [String; 5] =
+        f.0.history
+            .current()
+            .scene
+            .object_order
+            .clone()
+            .try_into()
+            .unwrap();
+    f.edit(json!({"type":"setLayout","id":right,"sizing":{"width":"fixed","height":"fill","basisWidth":647.551148215929,"basisHeight":480,"weight":1,"margin":[0,0,0,0]}}));
+    f.edit(json!({"type":"setLayout","id":second,"sizing":{"width":"fixed","height":"fill","basisWidth":667.2611015763674,"basisHeight":144,"weight":1,"margin":[0,0,0,0]}}));
+    let before = &f.0.history.current().scene.objects;
+    let delta = before[&right].width - before[&second].width;
+    assert!(delta < -19.);
+    f.edit(json!({"type":"resizeObject","id":second,"handle":"e","delta":{"x":delta,"y":0},"fit":[true,false]}));
+    let objects = &f.0.history.current().scene.objects;
+    assert_eq!(objects[&second].width, objects[&right].width);
+    assert_eq!(objects[&first].width, objects[&left].width);
+    assert_eq!(objects[&second].frame.as_ref(), Some(&right));
+    f.edit(json!({"type":"setLayout","id":right,"layout":{"padding":[4,11,4,7]}}));
+    let objects = &f.0.history.current().scene.objects;
+    assert_eq!(objects[&second].width, objects[&right].width - 18.);
+    assert_eq!(objects[&second].height, objects[&right].height - 8.);
+    assert_eq!(objects[&right].frame.as_ref(), Some(&outer));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert!(reopened.history.current() == f.0.history.current());
+}
+
+#[test]
+fn equalize_uses_available_space_and_preserves_descendant_sizing() {
+    for (direction, wrap) in [
+        ("row", false),
+        ("column", false),
+        ("row", true),
+        ("column", true),
+    ] {
+        let mut f = Fixture::new();
+        f.replace(
+            "slides.org",
+            "* Sizes\n** Frame\n*** Frame\n**** Text\nHello\n*** Rectangle\n*** Rectangle\n",
+        );
+        let [root, first, text, second, third]: [String; 5] =
+            f.0.history
+                .current()
+                .scene
+                .object_order
+                .clone()
+                .try_into()
+                .unwrap();
+        f.edit(json!({"type":"setLayout","id":root,"layout":{"direction":direction,"wrap":wrap,"gapX":9,"gapY":9,"padding":[12,12,12,12]}}));
+        for (id, mode, weight) in [
+            (&first, "fixed", 2),
+            (&second, "hug", 3),
+            (&third, "fill", 4),
+        ] {
+            f.edit(json!({"type":"setLayout","id":id,"sizing":{"width":mode,"height":mode,"basisWidth":300,"basisHeight":220,"weight":weight,"margin":[0,0,0,0]}}));
+        }
+        let original = f.0.history.current().scene.clone();
+        assert!(matches!(
+            (*original).clone().equalize_children(&text),
+            Err("not_frame")
+        ));
+        f.edit(json!({"type":"equalizeChildren","id":root}));
+        let scene = &f.0.history.current().scene;
+        let row = direction == "row";
+        for id in [&first, &second, &third] {
+            let o = &scene.objects[id];
+            let s = o.sizing.as_ref().unwrap();
+            let previous = original.objects[id].sizing.as_ref().unwrap();
+            assert_eq!(s.weight, 1.);
+            if row {
+                assert_eq!(o.width, 226.);
+                assert_eq!(s.height, previous.height);
+            } else {
+                assert_eq!(o.height, 146.);
+                assert_eq!(s.width, previous.width);
+            }
+        }
+        assert_eq!(scene.objects[&text].sizing, original.objects[&text].sizing);
+        assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
+        f.0.history.undo();
+        assert!(f.0.history.current().scene == original);
+    }
+}
+
+#[test]
+fn list_indentation_and_independent_path_caps_round_trip() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Lists\n** Text\nFirst\n\tNested\nLast\n** Line\n",
+    );
+    let [text, line]: [String; 2] =
+        f.0.history
+            .current()
+            .scene
+            .object_order
+            .clone()
+            .try_into()
+            .unwrap();
+    let type_style = json!({"fill":"#0D1821","stroke":"#0D1821","strokeWidth":0,"typography":{
+        "font":"Arial","face":"regular","size":48,"lineHeight":125,"align":"left","vertical":"top","casing":"normal","bullet":"disc","bulletGap":32}});
+    let caps = json!({"fill":"#0D1821","stroke":"#3E7CB1","strokeWidth":5,"startCap":"dot","endCap":"triangle"});
+    f.edit(json!({"type":"setStyle","styles":{(text.clone()):type_style,(line.clone()):caps}}));
+    let files = Files::read(&f.0.root).unwrap();
+    assert!(files.org.contains("- First\n  - Nested\n- Last"));
+    assert!(
+        files.lisp.contains(":bullet \"disc\"") && files.lisp.contains(":end-cap \"triangle\"")
+    );
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert!(restored.history.current() == f.0.history.current());
+    let mut invalid = type_style;
+    invalid["startCap"] = json!("arrow");
+    let edit =
+        serde_json::from_value(json!({"type":"setStyle","styles":{(text):invalid}})).unwrap();
+    assert!(Command::Edit { edit }.apply(&mut f.0.history).is_err());
+    f.0.history.undo();
+    assert!(f.0.history.current().scene.objects[&line].style.is_none());
+}
+
+#[test]
+fn org_lists_split_from_prose_and_keep_their_frame() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Notes\nLead\n- First\n  + Child\n- Next\nAfter\n** Frame\n1. One\n2. Two\n",
+    );
+    let doc = f.0.history.current();
+    let ids = &doc.scene.object_order;
+    assert_eq!(ids.len(), 5);
+    let objects = &doc.scene.objects;
+    assert!(
+        matches!(&objects[&ids[1]].content, Content::Text { text, .. } if text == "First\n\tChild\nNext")
+    );
+    assert_eq!(objects[&ids[4]].frame.as_ref(), Some(&ids[3]));
+    let files = Files::read(&f.0.root).unwrap();
+    assert!(files.org.contains("1. One\n2. Two"));
+    assert!(Session::open(f.0.root.clone(), 800.).history.current() == doc);
+    let id = ids[1].clone();
+    f.replace(
+        "slides.org",
+        &files.org.replace("- First\n  - Child\n- Next", "Plain"),
+    );
+    assert!(f.0.history.current().scene.objects[&id].style.is_none());
+}
+
+#[test]
+fn reflected_text_and_curve_survive_reopening_and_undo() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Mirror\n** Text\nHello\n** Path\n");
+    let before = f.0.history.current().scene.clone();
+    for id in &before.object_order {
+        let old = &before.objects[id];
+        f.edit(
+            json!({"type":"resizeObject","id":id,"handle":"e","delta":{"x":-old.width-60.,"y":0}}),
+        );
+        let current = &f.0.history.current().scene.objects[id];
+        assert_eq!(current.width, 60.);
+        assert_eq!(current.local.x, old.local.x - 60.);
+        if let Content::Path { nodes, .. } = &current.content {
+            let Content::Path { nodes: prior, .. } = &old.content else {
+                unreachable!()
+            };
+            assert_eq!(nodes[0].anchor.x, 1. - prior[0].anchor.x);
+        } else {
+            assert_eq!(
+                current
+                    .style
+                    .as_ref()
+                    .unwrap()
+                    .typography
+                    .as_ref()
+                    .unwrap()
+                    .mirror,
+                Some([true, false])
+            );
+        }
+    }
+    assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
+    f.0.history.undo();
+    f.0.history.undo();
+    assert!(f.0.history.current().scene == before);
+}
+
+#[test]
+fn first_manual_resize_locks_both_text_dimensions_until_undo() {
+    let mut f = Fixture::new();
+    let id = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"addObject","id":id,"origin":{"x":20,"y":20},
+        "width":108,"height":72,"content":{"kind":"text","text":"","autoSize":true}}));
+    f.edit(json!({"type":"setText","id":id,"text":"Some longer text","size":[412,72]}));
+    let grown = f.0.history.current().scene.clone();
+    assert_eq!(grown.objects[&id].width, 412.);
+    assert!(
+        Session::open(f.0.root.clone(), 800.)
+            .history
+            .current()
+            .scene
+            == grown
+    );
+    f.edit(json!({"type":"resizeObject","id":id,"handle":"s","delta":{"x":0,"y":30}}));
+    f.edit(json!({"type":"setText","id":id,"text":"A\nB","size":[108,120]}));
+    let current = &f.0.history.current().scene;
+    let object = &current.objects[&id];
+    assert_eq!((object.width, object.height), (412., 102.));
+    assert!(
+        Session::open(f.0.root.clone(), 800.)
+            .history
+            .current()
+            .scene
+            == *current
+    );
+    f.0.history.undo();
+    f.0.history.undo();
+    assert!(f.0.history.current().scene == grown);
+}

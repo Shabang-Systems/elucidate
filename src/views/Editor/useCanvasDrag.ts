@@ -1,0 +1,144 @@
+import { useCallback } from "react";
+import type { Handler } from "@use-gesture/react";
+import { preview } from "../../api/history";
+import { fitPath, lineTip } from "../../api/path";
+import { directions, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
+import { editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
+import { subtree } from "../../api/frame";
+import { store, useAppDispatch, useAppSelector } from "../../api/store";
+import type { Item } from "../../components/scene";
+import { SHORTCUTS } from "../../shotcuts.js";
+import { selectItemMap } from "./layout";
+import { useDrawing } from "./useDrawing";
+import { usePlacement } from "./usePlacement";
+
+export const tapDistance = 3;
+type Mode = "draw" | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
+
+export function useCanvasDrag(pan: boolean) {
+  const dispatch = useAppDispatch();
+  const { x, y, zoom, selection } = useAppSelector(state => state.slides.viewport);
+  const objects = useAppSelector(selectItemMap);
+  const { preview: placement, placing, align, cancel, hover, place } = usePlacement(pan);
+  const drawing = useDrawing();
+  const { reset } = drawing;
+  const world = (px: number, py: number) => ({ x: (px - x) / zoom, y: (py - y) / zoom });
+  const clear = useCallback(() => {
+    cancel();
+    reset();
+    dispatch(previewResize(null));
+    dispatch(setMarquee(null));
+  }, [cancel, dispatch, reset]);
+
+  const onDrag: Handler<"drag"> = ({ initial: [left, top], movement: [dx, dy], delta, active,
+    pinching, buttons, memo, event, xy, tap, distance }) => {
+    if (pinching || (!active && event.type !== "pointerup")) {
+      clear();
+      return "cancel";
+    }
+    const element = event.target;
+    let mode: Mode = memo;
+    if (!mode) {
+      const hit = element instanceof SVGElement || element instanceof HTMLElement ? element.dataset : {};
+      const copying = event[SHORTCUTS.components.canvas.duplicate];
+      if (element instanceof HTMLElement && element.closest("foreignObject") && !hit.object && !(copying && hit.slideLabel)) return "cancel";
+      if (pan || buttons === 4) return "pan";
+      if (drawing.drawing) return "draw";
+      if (placing) return "place";
+      const item = objects.get(hit.object ?? hit.slide ?? hit.slideLabel ?? "");
+      const handle = hit.handle && Object.prototype.hasOwnProperty.call(directions, hit.handle) ? hit.handle as Handle : undefined;
+      const endpoint = hit.endpoint === "0" ? 0 : hit.endpoint === "1" ? 1 : undefined;
+      if (handle || endpoint !== undefined) event.preventDefault();
+      else if (document.activeElement instanceof HTMLTextAreaElement) {
+        document.activeElement.blur();
+        if (hit.object && !store.getState().slides.objects[hit.object]) return "cancel";
+      }
+      mode = item ? { item, handle, endpoint, copying } : "marquee";
+    }
+
+    const drop = event.type === "pointerup";
+    const bypass = event[SHORTCUTS.components.canvas.bypassSnap];
+    if (mode === "pan") {
+      if (active) dispatch(preview(panBy({ x: delta[0], y: delta[1] })));
+    } else if (mode === "draw") {
+      drawing.draw(world(left, top), world(...xy), drop, event[SHORTCUTS.components.canvas.constrainLine]);
+    } else if (mode === "place") {
+      if (placing) place(world(left, top), world(...xy), bypass, drop, event[SHORTCUTS.components.canvas.constrainRectangle]);
+    } else if (mode === "marquee") {
+      const area = {
+        x: left + Math.min(0, dx), y: top + Math.min(0, dy),
+        width: Math.abs(dx), height: Math.abs(dy),
+      };
+      if (drop) {
+        const bounds = { ...world(area.x, area.y), width: area.width / zoom, height: area.height / zoom };
+        dispatch(setSelection(tap ? [] : marqueeIds(objects.values(), bounds)));
+      }
+      dispatch(setMarquee(active ? area : null));
+    } else if (typeof mode === "object" && "item" in mode) {
+      const { item, handle } = mode;
+      const { id, content } = item;
+      const movement = { x: dx / zoom, y: dy / zoom };
+      let resize: ResizePreview | undefined;
+      if (mode.endpoint !== undefined && content?.kind === "path" && content.tool === "line") {
+        const index = mode.endpoint;
+        const nodes = content.nodes.map(node => ({ x: item.x + node.x * item.width, y: item.y + node.y * item.height }));
+        const centered = event[SHORTCUTS.components.canvas.resizeFromCenter];
+        const pivot = centered ? {
+          x: (nodes[0].x + nodes[1].x) / 2, y: (nodes[0].y + nodes[1].y) / 2,
+        } : nodes[1 - index];
+        const end = { x: nodes[index].x + movement.x, y: nodes[index].y + movement.y };
+        const tip = lineTip(pivot, end, event[SHORTCUTS.components.canvas.constrainLine]);
+        nodes[index] = tip;
+        if (centered) nodes[1 - index] = { x: 2 * pivot.x - tip.x, y: 2 * pivot.y - tip.y };
+        const { content: path, ...box } = fitPath("line", nodes, false);
+        const edit = { type: "setPath" as const, id, origin: { x: box.x, y: box.y }, width: box.width, height: box.height, content: path };
+        resize = { id, box, content: path, edit };
+      } else if (handle && content) {
+        const edit: ResizeEdit = { type: "resizeObject", id, handle, delta: movement };
+        const { box, flip, edges } = resizeGeometry(item, content.kind, handle, movement);
+        if (content.kind !== "circle" && (dx || dy)) {
+          const [hx, hy] = directions[handle];
+          const { source, snap } = align({ ...item, ...box }, { x: box.x, y: box.y }, world(...xy), bypass, drop, false, edges);
+          movement.x = edges[0] * source.width - hx * item.width;
+          movement.y = edges[1] * source.height - hy * item.height;
+          if (item.frame) edit.fit = [!!snap.x?.fit, !!snap.y?.fit];
+          Object.assign(box, { x: source.x, y: source.y, width: source.width, height: source.height });
+        } else if (drop) cancel();
+        resize = { id, edit, box, flip, content: reflectedContent(content, flip) };
+      }
+      if (resize) {
+        dispatch(previewResize(drop ? null : resize));
+        if (drop && (dx || dy)) dispatch(editScene(resize.edit));
+      } else if (tap || Math.max(...distance) <= tapDistance) {
+        if (drop && tap) {
+          if (content?.kind === "text" && element instanceof HTMLElement) dispatch(editText(id));
+          else if (content || (element instanceof SVGElement && element.dataset.slide === id)) dispatch(setSelection([id]));
+        }
+      } else if (!dx && !dy) {
+        cancel();
+      } else {
+        const raw = { x: item.x + movement.x, y: item.y + movement.y };
+        const pointer = world(...xy);
+        mode.copying ||= event[SHORTCUTS.components.canvas.duplicate];
+        const { snap: { origin }, absolute } = align(item, raw, pointer, event[SHORTCUTS.components.canvas.bypassDragSnap], drop, mode.copying);
+        if (drop && mode.copying) {
+          const ids = selection.ids.includes(id) ? selection.ids : [id];
+          const copies = Object.fromEntries([...subtree(store.getState().slides, ids)].map(key => [key, crypto.randomUUID()]));
+          dispatch(editScene({ type: "duplicate", copies, pointer, absolute,
+            delta: { x: origin.x - item.x, y: origin.y - item.y } }));
+          dispatch(setSelection(content ? ids.map(key => copies[key]) : []));
+          return mode;
+        }
+        if (drop && selection.ids.length > 1 && selection.ids.includes(id)) {
+          dispatch(editScene({ type: "moveObjects", ids: selection.ids,
+            delta: { x: origin.x - item.x, y: origin.y - item.y } }));
+        } else if (drop) dispatch(editScene(item.kind === "slide"
+          ? { type: "moveSlide", id, origin }
+          : { type: "moveObject", id, origin, pointer, absolute }));
+      }
+    }
+    return mode;
+  };
+
+  return { onDrag, placement, placing, clear, hover, drawing };
+}

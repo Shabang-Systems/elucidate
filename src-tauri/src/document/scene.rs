@@ -1,0 +1,673 @@
+pub(crate) mod alignment;
+mod arc;
+mod arrange;
+mod delete;
+mod duplicate;
+mod flex;
+mod membership;
+mod path;
+mod reflow;
+mod resize;
+mod stack;
+pub(crate) mod storage;
+mod style;
+mod transform;
+use super::Change;
+use super::slide::{Point, Slide};
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, sync::Arc};
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Scene {
+    slides: HashMap<String, Arc<Slide>>,
+    order: Vec<String>,
+    objects: HashMap<String, Arc<Object>>,
+    object_order: Vec<String>,
+    #[serde(skip)]
+    canvas_index: Option<usize>,
+    #[serde(skip)]
+    canvas_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) enum Content {
+    #[default]
+    Rectangle,
+    Frame {
+        #[serde(default)]
+        layout: flex::Flex,
+    },
+    Circle {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        arc: Option<arc::CircularArc>,
+    },
+    Path {
+        tool: path::Tool,
+        closed: bool,
+        nodes: Vec<path::Knot>,
+    },
+    Text {
+        #[serde(default, rename = "autoSize")]
+        auto_size: bool,
+        text: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+struct Object {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    frame: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sizing: Option<flex::Sizing>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    style: Option<style::Style>,
+    content: Content,
+    parent: Option<String>,
+    #[serde(flatten)]
+    local: Point,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub(crate) enum Edit {
+    SetBackground {
+        id: String,
+        color: String,
+    },
+    EqualizeChildren {
+        id: String,
+    },
+    SetLayout {
+        id: String,
+        layout: Option<flex::Flex>,
+        sizing: Option<flex::Sizing>,
+    },
+    Duplicate {
+        copies: HashMap<String, String>,
+        delta: Point,
+        #[serde(default)]
+        absolute: bool,
+        pointer: Point,
+    },
+    Transform {
+        ids: Vec<String>,
+        action: transform::Transform,
+    },
+    Stack {
+        ids: Vec<String>,
+        action: stack::Stack,
+    },
+    JoinPaths {
+        id: String,
+        remove: Vec<String>,
+        origin: Point,
+        width: f64,
+        height: f64,
+        content: Content,
+    },
+    Arrange {
+        ids: Vec<String>,
+        action: arrange::Arrangement,
+    },
+    MoveObjects {
+        ids: Vec<String>,
+        delta: Point,
+    },
+    DeleteItems {
+        ids: Vec<String>,
+    },
+    AddSlide {
+        id: String,
+        origin: Point,
+    },
+    RenameSlide {
+        id: String,
+        name: String,
+    },
+    MoveSlide {
+        id: String,
+        origin: Point,
+    },
+    SetPath {
+        id: String,
+        origin: Point,
+        width: f64,
+        height: f64,
+        content: Content,
+    },
+    SetArcs {
+        arcs: HashMap<String, arc::CircularArc>,
+    },
+    SetStyle {
+        styles: HashMap<String, style::Style>,
+    },
+    SetText {
+        id: String,
+        text: String,
+        size: Option<[f64; 2]>,
+    },
+    AddObject {
+        id: String,
+        #[serde(default)]
+        content: Content,
+        #[serde(default)]
+        absolute: bool,
+        pointer: Option<Point>,
+        origin: Point,
+        width: f64,
+        height: f64,
+    },
+    ResizeObject {
+        id: String,
+        handle: resize::Handle,
+        #[serde(default)]
+        fit: [bool; 2],
+        delta: Point,
+    },
+    MoveObject {
+        id: String,
+        origin: Point,
+        #[serde(default)]
+        absolute: bool,
+        pointer: Point,
+    },
+}
+
+impl Scene {
+    pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
+        let change = match edit {
+            Edit::SetBackground { id, color } if style::valid_color(&color) => {
+                let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
+                Arc::make_mut(slide).background = Some(color);
+                Ok(Change::SetBackground)
+            }
+            Edit::EqualizeChildren { id } => self.equalize_children(&id),
+            Edit::SetLayout { id, layout, sizing } => {
+                let object = Arc::make_mut(self.objects.get_mut(&id).ok_or("unknown_object")?);
+                if let Some(layout) = layout {
+                    if !matches!(object.content, Content::Frame { .. }) {
+                        return Err("not_frame");
+                    }
+                    object.content = Content::Frame { layout };
+                }
+                if let Some(sizing) = sizing {
+                    if object.frame.is_none() {
+                        return Err("not_frame_child");
+                    }
+                    object.sizing = Some(sizing);
+                }
+                Ok(Change::SetLayout)
+            }
+            Edit::Duplicate {
+                copies,
+                delta,
+                absolute,
+                pointer,
+            } => self.duplicate(copies, delta, pointer, absolute),
+            Edit::Transform { ids, action } => self.transform(ids, action),
+            Edit::Stack { ids, action } => self.stack(ids, action),
+            Edit::Arrange { ids, action } => self.arrange(&ids, action),
+            Edit::DeleteItems { ids } => self.delete(ids),
+            Edit::MoveObjects { ids, delta } if delta.valid() && !ids.is_empty() => {
+                let ids: Vec<_> = ids
+                    .iter()
+                    .filter(|id| !self.has_ancestor(id, |p| ids.iter().any(|key| key == p)))
+                    .cloned()
+                    .collect();
+                for id in ids {
+                    let object = self.objects.get(&id).ok_or("unknown_object")?;
+                    let origin = self.world_origin(object, delta);
+                    self.place_centered(&id, origin)?;
+                }
+                Ok(Change::MoveObjects)
+            }
+            Edit::AddSlide { id, origin }
+                if origin.valid()
+                    && !self.slides.contains_key(&id)
+                    && !self.objects.contains_key(&id) =>
+            {
+                self.order.push(id.clone());
+                self.slides.insert(id, Arc::new(Slide::new(origin)));
+                Ok(Change::AddSlide)
+            }
+            Edit::RenameSlide { id, name } => {
+                let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
+                let name = name.trim();
+                Arc::make_mut(slide).name = (!name.is_empty()).then(|| name.to_owned());
+                Ok(Change::RenameSlide)
+            }
+            Edit::MoveSlide { id, origin } if origin.valid() => {
+                let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
+                Arc::make_mut(slide).origin = origin;
+                Ok(Change::MoveSlide)
+            }
+            Edit::JoinPaths {
+                id,
+                remove,
+                origin,
+                width,
+                height,
+                content,
+            } => {
+                let Content::Path {
+                    tool: path::Tool::Pen,
+                    nodes,
+                    closed: false,
+                } = &content
+                else {
+                    return Err("invalid_join");
+                };
+                let mut sources = std::collections::HashSet::new();
+                if remove.is_empty()
+                    || !origin.valid()
+                    || !width.is_finite()
+                    || !height.is_finite()
+                    || width <= 0.
+                    || height <= 0.
+                {
+                    return Err("invalid_join");
+                }
+                let mut count = 0;
+                for key in std::iter::once(&id).chain(&remove) {
+                    let object = self.objects.get(key).ok_or("unknown_object")?;
+                    let Content::Path {
+                        nodes,
+                        closed: false,
+                        ..
+                    } = &object.content
+                    else {
+                        return Err("invalid_join");
+                    };
+                    if !sources.insert(key) {
+                        return Err("invalid_join");
+                    }
+                    count += nodes.len();
+                }
+                if !(count - remove.len()..=count).contains(&nodes.len()) {
+                    return Err("invalid_join");
+                }
+                path::Tool::Pen.validate(nodes, false)?;
+                self.delete(remove)?;
+                let object = Arc::make_mut(self.objects.get_mut(&id).ok_or("unknown_object")?);
+                let base = object
+                    .parent
+                    .as_ref()
+                    .map(|key| self.slides[key].origin)
+                    .unwrap_or_default();
+                object.local = Point {
+                    x: origin.x - base.x,
+                    y: origin.y - base.y,
+                };
+                if !object.local.valid() {
+                    return Err("invalid_position");
+                }
+                object.width = width;
+                object.height = height;
+                object.content = content;
+                Ok(Change::JoinPaths)
+            }
+            Edit::SetPath {
+                id,
+                origin,
+                width,
+                height,
+                content,
+            } if origin.valid()
+                && width.is_finite()
+                && height.is_finite()
+                && width > 0.
+                && height > 0. =>
+            {
+                let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                let (
+                    Content::Path { tool: previous, .. },
+                    Content::Path {
+                        tool,
+                        nodes,
+                        closed,
+                    },
+                ) = (&object.content, &content)
+                else {
+                    return Err("not_path");
+                };
+                if tool != previous {
+                    return Err("path_tool_changed");
+                }
+                tool.validate(nodes, *closed)?;
+                let base = object
+                    .parent
+                    .as_ref()
+                    .map(|key| self.slides[key].origin)
+                    .unwrap_or_default();
+                let local = Point {
+                    x: origin.x - base.x,
+                    y: origin.y - base.y,
+                };
+                if !local.valid() {
+                    return Err("invalid_position");
+                }
+                let object = Arc::make_mut(object);
+                object.local = local;
+                object.width = width;
+                object.height = height;
+                object.content = content;
+                Ok(Change::EditPath)
+            }
+            Edit::SetArcs { arcs } => self.set_arcs(arcs),
+            Edit::SetStyle { styles } if !styles.is_empty() => {
+                for (id, style) in styles {
+                    let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                    Arc::make_mut(object).set_style(style)?;
+                }
+                Ok(Change::SetStyle)
+            }
+            Edit::SetText { id, text, size } => {
+                let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                let object = Arc::make_mut(object);
+                let Content::Text {
+                    text: value,
+                    auto_size,
+                } = &mut object.content
+                else {
+                    return Err("not_text");
+                };
+                if *auto_size
+                    && object.frame.is_none()
+                    && let Some([width, height]) = size
+                {
+                    if !width.is_finite() || !height.is_finite() || width <= 0. || height <= 0. {
+                        return Err("invalid_text_size");
+                    }
+                    object.width = width;
+                    object.height = height;
+                }
+                *value = text;
+                Ok(Change::EditText)
+            }
+            Edit::AddObject {
+                id,
+                content,
+                absolute,
+                pointer,
+                origin,
+                width,
+                height,
+            } if origin.valid()
+                && pointer.is_none_or(Point::valid)
+                && (!matches!(content, Content::Circle { .. }) || width == height)
+                && width.is_finite()
+                && height.is_finite()
+                && width > 0.0
+                && height > 0.0
+                && !self.slides.contains_key(&id)
+                && !self.objects.contains_key(&id) =>
+            {
+                let change = match &content {
+                    Content::Path {
+                        tool,
+                        nodes,
+                        closed,
+                    } => tool.validate(nodes, *closed)?,
+                    Content::Circle { .. } => Change::AddCircle,
+                    Content::Text { .. } => Change::AddText,
+                    Content::Rectangle => Change::AddObject,
+                    Content::Frame { .. } => Change::AddFrame,
+                };
+                self.object_order.push(id.clone());
+                self.objects.insert(
+                    id.clone(),
+                    Arc::new(Object {
+                        style: None,
+                        frame: None,
+                        sizing: None,
+                        content,
+                        parent: None,
+                        local: origin,
+                        width,
+                        height,
+                    }),
+                );
+                self.place(&id, origin, pointer.unwrap_or(origin), absolute)?;
+                Ok(change)
+            }
+            Edit::ResizeObject {
+                id,
+                handle,
+                delta,
+                mut fit,
+            } => {
+                // A size equal to the container is Fill only on an unshared axis.
+                if fit != [false; 2]
+                    && let Some(frame) = self.objects.get(&id).and_then(|o| o.frame.as_ref())
+                    && let Content::Frame { layout } = &self.objects[frame].content
+                    && self
+                        .objects
+                        .iter()
+                        .any(|(key, o)| key != &id && o.frame.as_ref() == Some(frame))
+                {
+                    fit[usize::from(layout.direction == flex::Direction::Column)] = false;
+                }
+                let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                Arc::make_mut(object).resize(handle, delta, fit)?;
+                Ok(Change::ResizeObject)
+            }
+            Edit::MoveObject {
+                id,
+                origin,
+                absolute,
+                pointer,
+            } if origin.valid() && pointer.valid() => {
+                self.place(&id, origin, pointer, absolute)?;
+                Ok(Change::MoveObject)
+            }
+            _ => Err("invalid_scene_edit"),
+        }?;
+        if matches!(
+            change,
+            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc
+        ) {
+            return Ok(change);
+        }
+        self.reflow()?;
+        // Content-only edits leave the outline untouched.
+        if !matches!(
+            change,
+            Change::SetStyle | Change::EditText | Change::SetLayout | Change::EqualizeChildren
+        ) {
+            let canvas = self.canvas_children();
+            if canvas.is_empty() {
+                self.canvas_id = None;
+                self.canvas_index = None;
+            } else {
+                self.canvas_id
+                    .get_or_insert_with(|| uuid::Uuid::new_v4().to_string());
+            }
+            self.object_order = self
+                .sections(&canvas)
+                .flat_map(|(_, _, children)| children.iter().cloned())
+                .collect();
+        }
+        Ok(change)
+    }
+
+    fn canvas_children(&self) -> Vec<String> {
+        self.object_order
+            .iter()
+            .filter(|id| self.objects[*id].parent.is_none())
+            .cloned()
+            .collect()
+    }
+
+    // The canvas is a reserved Org section. Share the traversal between drawing and saving.
+    fn sections<'a>(
+        &'a self,
+        canvas: &'a [String],
+    ) -> impl Iterator<Item = (&'a str, &'a str, &'a [String])> {
+        let split = self
+            .canvas_index
+            .unwrap_or(self.order.len())
+            .min(self.order.len());
+        let (before, after) = self.order.split_at(split);
+        let slide = |id: &'a String| {
+            let slide = &self.slides[id];
+            (
+                id.as_str(),
+                slide.name.as_deref().unwrap_or("Slide"),
+                slide.children.as_slice(),
+            )
+        };
+        before
+            .iter()
+            .map(slide)
+            .chain(self.canvas_id.as_deref().map(|id| (id, "Canvas", canvas)))
+            .chain(after.iter().map(slide))
+    }
+
+    fn world_origin(&self, object: &Object, delta: Point) -> Point {
+        let base = object
+            .parent
+            .as_ref()
+            .map(|key| self.slides[key].origin)
+            .unwrap_or_default();
+        Point {
+            x: base.x + object.local.x + delta.x,
+            y: base.y + object.local.y + delta.y,
+        }
+    }
+
+    fn place_centered(&mut self, id: &str, origin: Point) -> Result<(), &'static str> {
+        let object = self.objects.get(id).ok_or("unknown_object")?;
+        let center = Point {
+            x: origin.x + object.width / 2.,
+            y: origin.y + object.height / 2.,
+        };
+        self.place(id, origin, center, false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::document::{Command, Document, History};
+
+    #[test]
+    fn drop_uses_topmost_frame_and_restores_both_sides_of_ownership() {
+        let mut history = History::new(Document::new(800.));
+        let start = Point::default();
+        let offset = Point { x: 200., y: 80. };
+        let origin = Point { x: 185., y: 60. };
+        for edit in [
+            Edit::AddSlide {
+                id: "a".into(),
+                origin: start,
+            },
+            Edit::AddSlide {
+                id: "b".into(),
+                origin: offset,
+            },
+            Edit::AddObject {
+                content: Content::Rectangle,
+                absolute: false,
+                pointer: None,
+                id: "box".into(),
+                origin: start,
+                width: 50.,
+                height: 50.,
+            },
+            Edit::MoveObject {
+                id: "box".into(),
+                origin,
+                absolute: false,
+                pointer: offset,
+            },
+            Edit::MoveSlide {
+                id: "b".into(),
+                origin: start,
+            },
+        ] {
+            Command::Edit { edit }.apply(&mut history).unwrap();
+        }
+        let scene = &history.current().scene;
+        assert_eq!(scene.objects["box"].local, Point { x: -15., y: -20. });
+        assert_eq!(scene.objects["box"].parent.as_deref(), Some("b"));
+        assert!(scene.slides["a"].children.is_empty());
+        assert_eq!(scene.slides["b"].children, ["box"]);
+        history.undo();
+        history.undo();
+        assert_eq!(history.current().scene.slides["a"].children, ["box"]);
+        assert!(history.current().scene.slides["b"].children.is_empty());
+        let outside = Point { x: -100., y: -50. };
+        Command::Edit {
+            edit: Edit::MoveObject {
+                id: "box".into(),
+                origin: outside,
+                absolute: false,
+                pointer: outside,
+            },
+        }
+        .apply(&mut history)
+        .unwrap();
+        let scene = &history.current().scene;
+        assert_eq!(scene.objects["box"].parent, None);
+        assert_eq!(scene.objects["box"].local, outside);
+        assert!(scene.slides["a"].children.is_empty());
+        assert!(history.select(4));
+        history.redo();
+        assert_eq!(history.current().scene.slides["b"].origin, start);
+        assert_eq!(history.current().scene.slides["b"].children, ["box"]);
+    }
+}
+
+#[cfg(test)]
+mod content_tests {
+    use super::*;
+    use crate::document::{Command, Document, History};
+    use serde_json::json;
+
+    #[test]
+    fn text_history_and_circle_geometry() {
+        let mut history = History::new(Document::new(800.));
+        let add = json!({"type":"addObject","id":"a","origin":{"x":0,"y":0},
+            "width":480,"height":144,"content":{"kind":"text","text":""}});
+        for value in [
+            add.clone(),
+            json!({"type":"setText","id":"a","text":"Hello"}),
+        ] {
+            let edit = serde_json::from_value(value).unwrap();
+            Command::Edit { edit }.apply(&mut history).unwrap();
+        }
+        assert_eq!(
+            history.current().scene.objects["a"].content,
+            Content::Text {
+                auto_size: false,
+                text: "Hello".into()
+            }
+        );
+        history.undo();
+        assert_eq!(
+            history.current().scene.objects["a"].content,
+            Content::Text {
+                auto_size: false,
+                text: String::new()
+            }
+        );
+        let mut circle = add;
+        circle["id"] = json!("b");
+        circle["content"] = json!({"kind":"circle"});
+        let edit = serde_json::from_value(circle.clone()).unwrap();
+        assert!(Command::Edit { edit }.apply(&mut history).is_err());
+        circle["height"] = json!(480);
+        let edit = serde_json::from_value(circle).unwrap();
+        Command::Edit { edit }.apply(&mut history).unwrap();
+        let edit = Edit::SetText {
+            id: "b".into(),
+            text: "invalid".into(),
+            size: None,
+        };
+        assert!(Command::Edit { edit }.apply(&mut history).is_err());
+    }
+}

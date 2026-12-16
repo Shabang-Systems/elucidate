@@ -1,0 +1,225 @@
+mod scene;
+pub(crate) use scene::storage::Session;
+mod slide;
+mod viewport;
+
+use scene::{Edit, Scene, alignment::Alignment};
+
+use crate::momento::Momento;
+use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Mutex};
+use viewport::Viewport;
+
+#[derive(Clone, PartialEq)]
+pub(crate) struct Document {
+    scene: Arc<Scene>,
+    viewport: Viewport,
+}
+
+impl Document {
+    pub fn new(width: f64) -> Self {
+        Self {
+            viewport: Viewport::new(width),
+            scene: Arc::default(),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub(crate) enum Command {
+    Read,
+    Reset { width: f64 },
+    Commit { viewport: Viewport },
+    Edit { edit: Edit },
+    Select { id: usize },
+    Undo,
+    Redo,
+}
+
+#[derive(Serialize)]
+pub(crate) struct Reply {
+    issue: Option<String>,
+    alignment: Option<Alignment>,
+    scene: Option<Arc<Scene>>,
+    viewport: Viewport,
+    tree: Option<Vec<Node>>,
+}
+
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Change {
+    #[default]
+    Start,
+    ExternalEdit,
+    Pan,
+    Zoom,
+    Reset,
+    AddSlide,
+    AddFrame,
+    SetLayout,
+    EqualizeChildren,
+    SetBackground,
+    MoveSlide,
+    RenameSlide,
+    AddObject,
+    AddCircle,
+    AddLine,
+    AddSketch,
+    AddPath,
+    EditArc,
+    EditPath,
+    AddText,
+    EditText,
+    SetStyle,
+    MoveObject,
+    MoveObjects,
+    Duplicate,
+    JoinPaths,
+    TransformObjects,
+    ReorderObjects,
+    AlignObjects,
+    DistributeObjects,
+    ResizeObject,
+    DeleteSlide,
+    DeleteObject,
+    DeleteItems,
+}
+
+pub(crate) type History = Momento<Document, Change>;
+
+#[derive(Serialize)]
+struct Node {
+    change: Change,
+    parent: Option<usize>,
+    redo: Option<usize>,
+    current: bool,
+}
+
+// Previews use the same solver without touching the undo tree or disk.
+#[tauri::command]
+pub(crate) fn preview_layout(
+    state: tauri::State<'_, Mutex<Session>>,
+    edit: Edit,
+) -> Result<Scene, &'static str> {
+    let mut scene = state
+        .lock()
+        .map_err(|_| "history_unavailable")?
+        .history
+        .current()
+        .scene
+        .as_ref()
+        .clone();
+    scene.apply(edit)?;
+    Ok(scene)
+}
+
+#[tauri::command]
+pub(crate) fn document(
+    state: tauri::State<'_, Mutex<Session>>,
+    command: Command,
+    include_tree: bool,
+) -> Result<Reply, &'static str> {
+    let mut session = state.lock().map_err(|_| "history_unavailable")?;
+    let read = session.refresh() || matches!(command, Command::Read) || session.issue.is_some();
+    let history = &session.history;
+    let previous = Arc::clone(&history.current().scene);
+    if session.issue.is_none() && !matches!(command, Command::Read) {
+        command.apply(&mut session.history)?;
+        session.refresh();
+    }
+    let history = &session.history;
+    let viewport = history.current().viewport;
+    let current = &history.current().scene;
+    let scene = (read || !Arc::ptr_eq(&previous, current)).then(|| Arc::clone(current));
+    let tree = include_tree.then(|| {
+        history
+            .tree()
+            .map(|(parent, redo, current, change)| Node {
+                change: *change,
+                parent,
+                redo,
+                current,
+            })
+            .collect()
+    });
+    let issue = session.issue.clone();
+    drop(session);
+    Ok(Reply {
+        issue,
+        alignment: scene
+            .as_deref()
+            .map(|current| Alignment::new(current, (!read).then_some(previous.as_ref()))),
+        viewport,
+        tree,
+        scene,
+    })
+}
+
+impl Command {
+    pub(crate) fn apply(self, history: &mut History) -> Result<Viewport, &'static str> {
+        match self {
+            Command::Read => {}
+            Command::Reset { width } => {
+                if !width.is_finite() || width <= 0. {
+                    return Err("invalid_window_width");
+                }
+                history.edit(Change::Reset, |doc| doc.viewport = Viewport::new(width));
+            }
+            Command::Commit { viewport } => {
+                if !viewport.valid() {
+                    return Err("invalid_viewport");
+                }
+                let label = if viewport.zoom != history.current().viewport.zoom {
+                    Change::Zoom
+                } else {
+                    Change::Pan
+                };
+                history.edit(label, |doc| doc.viewport = viewport);
+            }
+            Command::Edit { edit } => {
+                let mut scene = Arc::clone(&history.current().scene);
+                let label = Arc::make_mut(&mut scene).apply(edit)?;
+                history.edit(label, |doc| doc.scene = scene);
+            }
+            Command::Select { id } => {
+                if !history.select(id) {
+                    return Err("unknown_moment");
+                }
+            }
+            Command::Undo => history.undo(),
+            Command::Redo => history.redo(),
+        }
+        Ok(history.current().viewport)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn viewport_round_trip_and_invalid_input() {
+        let mut history = History::new(Document::new(800.));
+        let start = Command::Read.apply(&mut history).unwrap();
+        assert_eq!(start.zoom * slide::Slide::WIDTH, 640.);
+        Command::Reset { width: 1440. }.apply(&mut history).unwrap();
+        assert_eq!(history.current().viewport.zoom * slide::Slide::WIDTH, 1152.);
+        history.undo();
+        let moved = json!({"x": -20.0, "y": 80.0, "zoom": 1.5});
+        let commit: Command = serde_json::from_value(json!({
+            "type": "commit", "viewport": moved
+        }))
+        .unwrap();
+        let saved = commit.apply(&mut history).unwrap();
+        assert_eq!(serde_json::to_value(saved).unwrap(), moved);
+        assert_eq!(Command::Undo.apply(&mut history), Ok(start));
+        let invalid: Command = serde_json::from_value(json!({
+            "type": "commit", "viewport": {"x": 0, "y": 0, "zoom": 0}
+        }))
+        .unwrap();
+        assert!(invalid.apply(&mut history).is_err());
+        assert_eq!(Command::Redo.apply(&mut history), Ok(saved));
+    }
+}

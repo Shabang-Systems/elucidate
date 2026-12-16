@@ -1,0 +1,150 @@
+use super::{
+    Content, Document, Scene, Slide,
+    layer::Layer,
+    outline::{Outline, check_id},
+};
+use crate::document::{slide::Point, viewport::Viewport};
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, sync::Arc};
+
+// A Lisp association list keeps IDs case-sensitive and independent of stacking.
+#[derive(Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Layout {
+    version: u8,
+    viewport: Viewport,
+    entries: Vec<(String, Layer)>,
+}
+
+impl From<&Document> for Layout {
+    fn from(doc: &Document) -> Self {
+        let scene = &doc.scene;
+        let slides = scene.slides.iter().map(|(id, slide)| {
+            (
+                id.clone(),
+                Layer {
+                    background: slide.background.clone(),
+                    x: Some(slide.origin.x),
+                    y: Some(slide.origin.y),
+                    width: Some(slide.width),
+                    height: Some(slide.height),
+                    ..Default::default()
+                },
+            )
+        });
+        let objects = scene.objects.iter().map(|(id, o)| {
+            let mut layer = Layer {
+                x: o.frame.is_none().then_some(o.local.x),
+                y: o.frame.is_none().then_some(o.local.y),
+                width: o.frame.is_none().then_some(o.width),
+                height: o.frame.is_none().then_some(o.height),
+                sizing: o.sizing.clone(),
+                style: Some(o.style.clone().unwrap_or_else(|| (&o.content).into())),
+                ..Default::default()
+            };
+            match &o.content {
+                Content::Text {
+                    auto_size: true, ..
+                } => layer.auto_size = Some(true),
+                Content::Frame { layout } => layer.layout = Some(layout.clone()),
+                Content::Circle { arc } => layer.arc = *arc,
+                Content::Path { nodes, closed, .. } => {
+                    layer.nodes = Some(nodes.clone());
+                    layer.closed = Some(*closed);
+                }
+                _ => {}
+            }
+            (id.clone(), layer)
+        });
+        let mut entries: Vec<_> = slides.chain(objects).collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        Self {
+            version: 2,
+            viewport: doc.viewport,
+            entries,
+        }
+    }
+}
+
+impl Layout {
+    pub fn source(&self) -> Result<String, String> {
+        Ok(format!(
+            "{}{}",
+            include_str!("layout-header.lisp"),
+            super::sexp::encode(self)?
+        ))
+    }
+
+    pub fn document(&self, outline: &Outline) -> Result<Document, String> {
+        if self.version != 2 || !self.viewport.valid() {
+            return Err("layout.lisp: invalid version or viewport".into());
+        }
+        let mut layers = HashMap::new();
+        for (id, layer) in &self.entries {
+            check_id(id)?;
+            if layers.insert(id, layer).is_some() {
+                return Err(format!("layout.lisp: duplicate ID {id}"));
+            }
+        }
+        let mut next_x = outline
+            .sections
+            .iter()
+            .filter_map(|s| layers.get(s.id.as_ref()?))
+            .map(|l| l.x.unwrap_or_default() + Slide::WIDTH + 120.)
+            .fold(0., f64::max);
+        let mut scene = Scene {
+            canvas_id: outline.canvas_id.clone(),
+            ..Scene::default()
+        };
+        for (index, section) in outline.sections.iter().enumerate() {
+            let mut children = vec![];
+            let mut next_y = 96_f64;
+            for field in &section.fields {
+                let source = outline.copies.get(&field.id).unwrap_or(&field.id);
+                let layer = layers.get(source).copied();
+                let object = field.object(layer, section.id.clone(), next_y)?;
+                if field.frame.is_none() {
+                    next_y = next_y.max(object.local.y + object.height + 24.);
+                }
+                children.push(field.id.clone());
+                scene.object_order.push(field.id.clone());
+                scene.objects.insert(field.id.clone(), Arc::new(object));
+            }
+            if let Some(id) = &section.id {
+                let origin = if let Some(l) = layers.get(id) {
+                    if l.width != Some(Slide::WIDTH) || l.height != Some(1080.) {
+                        return Err(format!("layout.lisp: invalid slide size for {id}"));
+                    }
+                    Point {
+                        x: l.x.unwrap_or_default(),
+                        y: l.y.unwrap_or_default(),
+                    }
+                } else {
+                    let x = next_x;
+                    next_x += Slide::WIDTH + 120.;
+                    Point { x, y: 0. }
+                };
+                let mut slide = Slide::new(origin);
+                slide.background = layers.get(id).and_then(|l| l.background.clone());
+                if slide
+                    .background
+                    .as_deref()
+                    .is_some_and(|c| !super::style::valid_color(c))
+                {
+                    return Err("invalid_background".into());
+                }
+                slide.name = section.name.clone();
+                slide.children = children;
+                scene.order.push(id.clone());
+                scene.slides.insert(id.clone(), Arc::new(slide));
+            } else if index + 1 < outline.sections.len() {
+                scene.canvas_index = Some(index);
+            }
+        }
+        scene.reflow()?;
+        Ok(Document {
+            scene: Arc::new(scene),
+            viewport: self.viewport,
+        })
+    }
+}

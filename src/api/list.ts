@@ -1,0 +1,33 @@
+import { STRINGS } from "../assets/strings.js";
+import type { Bullet } from "./style";
+
+export function listRows(text: string, bullet: Bullet) {
+  const counters: number[] = [];
+  return text.split("\n").map(line => {
+    const tabs = line.match(/^\t*/)?.[0] ?? "";
+    const depth = tabs.length;
+    counters.length = depth + 1;
+    counters[depth] = (counters[depth] ?? 0) + 1;
+    const marker = STRINGS.properties.markers[bullet].replace("{n}", String(counters[depth]));
+    return { tabs, marker, body: line.slice(depth) };
+  });
+}
+
+// Offsets refer to the native textarea's UTF-16 selection. A selection ending
+// immediately after a newline leaves the next item untouched.
+export function listEdit(text: string, start: number, end: number, action: "indent" | "outdent" | "enter") {
+  const from = text.slice(0, start).lastIndexOf("\n") + 1;
+  if (action === "enter") {
+    const insert = "\n" + (text.slice(from, start).match(/^\t*/)?.[0] ?? "");
+    return { from: start, to: end, insert, start: start + insert.length, end: start + insert.length };
+  }
+  const to = end > start && text[end - 1] === "\n" ? end - 1 : end;
+  const lines = text.slice(from, to).split("\n");
+  if (start === end && action === "outdent" && text[from] === "\t" && start === from) {
+    return { from, to: from + 1, insert: "", start, end };
+  }
+  const edited = lines.map(line => action === "indent" ? "\t" + line : line.replace(/^\t/, ""));
+  const insert = edited.join("\n");
+  const first = edited[0].length - lines[0].length;
+  return { from, to, insert, start: Math.max(from, start + first), end: end + insert.length - (to - from) };
+}

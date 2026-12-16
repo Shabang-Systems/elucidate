@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { tapDistance, useCanvasDrag } from "./useCanvasDrag";
+import { useForecast } from "./useForecast";
+import { SpacingOverlay } from "../../components/spacing-overlay";
+import { Footprint } from "../../components/footprint";
+import { PathPreview } from "../../components/path-preview";
+import SelectionBox from "../../components/selection-box";
+import AlignmentGuides from "../../components/alignment-guides";
+import Scene, { type Translation } from "../../components/scene";
+import { selectItems, selectItemMap } from "./layout";
+import { useGesture } from "@use-gesture/react";
+import { activate, release } from "../../api/focus";
+import { useShortcutScope } from "../../api/useShortcutScope";
+import { marqueeIds } from "../../api/selection";
+import { finishGesture, preview } from "../../api/history";
+import { editPath, hoverObject, panBy, setMarquee, zoomAt } from "../../api/slides";
+import { useAppDispatch, useAppSelector } from "../../api/store";
+import Minimap from "../../components/minimap";
+import { SHORTCUTS } from "../../shotcuts.js";
+
+const macOS = navigator.platform.startsWith("Mac");
+
+export default function Canvas({ pan }: { pan: boolean }) {
+  const dispatch = useAppDispatch();
+  const { x, y, zoom, spacingHint, marquee, tool, selection, hovered, editingPath } = useAppSelector(state => state.slides.viewport);
+  const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
+  const [home] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  const committed = useAppSelector(selectItems);
+  const { onDrag, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
+  const placing = stamping || drawing.drawing;
+  const forecast = useForecast(placement);
+  const items = (!placement || placement.resizing) && forecast ? forecast.items : committed;
+  const saved = useAppSelector(selectItemMap);
+  const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
+  const selected = marquee ? marqueeIds(items, {
+    x: (marquee.x - x) / zoom, y: (marquee.y - y) / zoom,
+    width: marquee.width / zoom, height: marquee.height / zoom,
+  }) : selection.ids;
+  const highlighted = hovered ? byId.get(hovered) : undefined;
+  const dragging = placement?.resizing ? undefined : placement?.source.id || undefined;
+  const movingIds = dragging ? placement?.moving : undefined;
+  const translation: Translation | undefined = dragging && placement ? {
+    "--drag-x": `${placement.snap.origin.x - placement.source.x}px`,
+    "--drag-y": `${placement.snap.origin.y - placement.source.y}px`,
+  } : undefined;
+  const focus = useShortcutScope("canvas");
+  const target = useRef<HTMLDivElement>(null);
+
+  const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
+  const finish = useCallback(() => {
+    dispatch(release({ scope: "canvas", layer: "gesture" }));
+    dispatch(finishGesture());
+  }, [dispatch]);
+  const move = (edit: ReturnType<typeof panBy | typeof zoomAt>) => dispatch(preview(edit));
+
+  useEffect(() => {
+    const blur = () => {
+      clear();
+      finish();
+    };
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("blur", blur);
+      finish();
+    };
+  }, [finish, clear]);
+
+  useGesture({
+    onDragStart: begin,
+    onWheelStart: begin,
+    onPinchStart: begin,
+    onDragEnd: finish,
+    onWheelEnd: finish,
+    onPinchEnd: finish,
+    onDrag,
+    onWheel({ event, delta: [dx, dy], active, pinching }) {
+      if (!active) return;
+      event.preventDefault();
+      if (pinching) return;
+      if (event.ctrlKey || (macOS && event.metaKey)) {
+        const origin = { x: event.clientX, y: event.clientY };
+        const factor = 1 + Math.abs(dy) / 100;
+        move(zoomAt({ origin, factor: dy > 0 ? 1 / factor : factor }));
+        return;
+      }
+      const horizontal = event[SHORTCUTS.components.canvas.panHorizontal];
+      const vertical = event[SHORTCUTS.components.canvas.panVertical];
+      if (horizontal || vertical) {
+        const distance = Math.abs(dx) >= Math.abs(dy) ? -dx : -dy;
+        move(panBy(horizontal ? { x: distance, y: 0 } : { x: 0, y: distance }));
+        return;
+      }
+      move(panBy({ x: -dx, y: -dy }));
+    },
+    onPinch({ active, origin: [x, y], movement: [scale], memo }) {
+      if (!active || scale <= 0) return;
+      if (marquee) dispatch(setMarquee(null));
+      move(zoomAt({ origin: { x, y }, factor: scale / (memo ?? 1) }));
+      return scale;
+    },
+  }, {
+    target,
+    eventOptions: { passive: false },
+    drag: { tapsThreshold: tapDistance, pointer: { buttons: [1, 4], keys: false } },
+    pinch: { pinchOnWheel: false, from: [1, 0] },
+  });
+
+  return (
+    <>
+      <div
+        ref={target}
+        {...focus}
+        onDoubleClick={event => {
+          if (placing || pan || editingPath || !(event.target instanceof SVGElement)) return;
+          const id = event.target.dataset.object;
+          const content = id && byId.get(id)?.content;
+          if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
+        }}
+        onPointerOver={({ target, buttons }) => {
+          if (pan || placing || buttons) return;
+          const id = target instanceof SVGElement || target instanceof HTMLElement ? target.dataset.object : null;
+          if (id !== hovered) dispatch(hoverObject(id ?? null));
+        }}
+        onPointerMove={event => {
+          if (!pan && tool === "pen" && !event.buttons && drawing.draft.length)
+            drawing.setCursor({ x: (event.clientX - x) / zoom, y: (event.clientY - y) / zoom });
+          if (stamping && !event.buttons) hover(event.clientX, event.clientY, event[SHORTCUTS.components.canvas.bypassSnap]);
+        }}
+        onPointerLeave={() => {
+          dispatch(hoverObject(null));
+          if (stamping) clear();
+          drawing.setCursor(null);
+        }}
+        className={`absolute inset-0 touch-none select-none outline-none transition-shadow duration-100 data-[shortcut-active=true]:inset-ring data-[shortcut-active=true]:inset-ring-scope-focus ${pan ? "cursor-grab active:cursor-grabbing" : placing ? tool === "text" ? "cursor-text" : "cursor-crosshair" : placement?.copying ? "cursor-copy" : dragging ? "cursor-grabbing" : "cursor-default"}`}
+      >
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        >
+          <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
+            <Scene items={items} zoom={zoom} interactive={!pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
+            {spacingHint && selected.length === 1 && !placing && !dragging &&
+              <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
+            {drawing.drawing && <PathPreview nodes={drawing.draft} pen={tool === "pen"} cursor={drawing.cursor} zoom={zoom} />}
+            {!pan && !placing && !editingPath && (
+              <>
+                {highlighted && !selected.includes(highlighted.id) && !dragging && !marquee && <SelectionBox item={highlighted} />}
+                {selected.map(id => {
+                  const item = byId.get(id);
+                  return item && <SelectionBox key={id} item={item} selected multiple={!!marquee || selected.length > 1}
+                    moving={movingIds?.has(id) || dragging === item.parent && !!dragging} />;
+                })}
+              </>
+            )}
+            {placement && !placement.resizing && forecast && <Footprint {...forecast} current={saved} zoom={zoom} />}
+            {placing && placement && !dragging && !forecast && (
+              <rect {...placement.snap.origin} width={placement.source.width} height={placement.source.height}
+                rx={tool === "circle" ? placement.source.width / 2 : 0}
+                vectorEffect="non-scaling-stroke" strokeDasharray="5 3" className="fill-slide-preview stroke-slide-focus" />
+            )}
+            {placement && !placement.target && (placing || dragging || placement.resizing) && <AlignmentGuides snap={placement.snap} box={placement.source} zoom={zoom} />}
+          </g>
+        </svg>
+        {marquee && (
+          <div
+            className="pointer-events-none absolute border border-selection-edge bg-selection-fill"
+            style={{ left: marquee.x, top: marquee.y, width: marquee.width, height: marquee.height }}
+          />
+        )}
+      </div>
+      {minimapOpen && <Minimap home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
+    </>
+  );
+}

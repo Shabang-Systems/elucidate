@@ -1,0 +1,269 @@
+use super::{Content, Object};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Style {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    start_cap: Option<Cap>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end_cap: Option<Cap>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    background: Option<String>,
+    fill: String,
+    stroke: String,
+    stroke_width: f64,
+    pub(super) typography: Option<Typography>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Typography {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) bullet: Option<Bullet>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bullet_gap: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) mirror: Option<[bool; 2]>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) transpose: bool,
+    font: String,
+    face: String,
+    size: f64,
+    line_height: f64,
+    align: String,
+    vertical: String,
+    casing: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Cap {
+    Flat,
+    Round,
+    Square,
+    Arrow,
+    Triangle,
+    Dot,
+    Diamond,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Bullet {
+    Number,
+    None,
+    Disc,
+    Ring,
+    Square,
+    Dash,
+    Diamond,
+}
+
+pub(super) fn valid_color(value: &str) -> bool {
+    value == "#00000000"
+        || value.len() == 7
+            && value.starts_with('#')
+            && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+impl Object {
+    pub(super) fn set_style(&mut self, style: Style) -> Result<(), &'static str> {
+        if (style.start_cap.is_some() || style.end_cap.is_some())
+            && !matches!(self.content, Content::Path { closed: false, .. })
+        {
+            return Err("invalid_caps");
+        }
+        if style.background.as_ref().is_some_and(|color| {
+            !matches!(self.content, Content::Text { .. }) || !valid_color(color)
+        }) || !valid_color(&style.fill)
+            || !valid_color(&style.stroke)
+            || !(0.0..=100.0).contains(&style.stroke_width)
+        {
+            return Err("invalid_paint");
+        }
+        match (&self.content, &style.typography) {
+            (Content::Text { .. }, Some(t))
+                if !t.font.trim().is_empty()
+                    && t.font.len() <= 1024
+                    && !t.font.chars().any(char::is_control)
+                    && matches!(
+                        t.face.as_str(),
+                        "regular" | "bold" | "italic" | "boldItalic"
+                    )
+                    && (1.0..=1024.0).contains(&t.size)
+                    && t.bullet_gap.is_none_or(|gap| (0.0..=1024.).contains(&gap))
+                    && (50.0..=500.0).contains(&t.line_height)
+                    && matches!(t.align.as_str(), "left" | "center" | "right")
+                    && matches!(t.vertical.as_str(), "top" | "middle" | "bottom")
+                    && matches!(
+                        t.casing.as_str(),
+                        "normal" | "small-caps" | "uppercase" | "lowercase"
+                    ) => {}
+            (
+                Content::Circle { .. }
+                | Content::Rectangle
+                | Content::Frame { .. }
+                | Content::Path { .. },
+                None,
+            ) => {}
+            _ => return Err("invalid_typography"),
+        }
+        self.style = Some(style);
+        Ok(())
+    }
+}
+
+impl From<&Content> for Style {
+    fn from(content: &Content) -> Self {
+        let text = matches!(content, Content::Text { .. });
+        let path = matches!(content, Content::Path { .. });
+        Self {
+            background: None,
+            start_cap: None,
+            end_cap: None,
+            fill: if matches!(content, Content::Frame { .. }) {
+                "#FFFFFF"
+            } else if text {
+                "#0D1821"
+            } else if path {
+                "#A0EEC0"
+            } else {
+                "#3E7CB1"
+            }
+            .into(),
+            stroke: "#0D1821".into(),
+            stroke_width: if path { 5. } else { 0. },
+            typography: text.then(|| Typography {
+                bullet: None,
+                bullet_gap: None,
+                mirror: None,
+                transpose: false,
+                font: "Arial".into(),
+                face: "regular".into(),
+                size: 48.,
+                line_height: 125.,
+                align: "left".into(),
+                vertical: "middle".into(),
+                casing: "normal".into(),
+            }),
+        }
+    }
+}
+
+impl Object {
+    pub(super) fn measure(
+        &self,
+        known: taffy::Size<Option<f32>>,
+        space: taffy::Size<taffy::AvailableSpace>,
+    ) -> taffy::Size<f32> {
+        use taffy::{AvailableSpace, Size};
+        let Some(s) = &self.sizing else {
+            return Size::ZERO;
+        };
+        let mut width = s.basis_width as f32;
+        let mut height = s.basis_height as f32;
+        if let Content::Text { text, .. } = &self.content {
+            let (size, line, gutter) = self
+                .style
+                .as_ref()
+                .and_then(|s| s.typography.as_ref())
+                .map_or((48., 60., 0.), |t| {
+                    (
+                        t.size as f32,
+                        (t.size * t.line_height / 100.) as f32,
+                        if matches!(t.bullet, None | Some(Bullet::None)) {
+                            0.
+                        } else {
+                            (t.size + t.bullet_gap.unwrap_or(t.size / 2.)) as f32
+                        },
+                    )
+                });
+            // Approximate system font advances without making storage depend on a webview.
+            let advances = text.split('\n').map(|line| {
+                let body = if gutter > 0. {
+                    line.trim_start_matches('\t')
+                } else {
+                    line
+                };
+                let indent = gutter * (1 + line.len() - body.len()) as f32;
+                indent
+                    + body
+                        .chars()
+                        .map(|ch| if ch.is_ascii() { size * 0.54 } else { size })
+                        .sum::<f32>()
+            });
+            width = advances.clone().fold(1., f32::max);
+            let rotated = self
+                .style
+                .as_ref()
+                .and_then(|s| s.typography.as_ref())
+                .is_some_and(|t| t.transpose);
+            let (extent, available) = if rotated {
+                (known.height, space.height)
+            } else {
+                (known.width, space.width)
+            };
+            let limit = extent
+                .unwrap_or(match available {
+                    AvailableSpace::Definite(v) => v,
+                    AvailableSpace::MinContent => size,
+                    _ => width,
+                })
+                .max(1.);
+            width = width.min(limit);
+            height = line * advances.map(|w| (w / limit).ceil().max(1.)).sum::<f32>();
+            if rotated {
+                std::mem::swap(&mut width, &mut height);
+            }
+        }
+        Size {
+            width: known.width.unwrap_or(width),
+            height: known.height.unwrap_or(height),
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use crate::document::{Command, Document, History};
+    use serde_json::{json, to_value};
+
+    #[test]
+    fn style_history_preserves_text_and_frame_and_rejects_bad_edits() {
+        let mut history = History::new(Document::new(800.));
+        let add = json!({"type":"addObject","id":"a","origin":{"x":10,"y":20},
+            "width":240,"height":50,"content":{"kind":"text","text":"Hello"}});
+        let style = json!({"background":"#A0EEC0","fill":"#0D1821","stroke":"#00000000","strokeWidth":2.0,
+            "typography":{"font":"Times New Roman","face":"boldItalic","size":80.0,"lineHeight":110.0,
+            "align":"center","vertical":"bottom","casing":"uppercase"}});
+        let change = json!({"type":"setStyle","styles":{"a":style}});
+        for value in [add, change.clone()] {
+            let edit = serde_json::from_value(value).unwrap();
+            Command::Edit { edit }.apply(&mut history).unwrap();
+        }
+        let styled = to_value(&history.current().scene.objects["a"]).unwrap();
+        assert_eq!(styled["style"], style);
+        assert_eq!(styled["content"]["text"], "Hello");
+        assert_eq!(styled["height"], 50.0);
+        for (path, value) in [
+            ("/background", json!("#12345678")),
+            ("/fill", json!("#zzzzzz")),
+            ("/strokeWidth", json!(-1)),
+            ("/typography/size", json!(0)),
+            ("/typography/align", json!("bad")),
+            ("/typography", json!(null)),
+        ] {
+            let mut invalid = change.clone();
+            *invalid["styles"]["a"].pointer_mut(path).unwrap() = value;
+            let edit = serde_json::from_value(invalid).unwrap();
+            assert!(Command::Edit { edit }.apply(&mut history).is_err());
+        }
+        history.undo();
+        assert!(history.current().scene.objects["a"].style.is_none());
+        history.redo();
+        assert_eq!(
+            to_value(&history.current().scene.objects["a"]).unwrap(),
+            styled
+        );
+    }
+}

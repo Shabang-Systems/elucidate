@@ -1,0 +1,194 @@
+import { frameChildren, subtree, type Layout, type Sizing, type LayoutEdit } from "./frame";
+import type { CircularArc } from "./arc";
+import type { PathContent } from "./path";
+import { duplicate, type Duplicate } from "./duplicate";
+import { placeObject } from "./membership";
+export { slideAt } from "./membership";
+import { arrangedOrigins, type Arrangement } from "./arrange";
+import { defaultText, type ObjectStyle } from "./style";
+import { reflectedContent, resizeGeometry, type ResizeEdit } from "./selection";
+import type { Alignment } from "./alignment";
+import type { PayloadAction } from "@reduxjs/toolkit";
+
+export type Point = { x: number; y: number };
+export type Box = Point & { width: number; height: number };
+export const initialTextSize = { width: 108, height: 72 };
+export const slideSize = { width: 1920, height: 1080 };
+export type Content = { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+export type Scene = {
+  alignment?: Alignment;
+  slides: Record<string, Box & { name: string | null; background?: string | null; children: string[] }>;
+  order: string[];
+  // parent indexes the slide for snapping. frame is the immediate flex container.
+  objects: Record<string, Box & { parent: string | null; frame?: string; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
+  objectOrder: string[];
+};
+
+export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
+export type SceneEdit = LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+  | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
+  | { type: "setArcs"; arcs: Record<string, CircularArc> }
+  | { type: "setStyle"; styles: Record<string, ObjectStyle> }
+  | { type: "arrange"; ids: string[]; action: Arrangement }
+  | { type: "deleteItems"; ids: string[] }
+  | ResizeEdit
+  | { type: "setText"; id: string; text: string; size?: [number, number] } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
+  | { type: "addSlide" | "moveSlide" }
+  | { type: "addObject"; width: number; height: number; content: Content; absolute?: boolean; pointer?: Point }
+  | { type: "moveObject"; absolute?: boolean; pointer: Point }
+);
+
+// Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
+export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
+  if (payload.type === "setBackground") {
+    const slide = state.slides[payload.id];
+    if (slide) slide.background = payload.color;
+    return;
+  }
+  if (payload.type === "equalizeChildren") {
+    const frame = state.objects[payload.id]?.content;
+    if (frame?.kind !== "frame") return;
+    const axis = frame.layout.direction === "row" ? "width" : "height";
+    const children = frameChildren(state, payload.id);
+    if (children.length < 2) return;
+    for (const id of children) {
+      const child = state.objects[id];
+      if (!child.sizing) continue;
+      child.sizing[axis] = "fill";
+      child.sizing.weight = 1;
+    }
+    state.alignment = undefined;
+    return;
+  }
+  if (payload.type === "setLayout") {
+    const object = state.objects[payload.id];
+    if (payload.layout && object?.content.kind === "frame") object.content.layout = payload.layout;
+    if (payload.sizing && object) object.sizing = payload.sizing;
+    return;
+  }
+  if (payload.type === "duplicate") {
+    state.alignment = undefined;
+    duplicate(state, payload);
+    return;
+  }
+  if (payload.type === "arrange") {
+    state.alignment = undefined;
+    for (const [id, origin] of arrangedOrigins(state, payload.ids, payload.action)) {
+      if (payload.ids.length === 1) Object.assign(state.objects[id], origin);
+      else placeObject(state, id, origin);
+    }
+    return;
+  }
+  if (payload.type === "moveObjects") {
+    state.alignment = undefined;
+    for (const id of payload.ids) {
+      const object = state.objects[id];
+      if (!object) continue;
+      const base = object.parent === null ? null : state.slides[object.parent];
+      const origin = {
+        x: (base?.x ?? 0) + object.x + payload.delta.x,
+        y: (base?.y ?? 0) + object.y + payload.delta.y,
+      };
+      placeObject(state, id, origin);
+    }
+    return;
+  }
+  if (payload.type === "deleteItems") {
+    const removed = subtree(state, payload.ids);
+    state.alignment = undefined;
+    for (const id of payload.ids) {
+      const slide = state.slides[id];
+      if (!slide) continue;
+      for (const child of slide.children) removed.add(child);
+      delete state.slides[id];
+    }
+    for (const id of removed) delete state.objects[id];
+    state.order = state.order.filter(id => !removed.has(id));
+    state.objectOrder = state.objectOrder.filter(id => !removed.has(id));
+    for (const id of state.order) {
+      const frame = state.slides[id];
+      if (frame.children.some(child => removed.has(child))) {
+        frame.children = frame.children.filter(child => !removed.has(child));
+      }
+    }
+    return;
+  }
+  if (payload.type === "setArcs") {
+    for (const [id, arc] of Object.entries(payload.arcs)) {
+      const content = state.objects[id]?.content;
+      if (content?.kind === "circle") content.arc = arc;
+    }
+    return;
+  }
+  if (payload.type === "setStyle") {
+    for (const [id, style] of Object.entries(payload.styles)) {
+      if (state.objects[id]) state.objects[id].style = style;
+    }
+    return;
+  }
+  const { id } = payload;
+  if (payload.type === "setText") {
+    const object = state.objects[id];
+    if (object?.content.kind !== "text") return;
+    object.content.text = payload.text;
+    if (object.content.autoSize && !object.frame && payload.size) {
+      [object.width, object.height] = payload.size;
+      state.alignment = undefined;
+    }
+    return;
+  }
+  if (payload.type === "renameSlide") {
+    if (state.slides[id]) state.slides[id].name = payload.name.trim() || null;
+    return;
+  }
+  state.alignment = undefined;
+  if (payload.type === "setPath") {
+    const object = state.objects[id];
+    if (object?.content.kind !== "path") return;
+    const base = object.parent === null ? null : state.slides[object.parent];
+    object.x = payload.origin.x - (base?.x ?? 0);
+    object.y = payload.origin.y - (base?.y ?? 0);
+    object.width = payload.width;
+    object.height = payload.height;
+    object.content = payload.content;
+    return;
+  }
+  if (payload.type === "resizeObject") {
+    const object = state.objects[id];
+    if (object) {
+      const { box, flip } = resizeGeometry(object, object.content.kind, payload.handle, payload.delta);
+      if (object.content.kind === "text" && object.content.autoSize) object.content.autoSize = false;
+      Object.assign(object, box);
+      if (flip[0] || flip[1]) {
+        object.content = reflectedContent(object.content, flip);
+        if (object.content.kind === "text") {
+          const style = object.style ?? defaultText;
+          const type = style.typography!;
+          const [x, y] = type.mirror ?? [false, false];
+          object.style = { ...style, typography: { ...type, mirror: [x !== flip[0], y !== flip[1]] } };
+        }
+      }
+    }
+    return;
+  }
+  const { origin } = payload;
+  switch (payload.type) {
+    case "addSlide":
+      if (state.slides[id]) return;
+      state.order.push(id);
+      state.slides[id] = { ...origin, ...slideSize, name: null, children: [] };
+      return;
+    case "moveSlide":
+      if (state.slides[id]) Object.assign(state.slides[id], origin);
+      return;
+    case "addObject":
+      if (state.objects[id]) return;
+      state.objectOrder.push(id);
+      state.objects[id] = {
+        ...origin, width: payload.width, height: payload.height,
+        content: payload.content ?? { kind: "rectangle" }, parent: null,
+      };
+  }
+  placeObject(state, id, origin, payload.pointer ?? origin);
+}
+

@@ -1,0 +1,42 @@
+import { createSelector } from "@reduxjs/toolkit";
+import { buildAlignment } from "../../api/alignment";
+import type { Scene } from "../../api/scene";
+import type { Selection } from "../../api/selection";
+import type { Item } from "../../components/scene";
+
+type State = { slides: Scene & { viewport: { selection: Selection } } };
+
+const selectScene = createSelector(
+  (state: State) => state.slides.slides,
+  (state: State) => state.slides.order,
+  (state: State) => state.slides.objects,
+  (state: State) => state.slides.objectOrder,
+  (state: State) => state.slides.alignment,
+  (slides, order, objects, objectOrder, alignment) => ({ slides, order, objects, objectOrder, alignment }),
+);
+
+export const selectAlignment = createSelector(selectScene, scene => scene.alignment ?? buildAlignment(scene));
+
+// Stationary geometry is shared by the editor and minimap throughout a drag.
+export function sceneItems({ slides, order, objects, objectOrder }: Scene) {
+  const frames = order.map((id): Item => ({ ...slides[id], id, kind: "slide" }));
+  const shapes = objectOrder.map((id): Item => {
+    const { frame, parent, x, y, width, height, content } = objects[id];
+    const base = parent === null ? null : slides[parent];
+    return { id, frame, parent, content, kind: "object", x: x + (base?.x ?? 0), y: y + (base?.y ?? 0), width, height };
+  });
+  return [...frames, ...shapes];
+}
+export const selectItems = createSelector(
+  createSelector(selectScene, sceneItems),
+  (state: State) => state.slides.viewport.selection,
+  (items, { editing, draftSize }) => {
+    if (!editing || !draftSize) return items;
+    const [width, height] = draftSize;
+    return items.map(item => item.id === editing && !item.frame && item.content?.kind === "text" && item.content.autoSize
+      ? { ...item, width, height } : item);
+  },
+);
+
+export const selectFrames = createSelector(selectItems, items => items.filter(item => item.content?.kind === "frame").reverse());
+export const selectItemMap = createSelector(selectItems, items => new Map(items.map(item => [item.id, item])));
