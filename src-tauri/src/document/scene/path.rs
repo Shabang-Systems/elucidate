@@ -15,8 +15,12 @@ pub(crate) enum Tool {
 pub(crate) struct Knot {
     #[serde(flatten)]
     pub(super) anchor: Point,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) straight: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) handle: Option<Point>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) incoming: Option<Point>,
 }
 
 impl Tool {
@@ -27,13 +31,18 @@ impl Tool {
                     || !(0.0..=1.).contains(&node.anchor.x)
                     || !(0.0..=1.).contains(&node.anchor.y)
                     || node.handle.is_some_and(|h| !h.valid())
+                    || node.incoming.is_some_and(|h| !h.valid())
             })
         {
             return Err("invalid_path");
         }
         match self {
             Self::Line
-                if !closed && nodes.len() == 2 && nodes.iter().all(|n| n.handle.is_none()) =>
+                if !closed
+                    && nodes.len() == 2
+                    && nodes
+                        .iter()
+                        .all(|n| n.handle.is_none() && n.incoming.is_none()) =>
             {
                 Ok(Change::AddLine)
             }
@@ -49,6 +58,110 @@ impl Knot {
         Self {
             anchor: Point { x, y },
             handle: None,
+            incoming: None,
+            straight: false,
         }
+    }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Replacement {
+    id: String,
+    origin: Point,
+    width: f64,
+    height: f64,
+    content: super::Content,
+}
+
+impl super::Scene {
+    // Editing and joining share one validation and world-to-slide conversion.
+    pub(super) fn replace_path(
+        &mut self,
+        path: Replacement,
+        remove: Option<Vec<String>>,
+    ) -> Result<Change, &'static str> {
+        use super::Content;
+        let Replacement {
+            id,
+            origin,
+            width,
+            height,
+            content,
+        } = path;
+        if !origin.valid()
+            || !width.is_finite()
+            || !height.is_finite()
+            || width <= 0.
+            || height <= 0.
+        {
+            return Err("invalid_path");
+        }
+        let object = self.objects.get(&id).ok_or("unknown_object")?;
+        let (
+            Content::Path { tool: prior, .. },
+            Content::Path {
+                tool,
+                nodes,
+                closed,
+            },
+        ) = (&object.content, &content)
+        else {
+            return Err("not_path");
+        };
+        tool.validate(nodes, *closed)?;
+        let base = object
+            .parent
+            .as_ref()
+            .map(|key| self.slides[key].origin)
+            .unwrap_or_default();
+        let local = Point {
+            x: origin.x - base.x,
+            y: origin.y - base.y,
+        };
+        if !local.valid() {
+            return Err("invalid_position");
+        }
+        let change = if let Some(remove) = remove {
+            if remove.is_empty() || *tool != Tool::Pen || *closed {
+                return Err("invalid_join");
+            }
+            let mut sources = std::collections::HashSet::new();
+            let mut count = 0;
+            for key in std::iter::once(&id).chain(&remove) {
+                let object = self.objects.get(key).ok_or("unknown_object")?;
+                let Content::Path {
+                    nodes,
+                    closed: false,
+                    ..
+                } = &object.content
+                else {
+                    return Err("invalid_join");
+                };
+                if !sources.insert(key) {
+                    return Err("invalid_join");
+                }
+                count += nodes.len();
+            }
+            if !(count - remove.len()..=count).contains(&nodes.len()) {
+                return Err("invalid_join");
+            }
+            self.delete(remove)?;
+            Change::JoinPaths
+        } else {
+            if tool != prior && *tool != Tool::Pen {
+                return Err("path_tool_changed");
+            }
+            Change::EditPath
+        };
+        let object = std::sync::Arc::make_mut(self.objects.get_mut(&id).ok_or("unknown_object")?);
+        object.local = local;
+        object.width = width;
+        object.height = height;
+        if *closed && let Some(style) = &mut object.style {
+            style.start_cap = None;
+            style.end_cap = None;
+        }
+        object.content = content;
+        Ok(change)
     }
 }

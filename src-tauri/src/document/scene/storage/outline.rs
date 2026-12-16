@@ -123,6 +123,11 @@ impl Outline {
         let mut frames: Vec<String> = vec![];
         let mut prior = &[][..];
         while let Some(title) = lines.next() {
+            // The drawer owns identity. Regenerate navigation after a copy or ID edit.
+            let (title, target) = title
+                .strip_suffix("][layout]]")
+                .and_then(|s| s.rsplit_once(" [[file:layout.lisp::"))
+                .map_or((title, None), |(name, id)| (name, Some(id)));
             if let Some(name) = title.strip_prefix("* ") {
                 let Body {
                     id,
@@ -143,6 +148,9 @@ impl Outline {
                     prior = key.map_or(&[][..], |id| previous.slides[id].children.as_slice());
                     Some(outline.identify(id, key.cloned(), &mut ids)?)
                 };
+                if !canvas {
+                    outline.generated |= target != id.as_deref();
+                }
                 outline.sections.push(Section {
                     id,
                     name: (!matches!(name, "Slide" | "")).then(|| name.to_string()),
@@ -155,6 +163,7 @@ impl Outline {
                     canvas,
                     lines: mut body,
                 } = read_body(&mut lines)?;
+                outline.generated |= target != id.as_deref();
                 if canvas {
                     return Err("slides.org: canvas must be a top-level heading".into());
                 }
@@ -311,6 +320,14 @@ impl Outline {
     }
 }
 
+fn write_heading(out: &mut String, stars: &str, name: &str, id: &str) {
+    writeln!(
+        out,
+        "{stars} {name} [[file:layout.lisp::{id}][layout]]\n:PROPERTIES:\n:ID: {id}\n:END:"
+    )
+    .unwrap();
+}
+
 impl Scene {
     pub(super) fn outline(&self, preamble: &str) -> String {
         let mut out = if preamble.is_empty() {
@@ -321,11 +338,15 @@ impl Scene {
         .to_owned();
         let canvas = self.canvas_children();
         for (id, name, children) in self.sections(&canvas) {
-            writeln!(out, "* {name}\n:PROPERTIES:\n:ID: {id}").unwrap();
             if self.canvas_id.as_deref() == Some(id) {
-                out.push_str(":ELUCIDATE: canvas\n");
+                writeln!(
+                    out,
+                    "* {name}\n:PROPERTIES:\n:ID: {id}\n:ELUCIDATE: canvas\n:END:"
+                )
+                .unwrap();
+            } else {
+                write_heading(&mut out, "*", name, id);
             }
-            out.push_str(":END:\n");
             let mut depths = HashMap::new();
             for child in children {
                 let content = &self.objects[child].content;
@@ -336,7 +357,7 @@ impl Scene {
                     .map_or(2, |id| depths[id] + 1);
                 depths.insert(child, depth);
                 let stars = "*".repeat(depth);
-                writeln!(out, "{stars} {label}\n:PROPERTIES:\n:ID: {child}\n:END:").unwrap();
+                write_heading(&mut out, &stars, label, child);
                 if let Content::Text { text, .. } = content {
                     let marker = self.objects[child]
                         .style

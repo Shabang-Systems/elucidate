@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
-    start_cap: Option<Cap>,
+    pub(super) start_cap: Option<Cap>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    end_cap: Option<Cap>,
+    pub(super) end_cap: Option<Cap>,
     #[serde(skip_serializing_if = "Option::is_none")]
     background: Option<String>,
     fill: String,
@@ -38,7 +38,7 @@ pub(super) struct Typography {
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-enum Cap {
+pub(super) enum Cap {
     Flat,
     Round,
     Square,

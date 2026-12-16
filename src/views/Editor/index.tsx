@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Frame, RectangleHorizontal, Circle, Hand, PenTool, Pencil, Slash, MousePointer2, SquarePlus, Type } from "lucide-react";
+import { Frame, RectangleHorizontal, Circle, Hand, PenTool, Spline, Pencil, Slash, MousePointer2, SquarePlus, Type } from "lucide-react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { isTauri } from "@tauri-apps/api/core";
+import { joinSelection } from "../../api/menu";
+import { canJoin } from "../../api/join";
 import { navigate } from "../../api/history";
 import { editScene, selectParentFrame, resetView, setTool, showMinimap, zoomAt } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
@@ -26,7 +28,10 @@ const tools = [
   { id: "slide", label: STRINGS.editor.slide, icon: <SquarePlus size={20} aria-hidden /> },
   { id: "frame", label: STRINGS.editor.frame, icon: <Frame size={20} aria-hidden /> },
   { label: STRINGS.editor.shapes, options: shapes },
-  { id: "pen", label: STRINGS.editor.pen, icon: <PenTool size={20} aria-hidden /> },
+  { label: STRINGS.editor.penTools, options: [
+    { id: "pen", label: STRINGS.editor.pen, icon: <PenTool size={20} aria-hidden /> },
+    { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} aria-hidden /> },
+  ] },
   { id: "text", label: STRINGS.editor.text, icon: <Type size={20} aria-hidden /> },
 ] as const;
 
@@ -40,8 +45,10 @@ const toolOptions = { ...options, useKey: true };
 export default function Editor() {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.slides.viewport.tool);
+  const penTool = useAppSelector(state => state.slides.viewport.penTool);
   const shape = useAppSelector(state => state.slides.viewport.shape);
   const selection = useAppSelector(state => state.slides.viewport.selection);
+  const joinable = useAppSelector(state => canJoin(state.slides, state.slides.viewport.selection.ids));
   const parent = useAppSelector(state => selection.ids.length === 1 && state.slides.objects[selection.ids[0]]?.frame);
   const editingPath = useAppSelector(state => state.slides.viewport.editingPath);
   const gesture = useAppSelector(state => state.focus.gesture);
@@ -56,8 +63,16 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
     dispatch(editScene({ type: "deleteItems", ids: selection.ids }));
   }, { ...options, enabled: !!selection.ids.length && !selection.editing && !gesture && active === "select" }, [selection.ids]);
-  useHotkeys(SHORTCUTS.views.editor.undo, () => dispatch(navigate("undo")), options);
-  useHotkeys(SHORTCUTS.views.editor.redo, () => dispatch(navigate("redo")), options);
+  useHotkeys(SHORTCUTS.views.editor.joinPaths, joinSelection, {
+    ...options, enabled: joinable && !selection.editing && !editingPath && !gesture,
+  });
+  const historyOptions = { ...options, enableOnFormTags: true,
+    ignoreEventWhen: (event: KeyboardEvent) => options.ignoreEventWhen(event) ||
+      (event.target instanceof HTMLElement && event.target.matches("input, textarea") &&
+        !event.target.closest("[data-properties], [data-rename], textarea[data-object]")),
+  };
+  useHotkeys(SHORTCUTS.views.editor.undo, () => dispatch(navigate("undo")), historyOptions);
+  useHotkeys(SHORTCUTS.views.editor.redo, () => dispatch(navigate("redo")), historyOptions);
   useHotkeys(SHORTCUTS.views.editor.select, () => dispatch(setTool("select")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.pan, () => dispatch(setTool("pan")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.slide, () => dispatch(setTool("slide")), toolOptions);
@@ -65,6 +80,7 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.rectangle, () => dispatch(setTool("rectangle")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.circle, () => dispatch(setTool("circle")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.line, () => dispatch(setTool("line")), toolOptions);
+  useHotkeys(SHORTCUTS.views.editor.bend, () => dispatch(setTool("bend")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.pen, () => dispatch(setTool("pen")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.sketch, () => dispatch(setTool("sketch")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.text, () => dispatch(setTool("text")), toolOptions);
@@ -111,7 +127,7 @@ export default function Editor() {
         tools={tools}
         shortcuts={SHORTCUTS.views.editor}
         active={active}
-        recent={shape}
+        recent={[shape, penTool]}
         onSelect={id => dispatch(setTool(id))}
       />
       {selection.ids.length > 0 && tool === "select" &&

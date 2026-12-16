@@ -89,8 +89,8 @@ export default function TextBox({ appearance, id, box, text, interactive }: Text
                 input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
                 return;
               }
-              if (event.key === "Escape") event.currentTarget.value = text;
-              if (event.key === "Escape" || (event.key === "Enter" && !event.shiftKey)) {
+              if (event.key === "Escape") {
+                event.currentTarget.value = text;
                 event.preventDefault();
                 event.currentTarget.blur();
               }

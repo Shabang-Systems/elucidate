@@ -18,6 +18,10 @@ The garden in winter
 A second look at [[id:93453219-346c-4a8b-b262-150dbb134087]]
 ```
 
+Follow the `layout` link on a slide or object heading with `C-c C-o` to jump to its UUID in `layout.lisp`. The `:ID:` drawer controls identity. The editor rebuilds links when IDs change. The canvas has no layout entry.
+
+Path knots use relative offsets for control points. An omitted `:incoming` reflects the outgoing `:handle`. A knot with `:straight t` connects to its predecessor with a straight segment.
+
 An Org list becomes one text box. Use `- ` or `1. ` for items, indent nested items, and escape literal markers with a comma (`,- example`). Each box has one list style. The editor writes two spaces per unordered level or three per numbered level. Text typography stores the glyph in `:bullet` and optional horizontal spacing in `:bullet-gap` (pixels). Open path styles store independent `:start-cap` and `:end-cap` values in drawing order.
 
 Each top-level heading names a slide. Each paragraph immediately below the heading becomes a separate box. Use `** Text` subheadings as shown above for multiline boxes. In a text box, prefix a literal heading with a comma, as in `,* Introduction`.

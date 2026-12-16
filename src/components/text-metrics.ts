@@ -17,6 +17,9 @@ export function textLayout(t: Typography): CSSProperties {
   const gutter = t.bullet && t.bullet !== "none" ? t.size + (t.bulletGap ?? t.size / 2) : 0;
   return {
     ...fontFace(t),
+    fontKerning: "normal",
+    // Keep the same slight Arial tracking in the editor, markers and sizing probes.
+    letterSpacing: t.font === "Arial" ? "0.0125em" : "normal",
     paddingLeft: gutter + "px",
     tabSize: gutter ? gutter + "px" : "8",
     fontSize: `${t.size}px`,

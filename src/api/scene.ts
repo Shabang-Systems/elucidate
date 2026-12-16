@@ -164,6 +164,10 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     object.width = payload.width;
     object.height = payload.height;
     object.content = payload.content;
+    if (payload.content.closed && object.style) {
+      delete object.style.startCap;
+      delete object.style.endCap;
+    }
     return;
   }
   if (payload.type === "resizeObject") {

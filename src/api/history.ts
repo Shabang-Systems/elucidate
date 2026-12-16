@@ -2,7 +2,7 @@ import type { Alignment } from "./alignment";
 import { createAction, isAnyOf, type Middleware } from "@reduxjs/toolkit";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emptyScene, type Scene, type SceneEdit } from "./scene";
-import { reportStorage, editScene, restoreScene, panBy, resetView, restoreCamera, slidesReducer, zoomAt, type Camera } from "./slides";
+import { clearObjectFocus, reportStorage, editScene, restoreScene, panBy, resetView, restoreCamera, slidesReducer, zoomAt, type Camera } from "./slides";
 import { selectTreeRows, restoreTree, showTree, type Moment, type treeReducer } from "./tree";
 
 type Navigation = "previous" | "next" | "read" | "undo" | "redo" | { type: "select"; id: number };
@@ -12,6 +12,7 @@ const isEdit = isAnyOf(panBy, zoomAt);
 
 export const preview = createAction<Edit>("history/preview");
 export const finishGesture = createAction("history/finishGesture");
+export const beforeHistory = "elucidate:before-history";
 export const navigate = createAction<Navigation>("history/navigate");
 
 type State = { tree: ReturnType<typeof treeReducer> };
@@ -77,6 +78,13 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
     if (preview.match(action)) {
       if (isTauri()) gesture.push(action.payload);
       return next(action.payload);
+    }
+    if (navigate.match(action) && action.payload !== "read") {
+      // Finish local drafts synchronously so their edits enter the Rust queue before undo.
+      window.dispatchEvent(new Event(beforeHistory));
+      const focus = document.activeElement;
+      if (focus instanceof HTMLElement && focus.closest("[data-properties], [data-rename]")) focus.blur();
+      dispatch(clearObjectFocus());
     }
     if (isTauri() && endsGesture(action)) {
       if (gesture.length) {

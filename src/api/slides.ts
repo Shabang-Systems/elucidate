@@ -9,8 +9,9 @@ import { slideSize, editScene as applySceneEdit, emptyScene, type Point, type Sc
 type Marquee = Point & { width: number; height: number };
 export type Camera = Point & { zoom: number };
 type Viewport = Camera & {
+  penTool: "pen" | "bend";
   shape: "rectangle" | "circle" | "line" | "sketch";
-  tool: DrawingTool | "select" | "pan" | "slide" | "frame" | "rectangle" | "circle" | "text";
+  tool: DrawingTool | "bend" | "select" | "pan" | "slide" | "frame" | "rectangle" | "circle" | "text";
   selection: Selection;
   hovered: string | null;
   editingPath: string | null;
@@ -26,7 +27,7 @@ const zoomBounds = { min: 0.025, max: 8 };
 
 function defaultView(width: number): Viewport {
   const zoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, width * 0.8 / slideSize.width));
-  return { x: 0, y: 0, zoom, tool: "select", shape: "circle",
+  return { x: 0, y: 0, zoom, tool: "select", shape: "circle", penTool: "pen",
     selection: { ids: [], editing: null }, hovered: null, editingPath: null, spacingHint: null, layoutPreview: null, arcPreview: null, stylePreview: null, resize: null, marquee: null };
 }
 
@@ -69,6 +70,12 @@ const slides = createSlice({
         state.viewport.hovered = null;
       }
     },
+    clearObjectFocus(state) {
+      Object.assign(state.viewport, {
+        selection: { ids: [], editing: null }, editingPath: null, hovered: null,
+        stylePreview: null, arcPreview: null, layoutPreview: null, resize: null, marquee: null, spacingHint: null,
+      });
+    },
     setSelection(state, { payload }: PayloadAction<string[]>) {
       const ids = payload.filter(id => state.objects[id] || state.slides[id]);
       state.viewport.selection = { ids, editing: null };
@@ -108,6 +115,7 @@ const slides = createSlice({
       state.viewport.editingPath = null;
       const tool = action.payload;
       if (tool === "rectangle" || tool === "circle" || tool === "line" || tool === "sketch") state.viewport.shape = tool;
+      if (tool === "pen" || tool === "bend") state.viewport.penTool = tool;
       state.viewport.tool = tool;
       state.viewport.hovered = null;
       state.viewport.marquee = null;
@@ -117,7 +125,7 @@ const slides = createSlice({
       state.viewport.y += payload.y;
     },
     resetView(state, { payload }: PayloadAction<number>) {
-      Object.assign(state.viewport, { ...defaultView(payload), shape: state.viewport.shape, tool: state.viewport.tool, selection: state.viewport.selection });
+      Object.assign(state.viewport, { ...defaultView(payload), shape: state.viewport.shape, penTool: state.viewport.penTool, tool: state.viewport.tool, selection: state.viewport.selection });
     },
     zoomAt(state, { payload }: PayloadAction<{ origin: Point; factor: number }>) {
       const { origin, factor } = payload;
@@ -136,5 +144,5 @@ const slides = createSlice({
   },
 });
 
-export const { previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
+export const { clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
 export const slidesReducer = slides.reducer;

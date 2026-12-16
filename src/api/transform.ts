@@ -69,8 +69,9 @@ export function transformObjects(scene: Scene, ids: string[], action: Transform)
       }
     }
     if (rotate && content.kind === "path") {
-      content.nodes = content.nodes.map(({ x, y, handle }) => ({
-        x: y, y: x, handle: handle && { x: handle.y, y: handle.x },
+      content.nodes = content.nodes.map(({ x, y, handle, incoming, straight }) => ({
+        incoming: incoming && { x: incoming.y, y: incoming.x },
+        straight, x: y, y: x, handle: handle && { x: handle.y, y: handle.x },
       }));
     }
     if (rotate && content.kind === "circle" && content.arc) {

@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import type { Handler } from "@use-gesture/react";
 import { preview } from "../../api/history";
-import { fitPath, lineTip } from "../../api/path";
+import { beginBend } from "../../api/bend";
+import { fitPath, lineTip, worldKnots } from "../../api/path";
 import { directions, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
 import { editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
 import { subtree } from "../../api/frame";
@@ -13,7 +14,7 @@ import { useDrawing } from "./useDrawing";
 import { usePlacement } from "./usePlacement";
 
 export const tapDistance = 3;
-type Mode = "draw" | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
+type Mode = { bend: ReturnType<typeof beginBend>; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
 
 export function useCanvasDrag(pan: boolean) {
   const dispatch = useAppDispatch();
@@ -43,7 +44,16 @@ export function useCanvasDrag(pan: boolean) {
       const copying = event[SHORTCUTS.components.canvas.duplicate];
       if (element instanceof HTMLElement && element.closest("foreignObject") && !hit.object && !(copying && hit.slideLabel)) return "cancel";
       if (pan || buttons === 4) return "pan";
-      if (drawing.drawing) return "draw";
+      if (hit.bend) {
+        const item = objects.get(hit.bend);
+        if (item?.content?.kind !== "path") return "cancel";
+        const { content } = item;
+        return { bend: beginBend(worldKnots(content, item), content.closed, world(left, top)), id: item.id, closed: content.closed };
+      }
+      if (drawing.drawing) {
+        const item = hit.extend && objects.get(hit.extend);
+        return { draw: true, extend: item ? { item, reversed: hit.end === "start" } : undefined };
+      }
       if (placing) return "place";
       const item = objects.get(hit.object ?? hit.slide ?? hit.slideLabel ?? "");
       const handle = hit.handle && Object.prototype.hasOwnProperty.call(directions, hit.handle) ? hit.handle as Handle : undefined;
@@ -60,8 +70,15 @@ export function useCanvasDrag(pan: boolean) {
     const bypass = event[SHORTCUTS.components.canvas.bypassSnap];
     if (mode === "pan") {
       if (active) dispatch(preview(panBy({ x: delta[0], y: delta[1] })));
-    } else if (mode === "draw") {
-      drawing.draw(world(left, top), world(...xy), drop, event[SHORTCUTS.components.canvas.constrainLine]);
+    } else if (typeof mode === "object" && "bend" in mode) {
+      const { id, bend, closed } = mode;
+      const nodes = bend(world(...xy), event[SHORTCUTS.components.canvas.constrainLine]);
+      const { content, ...box } = fitPath("pen", nodes, closed);
+      const edit = { type: "setPath" as const, id, content, origin: { x: box.x, y: box.y }, width: box.width, height: box.height };
+      dispatch(previewResize(drop ? null : { id, box, content, edit }));
+      if (drop && !tap) dispatch(editScene(edit));
+    } else if (typeof mode === "object" && "draw" in mode) {
+      drawing.draw(world(left, top), world(...xy), drop, event[SHORTCUTS.components.canvas.constrainLine], mode.extend);
     } else if (mode === "place") {
       if (placing) place(world(left, top), world(...xy), bypass, drop, event[SHORTCUTS.components.canvas.constrainRectangle]);
     } else if (mode === "marquee") {
@@ -111,7 +128,10 @@ export function useCanvasDrag(pan: boolean) {
         if (drop && (dx || dy)) dispatch(editScene(resize.edit));
       } else if (tap || Math.max(...distance) <= tapDistance) {
         if (drop && tap) {
-          if (content?.kind === "text" && element instanceof HTMLElement) dispatch(editText(id));
+          if (content && event[SHORTCUTS.components.canvas.toggleSelection]) {
+            const ids = selection.ids.filter(key => objects.get(key)?.content);
+            dispatch(setSelection(ids.includes(id) ? ids.filter(key => key !== id) : [...ids, id]));
+          } else if (content?.kind === "text" && element instanceof HTMLElement) dispatch(editText(id));
           else if (content || (element instanceof SVGElement && element.dataset.slide === id)) dispatch(setSelection([id]));
         }
       } else if (!dx && !dy) {

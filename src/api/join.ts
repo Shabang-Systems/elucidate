@@ -1,4 +1,4 @@
-import { fitPath, type Knot } from "./path";
+import { fitPath, incoming, reverseKnots, worldKnots } from "./path";
 import type { Scene } from "./scene";
 
 export function canJoin(scene: Scene, ids: string[]) {
@@ -15,11 +15,7 @@ export function joinPaths(scene: Scene, ids: string[]) {
     const o = scene.objects[id];
     const base = o.parent && scene.slides[o.parent];
     if (o.content.kind !== "path") return [];
-    return o.content.nodes.map(({ x, y, handle }): Knot => ({
-      x: (base ? base.x : 0) + o.x + x * o.width,
-      y: (base ? base.y : 0) + o.y + y * o.height,
-      handle: handle && { x: handle.x * o.width, y: handle.y * o.height },
-    }));
+    return worldKnots(o.content, { ...o, x: o.x + (base ? base.x : 0), y: o.y + (base ? base.y : 0) });
   });
   const chain = paths.shift()!;
   while (paths.length) {
@@ -38,16 +34,21 @@ export function joinPaths(scene: Scene, ids: string[]) {
         }
       }
     }
-    const [path] = paths.splice(index, 1);
-    if (reverse) {
-      path.reverse();
-      for (const node of path) if (node.handle) node.handle = { x: -node.handle.x, y: -node.handle.y };
-    }
+    const [next] = paths.splice(index, 1);
+    const path = reverse ? reverseKnots(next) : next;
     const a = prepend ? path[path.length - 1] : chain[chain.length - 1];
     const b = prepend ? chain[0] : path[0];
-    if (distance < 1e-7 && !a.handle && !b.handle) {
+    if (distance < 1e-7) {
+      // Weld coincident anchors while preserving each side's own control point.
+      const merged = prepend ? b : a;
+      merged.incoming = incoming(a) ?? { x: 0, y: 0 };
+      merged.handle = b.handle;
+      merged.straight = a.straight;
       if (prepend) path.pop();
       else path.shift();
+    } else {
+      // Bridge the gap without extending either source curve's tangent.
+      b.straight = true;
     }
     if (prepend) chain.unshift(...path);
     else chain.push(...path);

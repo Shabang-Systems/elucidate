@@ -95,7 +95,7 @@ impl Scene {
                 Content::Path { nodes, .. } if rotate => {
                     for knot in nodes {
                         swap(&mut knot.anchor.x, &mut knot.anchor.y);
-                        if let Some(h) = &mut knot.handle {
+                        for h in knot.handle.iter_mut().chain(&mut knot.incoming) {
                             swap(&mut h.x, &mut h.y);
                         }
                     }

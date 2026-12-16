@@ -9,7 +9,7 @@ import { Tooltip } from "react-tooltip";
 type BottomProps<T extends string> = {
   label: string;
   tools: readonly (Tool<T> | { label: string; options: readonly Tool<T>[] })[];
-  recent: T;
+  recent: readonly T[];
   shortcuts: Record<NoInfer<T>, string>;
   active: T;
   onSelect: (id: T) => void;
@@ -41,7 +41,7 @@ export default function Bottom<T extends string>({ label, tools, active, recent,
     >
       {tools.map(tool => {
         const group = "options" in tool ? tool : undefined;
-        const { id, label, icon } = "id" in tool ? tool : tool.options.find(option => option.id === recent) ?? tool.options[0];
+        const { id, label, icon } = "id" in tool ? tool : tool.options.find(option => recent.includes(option.id)) ?? tool.options[0];
         const button = <button key={id}
           type="button"
           aria-haspopup={group ? "menu" : undefined}
@@ -56,7 +56,7 @@ export default function Bottom<T extends string>({ label, tools, active, recent,
           {icon}
           {group && <span aria-hidden className="absolute top-1 right-1 size-0 border-t-[5px] border-l-[5px] border-t-current border-l-transparent" />}
         </button>;
-        return group ? <ToolMenu key={group.label} {...group} recent={recent} active={active}
+        return group ? <ToolMenu key={group.label} {...group} recent={id} active={active}
           shortcuts={shortcuts} onSelect={onSelect} onOpenChange={setMenuOpen}>{button}</ToolMenu> : button;
       })}
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}

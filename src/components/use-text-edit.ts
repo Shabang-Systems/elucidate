@@ -1,5 +1,6 @@
 import { useLayoutEffect, useEffect, useRef, type RefObject } from "react";
 import type { Typography } from "../api/style";
+import { beforeHistory } from "../api/history";
 import { measureTextSize } from "./text-metrics";
 import { editScene, editText, previewTextSize } from "../api/slides";
 import { useAppDispatch } from "../api/store";
@@ -42,6 +43,12 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLTextA
 
   useEffect(() => {
     if (!editing) return;
+    const settle = () => {
+      // An untouched empty box has only the creation edit to undo.
+      if (!text && !field.current?.value.trim()) window.clearTimeout(timer.current);
+      else finish();
+    };
+    window.addEventListener(beforeHistory, settle);
     const track = (event: PointerEvent) => {
       const target = event.target;
       inTray.current = target instanceof Element && !!target.closest("[data-properties]");
@@ -55,6 +62,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLTextA
     document.addEventListener("pointerup", release, true);
     document.addEventListener("pointercancel", release, true);
     return () => {
+      window.removeEventListener(beforeHistory, settle);
       document.removeEventListener("pointerdown", track, true);
       document.removeEventListener("pointerup", release, true);
       document.removeEventListener("pointercancel", release, true);

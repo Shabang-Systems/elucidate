@@ -71,7 +71,9 @@ fn move_shape_subtree_and_change_style_then_undo_on_disk() {
         "content":{"kind":"circle","arc":{"start":30,"sweep":270,"ratio":25}}}),
     );
     let raw = Files::read(&f.0.root).unwrap();
-    let link = format!("** Circle\n:PROPERTIES:\n:ID: {ring}\n:END:\n");
+    let link = format!(
+        "** Circle [[file:layout.lisp::{ring}][layout]]\n:PROPERTIES:\n:ID: {ring}\n:END:\n"
+    );
     assert!(raw.org.contains(&link));
     f.replace("slides.org", &(raw.org.replace(&link, "") + &link));
     let scene = &f.0.history.current().scene;
@@ -187,11 +189,23 @@ fn all_heading_types_gain_persistent_ids_and_org_controls_order() {
     assert_eq!(f.0.issue, None);
     let raw = Files::read(&f.0.root).unwrap();
     assert_eq!(raw.org.matches("\n:ID: ").count(), 7);
-    assert!(!raw.org.contains("[[file:"));
+    for id in raw
+        .org
+        .lines()
+        .filter_map(|line| line.strip_prefix(":ID: "))
+    {
+        assert!(
+            raw.org
+                .contains(&format!("[[file:layout.lisp::{id}][layout]]"))
+        );
+        assert!(raw.lisp.contains(id));
+    }
     assert!(!raw.lisp.contains(":kind"));
     let before = f.0.history.current().clone();
     let circle = before.scene.object_order[1].clone();
-    let subtree = format!("** Circle\n:PROPERTIES:\n:ID: {circle}\n:END:\n");
+    let subtree = format!(
+        "** Circle [[file:layout.lisp::{circle}][layout]]\n:PROPERTIES:\n:ID: {circle}\n:END:\n"
+    );
     f.replace("slides.org", &(raw.org.replace(&subtree, "") + &subtree));
     let after = f.0.history.current();
     assert_eq!(after.scene.object_order.last(), Some(&circle));
@@ -635,4 +649,100 @@ fn first_manual_resize_locks_both_text_dimensions_until_undo() {
     f.0.history.undo();
     f.0.history.undo();
     assert!(f.0.history.current().scene == grown);
+}
+
+#[test]
+fn join_is_one_reversible_edit_and_preserves_the_straight_bridge() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Join\n** Path\n** Line\n");
+    let original = f.0.history.current().scene.clone();
+    let [a, b]: [String; 2] = original.object_order.clone().try_into().unwrap();
+    let path = json!({"kind":"path","tool":"pen","closed":false,"nodes":[
+        {"x":0,"y":1},{"x":0.25,"y":1},{"x":0.49,"y":0,"handle":{"x":0.35,"y":0}},
+        {"x":0.51,"y":0,"straight":true},{"x":1,"y":1}]});
+    let mut edit = json!({"type":"joinPaths","id":a,"remove":[b],"origin":{"x":125,"y":100},"width":260,"height":180,"content":path});
+    f.edit(edit.clone());
+    let joined = &f.0.history.current().scene;
+    assert_eq!(joined.object_order, std::slice::from_ref(&a));
+    assert!(Files::read(&f.0.root).unwrap().lisp.contains(":straight t"));
+    assert!(
+        Session::open(f.0.root.clone(), 800.)
+            .history
+            .current()
+            .scene
+            == *joined
+    );
+    edit["type"] = json!("setPath");
+    edit.as_object_mut().unwrap().remove("remove");
+    edit["width"] = json!(400);
+    f.edit(edit);
+    assert_eq!(f.0.history.current().scene.objects[&a].width, 400.);
+    f.0.history.undo();
+    f.0.history.undo();
+    assert!(f.0.history.current().scene == original);
+}
+
+#[test]
+fn frame_transforms_and_stacking_preserve_org_subtrees() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Frame\n** Frame\n*** Text\nOne\n*** Rectangle\n** Line\n** Circle\n",
+    );
+    let [root, text, rect, line, circle]: [String; 5] =
+        f.0.history
+            .current()
+            .scene
+            .object_order
+            .clone()
+            .try_into()
+            .unwrap();
+    f.edit(json!({"type":"setLayout","id":root,"layout":{"padding":[10,20,30,40],"gapX":10}}));
+    let before = f.0.history.current().scene.clone();
+    f.edit(json!({"type":"transform","ids":[root,text,rect],"action":"right"}));
+    let rotated = &f.0.history.current().scene;
+    let a = &rotated.objects[&text];
+    let b = &rotated.objects[&rect];
+    assert_eq!(a.local.y + a.height + 10., b.local.y);
+    assert_eq!(a.width, before.objects[&text].height);
+    assert_eq!(a.local.x - rotated.objects[&root].local.x, 30.);
+    assert!(
+        a.style
+            .as_ref()
+            .unwrap()
+            .typography
+            .as_ref()
+            .unwrap()
+            .transpose
+    );
+    assert!(
+        Session::open(f.0.root.clone(), 800.)
+            .history
+            .current()
+            .scene
+            == *rotated
+    );
+    f.edit(json!({"type":"transform","ids":[root],"action":"left"}));
+    assert_eq!(
+        f.0.history.current().scene.objects[&text].local,
+        before.objects[&text].local
+    );
+    for (action, expected) in [
+        ("forward", vec![&line, &root, &text, &rect, &circle]),
+        ("front", vec![&line, &circle, &root, &text, &rect]),
+        ("backward", vec![&line, &root, &text, &rect, &circle]),
+        ("back", vec![&root, &text, &rect, &line, &circle]),
+    ] {
+        f.edit(json!({"type":"stack","action":action,"ids":[root,rect]}));
+        assert_eq!(
+            f.0.history
+                .current()
+                .scene
+                .object_order
+                .iter()
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
+    }
 }

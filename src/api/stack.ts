@@ -1,3 +1,4 @@
+import { subtree } from "./frame";
 import type { Scene } from "./scene";
 
 export type StackAction = "backward" | "forward" | "back" | "front";
@@ -5,6 +6,7 @@ export type StackAction = "backward" | "forward" | "back" | "front";
 // The outline is a preorder traversal. Move complete subtrees among siblings.
 export function reorder(scene: Scene, ids: string[], action: StackAction) {
   const selected = new Set(ids);
+  const covered = subtree(scene, ids);
   const siblings = new Map<string | null, string[]>();
   const roots: string[] = [];
   for (const id of scene.objectOrder) {
@@ -15,7 +17,7 @@ export function reorder(scene: Scene, ids: string[], action: StackAction) {
       if (!o.frame) roots.push(id);
     }
     siblings.get(parent)!.push(id);
-    if (o.frame && selected.has(o.frame)) selected.delete(id);
+    if (o.frame && covered.has(o.frame)) selected.delete(id);
   }
   for (const list of siblings.values()) {
     const forward = action === "forward" || action === "front";

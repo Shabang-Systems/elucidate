@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
-import { fitPath, pathData, smoothSketch } from "../src/api/path";
+import { fitPath, pathData, reverseKnots, smoothSketch } from "../src/api/path";
 import { arcData, dragArc, fullCircle } from "../src/api/arc";
+import { joinPaths } from "../src/api/join";
+import { editScene, emptyScene } from "../src/api/scene";
+import { beginBend } from "../src/api/bend";
 
 test("straight lines keep finite bounds and their centerline in both orientations", () => {
   const horizontal = fitPath("line", [{ x: 90, y: 20 }, { x: 10, y: 20 }], false);
@@ -30,4 +33,37 @@ test("a ring opens into a sector and closes without a radial stroke", () => {
   expect(sector.sweep).toBe(270);
   expect(arcData(sector, 100)).toContain("L");
   expect(dragArc(sector, "sweep", { x: 100, y: 0 }, 100)).toEqual(ring);
+});
+
+test("joining reversed Béziers spans only the 6.87 unit gap and preserves both tangents", () => {
+  const scene = structuredClone(emptyScene);
+  const width = 127.98175381397982, height = 182.62495222978373;
+  for (const [id, x, reverse] of [["a", 682.8315084422791, false], ["b", 817.6842054416275, true]] as const) {
+    editScene(scene, { type: "edit", payload: { type: "addObject", id, width, height, origin: { x, y: 647.4812490725478 },
+      content: { kind: "path", tool: "pen", closed: false, nodes: [
+        { x: +reverse, y: 1 }, { x: reverse ? 0.4798287890532843 : 0.5201712109467157, y: 1 },
+        { x: +!reverse, y: 0.001094853363638316,
+          handle: { x: (reverse ? -1 : 1) * 0.7070924391461408, y: 0.039423126615065335 } },
+      ] } } });
+  }
+  for (const ids of [["a","b"],["b","a"]]) {
+    const join = joinPaths(scene, ids)!;
+    const nodes = join.content.nodes;
+    expect(nodes.length).toBe(6);
+    expect(nodes[3].straight).toBe(true);
+    expect(Math.abs(nodes[3].x - nodes[2].x) * join.width).toBeCloseTo(6.870943, 5);
+    expect(nodes[2].y).toBeCloseTo(nodes[3].y);
+    expect(nodes[2].handle!.x).toBeCloseTo(nodes[3].handle!.x);
+    expect(nodes[2].handle!.y).toBeCloseTo(-nodes[3].handle!.y);
+    expect(pathData(nodes, false).match(/[MLC]/g)?.join("")).toBe("MLCLCL");
+  }
+});
+
+test("bending a segment leaves its neighbors straight through reversal", () => {
+  const straight = [0, 100, 200, 300].map(x => ({ x, y: 0 }));
+  const drag = beginBend(straight, false, { x: 150, y: 0 });
+  const bent = drag({ x: 150, y: 60 }, false);
+  expect(pathData(bent, false)).toBe("M0 0L100 0C100 80 200 80 200 0L300 0");
+  expect(pathData(reverseKnots(reverseKnots(bent)), false)).toBe(pathData(bent, false));
+  expect(fitPath("pen", bent, false).height).toBeCloseTo(60);
 });

@@ -3,6 +3,7 @@ import { tapDistance, useCanvasDrag } from "./useCanvasDrag";
 import { useForecast } from "./useForecast";
 import { SpacingOverlay } from "../../components/spacing-overlay";
 import { Footprint } from "../../components/footprint";
+import { STRINGS } from "../../assets/strings.js";
 import { PathPreview } from "../../components/path-preview";
 import SelectionBox from "../../components/selection-box";
 import AlignmentGuides from "../../components/alignment-guides";
@@ -12,7 +13,7 @@ import { useGesture } from "@use-gesture/react";
 import { activate, release } from "../../api/focus";
 import { useShortcutScope } from "../../api/useShortcutScope";
 import { marqueeIds } from "../../api/selection";
-import { finishGesture, preview } from "../../api/history";
+import { beforeHistory, finishGesture, preview } from "../../api/history";
 import { editPath, hoverObject, panBy, setMarquee, zoomAt } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import Minimap from "../../components/minimap";
@@ -46,6 +47,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
   const focus = useShortcutScope("canvas");
   const target = useRef<HTMLDivElement>(null);
 
+  const cancelled = useRef(false);
   const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
   const finish = useCallback(() => {
     dispatch(release({ scope: "canvas", layer: "gesture" }));
@@ -55,24 +57,27 @@ export default function Canvas({ pan }: { pan: boolean }) {
 
   useEffect(() => {
     const blur = () => {
+      cancelled.current = true;
       clear();
       finish();
     };
+    window.addEventListener(beforeHistory, blur);
     window.addEventListener("blur", blur);
     return () => {
+      window.removeEventListener(beforeHistory, blur);
       window.removeEventListener("blur", blur);
       finish();
     };
   }, [finish, clear]);
 
   useGesture({
-    onDragStart: begin,
+    onDragStart: () => { cancelled.current = false; begin(); },
     onWheelStart: begin,
     onPinchStart: begin,
     onDragEnd: finish,
     onWheelEnd: finish,
     onPinchEnd: finish,
-    onDrag,
+    onDrag: state => cancelled.current ? "cancel" : onDrag(state),
     onWheel({ event, delta: [dx, dy], active, pinching }) {
       if (!active) return;
       event.preventDefault();
@@ -141,7 +146,19 @@ export default function Canvas({ pan }: { pan: boolean }) {
             <Scene items={items} zoom={zoom} interactive={!pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
-            {drawing.drawing && <PathPreview nodes={drawing.draft} pen={tool === "pen"} cursor={drawing.cursor} zoom={zoom} />}
+            {!pan && tool === "pen" && !drawing.draft.length && items.map(({ id, content, x, y, width, height }) => {
+              if (content?.kind !== "path" || content.closed) return null;
+              return [content.nodes[0], content.nodes[content.nodes.length - 1]].map((node, i) =>
+                <g key={id + i} transform={`translate(${x + node.x * width} ${y + node.y * height}) scale(${1 / zoom})`}>
+                  <circle data-extend={id} data-end={i ? "end" : "start"} aria-label={STRINGS.editor.extendPath}
+                    className="peer cursor-crosshair" r={10} fill="transparent" pointerEvents="all" />
+                  <g className="hidden peer-hover:block stroke-object-focus" pointerEvents="none">
+                    <circle r={4} className="fill-handle" />
+                    <path d="M6 -9h6m-3 -3v6" strokeWidth={1.5} />
+                  </g>
+                </g>);
+            })}
+            {drawing.drawing && <PathPreview existing={drawing.existing} nodes={drawing.draft} pen={tool === "pen"} cursor={drawing.cursor} zoom={zoom} />}
             {!pan && !placing && !editingPath && (
               <>
                 {highlighted && !selected.includes(highlighted.id) && !dragging && !marquee && <SelectionBox item={highlighted} />}

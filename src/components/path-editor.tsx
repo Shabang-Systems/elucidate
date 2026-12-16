@@ -1,8 +1,9 @@
 import { PathStroke } from "./path-stroke";
 import { useEffect, useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
-import { fitPath, lineTip, pathData, type Knot, type PathContent } from "../api/path";
+import { fitPath, incoming, lineTip, pathData, worldKnots, type Knot, type PathContent } from "../api/path";
 import type { Box, Point } from "../api/scene";
+import { beforeHistory } from "../api/history";
 import { editPath, editScene } from "../api/slides";
 import { useAppDispatch } from "../api/store";
 import type { ObjectStyle } from "../api/style";
@@ -15,10 +16,7 @@ type Props = { id: string; content: PathContent; box: Box; zoom: number; style: 
 export function PathEditor({ id, content, box, zoom, style }: Props) {
   const dispatch = useAppDispatch();
   const editor = useRef<SVGGElement>(null);
-  const [original] = useState(() => content.nodes.map(({ x, y, handle }) => ({
-    x: box.x + x * box.width, y: box.y + y * box.height,
-    handle: handle && { x: handle.x * box.width, y: handle.y * box.height },
-  })));
+  const [original] = useState(() => worldKnots(content, box));
   const [nodes, setNodes] = useState<Knot[]>(original);
   const [draft, setDraft] = useState<Knot[] | null>(null);
   const finish = () => {
@@ -35,7 +33,11 @@ export function PathEditor({ id, content, box, zoom, style }: Props) {
       if (event.target instanceof Node && !editor.current?.contains(event.target)) finish();
     };
     document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
+    window.addEventListener(beforeHistory, finish);
+    return () => {
+      window.removeEventListener(beforeHistory, finish);
+      document.removeEventListener("pointerdown", outside, true);
+    };
   }, [nodes]);
 
   const change = (index: number, node: Knot, drop: boolean) => {
@@ -55,20 +57,26 @@ export function PathEditor({ id, content, box, zoom, style }: Props) {
         change(index, { ...saved, ...lineTip(saved, end, constrain) }, drop);
       };
       return <g key={index} transform={`translate(${x} ${y}) scale(${1 / zoom})`}>
-        {handle && [-1, 1].map(sign => {
-          const dx = sign * handle.x * zoom, dy = sign * handle.y * zoom;
+        {[-1, 1].map(sign => {
+          if (sign < 0 ? saved.straight : nodes[index + 1]?.straight) return null;
+          const offset = sign < 0 ? incoming(visible[index]) : handle;
+          const base = sign < 0 ? incoming(saved) : saved.handle;
+          if (!offset || !base || (!base.x && !base.y)) return null;
+          const dx = offset.x * zoom, dy = offset.y * zoom;
           return <g key={sign}>
             <line x2={dx} y2={dy} className="stroke-object-focus" />
             <DragDot id={id} label={STRINGS.editor.tangent} x={dx} y={dy} onCancel={() => setDraft(null)}
-              onDrag={(delta, drop, constrain) => change(index, { ...saved, handle: lineTip({ x: 0, y: 0 }, {
-                x: (saved.handle?.x ?? 0) + sign * delta.x / zoom,
-                y: (saved.handle?.y ?? 0) + sign * delta.y / zoom,
-              }, constrain) }, drop)} />
+              onDrag={(delta, drop, constrain) => {
+                const tip = lineTip({ x: 0, y: 0 }, { x: base.x + delta.x / zoom, y: base.y + delta.y / zoom }, constrain);
+                const control = sign > 0 ? { handle: tip } : saved.incoming ? { incoming: tip }
+                  : { handle: { x: -tip.x, y: -tip.y } };
+                change(index, { ...saved, ...control }, drop);
+              }} />
           </g>;
         })}
         <g onDoubleClick={event => {
           event.stopPropagation();
-          if (content.tool !== "line") change(index, { x, y, handle: handle ? undefined : { x: 32 / zoom, y: 0 } }, true);
+          if (content.tool !== "line") change(index, { ...saved, incoming: undefined, handle: handle || saved.incoming ? undefined : { x: 32 / zoom, y: 0 } }, true);
         }}>
           <DragDot id={id} label={STRINGS.editor.anchor} x={0} y={0} marked onDrag={move} onCancel={() => setDraft(null)} />
         </g>

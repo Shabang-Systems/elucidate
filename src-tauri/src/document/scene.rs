@@ -102,12 +102,9 @@ pub(crate) enum Edit {
         action: stack::Stack,
     },
     JoinPaths {
-        id: String,
         remove: Vec<String>,
-        origin: Point,
-        width: f64,
-        height: f64,
-        content: Content,
+        #[serde(flatten)]
+        path: path::Replacement,
     },
     Arrange {
         ids: Vec<String>,
@@ -132,13 +129,7 @@ pub(crate) enum Edit {
         id: String,
         origin: Point,
     },
-    SetPath {
-        id: String,
-        origin: Point,
-        width: f64,
-        height: f64,
-        content: Content,
-    },
+    SetPath(path::Replacement),
     SetArcs {
         arcs: HashMap<String, arc::CircularArc>,
     },
@@ -245,118 +236,8 @@ impl Scene {
                 Arc::make_mut(slide).origin = origin;
                 Ok(Change::MoveSlide)
             }
-            Edit::JoinPaths {
-                id,
-                remove,
-                origin,
-                width,
-                height,
-                content,
-            } => {
-                let Content::Path {
-                    tool: path::Tool::Pen,
-                    nodes,
-                    closed: false,
-                } = &content
-                else {
-                    return Err("invalid_join");
-                };
-                let mut sources = std::collections::HashSet::new();
-                if remove.is_empty()
-                    || !origin.valid()
-                    || !width.is_finite()
-                    || !height.is_finite()
-                    || width <= 0.
-                    || height <= 0.
-                {
-                    return Err("invalid_join");
-                }
-                let mut count = 0;
-                for key in std::iter::once(&id).chain(&remove) {
-                    let object = self.objects.get(key).ok_or("unknown_object")?;
-                    let Content::Path {
-                        nodes,
-                        closed: false,
-                        ..
-                    } = &object.content
-                    else {
-                        return Err("invalid_join");
-                    };
-                    if !sources.insert(key) {
-                        return Err("invalid_join");
-                    }
-                    count += nodes.len();
-                }
-                if !(count - remove.len()..=count).contains(&nodes.len()) {
-                    return Err("invalid_join");
-                }
-                path::Tool::Pen.validate(nodes, false)?;
-                self.delete(remove)?;
-                let object = Arc::make_mut(self.objects.get_mut(&id).ok_or("unknown_object")?);
-                let base = object
-                    .parent
-                    .as_ref()
-                    .map(|key| self.slides[key].origin)
-                    .unwrap_or_default();
-                object.local = Point {
-                    x: origin.x - base.x,
-                    y: origin.y - base.y,
-                };
-                if !object.local.valid() {
-                    return Err("invalid_position");
-                }
-                object.width = width;
-                object.height = height;
-                object.content = content;
-                Ok(Change::JoinPaths)
-            }
-            Edit::SetPath {
-                id,
-                origin,
-                width,
-                height,
-                content,
-            } if origin.valid()
-                && width.is_finite()
-                && height.is_finite()
-                && width > 0.
-                && height > 0. =>
-            {
-                let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
-                let (
-                    Content::Path { tool: previous, .. },
-                    Content::Path {
-                        tool,
-                        nodes,
-                        closed,
-                    },
-                ) = (&object.content, &content)
-                else {
-                    return Err("not_path");
-                };
-                if tool != previous {
-                    return Err("path_tool_changed");
-                }
-                tool.validate(nodes, *closed)?;
-                let base = object
-                    .parent
-                    .as_ref()
-                    .map(|key| self.slides[key].origin)
-                    .unwrap_or_default();
-                let local = Point {
-                    x: origin.x - base.x,
-                    y: origin.y - base.y,
-                };
-                if !local.valid() {
-                    return Err("invalid_position");
-                }
-                let object = Arc::make_mut(object);
-                object.local = local;
-                object.width = width;
-                object.height = height;
-                object.content = content;
-                Ok(Change::EditPath)
-            }
+            Edit::JoinPaths { remove, path } => self.replace_path(path, Some(remove)),
+            Edit::SetPath(path) => self.replace_path(path, None),
             Edit::SetArcs { arcs } => self.set_arcs(arcs),
             Edit::SetStyle { styles } if !styles.is_empty() => {
                 for (id, style) in styles {

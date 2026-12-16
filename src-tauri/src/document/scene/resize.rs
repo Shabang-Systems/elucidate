@@ -25,7 +25,7 @@ impl Object {
                         &mut node.anchor.y
                     };
                     *component = 1. - *component;
-                    if let Some(handle) = &mut node.handle {
+                    for handle in node.handle.iter_mut().chain(&mut node.incoming) {
                         if axis == 0 {
                             handle.x = -handle.x;
                         } else {

@@ -40,10 +40,8 @@ export default function Properties({ ids }: { ids: string[] }) {
 
   return <aside {...tray}>
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
-    {!ids.some(id => objects[id].frame) && <>
-      <AlignmentFields ids={ids} framed={!parents.has(null)} />
-      <hr className="border-control-edge" />
-    </>}
+    <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />
+    <hr className="border-control-edge" />
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
     {type && <>
       <TypographyFields value={{ ...types[0], font: type.font, face: type.face, bullet: type.bullet ?? "none" }} mixed={mixedKeys(types)}

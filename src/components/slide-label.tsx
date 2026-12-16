@@ -22,7 +22,7 @@ export default function SlideLabel({ id, name, box, zoom, interactive }: LabelPr
     <foreignObject transform={`translate(${box.x} ${box.y}) scale(${1 / zoom})`}
       y={-26} width={box.width * zoom} height={22} className="text-xs font-medium text-slide-label">
       {editing ? (
-        <input autoFocus defaultValue={label} aria-label={STRINGS.editor.renameSlide}
+        <input data-rename autoFocus defaultValue={label} aria-label={STRINGS.editor.renameSlide}
           className="pointer-events-auto h-5 w-full rounded-sm border border-slide-focus bg-slide px-1 text-ink outline-none"
           onFocus={event => event.currentTarget.select()}
           onKeyDown={event => {

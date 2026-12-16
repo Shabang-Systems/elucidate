@@ -35,7 +35,9 @@ export function resizeGeometry(box: Box, kind: Content["kind"], handle: Handle, 
 export function reflectedContent(content: Content, [x, y]: [boolean, boolean]): Content {
   if (!x && !y) return content;
   if (content.kind === "path") return { ...content, nodes: content.nodes.map(node => ({
+    ...node,
     x: x ? 1 - node.x : node.x, y: y ? 1 - node.y : node.y,
+    incoming: node.incoming && { x: x ? -node.incoming.x : node.incoming.x, y: y ? -node.incoming.y : node.incoming.y },
     handle: node.handle && { x: x ? -node.handle.x : node.handle.x, y: y ? -node.handle.y : node.handle.y },
   })) };
   if (content.kind === "circle" && content.arc) {

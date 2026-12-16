@@ -1,13 +1,24 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { Menu, Submenu } from "@tauri-apps/api/menu";
+import { Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
 import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS } from "../shotcuts.js";
 import { navigate } from "./history";
-import { showMinimap } from "./slides";
+import { canJoin, joinPaths } from "./join";
+import { editScene, showMinimap } from "./slides";
 import { showTree } from "./tree";
 import { store } from "./store";
 
 const accelerator = (binding: string) => binding.replace("mod+", "CmdOrCtrl+");
+
+export function joinSelection() {
+  const { slides, focus } = store.getState();
+  const { selection, editingPath } = slides.viewport;
+  const target = document.activeElement;
+  if (focus.gesture || editingPath || selection.editing ||
+    (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea")))) return;
+  const edit = joinPaths(slides, selection.ids);
+  if (edit) store.dispatch(editScene(edit));
+}
 
 if (isTauri()) {
   Menu.default().then(async menu => {
@@ -18,7 +29,7 @@ if (isTauri()) {
       if (!(item instanceof Submenu)) continue;
       const title = await item.text();
       if (title === STRINGS.menu.view) view = item;
-      if (title !== "Edit") continue;
+      if (title !== STRINGS.menu.edit) continue;
       viewIndex = index + 1;
 
       // Replace Tauri's text-only Undo and Redo, preserving the other native items.
@@ -29,7 +40,7 @@ if (isTauri()) {
           accelerator: accelerator(typeof binding === "string" ? binding : binding[0]),
           action: () => {
             const focus = document.activeElement;
-            if (focus instanceof HTMLElement && (focus.isContentEditable || focus.matches("input, textarea"))) {
+            if (focus instanceof HTMLElement && !focus.closest("[data-properties], [data-rename], textarea[data-object]") && (focus.isContentEditable || focus.matches("input, textarea"))) {
               document.execCommand(command);
             } else {
               store.dispatch(navigate(command));
@@ -45,6 +56,23 @@ if (isTauri()) {
         accelerator: accelerator(SHORTCUTS.views.editor.toggleTree),
         action: () => store.dispatch(showTree(!store.getState().tree.open)),
       }, 2);
+      const join = await MenuItem.new({
+        text: STRINGS.tree.joinPaths,
+        accelerator: accelerator(SHORTCUTS.views.editor.joinPaths),
+        enabled: false,
+        action: joinSelection,
+      });
+      await item.insert(join, 3);
+      let enabled = false;
+      const refresh = () => {
+        const { slides } = store.getState();
+        const next = !slides.viewport.editingPath && canJoin(slides, slides.viewport.selection.ids);
+        if (next === enabled) return;
+        enabled = next;
+        void join.setEnabled(next).catch(console.error);
+      };
+      refresh();
+      store.subscribe(refresh);
     }
 
     if (!view) {

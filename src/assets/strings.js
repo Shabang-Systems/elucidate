@@ -82,6 +82,7 @@ export const STRINGS = {
     slide: "Slide", frame: "Frame",
     shapes: "Basic shapes", rectangle: "Rectangle", circle: "Circle",
     anchor: "Anchor", tangent: "Tangent",
+    penTools: "Pen tools", bend: "Bend", extendPath: "Extend path",
     pen: "Pen", sketch: "Sketch", line: "Line",
     text: "Text",
     textBox: "Text box",
