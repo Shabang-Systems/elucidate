@@ -16,11 +16,18 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   const probe = document.createElement("div");
   probe.className = textStyle + " invisible fixed top-0 left-0 pointer-events-none";
   Object.assign(probe.style, textLayout(type), { width: item.width + "px" });
-  const node = document.createTextNode(text);
-  probe.append(node);
+  // WKWebView can include the preceding newline in a range's first glyph.
+  // Separate blocks keep each hard break outside the measured text node.
+  const nodes = text.split(/\r?\n/).map(line => {
+    const block = document.createElement("div");
+    const node = document.createTextNode(line || "\u200b");
+    block.append(node);
+    probe.append(block);
+    return node;
+  });
   document.body.append(probe);
   const range = new Range();
-  range.setStart(node, 0);
+  range.setStart(nodes[0], 0);
   range.collapse(true);
   const inset = range.getBoundingClientRect().top;
   const lineHeight = type.size * type.lineHeight / 100;
@@ -28,14 +35,19 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   const words = unit === "word" || unit === "custom";
   const tokens = words ? segments(text, "word") : [];
   const rows = type.bullet && type.bullet !== "none" ? listRows(text, type.bullet) : [];
-  let paragraph = 0, word = 0, marked = -1;
+  let paragraph = 0, start = 0, word = 0, marked = -1;
   try {
     for (const { segment, index } of segments(text, "grapheme")) {
-      if (segment.includes("\n")) { paragraph++; continue; }
+      if (segment.includes("\n")) {
+        paragraph++;
+        start = index + segment.length;
+        continue;
+      }
       while (tokens[word + 1]?.index <= index) word++;
       if (/^\s+$/u.test(segment)) continue;
-      range.setStart(node, index);
-      range.setEnd(node, index + segment.length);
+      const node = nodes[paragraph];
+      range.setStart(node, index - start);
+      range.setEnd(node, index - start + segment.length);
       const rect = range.getBoundingClientRect();
       const key = unit === "textbox" ? 0 : unit === "line" ? rect.y : unit === "paragraph" ? paragraph : words ? word : index;
       const part: Fragment = fragments.get(key) ?? { text: "", runs: [], markers: [] };
