@@ -76,12 +76,31 @@ body {
 /* Switch the chrome without tinting authored artwork or the slide background. */
 [data-animation="true"] {
   --color-tool-active: var(--color-crimson);
-  --color-tool-focus: var(--color-crimson);
-  --color-object-focus: var(--color-crimson);
-  --color-object-hover: color-mix(in srgb, var(--color-crimson) 50%, transparent);
-  --color-object-glow: color-mix(in srgb, var(--color-crimson) 18%, transparent);
-  --color-scope-focus: color-mix(in srgb, var(--color-crimson) 45%, var(--color-slate-300));
-  --color-selection-edge: var(--color-crimson);
-  --color-selection-fill: color-mix(in srgb, var(--color-crimson) 12%, transparent);
-  --color-slide-focus: var(--color-crimson);
+  --color-tool-focus: var(--color-tool-active);
+  --color-tool-hover: color-mix(in srgb, var(--color-tool-active) 6%, transparent);
+  --color-object-focus: var(--color-tool-active);
+  --color-object-hover: color-mix(in srgb, var(--color-tool-active) 50%, transparent);
+  --color-object-glow: color-mix(in srgb, var(--color-tool-active) 18%, transparent);
+  --color-selection-edge: var(--color-tool-active);
+  --color-selection-fill: color-mix(in srgb, var(--color-tool-active) 12%, transparent);
+  --color-text-selection: color-mix(in srgb, var(--color-tool-active) 25%, transparent);
+
+  --color-slide-focus: var(--color-tool-active);
+  --color-slide-edge: color-mix(in srgb, var(--color-tool-active) 32%, var(--color-white));
+  --color-slide-preview: color-mix(in srgb, var(--color-tool-active) 8%, transparent);
+  --color-frame-guide: color-mix(in srgb, var(--color-tool-active) 45%, transparent);
+  --color-spacing-band: var(--color-slide-preview);
+  --color-spacing-stripe: color-mix(in srgb, var(--color-tool-active) 42%, transparent);
+  --color-alignment: color-mix(in srgb, var(--color-tool-active) 23%, transparent);
+
+  --color-tray-edge: color-mix(in srgb, var(--color-tool-active) 20%, var(--color-slate-200));
+  --color-scope-focus: color-mix(in srgb, var(--color-tool-active) 45%, var(--color-slate-300));
+  --color-control-edge: color-mix(in srgb, var(--color-tool-active) 22%, transparent);
+  --color-control: color-mix(in srgb, var(--color-tool-active) 5%, var(--color-slate-50));
+  --color-map-edge: var(--color-tool-active);
+  --color-map-view: var(--color-slide-preview);
+  --color-tree-edge: var(--color-tray-edge);
+  --color-tree-path: var(--color-tool-active);
+  --color-tree-current: var(--color-control);
+  accent-color: var(--color-tool-active);
 }

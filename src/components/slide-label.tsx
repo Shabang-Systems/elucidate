@@ -56,7 +56,7 @@ export default function SlideLabel({ id, name, box, zoom, interactive }: LabelPr
             {Array.from({ length: count }, (_, i) => <svg key={frames[first + i - 1]?.id ?? id}
               width="6" height="6" className="shrink-0" aria-hidden="true">
               <rect x="0.5" y="0.5" width="5" height="5" fill={first + i === current ? "currentColor" : "none"}
-                className={first + i === current ? "text-tool-active" : "text-ocean"}
+                className="text-tool-active"
                 stroke="currentColor" strokeWidth={first + i === current ? 1 : 0.5} />
             </svg>)}
           </span>}

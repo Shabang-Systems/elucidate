@@ -138,7 +138,7 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
     </foreignObject>
     {controlZoom && anchors.map(([x, y], i) => <g key={i} data-cel-control=""
       transform={`translate(${x} ${y}) scale(${1/controlZoom}) translate(-10 0)`}>
-      <circle r={3.3} className={`stroke-ocean ${paragraphs?.[i] === 0 ? "fill-tray" : "fill-ocean"}`} />
+      <circle r={3.3} className={`stroke-tool-active ${paragraphs?.[i] === 0 ? "fill-tray" : "fill-tool-active"}`} />
       <circle data-bullet-show={i} r={8} fill="transparent" className="cursor-pointer" pointerEvents="all"
         aria-label={STRINGS.animation.paragraph + " " + (i + 1)}
         onPointerDown={e => {

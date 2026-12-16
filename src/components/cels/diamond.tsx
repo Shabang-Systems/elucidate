@@ -59,8 +59,8 @@ function Port({ path, object }: { path: string; object: string }) {
       }
     }}>
     <Icon size={11} fill={keyed ? "currentColor" : "none"} />
-    {wire && createPortal(<svg className="pointer-events-none fixed inset-0 z-50 size-full">
-      <line x1={wire.from.x} y1={wire.from.y} x2={wire.to.x} y2={wire.to.y} className="stroke-crimson" strokeDasharray="3 3" />
+    {wire && createPortal(<svg data-animation="true" className="pointer-events-none fixed inset-0 z-50 size-full">
+      <line x1={wire.from.x} y1={wire.from.y} x2={wire.to.x} y2={wire.to.y} className="stroke-tool-active" strokeDasharray="3 3" />
     </svg>, document.body)}
   </button>;
 }

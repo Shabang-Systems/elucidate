@@ -22,7 +22,7 @@ export function Controls({ items, before, zoom }: { items: Map<string, Item>; be
     {Array.from(items.values()).map(item => {
       if (item.parent !== slide || (groups.scope && !groups.inside.has(item.id))) return null;
       return <g key={item.id} transform={`translate(${item.x + item.width} ${item.y}) scale(${1/zoom}) translate(10 -10)`}>
-        <circle className={`stroke-ocean ${item.show !== false ? "fill-ocean" : "fill-tray"}`} r={3.3} />
+        <circle className={`stroke-tool-active ${item.show !== false ? "fill-tool-active" : "fill-tray"}`} r={3.3} />
         <circle data-show={item.id} aria-label={item.show !== false ? STRINGS.animation.hide : STRINGS.animation.reveal}
           r={8} fill="transparent" pointerEvents="all" className="cursor-pointer"
           onPointerDownCapture={e => {
