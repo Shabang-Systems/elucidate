@@ -5,6 +5,7 @@ import { previewField } from "../../api/slides";
 import { DragDot } from "../ui/drag-dot";
 import type { Item } from "../scene";
 import type { Point } from "../../api/scene";
+import { SelectableEdge } from "./edge";
 import { useCel } from "./use-cel";
 
 export function Rotation({ item, zoom }: { item: Item; zoom: number }) {
@@ -32,7 +33,7 @@ export function Rotation({ item, zoom }: { item: Item; zoom: number }) {
 }
 
 export function MotionPath({ item, previous, zoom, preview }: { item: Item; previous: Item; zoom: number; preview?: boolean }) {
-  const { transition, change } = useCel();
+  const { transition, change, modify } = useCel();
   const [draft, setDraft] = useState<Point>();
   const saved = transition?.changes[item.id]?.motion ?? { x: 0, y: 0 };
   const start = { x: previous.x + previous.width/2, y: previous.y + previous.height/2 };
@@ -40,24 +41,28 @@ export function MotionPath({ item, previous, zoom, preview }: { item: Item; prev
   const x = (start.x + end.x)/2 + (draft ?? saved).x;
   const y = (start.y + end.y)/2 + (draft ?? saved).y;
   const path = `M${start.x} ${start.y} Q${x} ${y} ${end.x} ${end.y}`;
+  const edge = (marker?: React.ReactNode) => <SelectableEdge path={path} label={STRINGS.animation.motion}
+    remove={() => modify((_, step) => {
+      const patch = step.changes[item.id] ??= {};
+      patch.unlinked = true;
+      delete patch.motion;
+    })}>{marker}</SelectableEdge>;
   if (preview) {
     // The tangent at the midpoint of a quadratic is parallel to the chord.
     const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
     const midX = (start.x + 2*x + end.x)/4, midY = (start.y + 2*y + end.y)/4;
-    return <g data-motion={item.id} pointerEvents="none" className="stroke-tool-active" opacity={0.55} fill="none">
-      <path d={path} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-      <path transform={`translate(${midX} ${midY}) rotate(${angle}) scale(${1/zoom})`}
-        d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />
-    </g>;
+    return edge(<path data-motion={item.id} pointerEvents="none" stroke="currentColor" fill="none"
+      transform={`translate(${midX} ${midY}) rotate(${angle}) scale(${1/zoom})`}
+      d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />);
   }
   return <g data-cel-control="">
-    <path d={path} strokeWidth={1.5} fill="none" className="stroke-tool-active" vectorEffect="non-scaling-stroke" />
-    <path d={`M${start.x} ${start.y} L${x} ${y} L${end.x} ${end.y}`} strokeDasharray="3 4" fill="none" className="stroke-object-hover" vectorEffect="non-scaling-stroke" />
+    {!transition?.changes[item.id]?.unlinked && edge()}
+    <path pointerEvents="none" d={`M${start.x} ${start.y} L${x} ${y} L${end.x} ${end.y}`} strokeDasharray="3 4" fill="none" className="stroke-object-hover" vectorEffect="non-scaling-stroke" />
     <g transform={`translate(${x} ${y}) scale(${1/zoom})`}>
       <DragDot id={item.id} label={STRINGS.animation.motion} x={0} y={0} onCancel={() => setDraft(undefined)}
         onDrag={(d, drop) => {
           const motion = { x: saved.x + d.x/zoom, y: saved.y + d.y/zoom };
-          if (drop) change(item.id, { motion });
+          if (drop) change(item.id, { motion, unlinked: false });
           setDraft(drop ? undefined : motion);
         }} />
     </g>

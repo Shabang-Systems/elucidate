@@ -232,8 +232,13 @@ impl Animation {
             if let Some(prev) = prev {
                 for (id, value) in values.iter_mut() {
                     let old = &prev[id];
+                    let change = transition.and_then(|step| step.changes.get(id));
+                    if change.is_some_and(|patch| patch["unlinked"] == true) {
+                        value.clone_from(old);
+                        continue;
+                    }
                     *value = mix(old, value, t);
-                    if let Some(patch) = transition.and_then(|step| step.changes.get(id)) {
+                    if let Some(patch) = change {
                         for axis in ["x", "y"] {
                             if let (Some(x), Some(delta)) =
                                 (value[axis].as_f64(), patch["motion"][axis].as_f64())

@@ -44,7 +44,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     if (selected.length && !selected.includes(to.id) && !selected.includes(from.id)) return null;
     const text = from.content?.kind === "text" && to.content?.kind === "text";
     const patch = transition?.changes[to.id];
-    if (!link && !text && ghosts && tool !== "motion" && from.show !== false && to.show !== false &&
+    if (!link && !text && !patch?.unlinked && ghosts && tool !== "motion" && from.show !== false && to.show !== false &&
         (Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8)) {
       return <MotionPath key={to.id} item={to} previous={from} zoom={zoom} preview />;
     }

@@ -36,6 +36,22 @@ fn demo() -> (Scene, [String; 3]) {
 }
 
 #[test]
+fn disconnecting_motion_preserves_both_poses() {
+    let (mut scene, [key, _, _]) = demo();
+    let step = scene.animation.transitions.entry(key).or_default();
+    step.changes
+        .insert("a".into(), json!({"x":300,"unlinked":true}));
+    step.changes.insert("b".into(), json!({"x":600}));
+    let mid = scene.evaluate("s", 1, 0.5).unwrap();
+    assert_eq!(mid.objects["a"].local.x, 100.);
+    assert_eq!(mid.objects["b"].local.x, 500.);
+    assert_eq!(
+        scene.evaluate("s", 1, 1.).unwrap().objects["a"].local.x,
+        300.
+    );
+}
+
+#[test]
 fn editing_the_past_inherits_only_untouched_fields_and_never_mutates_design() {
     let (mut scene, [first, _, last]) = demo();
     scene

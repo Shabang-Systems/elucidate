@@ -23,7 +23,7 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
   },
   components: {
-    edge: { unlink: ["delete", "backspace"] },
+    edge: { close: "escape", unlink: ["delete", "backspace"] },
     animation: {
       handle: "a", constraint: "k", connect: "m", motion: "p", show: "s", select: "v", pan: "h",
       previous: "left", next: "right", insert: "shift+right", play: "space", trigger: "enter", leave: "escape",

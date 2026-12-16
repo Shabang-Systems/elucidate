@@ -29,6 +29,15 @@ test("a slide is cel zero and moving a pose keeps the design unchanged", () => {
   expect(authorEdit({ type: "transform", ids: ["a"], action: "flipX" }, cursor, true)).toBeUndefined();
 });
 
+test("disconnecting motion holds the previous pose until the destination", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data, "s", 0).changes.a = { x: 180, unlinked: true };
+  const base = { ...document(), animation: data };
+  const cursor = { owner: "s", index: 1 };
+  expect(previewScene(base, cursor, 0.5).objects.a.x).toBe(20);
+  expect(previewScene(base, cursor, 1).objects.a.x).toBe(180);
+});
+
 test("rapid append rebases over the preceding pose and keeps an explicit unpin", () => {
   const data = structuredClone(emptyAnimation);
   const t = insertCel(data, "s", 0);
