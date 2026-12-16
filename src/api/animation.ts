@@ -2,7 +2,7 @@ import type { Point } from "./scene";
 
 export type Morph = {
   from: string; to: string;
-  mode: "move" | "morph" | "crossfade" | "typewriter";
+  mode: "move" | "morph" | "crossfade" | "typewriter" | "draw" | "scale" | "wipe" | "instant";
   unit: "textbox" | "paragraph" | "line" | "word" | "character" | "glyph" | "custom";
   matching: "content" | "position" | "manual";
   anchors?: [number, number][];

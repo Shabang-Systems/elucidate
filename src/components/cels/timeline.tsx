@@ -85,12 +85,11 @@ export function Timeline() {
     </div>
     <button className={button} title={s.next} aria-label={s.next} onClick={() => go(index + 1, true)}><Plus size={16} /></button>
     <button className={button} aria-label={s.ghosts} aria-pressed={ghosts}
-      data-tooltip-id={tooltip} data-tooltip-content={ghosts ? s.hideGhosts : s.showGhosts}
+      data-tooltip-id={tooltip} data-tooltip-content={s.ghosts}
       onClick={() => dispatch(setDesk({ ghosts: !ghosts }))}>
       <svg aria-hidden width="22" height="18" viewBox="0 0 22 18" fill="currentColor">
-        <circle cx="5" cy="11" r="4.5" opacity="0.32" />
-        <circle cx="17" cy="7" r="4.5" opacity="0.48" />
-        <circle cx="11" cy="9" r="4.5" />
+        <circle cx="7" cy="10" r="5" opacity="0.32" />
+        <circle cx="15" cy="8" r="5" />
       </svg>
     </button>
     <Tooltip id={tooltip} delayShow={300} />

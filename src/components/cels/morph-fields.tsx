@@ -25,15 +25,16 @@ export function MorphFields({ heading, morph, update, remove }: Props) {
     (state.slides.objects[morph.to]?.content.kind === "text"));
   const [draft, setDraft] = useState<[number, number][]>();
   const pairs = draft ?? morph.anchors ?? [];
-  const matches = morph.mode !== "typewriter" && morph.mode !== "crossfade";
-  const modes = text ? labels.modes : mixed ? { crossfade: labels.modes.crossfade } : { morph: labels.modes.morph, crossfade: labels.modes.crossfade };
+  const matches = !mixed && (morph.mode === "morph" || (text && morph.mode === "move"));
+  const { draw, scale, wipe, instant } = labels.effects;
+  const modes = { ...labels.modes, draw, scale, wipe, instant };
   return <div className="grid gap-2 border-t border-tray-edge pt-2">
     {heading}
     <Choice label={labels.mode} options={modes} value={morph.mode} onChange={mode => update({
-      mode, matching: mode === "morph" ? "position" : "content", anchors: [],
+      mode, matching: text ? "content" : "position", anchors: [],
       unit: mode === "typewriter" ? "character" : morph.unit,
     })} />
-    {text && morph.mode !== "crossfade" &&
+    {text && (matches || morph.mode === "typewriter") &&
       <Choice label={labels.unit} options={labels.units} value={morph.unit}
         onChange={unit => update({ unit, matching: unit === "custom" ? "manual" : morph.matching, anchors: [] })} />}
     {matches && <Choice label={labels.matching} value={morph.matching}

@@ -1,10 +1,12 @@
 import { useId, type ReactNode } from "react";
+import type { Morph } from "../../api/animation";
+import { TypedText } from "./text-morph";
 import { paint, vectorPath } from "../../api/morph/vector";
 import type { Item } from "../scene";
 
-type Props = { item: Item; progress: number; effect?: string; children: ReactNode };
+type Props = { unit?: Morph["unit"]; item: Item; progress: number; effect?: string; children: ReactNode };
 
-export function Appearance({ item, progress, effect, children }: Props) {
+export function Appearance({ item, progress, effect, children, unit }: Props) {
   const mask = useId().replace(/:/g, "");
   const t = Math.max(0, Math.min(1, progress));
   if (!t) return null;
@@ -13,7 +15,9 @@ export function Appearance({ item, progress, effect, children }: Props) {
   let transform = `rotate(${rotation} ${cx} ${cy})`;
   let alpha = opacity;
   if (t === 1) return <g opacity={opacity} transform={transform}>{children}</g>;
-  if (effect === "draw" && item.content?.kind !== "text") {
+  if (effect === "typewriter" && item.content?.kind === "text") {
+    children = <TypedText item={item} progress={t} unit={unit} />;
+  } else if (effect === "draw" && item.content?.kind !== "text") {
     const path = vectorPath(item);
     const style = paint(item);
     // A temporary outline lets fill-only objects draw before filling in.
@@ -22,9 +26,10 @@ export function Appearance({ item, progress, effect, children }: Props) {
     children = <path transform={`translate(${path.x} ${path.y})`} d={path.d} pathLength={1} strokeDasharray={`${t} 1`}
       stroke={temporary ? style.fill : style.stroke} strokeWidth={temporary ? 2 * (1 - fill) : style.strokeWidth}
       strokeLinejoin="round" fill={style.fill} fillRule="evenodd" fillOpacity={fill} pointerEvents="none" />;
-  } else if (effect === "wipe" || effect === "draw") {
+  } else if (effect === "wipe" || effect === "draw" || effect === "typewriter") {
+    const fraction = effect === "typewriter" ? Math.floor(t * 16) / 16 : t;
     children = <>
-      <defs><clipPath id={mask}><rect x={x} y={y} width={width * t} height={height} /></clipPath></defs>
+      <defs><clipPath id={mask}><rect x={x} y={y} width={width * fraction} height={height} /></clipPath></defs>
       <g clipPath={`url(#${mask})`}>{children}</g>
     </>;
   } else if (effect === "scale") {

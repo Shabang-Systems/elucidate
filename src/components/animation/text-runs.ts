@@ -1,6 +1,7 @@
 import type { Morph } from "../../api/animation";
 import { segments, type Fragment } from "../../api/morph/fragments";
 import { paint } from "../../api/morph/vector";
+import { listRows } from "../../api/list";
 import { defaultType } from "../../api/style";
 import { measureTextHeight, textLayout, textStyle } from "../text-metrics";
 import type { Item } from "../scene";
@@ -22,7 +23,8 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   const fragments = new Map<number, Fragment>();
   const words = unit === "word" || unit === "custom";
   const tokens = words ? segments(text, "word") : [];
-  let paragraph = 0, word = 0;
+  const rows = type.bullet && type.bullet !== "none" ? listRows(text, type.bullet) : [];
+  let paragraph = 0, word = 0, marked = -1;
   try {
     for (const { segment, index } of segments(text, "grapheme")) {
       if (segment.includes("\n")) { paragraph++; continue; }
@@ -32,9 +34,15 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
       range.setEnd(node, index + segment.length);
       const rect = range.getBoundingClientRect();
       const key = unit === "textbox" ? 0 : unit === "line" ? rect.y : unit === "paragraph" ? paragraph : words ? word : index;
-      const part = fragments.get(key) ?? { text: "", runs: [] };
+      const part: Fragment = fragments.get(key) ?? { text: "", runs: [], markers: [] };
       const last = part.runs[part.runs.length - 1];
       const x = item.x + rect.x, y = top + rect.y;
+      // Keep the marker with its first visible word without changing text matching or manual indices.
+      if (rows[paragraph] && marked !== paragraph) {
+        marked = paragraph;
+        part.markers.push({ x: x - (type.bulletGap ?? type.size / 2), y, width: type.size, height: rect.height,
+          text: rows[paragraph].marker, marker: true, opacity: item.paragraphs?.[paragraph] ?? 1 });
+      }
       if (last && last.y === y && Math.abs(last.x + last.width - x) < 1.5) {
         last.text += segment;
         last.width = x + rect.width - last.x;
@@ -48,5 +56,5 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   } finally {
     probe.remove();
   }
-  return { fragments: [...fragments.values()], top, height, text, item, type };
+  return [...fragments.values()];
 }

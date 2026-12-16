@@ -171,7 +171,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
         >
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
             <Scene items={items} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
-            {enabled && !previewing && <Ghosts items={items} before={sheets.before} after={sheets.after}
+            {enabled && !previewing && <Ghosts items={items} before={sheets.before}
               slide={slide} zoom={zoom} ghosts={ghosts} index={index} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}

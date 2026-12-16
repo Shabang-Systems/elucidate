@@ -1,24 +1,46 @@
 import type { ReactNode } from "react";
 import type { Morph } from "../../api/animation";
 import { mix } from "../../api/morph/contour";
+import { displayText } from "../../api/references";
+import { useAppSelector } from "../../api/store";
 import type { Item } from "../scene";
+import { Appearance } from "./appearance";
 import { OutlineMorph } from "./outline-morph";
 import { TextMorph } from "./text-morph";
 
 type Props = { from: Item; to: Item; morph: Morph; progress: number; source: ReactNode; target: ReactNode };
 
-export function ObjectMorph({ from, to, progress, morph, source, target }: Props) {
+export function ObjectMorph({ from, to, morph, progress, source, target }: Props) {
   const t = Math.max(0, Math.min(1, progress));
   const a = from.content?.kind === "text", b = to.content?.kind === "text";
+  const left = useAppSelector(state => from.content?.kind === "text" ? displayText(from.content.text, state.slides) : "");
+  const right = useAppSelector(state => to.content?.kind === "text" ? displayText(to.content.text, state.slides) : "");
+  const { mode } = morph;
+  if (mode !== "crossfade" && mode !== "move" && mode !== "morph") {
+    const leaving = t < 0.5;
+    return <Appearance item={leaving ? from : to} effect={mode}
+      progress={mode === "instant" ? 1 : Math.abs(2 * t - 1)} unit={a && b ? morph.unit : "character"}>
+      {leaving ? source : target}
+    </Appearance>;
+  }
+
+  const start = { x: from.x + from.width/2, y: from.y + from.height/2 };
+  const end = { x: to.x + to.width/2, y: to.y + to.height/2 };
+  const x = mix(start.x, end.x, t), y = mix(start.y, end.y, t);
   const angle = mix(from.rotation ?? 0, to.rotation ?? 0, t);
-  const x = mix(from.x + from.width / 2, to.x + to.width / 2, t);
-  const y = mix(from.y + from.height / 2, to.y + to.height / 2, t);
-  const crossfade = morph.mode === "crossfade" || a !== b;
-  const props = { from, to, morph, progress: t };
+  let body: ReactNode;
+  if (t === 0 || t === 1) body = t === 0 ? source : target;
+  else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
+    const move = mode === "move";
+    body = <>
+      <g opacity={1 - t} transform={move ? `translate(${x-start.x} ${y-start.y})` : undefined}>{source}</g>
+      <g opacity={t} transform={move ? `translate(${x-end.x} ${y-end.y})` : undefined}>{target}</g>
+    </>;
+  } else if (a && b) body = <TextMorph leftText={left} rightText={right} from={from} to={to} morph={morph} progress={t} />;
+  else body = <OutlineMorph morph={morph} progress={t}
+    from={a ? { ...from, content: { kind: "text", text: left } } : from}
+    to={b ? { ...to, content: { kind: "text", text: right } } : to} />;
   return <g pointerEvents="none" opacity={mix(from.opacity ?? 1, to.opacity ?? 1, t)} transform={`rotate(${angle} ${x} ${y})`}>
-    {t === 0 ? source : t === 1 ? target : crossfade ? <>
-      <g opacity={1 - t}>{source}</g>
-      <g opacity={t}>{target}</g>
-    </> : a ? <TextMorph {...props} /> : <OutlineMorph {...props} />}
+    {body}
   </g>;
 }

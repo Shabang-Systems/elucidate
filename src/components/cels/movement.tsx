@@ -31,7 +31,7 @@ export function Rotation({ item, zoom }: { item: Item; zoom: number }) {
   </g>;
 }
 
-export function MotionPath({ item, previous, zoom }: { item: Item; previous: Item; zoom: number }) {
+export function MotionPath({ item, previous, zoom, preview }: { item: Item; previous: Item; zoom: number; preview?: boolean }) {
   const { transition, change } = useCel();
   const [draft, setDraft] = useState<Point>();
   const saved = transition?.changes[item.id]?.motion ?? { x: 0, y: 0 };
@@ -39,8 +39,19 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
   const end = { x: item.x + item.width/2, y: item.y + item.height/2 };
   const x = (start.x + end.x)/2 + (draft ?? saved).x;
   const y = (start.y + end.y)/2 + (draft ?? saved).y;
+  const path = `M${start.x} ${start.y} Q${x} ${y} ${end.x} ${end.y}`;
+  if (preview) {
+    // The tangent at the midpoint of a quadratic is parallel to the chord.
+    const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+    const midX = (start.x + 2*x + end.x)/4, midY = (start.y + 2*y + end.y)/4;
+    return <g data-motion={item.id} pointerEvents="none" className="stroke-tool-active" opacity={0.55} fill="none">
+      <path d={path} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <path transform={`translate(${midX} ${midY}) rotate(${angle}) scale(${1/zoom})`}
+        d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />
+    </g>;
+  }
   return <g data-cel-control="">
-    <path d={`M${start.x} ${start.y} Q${x} ${y} ${end.x} ${end.y}`} strokeWidth={1.5} fill="none" className="stroke-tool-active" vectorEffect="non-scaling-stroke" />
+    <path d={path} strokeWidth={1.5} fill="none" className="stroke-tool-active" vectorEffect="non-scaling-stroke" />
     <path d={`M${start.x} ${start.y} L${x} ${y} L${end.x} ${end.y}`} strokeDasharray="3 4" fill="none" className="stroke-object-hover" vectorEffect="non-scaling-stroke" />
     <g transform={`translate(${x} ${y}) scale(${1/zoom})`}>
       <DragDot id={item.id} label={STRINGS.animation.motion} x={0} y={0} onCancel={() => setDraft(undefined)}

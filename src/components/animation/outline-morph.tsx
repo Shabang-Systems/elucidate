@@ -4,14 +4,17 @@ import { matchContours, contourPath, mix } from "../../api/morph/contour";
 import { paint, vectorContours, type Outline } from "../../api/morph/vector";
 import { glyphContours } from "../../api/morph/glyph";
 import type { Run } from "../../api/morph/fragments";
+import { textRuns } from "./text-runs";
 import { defaultType } from "../../api/style";
 import type { Item } from "../scene";
 
 type Props = { from: Item; to: Item; progress: number; morph: Morph; left?: Run; right?: Run };
 
 function contours(item: Item, run?: Run) {
-  if (!run) return vectorContours(item);
-  const shapes = glyphContours(run, paint(item).typography ?? defaultType);
+  if (item.content?.kind !== "text") return vectorContours(item);
+  const type = paint(item).typography ?? defaultType;
+  const runs = run ? [run] : textRuns(item, item.content.text, "textbox").flatMap(f => [...f.markers, ...f.runs]);
+  const shapes = runs.filter(r => r.opacity > 0).flatMap(r => glyphContours(r, type));
   return shapes.sort((a, b) => b.points.length - a.points.length);
 }
 
@@ -27,7 +30,7 @@ export function OutlineMorph({ from, to, progress: t, morph, left, right }: Prop
   const plan = useMemo(() => {
     const a = contours(from, left), b = contours(to, right);
     return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => {
-      const x = a[i] ?? collapsed(b[i]), y = b[i] ?? collapsed(a[i]);
+      const x = a[i] ?? collapsed(a[0] ?? b[i]), y = b[i] ?? collapsed(b[0] ?? a[i]);
       const pins = (morph.anchors ?? []).map(([u, v]): [number, number] => [x.knots[u], y.knots[v]]);
       return { spans: matchContours(x, y, pins), closed: x.closed && y.closed };
     });

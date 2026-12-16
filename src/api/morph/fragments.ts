@@ -2,8 +2,8 @@
 import type { Morph } from "../animation";
 import type { Box } from "../scene";
 
-export type Run = Box & { text: string; opacity: number };
-export type Fragment = { text: string; runs: Run[] };
+export type Run = Box & { text: string; opacity: number; marker?: boolean };
+export type Fragment = { text: string; runs: Run[]; markers: Run[] };
 
 // Keep UTF-16 offsets for DOM ranges, but never bisect an emoji or combining mark.
 export function segments(text: string, granularity: "word" | "grapheme") {
@@ -36,6 +36,17 @@ export function matchFragments(a: string[], b: string[], morph: Morph) {
     if (pairs.has(x) || morph.matching === "manual") continue;
     const y = morph.matching === "position" ? x : available.get(text)?.pop() ?? -1;
     if (y in b && !used.has(y)) { pairs.set(x, y); used.add(y); }
+  }
+  // Keep unchanged words intact, then morph the remaining substitutions in reading order.
+  if (morph.mode === "morph" && morph.matching === "content") {
+    let y = 0;
+    for (const x of a.keys()) {
+      if (pairs.has(x)) continue;
+      while (used.has(y)) y++;
+      if (y >= b.length) break;
+      pairs.set(x, y);
+      used.add(y++);
+    }
   }
   const result: [number, number][] = a.map((_, i) => [i, pairs.get(i) ?? -1]);
   for (let i = 0; i < b.length; i++) if (!used.has(i)) result.push([-1, i]);

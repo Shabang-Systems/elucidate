@@ -14,6 +14,16 @@ test("Move matches repeated words once and retains independent insertions", () =
     .toEqual([[0,-1], [1,0]]);
 });
 
+test("text morph matches surviving words before pairing replacements", () => {
+  const morph: Morph = { ...move, mode: "morph" };
+  expect(matchFragments(["a", "chicken"], ["a", "new", "chicken"], morph))
+    .toEqual([[0, 0], [1, 2], [-1, 1]]);
+  expect(matchFragments(["red", "apple"], ["green", "apple"], morph))
+    .toEqual([[0, 0], [1, 1]]);
+  expect(matchFragments(["a", "b"], ["a", "x", "b"], { ...morph, matching: "position" }))
+    .toEqual([[0, 0], [1, 1], [-1, 2]]);
+});
+
 test("grapheme units retain combining marks, surrogate pairs and joined emoji", () => {
   expect(segments("e\u0301👩‍🎨!", "grapheme").map(token => token.segment)).toEqual(["e\u0301", "👩‍🎨", "!"]);
 });

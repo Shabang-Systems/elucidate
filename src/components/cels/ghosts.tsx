@@ -3,16 +3,16 @@ import { onionLayer, projectFilm } from "../../api/cels/acetate";
 import Scene, { type Item } from "../scene";
 
 type Props = {
-  items: Item[]; before?: Item[]; after?: Item[];
+  items: Item[]; before?: Item[];
   zoom: number; index: number; slide: string; ghosts: boolean;
 };
 
-function Onion({ items, zoom, future }: { items: Item[]; zoom: number; future?: boolean }) {
+function Onion({ items, zoom }: { items: Item[]; zoom: number }) {
   const id = useId().replace(/:/g, "");
   if (!items.length) return null;
-  return <g opacity={future ? 0.17 : 0.2} filter={`url(#${id})`} data-onion={future ? "after" : "before"}>
+  return <g opacity={0.2} filter={`url(#${id})`} data-onion="before">
     <defs><filter id={id} colorInterpolationFilters="sRGB">
-      <feFlood floodColor={future ? "var(--color-ocean)" : "var(--color-slide-label)"} />
+      <feFlood floodColor="var(--color-slide-label)" />
       <feComposite in2="SourceAlpha" operator="in" />
     </filter></defs>
     <Scene items={items} zoom={zoom} ghost />
@@ -63,7 +63,7 @@ function Film({ box, zoom, direction, items }: { box: Item; zoom: number; direct
   </g>;
 }
 
-export function Ghosts({ items, before, after, zoom, slide, index, ghosts }: Props) {
+export function Ghosts({ items, before, zoom, slide, index, ghosts }: Props) {
   const previous = useRef({ slide, index });
   const [turn, setTurn] = useState(0);
   useLayoutEffect(() => {
@@ -73,12 +73,9 @@ export function Ghosts({ items, before, after, zoom, slide, index, ghosts }: Pro
   const current = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
   const box = current.get(slide);
   if (!box) return null;
-  const past = onionLayer(before, current, slide);
-  const future = onionLayer(after, current, slide);
-  const distinct = onionLayer(future, new Map(past.map(item => [item.id, item])), slide);
+  const past = ghosts ? onionLayer(before, current, slide) : [];
   return <g pointerEvents="none" aria-hidden="true">
     {ghosts && <Onion items={past} zoom={zoom} />}
-    {ghosts && <Onion items={distinct} zoom={zoom} future />}
-    {!!turn && <Film key={index} box={box} zoom={zoom} direction={turn} items={turn > 0 ? past : future} />}
+    {!!turn && <Film key={index} box={box} zoom={zoom} direction={turn} items={past} />}
   </g>;
 }

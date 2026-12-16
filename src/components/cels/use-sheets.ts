@@ -7,7 +7,7 @@ import { eased } from "../../api/cels/timing";
 import type { Scene } from "../../api/scene";
 import { sceneItems } from "../../views/Editor/layout";
 
-type Sheets = { before?: Scene; current: Scene; after?: Scene; index: number; owner: string };
+type Sheets = { before?: Scene; current: Scene; index: number; owner: string };
 export function useSheets() {
   const dispatch = useAppDispatch();
   const owner = useAppSelector(selectOwner);
@@ -27,14 +27,14 @@ export function useSheets() {
     const at = (i: number) => sample(base, {
       owner, index: draft?.owner === owner && i >= draft.index ? i - 1 : i,
     }, 1, positions);
-    Promise.all([at(index), index ? at(index - 1) : undefined, index < (sequence?.length ?? 0) ? at(index + 1) : undefined])
-      .then(([current, before, after]) => {
+    Promise.all([at(index), index ? at(index - 1) : undefined])
+      .then(([current, before]) => {
         if (!active) return;
         dispatch(restoreScene({ ...current, alignment: undefined }));
-        setSheets({ before, current, after, index, owner });
+        setSheets({ before, current, index, owner });
       }).catch(error => { if (active) console.error(error); });
     return () => { active = false; };
-  }, [dispatch, base, owner, index, sequence, enabled, draft, positions, pending]);
+  }, [dispatch, base, owner, index, enabled, draft, positions, pending]);
 
   useLayoutEffect(() => {
     latest.current = progress ?? 0;
@@ -62,7 +62,6 @@ export function useSheets() {
   const stack = useMemo(() => {
     if (!sheets || sheets.owner !== owner || sheets.index !== index) return {};
     const before = sheets.before && sceneItems(sheets.before);
-    const after = sheets.after && sceneItems(sheets.after);
     const current = sceneItems(sheets.current);
     const changes = { ...transition?.changes };
     const morphs = [...(transition?.morphs ?? [])];
@@ -82,14 +81,14 @@ export function useSheets() {
         morphs.push(...step.morphs);
       }
     }
-    return { before, after, current, changes, morphs };
+    return { before, current, changes, morphs };
   }, [sheets, owner, index, base, transition]);
-  const { before, after, current, changes, morphs } = stack;
+  const { before, current, changes, morphs } = stack;
   const motion = progress !== undefined && sampled?.index === index && before && current ? {
     before, after: current, progress: sampled.fraction, changes, morphs,
   } : undefined;
   const sampleItems = motion && sampled ? sceneItems(sampled.scene) : undefined;
-  return { before, after, motion, sample: enabled
+  return { before, motion, sample: enabled
     ? sampleItems?.filter(item => item.id === slide || item.parent === slide)
     : sampleItems };
 }

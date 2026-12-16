@@ -10,11 +10,11 @@ import { setSelection } from "../../api/slides";
 import { setDesk } from "../../api/cels/studio";
 
 type Props = {
-  start: Point; end: Point; zoom: number; offset?: number;
+  start: Point; end: Point; zoom: number; offset?: number; atDestination?: boolean;
   label: string; children?: ReactNode; remove: () => void;
 };
 
-export function Edge({ start, end, zoom, offset = 0, label, children, remove }: Props) {
+export function Edge({ start, end, zoom, offset = 0, atDestination = false, label, children, remove }: Props) {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.studio.tool);
   const panel = useRef<HTMLDivElement>(null);
@@ -22,7 +22,8 @@ export function Edge({ start, end, zoom, offset = 0, label, children, remove }: 
   const x = (end.x - start.x) * zoom, y = (end.y - start.y) * zoom;
   const loop = Math.hypot(x, y) < 24;
   const cx = x / 2, cy = y / 2 + offset - (loop ? 25 : 0);
-  const path = loop ? `M0 0 C-34 -34 34 -34 ${x} ${y}` : `M0 0 Q${cx} ${cy + offset} ${x} ${y}`;
+  let path = loop ? `M0 0 C-34 -34 34 -34 ${x} ${y}` : `M0 0 Q${cx} ${cy + offset} ${x} ${y}`;
+  if (atDestination) path = loop ? "" : `M0 0 Q${cx} ${Math.min(0, y) - Math.min(Math.abs(x)/10, 72)} ${x} ${y}`;
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     const element = panel.current;
@@ -54,9 +55,10 @@ export function Edge({ start, end, zoom, offset = 0, label, children, remove }: 
       popover.style.top = Math.max(8, Math.min(e.clientY + 10, innerHeight - popover.offsetHeight - 8)) + "px";
     }}>
     <title>{label}</title>
+    {atDestination && path && <circle r={2.5} fill="currentColor" />}
     <path d={path} fill="none" stroke="currentColor" strokeDasharray="3 3" />
     <path d={path} fill="none" stroke="transparent" strokeWidth={10} pointerEvents={tool && tool !== "connect" && tool !== "constraint" ? "none" : "stroke"} />
-    <g transform={`translate(${cx} ${cy})`} pointerEvents="all" data-edge-button="">
+    <g transform={`translate(${atDestination ? x : cx} ${atDestination ? y : cy})`} pointerEvents="all" data-edge-button="">
       <circle r={8} className="fill-tray" stroke="currentColor" />
       <Link2 size={11} x={-5.5} y={-5.5} pointerEvents="none" />
     </g>
