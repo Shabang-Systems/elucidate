@@ -1,0 +1,354 @@
+use super::super::{Edit, Scene};
+use super::{Connection, Keyframe};
+use crate::document::viewport::Viewport;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+fn apply(scene: &mut Scene, value: Value) {
+    scene.apply(serde_json::from_value(value).unwrap()).unwrap();
+}
+
+fn demo() -> (Scene, [String; 3]) {
+    let mut scene = Scene::default();
+    for (id, x) in [("s", 0), ("other", 1920)] {
+        apply(
+            &mut scene,
+            json!({"type":"addSlide","id":id,"origin":{"x":x,"y":0}}),
+        );
+    }
+    for (id, x) in [("a", 100), ("b", 400), ("c", 700)] {
+        apply(
+            &mut scene,
+            json!({"type":"addObject","id":id,"origin":{"x":x,"y":100},"width":100,"height":100,"content":{"kind":"circle"}}),
+        );
+    }
+    let keys = std::array::from_fn(|_| Uuid::new_v4().to_string());
+    scene.animation.sequences.insert(
+        "s".into(),
+        keys.iter()
+            .map(|id| Keyframe {
+                id: id.clone(),
+                ..Default::default()
+            })
+            .collect(),
+    );
+    (scene, keys)
+}
+
+#[test]
+fn editing_the_past_inherits_only_untouched_fields_and_never_mutates_design() {
+    let (mut scene, [first, _, last]) = demo();
+    scene
+        .animation
+        .transitions
+        .entry(last)
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"x":900}));
+    apply(
+        &mut scene,
+        json!({"type":"pose","owner":"s","index":1,"edit":{"type":"moveObject","id":"a","origin":{"x":300,"y":100},"pointer":{"x":300,"y":100}}}),
+    );
+    assert_eq!(
+        scene.animation.transitions[&first].changes["a"],
+        json!({"x":300.})
+    );
+    assert_eq!(
+        scene.evaluate("s", 2, 1.).unwrap().objects["a"].local.x,
+        300.
+    );
+    assert_eq!(
+        scene.evaluate("s", 3, 1.).unwrap().objects["a"].local.x,
+        900.
+    );
+    assert_eq!(scene.objects["a"].local.x, 100.);
+}
+
+#[test]
+fn bindings_interpolate_on_motion_paths_and_hold_after_disconnect() {
+    let (mut scene, [first, second, last]) = demo();
+    let step = scene.animation.transitions.entry(first).or_default();
+    step.connect = vec![
+        Connection {
+            id: "bc".into(),
+            source: "b".into(),
+            target: "c".into(),
+            property: "y".into(),
+            offset: 10.,
+            ..Default::default()
+        },
+        Connection {
+            id: "ab".into(),
+            source: "a".into(),
+            target: "b".into(),
+            property: "y".into(),
+            offset: 20.,
+            ..Default::default()
+        },
+        Connection {
+            id: "color".into(),
+            source: "a".into(),
+            target: "c".into(),
+            property: "style.fill".into(),
+            ..Default::default()
+        },
+    ];
+    scene.animation.transitions.entry(second).or_default().changes.insert("a".into(),json!({"x":200.,"motion":{"x":0.,"y":40.},"style":{"fill":"#B9314F"},"content":{"arc":{"ratio":80}}}));
+    let end = scene.animation.transitions.entry(last).or_default();
+    end.disconnect.push("ab".into());
+    end.changes.insert("a".into(), json!({"y":400.}));
+    scene.validate_animation().unwrap();
+    let mid = scene.evaluate("s", 2, 0.5).unwrap();
+    assert_eq!(mid.objects["a"].local.x, 150.);
+    assert_eq!(mid.objects["c"].local.y, 150.);
+    assert_eq!(
+        mid.objects["a"].properties()["content"]["arc"]["ratio"],
+        40.
+    );
+    assert_eq!(mid.objects["a"].style, mid.objects["c"].style);
+    assert_eq!(
+        scene.evaluate("s", 3, 1.).unwrap().objects["c"].local.y,
+        130.
+    );
+    assert_eq!(mid, scene.evaluate("s", 2, 0.5).unwrap());
+}
+
+#[test]
+fn introduction_and_scope_use_the_active_slide_only() {
+    let (mut scene, _) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"pose","owner":"s","index":2,"edit":{"type":"addObject","id":"d","origin":{"x":100,"y":500},"width":50,"height":90}}),
+    );
+    for owner in ["", "s", "other"] {
+        assert!(
+            !scene.evaluate(owner, 0, 1.).unwrap().objects["d"]
+                .playback
+                .show
+        );
+    }
+    assert!(
+        scene.evaluate("s", 2, 1.).unwrap().objects["d"]
+            .playback
+            .show
+    );
+    let view = Viewport {
+        x: -1800.,
+        y: 0.,
+        zoom: 1.,
+    };
+    assert_eq!(
+        scene.visible_slide(view, 800., 600.).as_deref(),
+        Some("other")
+    );
+    assert_eq!(scene.visible_slide(view, 180., 600.).as_deref(), Some("s"));
+}
+
+#[test]
+fn invalid_cycles_are_rejected() {
+    let (mut scene, [first, _, _]) = demo();
+    let mut animation = scene.animation.clone();
+    let step = animation.transitions.entry(first).or_default();
+    for (source, target) in [("a", "b"), ("b", "a")] {
+        step.connect.push(Connection {
+            id: Uuid::new_v4().to_string(),
+            source: source.into(),
+            target: target.into(),
+            property: "x".into(),
+            ..Default::default()
+        });
+    }
+    assert!(matches!(
+        scene.apply(Edit::Animate { animation }),
+        Err("cyclic_binding")
+    ));
+}
+
+#[test]
+fn nested_group_motion_composes_with_parent_and_holds_its_final_position() {
+    let (mut scene, [first, _, _]) = demo();
+    let group = Uuid::new_v4().to_string();
+    let child = Uuid::new_v4().to_string();
+    apply(
+        &mut scene,
+        json!({"type":"group","id":group,"ids":["a","b"]}),
+    );
+    scene.animation.sequences.insert(
+        group.clone(),
+        vec![Keyframe {
+            id: child.clone(),
+            ..Default::default()
+        }],
+    );
+    scene
+        .animation
+        .transitions
+        .entry(first)
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"x":300.}));
+    scene
+        .animation
+        .transitions
+        .entry(child)
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({"x":150.,"opacity":0.,"content":{"arc":{"ratio":99}}}),
+        );
+    assert_eq!(
+        scene.evaluate(&group, 1, 1.).unwrap().objects["a"].local.x,
+        150.
+    );
+    assert_eq!(
+        scene.evaluate("s", 1, 0.5).unwrap().objects["a"].local.x,
+        225.
+    );
+    assert_eq!(
+        scene.evaluate("s", 2, 1.).unwrap().objects["a"].local.x,
+        350.
+    );
+    let spring = scene.evaluate("s", 1, 1.05).unwrap();
+    assert_eq!(spring.objects["a"].playback.opacity, 0.);
+}
+
+#[test]
+fn sparse_indexed_changes_and_links_preserve_untouched_anchor_fields() {
+    let (mut scene, [first, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"path","origin":{"x":100,"y":500},"width":50,"height":90,
+      "content":{"kind":"path","tool":"pen","closed":false,"nodes":[{"x":0.,"y":0.},{"x":1.,"y":1.}]}}),
+    );
+    let step = scene.animation.transitions.entry(first).or_default();
+    step.changes
+        .insert("path".into(), json!({"content":{"nodes":{"0":{"x":0.5}}}}));
+    step.connect.push(Connection {
+        source: "path".into(),
+        target: "path".into(),
+        property: "content.nodes.0.x".into(),
+        target_property: Some("content.nodes.1.y".into()),
+        ..Default::default()
+    });
+    scene.validate_animation().unwrap();
+    assert_eq!(
+        scene.evaluate("s", 1, 1.).unwrap().objects["path"].properties()["content"]["nodes"],
+        json!([{"x":0.5,"y":0.},{"x":1.,"y":0.5}])
+    );
+}
+
+#[test]
+fn frame_visibility_and_reflow_follow_the_same_headless_time() {
+    let (mut scene, [first, second, last]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"frame","origin":{"x":100,"y":500},"width":500,"height":400,"content":{"kind":"frame"}}),
+    );
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"item","origin":{"x":150,"y":550},"width":50,"height":90}),
+    );
+    let enter = scene.animation.transitions.entry(first).or_default();
+    enter.changes.insert("frame".into(), json!({"show":false}));
+    let reveal = scene.animation.transitions.entry(second).or_default();
+    reveal
+        .changes
+        .insert("frame".into(), json!({"show":true,"opacity":0.5}));
+    let move_frame = scene.animation.transitions.entry(last).or_default();
+    move_frame.ease = "ease-in".into();
+    move_frame.changes.insert("frame".into(), json!({"x":300.}));
+    let hidden = scene.evaluate_progress("s", 1, 1.).unwrap();
+    assert!(!hidden.objects["item"].playback.show);
+    let start = scene.evaluate_progress("s", 2, 1.).unwrap();
+    let mid = scene.evaluate_progress("s", 3, 0.5).unwrap();
+    let end = scene.evaluate_progress("s", 3, 1.).unwrap();
+    assert_eq!(mid.objects["item"].playback.opacity, 0.5);
+    let delta = mid.objects["item"].local.x - start.objects["item"].local.x;
+    assert!((delta - 63.07).abs() < 0.1);
+    assert_eq!(
+        end.objects["item"].local.x - start.objects["item"].local.x,
+        200.
+    );
+}
+
+#[test]
+fn a_new_curve_handle_tweens_from_the_anchor_and_does_not_override_its_neighbors() {
+    use super::interpolate::{changes, merge, mix};
+    let mut initial = json!([{"x":0.,"y":0.},{"x":1.,"y":1.}]);
+    let end = json!([{"x":0.,"y":0.,"handle":{"x":1.,"y":-1.}},{"x":1.,"y":1.}]);
+    let delta = changes(&initial, &end).unwrap();
+    assert_eq!(delta, json!({"0":{"handle":{"x":1.,"y":-1.}}}));
+    let mid = mix(&initial, &end, 0.5);
+    assert_eq!(mid[0]["handle"], json!({"x":0.5,"y":-0.5}));
+    initial[1]["y"] = json!(0.5);
+    merge(&mut initial, &delta);
+    assert_eq!(initial[1]["y"], 0.5);
+}
+
+#[test]
+fn pinned_background_and_linked_paint_survive_sampling_without_changing_the_slide() {
+    let (mut scene, [first, _, _]) = demo();
+    let entry = scene
+        .animation
+        .transitions
+        .entry(first.clone())
+        .or_default();
+    entry
+        .changes
+        .insert("s".into(), json!({"background":"#B9314F"}));
+    entry.connect.push(Connection {
+        id: Uuid::new_v4().to_string(),
+        source: "s".into(),
+        target: "a".into(),
+        property: "background".into(),
+        target_property: Some("style.fill".into()),
+        offset: 0.,
+    });
+    scene.animation.handles.push(super::Handle {
+        id: Uuid::new_v4().to_string(),
+        owner: "s".into(),
+        start: first,
+        object: "s".into(),
+        property: "background".into(),
+        x: 1.,
+        y: 2.,
+    });
+    scene.validate_animation().unwrap();
+    let resolved = scene.evaluate("s", 1, 1.).unwrap();
+    assert_eq!(
+        resolved.objects["a"].properties()["style"]["fill"],
+        "#B9314F"
+    );
+    assert!(scene.slides["s"].background.is_none());
+}
+
+#[test]
+fn draft_needs_a_real_pose_change_to_create_a_keyframe() {
+    let (mut scene, _) = demo();
+    let draft = Uuid::new_v4().to_string();
+    let old = scene.clone();
+    for x in [0, 60] {
+        apply(
+            &mut scene,
+            json!({"type":"pose","draft":draft,"owner":"s","index":2,
+            "edit":{"type":"moveObjects","ids":["a"],"delta":{"x":x,"y":0}}}),
+        );
+        if x == 0 {
+            assert!(old == scene);
+        }
+    }
+    assert_eq!(scene.animation.sequences["s"][1].id, draft);
+    assert_eq!(scene.animation.transitions[&draft].ease, "cut");
+    assert_eq!(scene.animation.transitions[&draft].duration, 0.);
+    assert_eq!(scene.animation.transitions[&draft].changes["a"]["x"], 160.);
+    let mid = scene
+        .evaluate_at(
+            "other",
+            0,
+            0.1,
+            &std::collections::HashMap::from([("s".to_owned(), draft)]),
+        )
+        .unwrap();
+    assert_eq!(mid.objects["a"].local.x, 160.);
+}

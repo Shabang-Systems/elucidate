@@ -1,3 +1,5 @@
+import type { Animation, Pose } from "./animation";
+import type { GroupEdit } from "./groups";
 import { frameChildren, subtree, type Layout, type Sizing, type LayoutEdit } from "./frame";
 import type { CircularArc } from "./arc";
 import type { PathContent } from "./path";
@@ -19,16 +21,17 @@ export const initialTextSize = { width: 108, height: 72 };
 export const slideSize = { width: 1920, height: 1080 };
 export type Content = { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 export type Scene = {
+  animation?: Animation;
   alignment?: Alignment;
   slides: Record<string, Box & { name: string | null; background?: string | null; children: string[] }>;
   order: string[];
   // parent indexes the slide for snapping. frame is the immediate flex container.
-  objects: Record<string, Box & { parent: string | null; frame?: string; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
+  objects: Record<string, Box & Pose & { parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
   objectOrder: string[];
 };
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
-export type SceneEdit = LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setStyle"; styles: Record<string, ObjectStyle> }
@@ -46,6 +49,20 @@ export type SceneEdit = LayoutEdit | { type: "equalizeChildren"; id: string } | 
 
 // Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
 export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
+  if (payload.type === "group") {
+    for (const id of payload.ids) {
+      const object = state.objects[id];
+      const groups = object.groups ??= [];
+      groups.splice(payload.scope ? groups.indexOf(payload.scope) + 1 : 0, 0, payload.id);
+    }
+    return;
+  }
+  if (payload.type === "ungroup") {
+    for (const object of Object.values(state.objects)) {
+      if (object.groups?.includes(payload.id)) object.groups = object.groups.filter(id => id !== payload.id);
+    }
+    return;
+  }
   if (payload.type === "setBackground") {
     const slide = state.slides[payload.id];
     if (slide) slide.background = payload.color;

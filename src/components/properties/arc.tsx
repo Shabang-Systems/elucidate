@@ -1,3 +1,4 @@
+import { Diamond } from "../cels/diamond";
 import { fullCircle, type CircularArc } from "../../api/arc";
 import { mixedKeys } from "../../api/selection-style";
 import { editScene, previewArcs } from "../../api/slides";
@@ -19,7 +20,7 @@ export function ArcFields({ ids }: { ids: string[] }) {
   return <section aria-label={s.arc} className="grid grid-cols-3 gap-1.5">
     {(["start", "sweep", "ratio"] as const).map(field =>
       <div key={field} className="grid min-w-0 gap-1">
-        <span className="font-medium">{s[field]}</span>
+        <span className="flex items-center justify-between font-medium">{s[field]}<Diamond path={`content.arc.${field}`} /></span>
         <NumberField label={s[field]} unit={field === "ratio" ? s.percent : s.degrees}
           min={field === "sweep" ? -360 : 0} max={field === "ratio" ? 99 : 360}
           value={values[0][field]} mixed={mixed.has(field)} onCancel={() => dispatch(previewArcs(null))}

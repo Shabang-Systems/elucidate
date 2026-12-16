@@ -1,5 +1,7 @@
 use super::{
+    super::animation::Animation,
     Content, Scene,
+    keyframes::{Heading, Timeline},
     kind::Kind,
     lists::{self, List},
     style::Bullet,
@@ -14,11 +16,14 @@ pub(super) const HEADER: &str = include_str!("org-header.org");
 
 #[derive(Default)]
 pub(super) struct Outline {
+    ids: HashSet<String>,
+    pub animation: Animation,
     pub preamble: String,
     pub sections: Vec<Section>,
     pub generated: bool,
     pub canvas_id: Option<String>,
-    pub copies: HashMap<String, String>,
+    pub originals: HashMap<String, (String, usize)>,
+    pub copies: Vec<HashMap<String, String>>,
 }
 
 #[derive(Default)]
@@ -29,6 +34,7 @@ pub(super) struct Section {
 }
 
 pub(super) struct Field {
+    pub groups: Vec<String>,
     pub id: String,
     pub kind: Kind,
     pub frame: Option<String>,
@@ -52,15 +58,26 @@ fn special(line: &str) -> bool {
     heading(plain) || plain.eq_ignore_ascii_case(":PROPERTIES:")
 }
 
+#[derive(Default, PartialEq)]
+pub(super) struct Timing {
+    pub delay: Option<String>,
+    pub owner: Option<String>,
+    appear: Option<String>,
+}
+
 struct Body<'a> {
+    timing: Timing,
+    groups: Vec<String>,
     id: Option<String>,
     canvas: bool,
     lines: Vec<&'a str>,
 }
 
 fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result<Body<'a>, String> {
+    let mut timing = Timing::default();
     let mut id = None;
     let mut canvas = false;
+    let mut groups = Vec::new();
     if lines
         .next_if(|l| l.eq_ignore_ascii_case(":PROPERTIES:"))
         .is_some()
@@ -74,6 +91,24 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
                 .strip_prefix(':')
                 .and_then(|l| l.split_once(':'))
                 .ok_or("slides.org: malformed property")?;
+            let property = match key.to_ascii_uppercase().as_str() {
+                "DELAY" => Some(&mut timing.delay),
+                "OWNER" => Some(&mut timing.owner),
+                "APPEAR" => Some(&mut timing.appear),
+                _ => None,
+            };
+            if let Some(prop) = property
+                && prop.replace(value.trim().to_owned()).is_none()
+            {
+                continue;
+            }
+            if key.eq_ignore_ascii_case("GROUPS") && groups.is_empty() {
+                for group in value.split_whitespace() {
+                    check_id(group)?;
+                    groups.push(group.to_owned());
+                }
+                continue;
+            }
             if key.eq_ignore_ascii_case("ELUCIDATE") && value.trim() == "canvas" && !canvas {
                 canvas = true;
                 continue;
@@ -92,6 +127,8 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
         });
     }
     Ok(Body {
+        timing,
+        groups,
         id,
         canvas,
         lines: body,
@@ -104,7 +141,6 @@ impl Outline {
             return Err("slides.org is empty".into());
         }
         let mut outline = Self::default();
-        let mut ids = HashSet::new();
         let mut lines = source.lines().peekable();
         while let Some(&line) = lines.peek().filter(|line| !heading(line)) {
             if !line.trim().is_empty() && !line.starts_with('#') {
@@ -122,31 +158,56 @@ impl Outline {
 
         let mut frames: Vec<String> = vec![];
         let mut prior = &[][..];
+        let mut cel = None;
         while let Some(title) = lines.next() {
             // The drawer owns identity. Regenerate navigation after a copy or ID edit.
             let (title, target) = title
                 .strip_suffix("][layout]]")
                 .and_then(|s| s.rsplit_once(" [[file:layout.lisp::"))
                 .map_or((title, None), |(name, id)| (name, Some(id)));
+            let Body {
+                id,
+                canvas,
+                groups,
+                timing,
+                lines: mut body,
+            } = read_body(&mut lines)?;
+            if title.starts_with("** ") || title.starts_with("* ") {
+                cel = None;
+            }
+            if let Some(heading) = Heading::parse(title) {
+                if canvas || !groups.is_empty() || timing.appear.is_some() {
+                    return Err("slides.org: invalid Keyframe drawer".into());
+                }
+                frames.clear();
+                let id = heading.insert(&mut outline, id, timing, plain.then_some(previous))?;
+                outline.add_paragraphs(&body, None, Some(&id), prior)?;
+                cel = Some(id);
+                continue;
+            }
+            if timing.delay.is_some() || timing.owner.is_some() {
+                return Err("slides.org: DELAY and OWNER require a keyframe".into());
+            }
             if let Some(name) = title.strip_prefix("* ") {
-                let Body {
-                    id,
-                    canvas,
-                    lines: body,
-                } = read_body(&mut lines)?;
+                if timing.appear.is_some() {
+                    return Err("slides.org: slides cannot have APPEAR".into());
+                }
+                if !groups.is_empty() {
+                    return Err("slides.org: slides cannot be grouped".into());
+                }
                 frames.clear();
                 let id = if canvas {
                     if outline.canvas_id.is_some() {
                         return Err("slides.org: repeated canvas".into());
                     }
-                    let id = outline.identify(id, None, &mut ids)?;
+                    let id = outline.identify(id, None)?;
                     outline.canvas_id = Some(id);
                     prior = &[];
                     None
                 } else {
                     let key = previous.order.get(outline.sections.len()).filter(|_| plain);
                     prior = key.map_or(&[][..], |id| previous.slides[id].children.as_slice());
-                    Some(outline.identify(id, key.cloned(), &mut ids)?)
+                    Some(outline.identify(id, key.cloned())?)
                 };
                 if !canvas {
                     outline.generated |= target != id.as_deref();
@@ -156,19 +217,17 @@ impl Outline {
                     name: (!matches!(name, "Slide" | "")).then(|| name.to_string()),
                     fields: vec![],
                 });
-                outline.add_paragraphs(&body, None, prior, &mut ids)?;
+                outline.add_paragraphs(&body, None, None, prior)?;
             } else {
-                let Body {
-                    id,
-                    canvas,
-                    lines: mut body,
-                } = read_body(&mut lines)?;
                 outline.generated |= target != id.as_deref();
                 if canvas {
                     return Err("slides.org: canvas must be a top-level heading".into());
                 }
                 let stripped = title.trim_start_matches('*');
-                let depth = title.len() - stripped.len() - 2;
+                let depth = title.len() - stripped.len() - 2 - usize::from(cel.is_some());
+                let appear = timing
+                    .appear
+                    .or_else(|| if depth == 0 { cel.clone() } else { None });
                 if depth > frames.len() || depth > 128 {
                     return Err("slides.org: only Frames can contain objects".into());
                 }
@@ -184,14 +243,13 @@ impl Outline {
                 });
                 if kind == Kind::Frame {
                     let frame = outline.add_field(
-                        id,
+                        (id, groups, appear),
                         frames.last().cloned(),
                         kind,
                         String::new(),
                         prior,
-                        &mut ids,
                     )?;
-                    outline.add_paragraphs(&body, Some(frame.clone()), prior, &mut ids)?;
+                    outline.add_paragraphs(&body, Some(frame.clone()), None, prior)?;
                     frames.push(frame);
                     continue;
                 }
@@ -199,24 +257,68 @@ impl Outline {
                     return Err(format!("slides.org: unexpected text under {label}"));
                 }
                 outline.add_field(
-                    id,
+                    (id, groups, appear),
                     frames.last().cloned(),
                     kind,
                     body.join("\n"),
                     prior,
-                    &mut ids,
                 )?;
             }
         }
         Ok(outline)
     }
 
+    pub fn resolve(mut self) -> Result<Self, String> {
+        // Copying an outline subtree must not link the copy back to the source group.
+        let mut parents = HashMap::new();
+        for field in self.sections.iter_mut().flat_map(|s| &mut s.fields) {
+            let mut parent = None;
+            for group in &mut field.groups {
+                if let Some((_, batch)) = self.originals.get(&field.id) {
+                    *group = self.copies[*batch]
+                        .entry(group.clone())
+                        .or_insert_with(|| Uuid::new_v4().to_string())
+                        .clone();
+                }
+                if self.ids.contains(group)
+                    || parents
+                        .insert(group.clone(), parent)
+                        .is_some_and(|p| p != parent)
+                {
+                    return Err("slides.org: inconsistent group membership".into());
+                }
+                parent = Some(group.as_str());
+            }
+        }
+        if !self.copies.is_empty() {
+            let remap = |id: &str, reference: &mut String| {
+                if let Some((_, batch)) = self.originals.get(id)
+                    && let Some(copy) = self.copies[*batch].get(reference)
+                {
+                    reference.clone_from(copy);
+                }
+            };
+            let animation = &mut self.animation;
+            for (object, key) in &mut animation.introduced {
+                remap(object, key);
+            }
+            for (owner, sequence) in std::mem::take(&mut animation.sequences) {
+                for frame in sequence {
+                    let mut target = owner.clone();
+                    remap(&frame.id, &mut target);
+                    animation.sequences.entry(target).or_default().push(frame);
+                }
+            }
+        }
+        Ok(self)
+    }
+
     fn add_paragraphs(
         &mut self,
         body: &[&str],
         frame: Option<String>,
+        appear: Option<&str>,
         prior: &[String],
-        ids: &mut HashSet<String>,
     ) -> Result<(), String> {
         let mut lines = body.iter().copied().peekable();
         while let Some(first) = lines.next() {
@@ -243,12 +345,11 @@ impl Outline {
                 lines.next();
             }
             self.add_field(
-                None,
+                (None, vec![], appear.map(String::from)),
                 frame.clone(),
                 Kind::Text,
                 block.join("\n"),
                 prior,
-                ids,
             )?;
         }
         Ok(())
@@ -256,12 +357,11 @@ impl Outline {
 
     fn add_field(
         &mut self,
-        id: Option<String>,
+        (id, groups, appear): (Option<String>, Vec<String>, Option<String>),
         frame: Option<String>,
         kind: Kind,
         text: String,
         prior: &[String],
-        ids: &mut HashSet<String>,
     ) -> Result<String, String> {
         let index = self
             .sections
@@ -269,7 +369,11 @@ impl Outline {
             .ok_or("slides.org: missing slide")?
             .fields
             .len();
-        let id = self.identify(id, prior.get(index).cloned(), ids)?;
+        let id = self.identify(id, prior.get(index).cloned())?;
+        if let Some(key) = appear {
+            check_id(&key)?;
+            self.animation.introduced.insert(id.clone(), key);
+        }
         let (text, bullet) = if let Some(list) = List::parse(&text) {
             (list.text, Some(list.marker))
         } else if text.contains(',') {
@@ -289,6 +393,7 @@ impl Outline {
             (text, None)
         };
         self.sections.last_mut().unwrap().fields.push(Field {
+            groups,
             bullet,
             id: id.clone(),
             frame,
@@ -298,34 +403,56 @@ impl Outline {
         Ok(id)
     }
 
-    fn identify(
+    pub(super) fn identify(
         &mut self,
         id: Option<String>,
         fallback: Option<String>,
-        ids: &mut HashSet<String>,
     ) -> Result<String, String> {
         let id = id.unwrap_or_else(|| {
             self.generated = true;
             fallback.unwrap_or_else(|| Uuid::new_v4().to_string())
         });
         check_id(&id)?;
-        if !ids.insert(id.clone()) {
+        if !self.ids.insert(id.clone()) {
             let copy = Uuid::new_v4().to_string();
             self.generated = true;
-            self.copies.insert(copy.clone(), id);
-            ids.insert(copy.clone());
+            let batch = self
+                .copies
+                .iter()
+                .position(|m| !m.contains_key(&id))
+                .unwrap_or(self.copies.len());
+            if batch == self.copies.len() {
+                self.copies.push(HashMap::new());
+            }
+            self.copies[batch].insert(id.clone(), copy.clone());
+            self.originals.insert(copy.clone(), (id, batch));
+            self.ids.insert(copy.clone());
             return Ok(copy);
         }
         Ok(id)
     }
 }
 
-fn write_heading(out: &mut String, stars: &str, name: &str, id: &str) {
+fn write_heading(
+    out: &mut String,
+    stars: &str,
+    name: &str,
+    id: &str,
+    groups: &[String],
+    appear: Option<&String>,
+) {
     writeln!(
         out,
-        "{stars} {name} [[file:layout.lisp::{id}][layout]]\n:PROPERTIES:\n:ID: {id}\n:END:"
+        "{stars} {name} [[file:layout.lisp::{id}][layout]]\n:PROPERTIES:\n:ID: {id}"
     )
     .unwrap();
+    if let Some(key) = appear {
+        writeln!(out, ":APPEAR: {key}").unwrap();
+    }
+    if !groups.is_empty() {
+        writeln!(out, ":GROUPS: {}", groups.join(" ")).unwrap();
+    }
+    out.push_str(":END:\n");
 }
 
 impl Scene {
@@ -337,6 +464,7 @@ impl Scene {
         }
         .to_owned();
         let canvas = self.canvas_children();
+        let mut seen = HashSet::new();
         for (id, name, children) in self.sections(&canvas) {
             if self.canvas_id.as_deref() == Some(id) {
                 writeln!(
@@ -345,19 +473,38 @@ impl Scene {
                 )
                 .unwrap();
             } else {
-                write_heading(&mut out, "*", name, id);
+                write_heading(&mut out, "*", name, id, &[], None);
             }
+            let mut timeline = Timeline::new(self, id, children, &mut seen);
             let mut depths = HashMap::new();
             for child in children {
                 let content = &self.objects[child].content;
                 let label = Kind::from(content).label();
-                let depth = self.objects[child]
+                let mut appear = self.animation.introduced.get(child);
+                let mut depth = self.objects[child]
                     .frame
                     .as_ref()
                     .map_or(2, |id| depths[id] + 1);
+                if depth == 2 && appear.is_none() {
+                    timeline.active = None;
+                }
+                if depth == 2
+                    && let Some(key) = appear
+                    && timeline.write_through(&mut out, Some(key))
+                {
+                    depth += 1;
+                    appear = None;
+                }
                 depths.insert(child, depth);
                 let stars = "*".repeat(depth);
-                write_heading(&mut out, &stars, label, child);
+                write_heading(
+                    &mut out,
+                    &stars,
+                    label,
+                    child,
+                    &self.objects[child].groups,
+                    appear,
+                );
                 if let Content::Text { text, .. } = content {
                     let marker = self.objects[child]
                         .style
@@ -386,6 +533,7 @@ impl Scene {
                     }
                 }
             }
+            timeline.write_through(&mut out, None);
         }
         out
     }

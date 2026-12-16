@@ -96,6 +96,8 @@ impl Reader<'_> {
             _ => match self.atom().to_ascii_lowercase().as_str() {
                 "t" => Ok(Value::Bool(true)),
                 "nil" => Ok(Value::Bool(false)),
+                "null" => Ok(Value::Null),
+                "empty-map" => Ok(Value::Object(Map::new())),
                 number => number
                     .replace('d', "e")
                     .parse::<Number>()
@@ -112,23 +114,41 @@ pub(super) fn encode<T: serde::Serialize>(data: &T) -> Result<String, String> {
         &serde_json::to_value(data).map_err(|e| e.to_string())?,
         0,
         &mut out,
+        false,
     );
     out.push('\n');
     Ok(out)
 }
 
-fn write(value: &Value, depth: usize, out: &mut String) {
+// A sparse transition patch distinguishes clearing a field from inheriting it.
+fn write(value: &Value, depth: usize, out: &mut String, patch: bool) {
     let newline = |out: &mut String| {
         out.push('\n');
         out.push_str(&"  ".repeat(depth + 1));
     };
     match value {
+        Value::Object(fields) if patch && fields.is_empty() => out.push_str("empty-map"),
         Value::Object(fields) => {
             out.push('(');
-            let mut entries: Vec<_> = fields.iter().filter(|(_, v)| !v.is_null()).collect();
+            let mut entries: Vec<_> = fields
+                .iter()
+                .filter(|(_, v)| patch || !v.is_null())
+                .collect();
             let order = [
-                "version", "viewport", "entries", "x", "y", "width", "height", "style", "arc",
-                "closed", "nodes",
+                "version",
+                "viewport",
+                "entries",
+                "x",
+                "y",
+                "width",
+                "height",
+                "style",
+                "arc",
+                "closed",
+                "nodes",
+                "transitions",
+                "duration",
+                "ease",
             ];
             entries.sort_by_key(|(k, _)| order.iter().position(|p| p == k).unwrap_or(order.len()));
             for (i, (key, v)) in entries.into_iter().enumerate() {
@@ -147,7 +167,7 @@ fn write(value: &Value, depth: usize, out: &mut String) {
                     out.push(ch.to_ascii_lowercase());
                 }
                 out.push(' ');
-                write(v, depth + 1, out);
+                write(v, depth + 1, out, patch || key == "changes");
             }
             out.push(')');
         }
@@ -157,7 +177,7 @@ fn write(value: &Value, depth: usize, out: &mut String) {
                 if i > 0 {
                     newline(out);
                 }
-                write(v, depth + 1, out);
+                write(v, depth + 1, out, patch);
             }
             out.push(')');
         }
@@ -172,7 +192,8 @@ fn write(value: &Value, depth: usize, out: &mut String) {
             out.push('"');
         }
         Value::Bool(true) => out.push('t'),
-        Value::Bool(false) | Value::Null => out.push_str("nil"),
+        Value::Bool(false) => out.push_str("nil"),
+        Value::Null => out.push_str("null"),
         Value::Number(n) => out.push_str(&n.to_string()),
     }
 }

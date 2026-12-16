@@ -1,0 +1,118 @@
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Animation {
+    #[serde(default)]
+    pub handles: Vec<Handle>,
+    pub sequences: HashMap<String, Vec<Keyframe>>,
+    pub introduced: HashMap<String, String>,
+    pub transitions: HashMap<String, Transition>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Keyframe {
+    pub id: String,
+    pub name: String,
+    pub automatic: bool,
+    pub delay: f64,
+}
+
+mod author;
+mod copies;
+mod evaluate;
+mod interpolate;
+mod links;
+mod properties;
+mod timing;
+mod validation;
+use serde_json::Value;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Transition {
+    pub duration: f64,
+    pub ease: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<[f64; 4]>,
+    pub changes: HashMap<String, Value>,
+    pub morphs: Vec<Morph>,
+    pub connect: Vec<Connection>,
+    pub disconnect: Vec<String>,
+}
+
+// Absent transitions are instantaneous, including hand-written Org keyframes.
+impl Default for Transition {
+    fn default() -> Self {
+        Self {
+            curve: None,
+            duration: 0.,
+            ease: "cut".into(),
+            changes: HashMap::new(),
+            morphs: vec![],
+            connect: vec![],
+            disconnect: vec![],
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Morph {
+    pub from: String,
+    pub to: String,
+    pub mode: String,
+    pub unit: String,
+    pub matching: String,
+    pub anchors: Vec<[usize; 2]>,
+    pub copy: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Connection {
+    pub id: String,
+    pub source: String,
+    pub target: String,
+    pub property: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_property: Option<String>,
+    pub offset: f64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct Handle {
+    pub id: String,
+    pub owner: String,
+    pub object: String,
+    pub property: String,
+    pub x: f64,
+    pub y: f64,
+    pub start: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub(super) struct Playback {
+    pub rotation: f64,
+    pub opacity: f64,
+    pub show: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub paragraphs: Vec<f64>,
+}
+
+impl Default for Playback {
+    fn default() -> Self {
+        Self {
+            rotation: 0.,
+            opacity: 1.,
+            show: true,
+            paragraphs: vec![],
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

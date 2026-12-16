@@ -2,9 +2,10 @@
 export const SHORTCUTS = /** @type {const} */ ({
   views: {
     editor: {
-      toggleMinimap: "mod+shift+m",
+      animation: "shift+tab", toggleMinimap: "mod+shift+m",
       toggleTree: "mod+shift+u",
       deleteSelection: ["delete", "backspace"],
+      group: "mod+g", ungroup: "mod+shift+g", leaveGroup: "escape",
       joinPaths: "mod+j",
       undo: "mod+z",
       redo: ["mod+shift+z", "ctrl+y"],
@@ -22,8 +23,14 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
   },
   components: {
+    edge: { unlink: ["delete", "backspace"] },
+    animation: {
+      handle: "a", constraint: "k", connect: "m", motion: "p", show: "s", select: "v", pan: "h",
+      previous: "left", next: "right", insert: "shift+right", play: "space", trigger: "enter", leave: "escape",
+    },
     bottom: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },
     properties: {},
+    objectMenu: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },
     numberField: { fine: "shiftKey" },
     textBox: { indent: "Tab", outdent: "shiftKey", nextItem: "Enter" },
     minimap: { close: "escape" },

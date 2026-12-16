@@ -1,0 +1,212 @@
+use super::*;
+
+#[test]
+fn keyframes_introduce_drawables_and_keep_stable_uuids() {
+    let mut f = Fixture::new();
+    let source = "* Demo\n** Rectangle\n** Keyframe: Reveal :click:\n*** Frame\n**** Text\nNested\n*** Circle\n** Keyframe :auto:\n:PROPERTIES:\n:DELAY: 0.25\n:END:\nGoodbye\n";
+    f.replace("slides.org", source);
+    assert_eq!(f.0.issue, None);
+    let doc = f.0.history.current().clone();
+    let scene = &doc.scene;
+    let steps = &scene.animation.sequences[&scene.order[0]];
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps[0].name, "Reveal");
+    assert!(!steps[0].automatic);
+    assert!(steps[1].automatic);
+    assert_eq!(steps[1].delay, 0.25);
+    let ids = &scene.object_order;
+    assert_eq!(ids.len(), 5);
+    assert_eq!(scene.animation.introduced.len(), 3);
+    assert_eq!(scene.animation.introduced[&ids[1]], steps[0].id);
+    assert_eq!(scene.animation.introduced[&ids[3]], steps[0].id);
+    assert_eq!(scene.animation.introduced[&ids[4]], steps[1].id);
+    assert_eq!(scene.objects[&ids[2]].frame.as_ref(), Some(&ids[1]));
+    let raw = Files::read(&f.0.root).unwrap();
+    assert_eq!(raw.org.matches("[[file:warp.lisp::").count(), 2);
+    assert!(raw.org.contains("*** Circle [[file:layout.lisp::"));
+    assert!(raw.org.contains("**** Text [[file:layout.lisp::"));
+    assert!(raw.warp.contains(&steps[0].id));
+    assert!(!raw.lisp.contains(&steps[0].id));
+    f.replace("slides.org", source);
+    assert!(f.0.history.current() == &doc);
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert!(restored.history.current() == &doc);
+}
+
+#[test]
+fn transitions_round_trip_external_changes_and_undo() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Demo\n** Circle\n** Keyframe\n");
+    let scene = &f.0.history.current().scene;
+    let key = &scene.animation.sequences[&scene.order[0]][0].id;
+    let object = &scene.object_order[0];
+    let before = Files::read(&f.0.root).unwrap();
+    let source = format!(
+        r#"(:version 1 :transitions (("{key}" (:duration 0.6 :ease "linear" :changes (("{object}" (:x 500 :show t)))))))"#
+    );
+    let (object, key) = (object.clone(), key.clone());
+    f.replace("warp.lisp", &source);
+    assert_eq!(f.0.issue, None);
+    let doc = f.0.history.current().clone();
+    assert_eq!(
+        doc.scene.animation.transitions[&key].changes[&object]["x"],
+        500
+    );
+    assert_eq!(Files::read(&f.0.root).unwrap().org, before.org);
+    f.0.history.undo();
+    f.0.refresh();
+    assert_eq!(Files::read(&f.0.root).unwrap().warp, before.warp);
+    f.0.history.redo();
+    f.0.refresh();
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert!(restored.history.current() == &doc);
+    f.replace("warp.lisp", "(:version 1 :transitions (");
+    assert!(f.0.issue.as_ref().unwrap().contains("warp.lisp"));
+    assert!(f.0.history.current() == &doc);
+    assert_eq!(
+        Files::read(&f.0.root).unwrap().warp,
+        "(:version 1 :transitions ("
+    );
+    fs::remove_file(f.0.root.join("warp.lisp")).unwrap();
+    f.0.refresh();
+    assert_eq!(f.0.issue, None);
+    assert_eq!(
+        f.0.history.current().scene.animation.transitions[&key].duration,
+        0.
+    );
+}
+
+#[test]
+fn group_sequence_retains_spatial_hierarchy_and_order() {
+    let mut f = Fixture::new();
+    let group = Uuid::new_v4();
+    let key = Uuid::new_v4();
+    f.replace("slides.org",&format!("* Demo\n** Frame\n*** Circle\n:PROPERTIES:\n:GROUPS: {group}\n:APPEAR: {key}\n:END:\n*** Line\n:PROPERTIES:\n:GROUPS: {group}\n:END:\n** Keyframe: Go :auto:\n:PROPERTIES:\n:OWNER: {group}\n:ID: {key}\n:END:\n"));
+    assert_eq!(f.0.issue, None);
+    let doc = f.0.history.current();
+    assert_eq!(
+        doc.scene.animation.sequences[&group.to_string()][0].id,
+        key.to_string()
+    );
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(raw.org.contains(&format!(":APPEAR: {key}")));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert!(restored.history.current() == doc);
+}
+
+#[test]
+fn copied_sequences_target_their_own_children() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Demo\n** Keyframe: Enter\n*** Circle\n");
+    let doc = f.0.history.current();
+    let id = &doc.scene.object_order[0];
+    let cel = &doc.scene.animation.sequences[&doc.scene.order[0]][0].id;
+    f.replace("warp.lisp",&format!(r#"(:version 1 :transitions (("{cel}" (:duration 0.8 :ease "linear" :changes (("{id}" (:opacity 0.4)))))))"#));
+    let raw = Files::read(&f.0.root).unwrap();
+    let start = raw.org.find("\n* Demo").unwrap() + 1;
+    f.replace("slides.org", &format!("{}{}", raw.org, &raw.org[start..]));
+    assert_eq!(f.0.issue, None);
+    let doc = f.0.history.current();
+    assert_eq!(doc.scene.order.len(), 2);
+    for slide in &doc.scene.order {
+        let id = &doc.scene.slides[slide].children[0];
+        let cel = &doc.scene.animation.sequences[slide][0].id;
+        assert_eq!(&doc.scene.animation.introduced[id], cel);
+        assert_eq!(
+            doc.scene.animation.transitions[cel].changes[id]["opacity"],
+            0.4
+        );
+    }
+}
+
+#[test]
+fn transition_changes_distinguish_clear_empty_and_false() {
+    let patch = json!({"changes":[["id",{"style":{"endCap":null},"show":false,"motion":{},"paragraphs":[]}]]});
+    let text = sexp::encode(&patch).unwrap();
+    assert_eq!(sexp::decode::<Value>(&text).unwrap(), patch);
+}
+
+#[test]
+fn exposed_handles_bindings_morphs_and_custom_curves_survive_reopening() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Text\nA B\n** Text\nB A\n** Keyframe\n** Keyframe\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let owner = &scene.order[0];
+    let from = &scene.object_order[0];
+    let to = &scene.object_order[1];
+    let keys = &scene.animation.sequences[owner];
+    let k = &keys[0].id;
+    let after = &keys[1].id;
+    let link = Uuid::new_v4().to_string();
+    let mut animation = json!(&scene.animation);
+    animation["handles"] = json!([{"id":Uuid::new_v4().to_string(),"owner":owner,"object":from,"property":"x","x":2,"y":5,"start":k}]);
+    animation["transitions"][k] = json!({
+        "duration":0.6, "ease":"custom", "curve":[0.2,0.7,0.3,0.9],
+        "changes":{(from):{"x":680}},
+        "morphs":[{"from":from,"to":to,"mode":"move","unit":"word","matching":"manual","anchors":[[0,1],[1,0]]}],
+        "connect":[{"source":from,"target":to,"property":"x","targetProperty":"y","offset":15,"id":link}]
+    });
+    animation["transitions"][after] = json!({"disconnect":[link]});
+    let raw = Files::read(&f.0.root).unwrap();
+    f.edit(json!({"type":"animate","animation":animation}));
+    let updated = Files::read(&f.0.root).unwrap();
+    assert_eq!(updated.org, raw.org);
+    assert_eq!(updated.lisp, raw.lisp);
+    assert!(updated.warp.contains(":target-property"));
+    assert!(updated.warp.find(":transitions") < updated.warp.find(":handles"));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert!(restored.history.current() == f.0.history.current());
+}
+
+#[test]
+fn invalid_animation_directives_leave_the_edited_file_in_place() {
+    let mut f = Fixture::new();
+    for source in [
+        "* Slide\n** Keyframe\n:PROPERTIES:\n:DELAY: -1\n:END:\n",
+        "* Slide\n** Keyframe\n:PROPERTIES:\n:OWNER: 89cf7cf1-faf7-41f3-86a8-8039b0ede2cf\n:END:\n",
+        "* Slide\n** Keyframe\n:PROPERTIES:\n:DELAY: 1\n:DELAY: 2\n:END:\n",
+        "* Slide\n** Text\n:PROPERTIES:\n:APPEAR: 89cf7cf1-faf7-41f3-86a8-8039b0ede2cf\n:END:\n",
+    ] {
+        f.replace("slides.org", source);
+        assert!(f.0.issue.is_some());
+        assert_eq!(Files::read(&f.0.root).unwrap().org, source);
+        assert!(f.0.history.current().scene.order.is_empty());
+    }
+}
+
+#[test]
+fn playheads_survive_reopening_without_writing_animation_or_history() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* First\n** Keyframe\n*** Circle\n* Other\n** Keyframe\n*** Rectangle\n",
+    );
+    let original = Files::read(&f.0.root).unwrap();
+    let scene = &f.0.history.current().scene;
+    let positions = scene
+        .order
+        .iter()
+        .map(|id| (id.clone(), scene.animation.sequences[id][0].id.clone()))
+        .collect::<HashMap<_, _>>();
+    let count = f.0.history.tree().count();
+    f.0.remember(positions.clone()).unwrap();
+    assert_eq!(count, f.0.history.tree().count());
+    assert!(Files::read(&f.0.root).unwrap() == original);
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.positions, positions);
+    let base = &restored.history.current().scene;
+    let shown = base.evaluate_at("", 0, 1., &restored.positions).unwrap();
+    assert!(shown.objects.values().all(|o| o.playback.show));
+    let previous = base
+        .evaluate_at(&base.order[0], 0, 1., &restored.positions)
+        .unwrap();
+    assert!(!previous.objects[&base.object_order[0]].playback.show);
+    assert!(previous.objects[&base.object_order[1]].playback.show);
+}

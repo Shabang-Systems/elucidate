@@ -4,7 +4,8 @@ import { preview } from "../../api/history";
 import { beginBend } from "../../api/bend";
 import { fitPath, lineTip, worldKnots } from "../../api/path";
 import { directions, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
-import { editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
+import { selectGroups } from "../../api/groups";
+import { enterGroup, editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
 import { subtree } from "../../api/frame";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import type { Item } from "../../components/scene";
@@ -19,6 +20,7 @@ type Mode = { bend: ReturnType<typeof beginBend>; id: string; closed: boolean } 
 export function useCanvasDrag(pan: boolean) {
   const dispatch = useAppDispatch();
   const { x, y, zoom, selection } = useAppSelector(state => state.slides.viewport);
+  const groups = useAppSelector(selectGroups);
   const objects = useAppSelector(selectItemMap);
   const { preview: placement, placing, align, cancel, hover, place } = usePlacement(pan);
   const drawing = useDrawing();
@@ -40,10 +42,18 @@ export function useCanvasDrag(pan: boolean) {
     const element = event.target;
     let mode: Mode = memo;
     if (!mode) {
-      const hit = element instanceof SVGElement || element instanceof HTMLElement ? element.dataset : {};
-      const copying = event[SHORTCUTS.components.canvas.duplicate];
+      const hit = element instanceof HTMLElement ? element.closest<HTMLElement>("[data-object]")?.dataset ?? element.dataset
+        : element instanceof SVGElement ? element.dataset : {};
+      const studio = store.getState().studio;
+      const copying = !studio.enabled && event[SHORTCUTS.components.canvas.duplicate];
       if (element instanceof HTMLElement && element.closest("foreignObject") && !hit.object && !(copying && hit.slideLabel)) return "cancel";
       if (pan || buttons === 4) return "pan";
+      if (studio.tool || studio.progress !== undefined || (element instanceof Element && element.closest("[data-cel-control]"))) return "cancel";
+      if (studio.enabled && hit.slide && (hit.slide !== studio.slide || groups.scope)) return "cancel";
+      if (studio.enabled && hit.object) {
+        const object = objects.get(hit.object);
+        if (object?.parent !== studio.slide || groups.scope && !groups.inside.has(hit.object)) return "cancel";
+      }
       if (hit.bend) {
         const item = objects.get(hit.bend);
         if (item?.content?.kind !== "path") return "cancel";
@@ -88,7 +98,11 @@ export function useCanvasDrag(pan: boolean) {
       };
       if (drop) {
         const bounds = { ...world(area.x, area.y), width: area.width / zoom, height: area.height / zoom };
-        dispatch(setSelection(tap ? [] : marqueeIds(objects.values(), bounds)));
+        const studio = store.getState().studio;
+        const ids = tap ? [] : marqueeIds(objects.values(), bounds).filter(id =>
+          !studio.enabled || (objects.get(id)?.parent === studio.slide && (!groups.scope || groups.inside.has(id))));
+        if (groups.scope && (!ids.length || ids.some(id => !groups.inside.has(id)))) dispatch(enterGroup(undefined));
+        dispatch(setSelection(groups.expand(ids)));
       }
       dispatch(setMarquee(active ? area : null));
     } else if (typeof mode === "object" && "item" in mode) {
@@ -128,9 +142,14 @@ export function useCanvasDrag(pan: boolean) {
         if (drop && (dx || dy)) dispatch(editScene(resize.edit));
       } else if (tap || Math.max(...distance) <= tapDistance) {
         if (drop && tap) {
+          const unit = groups.expand([id]);
+          const outside = groups.scope && !groups.inside.has(id);
+          if (outside) dispatch(enterGroup(undefined));
           if (content && event[SHORTCUTS.components.canvas.toggleSelection]) {
-            const ids = selection.ids.filter(key => objects.get(key)?.content);
-            dispatch(setSelection(ids.includes(id) ? ids.filter(key => key !== id) : [...ids, id]));
+            const ids = outside ? [] : selection.ids.filter(key => objects.get(key)?.content);
+            dispatch(setSelection(ids.includes(unit[0]) ? ids.filter(key => !unit.includes(key)) : [...ids, ...unit]));
+          } else if (groups.unit.has(id)) {
+            dispatch(setSelection(unit));
           } else if (content?.kind === "text" && element instanceof HTMLElement) dispatch(editText(id));
           else if (content || (element instanceof SVGElement && element.dataset.slide === id)) dispatch(setSelection([id]));
         }
@@ -139,20 +158,25 @@ export function useCanvasDrag(pan: boolean) {
       } else {
         const raw = { x: item.x + movement.x, y: item.y + movement.y };
         const pointer = world(...xy);
-        mode.copying ||= event[SHORTCUTS.components.canvas.duplicate];
+        mode.copying ||= !store.getState().studio.enabled && event[SHORTCUTS.components.canvas.duplicate];
         const { snap: { origin }, absolute } = align(item, raw, pointer, event[SHORTCUTS.components.canvas.bypassDragSnap], drop, mode.copying);
-        if (drop && mode.copying) {
-          const ids = selection.ids.includes(id) ? selection.ids : [id];
-          const copies = Object.fromEntries([...subtree(store.getState().slides, ids)].map(key => [key, crypto.randomUUID()]));
-          dispatch(editScene({ type: "duplicate", copies, pointer, absolute,
+        if (!drop) return mode;
+        const ids = selection.ids.includes(id) ? selection.ids : groups.expand([id]);
+        if (mode.copying) {
+          const scene = store.getState().slides;
+          const sources = [...subtree(scene, ids)];
+          const copies = Object.fromEntries(sources.map(key => [key, crypto.randomUUID()]));
+          const memberships = new Set(sources.flatMap(key => scene.objects[key]?.groups ?? []));
+          const groupCopies = Object.fromEntries([...memberships].map(key => [key, crypto.randomUUID()]));
+          dispatch(editScene({ type: "duplicate", copies, groupCopies, pointer, absolute,
             delta: { x: origin.x - item.x, y: origin.y - item.y } }));
           dispatch(setSelection(content ? ids.map(key => copies[key]) : []));
           return mode;
         }
-        if (drop && selection.ids.length > 1 && selection.ids.includes(id)) {
-          dispatch(editScene({ type: "moveObjects", ids: selection.ids,
+        if (ids.length > 1) {
+          dispatch(editScene({ type: "moveObjects", ids,
             delta: { x: origin.x - item.x, y: origin.y - item.y } }));
-        } else if (drop) dispatch(editScene(item.kind === "slide"
+        } else dispatch(editScene(item.kind === "slide"
           ? { type: "moveSlide", id, origin }
           : { type: "moveObject", id, origin, pointer, absolute }));
       }

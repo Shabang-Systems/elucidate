@@ -13,6 +13,7 @@ import Properties from "../../components/properties";
 import Bottom from "../../components/bottom";
 import UndoTree from "../../components/undo-tree";
 import { SHORTCUTS } from "../../shotcuts.js";
+import { AnimationDesk, useDesk } from "../../components/cels/desk";
 import Canvas from "./canvas";
 
 const shapes = [
@@ -40,16 +41,20 @@ const options = {
   ignoreEventWhen: (event: KeyboardEvent) => event.isComposing || event.defaultPrevented,
 };
 
-const toolOptions = { ...options, useKey: true };
+
 
 export default function Editor() {
   const dispatch = useAppDispatch();
+  const { enabled, toggle, notice } = useDesk();
+  const toolOptions = { ...options, useKey: true, enabled: !enabled };
+  const previewing = useAppSelector(state => state.studio.progress !== undefined);
+  const animationTool = useAppSelector(state => state.studio.tool);
   const tool = useAppSelector(state => state.slides.viewport.tool);
   const penTool = useAppSelector(state => state.slides.viewport.penTool);
   const shape = useAppSelector(state => state.slides.viewport.shape);
   const selection = useAppSelector(state => state.slides.viewport.selection);
   const joinable = useAppSelector(state => canJoin(state.slides, state.slides.viewport.selection.ids));
-  const parent = useAppSelector(state => selection.ids.length === 1 && state.slides.objects[selection.ids[0]]?.frame);
+  const parent = useAppSelector(state => !state.slides.viewport.scope && selection.ids.length === 1 && state.slides.objects[selection.ids[0]]?.frame);
   const editingPath = useAppSelector(state => state.slides.viewport.editingPath);
   const gesture = useAppSelector(state => state.focus.gesture);
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
@@ -64,7 +69,7 @@ export default function Editor() {
     dispatch(editScene({ type: "deleteItems", ids: selection.ids }));
   }, { ...options, enabled: !!selection.ids.length && !selection.editing && !gesture && active === "select" }, [selection.ids]);
   useHotkeys(SHORTCUTS.views.editor.joinPaths, joinSelection, {
-    ...options, enabled: joinable && !selection.editing && !editingPath && !gesture,
+    ...options, enabled: !enabled && joinable && !selection.editing && !editingPath && !gesture,
   });
   const historyOptions = { ...options, enableOnFormTags: true,
     ignoreEventWhen: (event: KeyboardEvent) => options.ignoreEventWhen(event) ||
@@ -85,11 +90,11 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.sketch, () => dispatch(setTool("sketch")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.text, () => dispatch(setTool("text")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.parentFrame, () => dispatch(selectParentFrame()), {
-    ...options, enabled: !!parent && !selection.editing && !editingPath && !gesture && active === "select" && !treeOpen && !minimapOpen,
+    ...options, enabled: !enabled && !!parent && !selection.editing && !editingPath && !gesture && active === "select" && !treeOpen && !minimapOpen,
     ignoreEventWhen: event => options.ignoreEventWhen(event) || !!document.querySelector(":popover-open"),
   });
   useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => dispatch(setTool("select")), { ...options, enabled: tool !== "select" && tool !== "pan" });
-  useHotkeys(SHORTCUTS.views.editor.temporaryPan, event => setHeldKey(event.code), options);
+  useHotkeys(SHORTCUTS.views.editor.temporaryPan, event => setHeldKey(event.code), { ...options, enabled: !enabled });
 
   useEffect(() => {
     if (!heldKey) return;
@@ -114,7 +119,7 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.resetView, () => dispatch(resetView(window.innerWidth)), options);
 
   return (
-    <main className="relative h-dvh overflow-hidden bg-canvas">
+    <main data-animation={enabled} className="relative h-dvh overflow-hidden bg-canvas">
       {issue && <div role="alert" className="absolute inset-0 z-50 flex items-start justify-center pt-4">
         <div className="max-w-full rounded-md border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray">
           {STRINGS.storagePaused}
@@ -122,15 +127,16 @@ export default function Editor() {
         </div>
       </div>}
       <Canvas pan={active === "pan"} />
-      <Bottom
+      {notice && <div role="status" className="absolute bottom-22 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{notice}</div>}
+      {enabled ? <AnimationDesk toggle={toggle} /> : <Bottom toggle={toggle}
         label={STRINGS.editor.tools}
         tools={tools}
         shortcuts={SHORTCUTS.views.editor}
         active={active}
         recent={[shape, penTool]}
         onSelect={id => dispatch(setTool(id))}
-      />
-      {selection.ids.length > 0 && tool === "select" &&
+      />}
+      {!previewing && (!animationTool || animationTool === "handle") && selection.ids.length > 0 && tool === "select" &&
         <Properties key={selection.ids.join(",")} ids={selection.ids} />}
       {treeOpen && <UndoTree />}
     </main>

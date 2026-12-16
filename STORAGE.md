@@ -44,6 +44,8 @@ First column
 
 Objects outside Frames keep absolute positions on the canvas or positions relative to their slide. Inside a Frame, heading order controls flex layout. Move a whole subtree to reparent it. Delete a subtree to remove its layout entries.
 
+Group objects with Cmd/Ctrl+G or the right-click menu. Double-click to edit inside a group. Escape returns one level and Shift+Cmd/Ctrl+G ungroups. Each member stores its shared group UUIDs in the Org `:GROUPS:` property, separated by spaces from outermost to innermost. Grouping keeps the original positions, stacking order and flex hierarchy.
+
 Copy a subtree with its ID drawers to duplicate it. The first occurrence keeps each ID. Later occurrences get fresh IDs and inherit the original layout and style. A copied slide appears to the right of the existing slides. References in copied text still point to the named originals.
 
 ## Adjust the layout
@@ -63,10 +65,57 @@ Colors use `#RRGGBB` or `#00000000` for transparent. A slide has its own `:backg
 
 Org determines which entries exist. Unused entries are pruned, and a missing entry gets defaults. Reordering entries has no visual effect.
 
+## Sequence animations in Org
+
+The slide itself is keyframe zero. Its ordinary children are present from the start. Each `** Keyframe` heading adds a destination in reading order. A keyframe can introduce text, shapes, or whole Frame subtrees. Those objects keep the same IDs and layout entries throughout the sequence.
+
+```org
+* Rotation
+** Text
+Rotation in two dimensions
+** Keyframe: Introduce vector :click:
+*** Line
+:PROPERTIES:
+:ID: 15af51dc-7096-4235-8c59-8d82dd26d549
+:END:
+** Keyframe: Rotate :auto:
+:PROPERTIES:
+:ID: 45da0055-e571-423a-bbe0-0d9976acd82f
+:DELAY: 0.25
+:END:
+** Keyframe: Reveal angle :click:
+*** Text
+90°
+```
+
+The default trigger is `:click:`. Use `:auto:` to advance automatically. The optional `:DELAY:` drawer property is measured in seconds before the transition begins. A paragraph under a keyframe becomes a text object just like a paragraph under a slide. Keep presenter notes outside the outline.
+
+Group timelines use the same heading syntax with an `:OWNER:` drawer property containing the group's UUID. The group members still carry their `:GROUPS:` paths. An object whose spatial parent or stacking order prevents placing it directly under its keyframe can specify `:APPEAR:` with the destination UUID in its own drawer. A child of an introduced Frame inherits its parent's visibility.
+
+The editor stores the last viewed keyframe UUID for each timeline in the optional `playheads.json` file. Removing this file resets the view to frame zero. Navigation does not change undo history. A new keyframe stays provisional until its first edit, including a timing change or the introduction of an object.
+
+## Edit transitions in warp.lisp
+
+The first keyframe creates `warp.lisp`. Follow a keyframe's `warp` link in Emacs with `C-c C-o` to find its incoming transition. A newly written Org keyframe starts with a cut. Moving a heading carries its incoming transition with it. The optional transition keyed by a slide or group UUID sets its initial state.
+
+Here is an example entry for the Rotate heading above, inside the version 1 `:transitions` association list.
+
+```lisp
+("45da0055-e571-423a-bbe0-0d9976acd82f"
+  (:duration 0.6 :ease "linear"
+   :changes (("15af51dc-7096-4235-8c59-8d82dd26d549" (:rotation 90)))))
+```
+
+All changes in one transition share duration and easing. Each change stores absolute destination values. Omitted fields inherit their prior values until a later change overrides them. Use `t` and `nil` for booleans. Inside a change, `null` clears an optional field, `empty-map` is an empty property map, and `()` is an empty list.
+
+A transition's optional `:morphs` list pairs source and destination object UUIDs. For example, use `:mode "move" :unit "word" :matching "content"` with `:from` and `:to` to match words between two text boxes. The optional `:connect` list activates property relationships. `:disconnect` lists relationship UUIDs to release. The top-level `:handles` list stores exposed properties, their positions and their starting keyframes.
+
+Deleting `warp.lisp` removes animation changes, morphs and bindings. The outline still introduces objects in order, with cuts between keyframes. The editor regenerates those default entries when loading the outline.
+
 ## Saving and recovery
 
-The app saves committed edits, including undo and redo. Text saves after a 350 ms pause or when editing ends. Empty boxes disappear on blur. The watcher checks both files every 250 ms. External changes become undo steps. History lasts until the app closes.
+The app saves committed edits, including undo and redo. Text saves after a 350 ms pause or when editing ends. Empty boxes disappear on blur. The watcher checks the package files every 250 ms. External changes become undo steps. History lasts until the app closes.
 
-Each file is replaced individually. An interrupted write can leave the pair out of sync. Fix missing references or malformed data in your editor to resume. A change to text and a simultaneous change to paint can merge. If competing saves change the same file during a commit, copy the external changes somewhere safe, restore the previous disk version to let the pending edit save, then reapply the changes. Keep the app open while resolving that conflict.
+Each file is replaced individually. An interrupted write can leave the files out of sync. Fix missing references or malformed data in your editor to resume. A change to text and a simultaneous change to paint can merge. If competing saves change the same file during a commit, copy the external changes somewhere safe, restore the previous disk version to let the pending edit save, then reapply the changes. Keep the app open while resolving that conflict.
 
 The supported syntax is the subset above. The app may reformat files when it adds IDs or writes changes. Keep important notes outside generated layout comments.

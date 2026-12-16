@@ -1,21 +1,25 @@
 mod files;
+mod keyframes;
 mod kind;
 mod layer;
 mod layout;
 mod lists;
 mod outline;
 mod sexp;
+mod warp;
 
 use super::{Content, Object, Point, Scene, Slide, path, style};
 use crate::document::{Change, Document, History};
 use files::Files;
 use layout::Layout;
 use outline::Outline;
-use std::{fs, path::PathBuf, sync::Arc};
+use std::{collections::HashMap, fs, path::PathBuf, sync::Arc};
+use warp::Warp;
 
 pub(crate) struct Session {
     pub history: History,
     pub issue: Option<String>,
+    pub positions: HashMap<String, String>,
     root: PathBuf,
     files: Option<Files>,
     stamp: Option<files::Stamp>,
@@ -27,6 +31,10 @@ impl Session {
     pub fn open(root: PathBuf, width: f64) -> Self {
         let initial = Document::new(width);
         let mut session = Self {
+            positions: fs::read(root.join("playheads.json"))
+                .ok()
+                .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+                .unwrap_or_default(),
             root,
             files: None,
             stamp: None,
@@ -38,6 +46,21 @@ impl Session {
         session.refresh();
         session.history = History::new(session.history.current().clone());
         session
+    }
+
+    pub fn remember(&mut self, positions: HashMap<String, String>) -> std::io::Result<()> {
+        if positions == self.positions {
+            return Ok(());
+        }
+        let temp = self.root.join(format!(".{}.tmp", uuid::Uuid::new_v4()));
+        let bytes = serde_json::to_vec_pretty(&positions)?;
+        fs::write(&temp, bytes)
+            .and_then(|_| fs::rename(&temp, self.root.join("playheads.json")))
+            .inspect_err(|_| {
+                let _ = fs::remove_file(&temp);
+            })?;
+        self.positions = positions;
+        Ok(())
     }
 
     pub fn refresh(&mut self) -> bool {
@@ -65,6 +88,7 @@ impl Session {
             if fs::read_dir(&self.root).map_err(io)?.next().is_none() {
                 let files = Files {
                     org: self.saved.scene.outline(&self.preamble),
+                    warp: String::new(),
                     lisp: Layout::from(&self.saved).source()?,
                 };
                 files.save(&self.root, None).map_err(io)?;
@@ -82,9 +106,14 @@ impl Session {
         let layout: Layout = sexp::decode(&raw.lisp)?;
         let mut doc = local.clone();
         let mut org = raw.org.clone();
+        let mut warp = raw.warp.clone();
+        let mut disk_warp = None;
         if external {
-            let outline = Outline::parse(&raw.org, &self.saved.scene)?;
+            let outline = Outline::parse(&raw.org, &self.saved.scene)?.resolve()?;
             doc = layout.document(&outline)?;
+            let transitions = Warp::read(&raw.warp)?;
+            transitions.apply(&mut doc, &outline.copies)?;
+            disk_warp = Some(transitions);
             if dirty {
                 doc = self.saved.merge(local, &doc)?;
             }
@@ -103,7 +132,15 @@ impl Session {
         } else {
             output.source()?
         };
-        let next = Files { org, lisp };
+        if let Some(transitions) = disk_warp {
+            let output = Warp::from(&doc);
+            if output != transitions {
+                warp = output.source()?;
+            }
+        } else if doc.scene.animation != self.saved.scene.animation {
+            warp = Warp::from(&doc).source()?;
+        }
+        let next = Files { org, lisp, warp };
         next.save(&self.root, Some(&raw)).map_err(io)?;
         if external && &doc != local {
             self.history
@@ -124,7 +161,10 @@ impl Document {
             disk.scene.outline(""),
         )?;
         let layout = merge_file(Layout::from(self), Layout::from(local), Layout::from(disk))?;
-        layout.document(&Outline::parse(&org, &self.scene)?)
+        let warp = merge_file(Warp::from(self), Warp::from(local), Warp::from(disk))?;
+        let mut doc = layout.document(&Outline::parse(&org, &self.scene)?.resolve()?)?;
+        warp.apply(&mut doc, &[])?;
+        Ok(doc)
     }
 }
 

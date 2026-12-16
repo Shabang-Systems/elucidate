@@ -1,0 +1,256 @@
+use super::super::Scene;
+use super::{
+    Animation, Connection,
+    interpolate::{merge, mix},
+};
+use crate::document::viewport::Viewport;
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
+
+impl Scene {
+    pub(crate) fn visible_slide(&self, v: Viewport, width: f64, height: f64) -> Option<String> {
+        let span = |start: f64, len: f64, bound: f64| {
+            ((start + len * v.zoom).min(bound) - start.max(0.)).max(0.)
+        };
+        self.order
+            .iter()
+            .filter_map(|id| {
+                let s = &self.slides[id];
+                let area = span(s.origin.x * v.zoom + v.x, s.width, width)
+                    * span(s.origin.y * v.zoom + v.y, s.height, height);
+                (area > 0.).then_some((area, id))
+            })
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id.clone())
+    }
+
+    pub(crate) fn evaluate(
+        &self,
+        owner: &str,
+        index: usize,
+        progress: f64,
+    ) -> Result<Self, &'static str> {
+        self.evaluate_at(owner, index, progress, &HashMap::new())
+    }
+
+    pub(crate) fn evaluate_at(
+        &self,
+        owner: &str,
+        index: usize,
+        progress: f64,
+        positions: &HashMap<String, String>,
+    ) -> Result<Self, &'static str> {
+        self.animation.key(owner, index)?;
+        if !progress.is_finite() {
+            return Err("invalid_progress");
+        }
+        let mut scene = self.clone();
+        let mut values = HashMap::new();
+        let mut scopes = BTreeMap::new();
+        let animated = |id: &str| {
+            self.animation.sequences.contains_key(id) || self.animation.transitions.contains_key(id)
+        };
+        let mut clocks = HashMap::new();
+        for (id, slide) in &self.slides {
+            let at = if id == owner {
+                index
+            } else {
+                positions
+                    .get(id)
+                    .and_then(|key| {
+                        self.animation
+                            .sequences
+                            .get(id)?
+                            .iter()
+                            .position(|f| &f.id == key)
+                    })
+                    .map_or(0, |i| i + 1)
+            };
+            clocks.insert(id, at);
+            if animated(id) {
+                scopes.insert((0, id), (at, id == owner));
+                values.insert(
+                    id.clone(),
+                    json!({"background":slide.background.as_deref().unwrap_or("#FFFFFF")}),
+                );
+            }
+        }
+        for (id, o) in &self.objects {
+            let active = o.parent.as_deref() == Some(owner);
+            let mut selected = active
+                || self.has_ancestor(id, |p| self.objects[p].groups.iter().any(|g| g == owner));
+            let mut relevant = selected || o.parent.as_deref().is_some_and(animated);
+            for (i, group) in o.groups.iter().enumerate() {
+                selected |= group == owner;
+                if animated(group) {
+                    let length = self.animation.sequences.get(group).map_or(0, Vec::len);
+                    let clock = if selected {
+                        index
+                    } else {
+                        o.parent
+                            .as_ref()
+                            .and_then(|id| clocks.get(id))
+                            .copied()
+                            .unwrap_or(0)
+                    };
+                    scopes.insert((i + 1, group), (clock.min(length), selected));
+                    relevant = true;
+                }
+            }
+            if relevant || selected {
+                values.insert(id.clone(), o.properties());
+            }
+        }
+        for ((depth, scope), (at, selected)) in scopes {
+            let t = if selected && at == index {
+                progress
+            } else {
+                1.
+            };
+            if depth == 0 || scope == owner {
+                self.animation.sample(scope, at, t, &mut values)?;
+                continue;
+            }
+            // Nested coordinates are authored in slide space. Carry the parent's
+            // translation through a child pose, even when both animate one axis.
+            let mut local: HashMap<_, _> = values
+                .keys()
+                .filter_map(|id| {
+                    let object = self.objects.get(id)?;
+                    object
+                        .groups
+                        .contains(scope)
+                        .then(|| (id.clone(), object.properties()))
+                })
+                .collect();
+            self.animation.sample(scope, at, t, &mut local)?;
+            for (id, value) in local {
+                let object = &self.objects[&id];
+                if let Some(mut patch) = super::interpolate::changes(&object.properties(), &value) {
+                    let parent = values.get_mut(&id).unwrap();
+                    for (axis, origin) in [("x", object.local.x), ("y", object.local.y)] {
+                        if let (Some(pos), Some(offset)) =
+                            (patch[axis].as_f64(), parent[axis].as_f64())
+                        {
+                            patch[axis] = json!(pos + offset - origin);
+                        }
+                    }
+                    merge(parent, &patch);
+                }
+            }
+        }
+        for (id, value) in values {
+            if let Some(slide) = scene.slides.get_mut(&id) {
+                Arc::make_mut(slide).background = value["background"].as_str().map(str::to_owned);
+            } else {
+                let object = self.objects[&id].resolved(value, true)?;
+                scene.objects.insert(id, Arc::new(object));
+            }
+        }
+        scene.reflow()?;
+        for id in &scene.object_order {
+            let o = &scene.objects[id];
+            if let Some(frame) = &o.frame {
+                let parent = &scene.objects[frame].playback;
+                if !parent.show || parent.opacity != 1. {
+                    let opacity = parent.opacity;
+                    let show = parent.show;
+                    let playback = &mut Arc::make_mut(scene.objects.get_mut(id).unwrap()).playback;
+                    playback.show &= show;
+                    playback.opacity *= opacity;
+                }
+            }
+        }
+        Ok(scene)
+    }
+}
+
+impl Animation {
+    pub(super) fn key<'a>(&'a self, owner: &'a str, index: usize) -> Result<&'a str, &'static str> {
+        if index == 0 {
+            return Ok(owner);
+        }
+        self.sequences
+            .get(owner)
+            .and_then(|keys| keys.get(index - 1))
+            .map(|k| k.id.as_str())
+            .ok_or("unknown_keyframe")
+    }
+
+    fn sample(
+        &self,
+        owner: &str,
+        index: usize,
+        t: f64,
+        values: &mut HashMap<String, Value>,
+    ) -> Result<(), &'static str> {
+        let mut links = vec![];
+        let keys = self
+            .sequences
+            .get(owner)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let mut births: HashMap<&str, Vec<&str>> = HashMap::new();
+        for (id, key) in &self.introduced {
+            if keys.iter().any(|k| &k.id == key)
+                && let Some(value) = values.get_mut(id)
+            {
+                value["show"] = json!(false);
+                births.entry(key).or_default().push(id);
+            }
+        }
+        for n in 0..=index {
+            let key = self.key(owner, n)?;
+            let prev = (n == index && n > 0 && t != 1.).then(|| values.clone());
+            for id in births.get(key).into_iter().flatten() {
+                values.get_mut(*id).unwrap()["show"] = json!(true);
+            }
+            let transition = self.transitions.get(key);
+            if let Some(step) = transition {
+                for (id, patch) in &step.changes {
+                    if let Some(target) = values.get_mut(id) {
+                        merge(target, patch);
+                    }
+                }
+                for morph in &step.morphs {
+                    if !morph.copy
+                        && morph.from != morph.to
+                        && let Some(v) = values.get_mut(&morph.from)
+                    {
+                        v["show"] = json!(false);
+                    }
+                    if let Some(v) = values.get_mut(&morph.to) {
+                        v["show"] = json!(true);
+                    }
+                }
+                step.update_links(&mut links);
+            }
+            Connection::solve(&links, values)?;
+            if let Some(prev) = prev {
+                for (id, value) in values.iter_mut() {
+                    let old = &prev[id];
+                    *value = mix(old, value, t);
+                    if let Some(patch) = transition.and_then(|step| step.changes.get(id)) {
+                        for axis in ["x", "y"] {
+                            if let (Some(x), Some(delta)) =
+                                (value[axis].as_f64(), patch["motion"][axis].as_f64())
+                            {
+                                value[axis] = json!(x + 2. * t * (1. - t) * delta);
+                            }
+                        }
+                    }
+                }
+                let persistent: Vec<_> = links
+                    .iter()
+                    .copied()
+                    .filter(|link| !transition.is_some_and(|step| step.connect.contains(link)))
+                    .collect();
+                Connection::solve(&persistent, values)?;
+            }
+        }
+        Ok(())
+    }
+}

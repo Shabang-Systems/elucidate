@@ -1,3 +1,8 @@
+import { useSheets } from "../../components/cels/use-sheets";
+import { Ghosts } from "../../components/cels/ghosts";
+import { Controls } from "../../components/cels/controls";
+import { useConnect } from "../../components/cels/use-connect";
+import { selectIndex, setDesk } from "../../api/cels/studio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tapDistance, useCanvasDrag } from "./useCanvasDrag";
 import { useForecast } from "./useForecast";
@@ -14,8 +19,11 @@ import { activate, release } from "../../api/focus";
 import { useShortcutScope } from "../../api/useShortcutScope";
 import { marqueeIds } from "../../api/selection";
 import { beforeHistory, finishGesture, preview } from "../../api/history";
-import { editPath, hoverObject, panBy, setMarquee, zoomAt } from "../../api/slides";
-import { useAppDispatch, useAppSelector } from "../../api/store";
+import { GroupOutlines } from "../../components/group-outlines";
+import { useObjectMenu } from "./useObjectMenu";
+import { selectGroups } from "../../api/groups";
+import { enterGroup, setSelection, editPath, hoverObject, panBy, setMarquee, zoomAt } from "../../api/slides";
+import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import Minimap from "../../components/minimap";
 import { SHORTCUTS } from "../../shotcuts.js";
 
@@ -27,16 +35,25 @@ export default function Canvas({ pan }: { pan: boolean }) {
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
   const [home] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const committed = useAppSelector(selectItems);
+  const { enabled, slide, ghosts, progress, tool: animationTool } = useAppSelector(state => state.studio);
+  const index = useAppSelector(selectIndex);
+  const sheets = useSheets();
+  const previewing = progress !== undefined;
   const { onDrag, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
   const placing = stamping || drawing.drawing;
   const forecast = useForecast(placement);
-  const items = (!placement || placement.resizing) && forecast ? forecast.items : committed;
+  const items = sheets.sample ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
-  const selected = marquee ? marqueeIds(items, {
+  const menu = useObjectMenu(!enabled && !pan && tool === "select");
+  const { hint, gesture, ...connect } = useConnect(byId, sheets.before);
+  const source = gesture?.start, destination = gesture?.target;
+  const showControls = enabled && !previewing && !pan && !editingPath;
+  const groups = useAppSelector(selectGroups);
+  const selected = marquee ? groups.expand(marqueeIds(items, {
     x: (marquee.x - x) / zoom, y: (marquee.y - y) / zoom,
     width: marquee.width / zoom, height: marquee.height / zoom,
-  }) : selection.ids;
+  })) : selection.ids;
   const highlighted = hovered ? byId.get(hovered) : undefined;
   const dragging = placement?.resizing ? undefined : placement?.source.id || undefined;
   const movingIds = dragging ? placement?.moving : undefined;
@@ -115,9 +132,19 @@ export default function Canvas({ pan }: { pan: boolean }) {
       <div
         ref={target}
         {...focus}
+        {...connect}
+        onContextMenu={menu.open}
         onDoubleClick={event => {
-          if (placing || pan || editingPath || !(event.target instanceof SVGElement)) return;
-          const id = event.target.dataset.object;
+          if (previewing || animationTool || placing || pan || editingPath || !(event.target instanceof Element)) return;
+          const id = event.target.closest("[data-object]")?.getAttribute("data-object");
+          const group = id && groups.unit.get(id);
+          if (group && id) {
+            dispatch(setDesk({ inspect: undefined, progress: undefined, playing: false }));
+            dispatch(enterGroup(group));
+            const index = store.getState();
+            dispatch(setSelection(selectGroups(index).expand([id])));
+            return;
+          }
           const content = id && byId.get(id)?.content;
           if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
         }}
@@ -143,7 +170,9 @@ export default function Canvas({ pan }: { pan: boolean }) {
           className="pointer-events-none absolute inset-0 size-full overflow-visible"
         >
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
-            <Scene items={items} zoom={zoom} interactive={!pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
+            <Scene items={items} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
+            {enabled && !previewing && <Ghosts items={items} before={sheets.before} after={sheets.after}
+              slide={slide} zoom={zoom} ghosts={ghosts} index={index} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && items.map(({ id, content, x, y, width, height }) => {
@@ -159,9 +188,10 @@ export default function Canvas({ pan }: { pan: boolean }) {
                 </g>);
             })}
             {drawing.drawing && <PathPreview existing={drawing.existing} nodes={drawing.draft} pen={tool === "pen"} cursor={drawing.cursor} zoom={zoom} />}
-            {!pan && !placing && !editingPath && (
+            {!previewing && !pan && !placing && !editingPath && (
               <>
-                {highlighted && !selected.includes(highlighted.id) && !dragging && !marquee && <SelectionBox item={highlighted} />}
+                <GroupOutlines items={byId} selected={selected} hovered={hovered} moving={movingIds} />
+                {highlighted && !groups.unit.has(highlighted.id) && !selected.includes(highlighted.id) && !dragging && !marquee && <SelectionBox item={highlighted} />}
                 {selected.map(id => {
                   const item = byId.get(id);
                   return item && <SelectionBox key={id} item={item} selected multiple={!!marquee || selected.length > 1}
@@ -169,7 +199,15 @@ export default function Canvas({ pan }: { pan: boolean }) {
                 })}
               </>
             )}
-            {placement && !placement.resizing && forecast && <Footprint {...forecast} current={saved} zoom={zoom} />}
+            {showControls && !dragging && <Controls items={byId} before={sheets.before} zoom={zoom} />}
+            {source && gesture && <line x1={source.x + source.width/2} y1={source.y + source.height/2}
+              x2={destination ? destination.x + destination.width/2 : (gesture.x-x)/zoom}
+              y2={destination ? destination.y + destination.height/2 : (gesture.y-y)/zoom}
+              className="stroke-tool-active" strokeDasharray={destination ? undefined : "3 3"} vectorEffect="non-scaling-stroke" />}
+            {destination && <rect data-link-target={destination.id} x={destination.x} y={destination.y}
+              width={destination.width} height={destination.height} fill="none"
+              className="stroke-tool-active" vectorEffect="non-scaling-stroke" />}
+            {!enabled && placement && !placement.resizing && forecast && <Footprint {...forecast} current={saved} zoom={zoom} />}
             {placing && placement && !dragging && !forecast && (
               <rect {...placement.snap.origin} width={placement.source.width} height={placement.source.height}
                 rx={tool === "circle" ? placement.source.width / 2 : 0}
@@ -185,6 +223,8 @@ export default function Canvas({ pan }: { pan: boolean }) {
           />
         )}
       </div>
+      {showControls && hint && <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
+      {menu.panel}
       {minimapOpen && <Minimap home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
     </>
   );

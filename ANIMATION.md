@@ -1,0 +1,43 @@
+# Animating a slide
+
+Draw a slide and a circle. Press **Shift+Tab** or select **Animate**. The editor fits the slide under your pointer. Outside a slide, it keeps an active group or picks the slide with the most visible area. Returning to **Design** restores your original view.
+
+1. The slide is cel 0. Press **Right** to create cel 1.
+2. **Option-click** the circle's blue dot on macOS or **Alt-click** it on Windows to hide it on earlier cels and show it here. Select the circle and set **Appear** to **Draw**.
+3. Press **Right** again. Drag the circle to its destination. The faint previous pose shows where it started.
+4. Press **Right** once more. Click the blue dot to hide the circle. Right-click the dot to select it and set **Disappear** to **Fade**.
+5. Click cel 0. Press **Space** to preview each step. To run the entire sequence on one click, select cels 2 and 3 in turn and press **Enter** on each to switch to automatic playback.
+
+## Working with time
+
+| Interaction | Result |
+| --- | --- |
+| Left or Right | Move one cel. A fresh Right at the end appends one. |
+| Shift+Right or + | Insert a cel after the current one. |
+| Click a connecting line | Edit the destination's name, trigger, delay, duration, and easing. |
+| Drag along a line | Scrub through the transition. Escape returns to the authored pose. |
+| Double-click a line | Insert a pose sampled there. The first part keeps the original trigger and delay. The second advances automatically. |
+| Delete a selected cel | Remove its changes. Keep objects it introduced on the preceding cel. |
+| Delete a selected object | Hide it here. Design mode deletes the underlying artwork. |
+| Double-click a group | Open its timeline. Escape returns to its parent. |
+| Shift+Tab | Change modes and keep your place. |
+
+A new cel remains provisional until its first edit. New transitions default to **Cut**. Choose an easing or set a duration to see motion during playback.
+
+All changes in a transition share one clock. Use successive automatic cels to stagger changes. A dot above a cel means playback waits for input before entering that cel. A dotted line is a cut. The stacked sheets button toggles the ghost images.
+
+## Editing a pose
+
+Use **Select** to edit the object's position, size, rotation, appearance, text, and anchors. Double-click a path to edit individual knots. A filled diamond marks a property set here. Click it to resume inheritance. An explicit change on a later cel still wins.
+
+Drag a property diamond into empty space to expose a control on the canvas. Drag it to another compatible diamond or object to drive that property. Click a faint link or its center icon, then press Delete or choose **Disconnect**. Both objects stay on the canvas. The **Constraint** tool links both position axes with their current offsets. The **Motion path** tool exposes a draggable control point between two poses.
+
+Each bulleted item has a blue visibility dot. Click it to show or hide the entire item, including its marker and wrapped lines. The other items keep their positions.
+
+## Transforming one object into another
+
+On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect objects** and drag from the previous object's position until the destination highlights. Release to link them. Click the link icon to choose the transition method and text units. Easing applies to the entire step. Select **Keep source** to animate a copy.
+
+Use **Move** to rearrange text fragments or **Morph** to interpolate outlines. For identical words that should move between positions, choose **Word** and **Content**. Manual pairs count from 1 in the inspector. Custom text pairs work on words. A text-to-shape connection uses a crossfade.
+
+Group timelines follow the parent cel index and hold their final pose. Nested groups share the parent's playback clock. See [the storage guide](STORAGE.md) for editing sequences from Org and Lisp.

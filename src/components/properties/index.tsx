@@ -1,3 +1,4 @@
+import { PoseFields } from "../cels/pose-fields";
 import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
 import { LayoutFields } from "./layout";
@@ -13,6 +14,7 @@ import { PaintFields } from "./paint";
 import { TypographyFields } from "./typography";
 
 export default function Properties({ ids }: { ids: string[] }) {
+  const animating = useAppSelector(state => state.studio.enabled);
   const dispatch = useAppDispatch();
   const scope = useShortcutScope("properties", { activate: "hover" });
   const objects = useAppSelector(state => state.slides.objects);
@@ -39,8 +41,9 @@ export default function Properties({ ids }: { ids: string[] }) {
   };
 
   return <aside {...tray}>
+    {animating && ids.length === 1 && <PoseFields id={ids[0]} />}
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
-    <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />
+    {!animating && <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />}
     <hr className="border-control-edge" />
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
     {type && <>

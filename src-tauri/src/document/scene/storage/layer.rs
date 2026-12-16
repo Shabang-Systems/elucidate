@@ -93,6 +93,8 @@ impl Field {
             }
         };
         let mut object = Object {
+            playback: Default::default(),
+            groups: self.groups.clone(),
             frame: self.frame.clone(),
             sizing,
             local: Point {

@@ -1,10 +1,11 @@
+import { assignField, properties } from "./cels/values";
 import type { LayoutEdit, SpacingHint } from "./frame";
 import type { CircularArc } from "./arc";
 import type { DrawingTool } from "./path";
 import type { ObjectStyle } from "./style";
 import type { Selection, ResizePreview } from "./selection";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { slideSize, editScene as applySceneEdit, emptyScene, type Point, type Scene, type SceneEdit } from "./scene";
+import { slideSize, editScene as applySceneEdit, emptyScene, type Box, type Point, type Scene, type SceneEdit } from "./scene";
 
 type Marquee = Point & { width: number; height: number };
 export type Camera = Point & { zoom: number };
@@ -12,6 +13,7 @@ type Viewport = Camera & {
   penTool: "pen" | "bend";
   shape: "rectangle" | "circle" | "line" | "sketch";
   tool: DrawingTool | "bend" | "select" | "pan" | "slide" | "frame" | "rectangle" | "circle" | "text";
+  scope?: string;
   selection: Selection;
   hovered: string | null;
   editingPath: string | null;
@@ -25,6 +27,19 @@ type Viewport = Camera & {
 
 const zoomBounds = { min: 0.025, max: 8 };
 
+export function fitSlide(box: Box, width: number, height: number): Camera {
+  // Leave 38px above the slide label for overlaid window controls.
+  const top = 64, bottom = width <= 865 ? 150 : 90;
+  const room = height - top - bottom;
+  const scale = Math.min((width - 48) / box.width, room / box.height);
+  const zoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, scale));
+  return {
+    zoom,
+    x: width / 2 - (box.x + box.width / 2) * zoom,
+    y: top + room / 2 - (box.y + box.height / 2) * zoom,
+  };
+}
+
 function defaultView(width: number): Viewport {
   const zoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, width * 0.8 / slideSize.width));
   return { x: 0, y: 0, zoom, tool: "select", shape: "circle", penTool: "pen",
@@ -33,7 +48,8 @@ function defaultView(width: number): Viewport {
 
 function reconcileSelection(state: Scene & { viewport: Viewport }) {
   const view = state.viewport;
-  const { selection } = view;
+  const { selection, scope } = view;
+  if (scope && !state.objectOrder.some(id => state.objects[id].groups?.includes(scope))) view.scope = undefined;
   selection.ids = selection.ids.filter(id => state.objects[id] || state.slides[id]);
   if (selection.editing && !state.objects[selection.editing]) selection.editing = null;
   if (view.editingPath && !state.objects[view.editingPath]) view.editingPath = null;
@@ -50,6 +66,7 @@ const slides = createSlice({
       if (action.payload.type === "deleteItems" || action.payload.type === "joinPaths") reconcileSelection(state);
     },
     restoreScene(state, { payload }: PayloadAction<Scene>) {
+      state.animation = payload.animation;
       Object.assign(state, payload);
       reconcileSelection(state);
     },
@@ -62,6 +79,18 @@ const slides = createSlice({
     restoreCamera(state, { payload }: PayloadAction<Camera>) {
       Object.assign(state.viewport, payload);
     },
+    enterGroup(state, { payload }: PayloadAction<string | undefined>) {
+      state.viewport.scope = payload;
+      state.viewport.selection = { ids: [], editing: null };
+    },
+    leaveGroup(state) {
+      const scope = state.viewport.scope;
+      if (!scope) return;
+      const ids = state.objectOrder.filter(id => state.objects[id].groups?.includes(scope));
+      const path = state.objects[ids[0]]?.groups ?? [];
+      state.viewport.scope = path[path.indexOf(scope) - 1];
+      state.viewport.selection = { ids, editing: null };
+    },
     selectParentFrame(state) {
       const selection = state.viewport.selection;
       const frame = state.objects[selection.ids[0]]?.frame;
@@ -72,7 +101,7 @@ const slides = createSlice({
     },
     clearObjectFocus(state) {
       Object.assign(state.viewport, {
-        selection: { ids: [], editing: null }, editingPath: null, hovered: null,
+        scope: undefined, selection: { ids: [], editing: null }, editingPath: null, hovered: null,
         stylePreview: null, arcPreview: null, layoutPreview: null, resize: null, marquee: null, spacingHint: null,
       });
     },
@@ -95,6 +124,17 @@ const slides = createSlice({
     },
     previewLayout(state, { payload }: PayloadAction<LayoutEdit | null>) {
       state.viewport.layoutPreview = payload;
+    },
+    previewField(state, { payload }: PayloadAction<{ id: string; path: string; value: unknown }>) {
+      const item = state.objects[payload.id];
+      if (!item) {
+        const slide = state.slides[payload.id];
+        if (slide && typeof payload.value === "string") slide.background = payload.value;
+        return;
+      }
+      const next = properties(item);
+      assignField(next, payload.path, payload.value);
+      state.objects[payload.id] = next;
     },
     previewStyle(state, { payload }: PayloadAction<Viewport["stylePreview"]>) {
       state.viewport.stylePreview = payload;
@@ -144,5 +184,5 @@ const slides = createSlice({
   },
 });
 
-export const { clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
+export const { previewField, enterGroup, leaveGroup, clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
 export const slidesReducer = slides.reducer;

@@ -746,3 +746,39 @@ fn frame_transforms_and_stacking_preserve_org_subtrees() {
         assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
     }
 }
+
+#[test]
+fn nested_groups_preserve_geometry_membership_and_history() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Circle\n** Rectangle\n** Text\nLabel\n",
+    );
+    let before = Files::read(&f.0.root).unwrap();
+    let ids = f.0.history.current().scene.object_order.clone();
+    let inner = Uuid::new_v4().to_string();
+    let outer = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"group","id":inner,"ids":ids[..2]}));
+    f.edit(json!({"type":"group","id":outer,"ids":ids}));
+    let files = Files::read(&f.0.root).unwrap();
+    assert_eq!(before.lisp, files.lisp);
+    assert_eq!(
+        files
+            .org
+            .matches(&format!(":GROUPS: {outer} {inner}"))
+            .count(),
+        2
+    );
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert!(reopened.history.current() == f.0.history.current());
+    f.edit(json!({"type":"ungroup","id":outer}));
+    assert_eq!(f.0.history.current().scene.objects[&ids[0]].groups, [inner]);
+    f.0.history.undo();
+    f.0.refresh();
+    assert_eq!(Files::read(&f.0.root).unwrap().org, files.org);
+    f.edit(json!({"type":"deleteItems","ids":[ids[1]]}));
+    assert_eq!(f.0.history.current().scene.objects[&ids[0]].groups, [outer]);
+}
+
+mod animation;

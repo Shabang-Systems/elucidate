@@ -1,0 +1,64 @@
+import { entrance, type Animation, type Change, type Transition } from "../animation";
+import type { Scene } from "../scene";
+import { changedFields } from "./values";
+
+export function insertCel(data: Animation, owner: string, index: number, automatic = false, id: string = crypto.randomUUID()) {
+  const frames = data.sequences[owner] ??= [];
+  frames.splice(index, 0, { id, automatic, name: "", delay: 0 });
+  return entrance(data, id);
+}
+
+export function removeCel(data: Animation, owner: string, index: number) {
+  const frames = data.sequences[owner];
+  if (!index || !frames?.[index - 1]) return;
+  const [old] = frames.splice(index - 1, 1);
+  const previous = frames[index - 2]?.id;
+  for (const [id, start] of Object.entries(data.introduced)) {
+    if (start !== old.id) continue;
+    if (previous) data.introduced[id] = previous;
+    else delete data.introduced[id];
+  }
+  for (const handle of data.handles) if (handle.start === old.id) handle.start = previous ?? owner;
+  const removed = new Set(data.transitions[old.id]?.connect.map(c => c.id));
+  delete data.transitions[old.id];
+  for (const t of Object.values(data.transitions)) t.disconnect = t.disconnect.filter(id => !removed.has(id));
+  if (!frames.length) delete data.sequences[owner];
+}
+
+// Split the incoming interval. Its original trigger stays on the first piece.
+export function splitCel(data: Animation, owner: string, index: number, p: number, before: Scene, middle: Scene) {
+  const frames = data.sequences[owner], destination = frames[index - 1];
+  const end = entrance(data, destination.id);
+  const start = insertCel(data, owner, index - 1, destination.automatic);
+  const frame = frames[index - 1];
+  frame.delay = destination.delay;
+  destination.delay = 0;
+  destination.automatic = true;
+  start.duration = end.duration * p;
+  end.duration -= start.duration;
+  start.ease = end.ease;
+  start.curve = end.curve;
+  for (const id of [...before.order, ...before.objectOrder]) {
+    const a = before.objects[id] ?? before.slides[id], b = middle.objects[id] ?? middle.slides[id];
+    if (!b || data.introduced[id] === destination.id) continue;
+    const delta = changedFields(a, b);
+    if (Object.keys(delta).length) start.changes[id] = delta;
+  }
+}
+
+export function showAt(data: Animation, owner: string, index: number, id: string, show: boolean, introduce = false) {
+  const frames = data.sequences[owner] ?? [];
+  const keys = [owner, ...frames.slice(0, index).map(f => f.id)];
+  if (introduce) {
+    for (const k of keys.slice(0, -1)) (entrance(data, k).changes[id] ??= {}).show = false;
+  }
+  (entrance(data, keys[index]).changes[id] ??= {}).show = introduce || show;
+}
+
+export function toggleParagraph(weights: number[] | undefined, count: number, index: number) {
+  return Array.from({ length: count }, (_, i) =>
+    i === index ? Number(weights?.[i] === 0) : weights?.[i] ?? 1);
+}
+
+export type Modify = (action: (data: Animation, t: Transition, id: string) => void) => void;
+export type SetChange = (id: string, change: Change) => void;

@@ -49,12 +49,12 @@ export function reflectedContent(content: Content, [x, y]: [boolean, boolean]): 
 }
 
 // Test the visible shape in world space. Slides have no object content.
-export function marqueeIds(items: Iterable<Box & { id: string; content?: Content }>, area: Box) {
+export function marqueeIds(items: Iterable<Box & { id: string; content?: Content; show?: boolean }>, area: Box) {
   const ids: string[] = [];
   const right = area.x + area.width;
   const bottom = area.y + area.height;
-  for (const { id, content, x, y, width, height } of items) {
-    if (!content || x > right || y > bottom || x + width < area.x || y + height < area.y) continue;
+  for (const { id, content, show, x, y, width, height } of items) {
+    if (show === false || !content || x > right || y > bottom || x + width < area.x || y + height < area.y) continue;
     if (content.kind === "frame" && (x < area.x || y < area.y || x + width > right || y + height > bottom)) continue;
     if (content.kind === "circle") {
       const radius = width / 2;

@@ -7,6 +7,7 @@ use scene::{Edit, Scene, alignment::Alignment};
 
 use crate::momento::Momento;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use viewport::Viewport;
 
@@ -39,6 +40,7 @@ pub(crate) enum Command {
 
 #[derive(Serialize)]
 pub(crate) struct Reply {
+    positions: Option<HashMap<String, String>>,
     issue: Option<String>,
     alignment: Option<Alignment>,
     scene: Option<Arc<Scene>>,
@@ -51,6 +53,7 @@ pub(crate) struct Reply {
 pub(crate) enum Change {
     #[default]
     Start,
+    Animate,
     ExternalEdit,
     Pan,
     Zoom,
@@ -76,6 +79,8 @@ pub(crate) enum Change {
     MoveObjects,
     Duplicate,
     JoinPaths,
+    Group,
+    Ungroup,
     TransformObjects,
     ReorderObjects,
     AlignObjects,
@@ -102,14 +107,7 @@ pub(crate) fn preview_layout(
     state: tauri::State<'_, Mutex<Session>>,
     edit: Edit,
 ) -> Result<Scene, &'static str> {
-    let mut scene = state
-        .lock()
-        .map_err(|_| "history_unavailable")?
-        .history
-        .current()
-        .scene
-        .as_ref()
-        .clone();
+    let mut scene = current_scene(&state)?.as_ref().clone();
     scene.apply(edit)?;
     Ok(scene)
 }
@@ -144,8 +142,10 @@ pub(crate) fn document(
             .collect()
     });
     let issue = session.issue.clone();
+    let positions = read.then(|| session.positions.clone());
     drop(session);
     Ok(Reply {
+        positions,
         issue,
         alignment: scene
             .as_deref()
@@ -192,6 +192,54 @@ impl Command {
         }
         Ok(history.current().viewport)
     }
+}
+
+fn current_scene(state: &Mutex<Session>) -> Result<Arc<Scene>, &'static str> {
+    let session = state.lock().map_err(|_| "history_unavailable")?;
+    Ok(Arc::clone(&session.history.current().scene))
+}
+
+#[tauri::command]
+pub(crate) fn remember_playheads(
+    state: tauri::State<'_, Mutex<Session>>,
+    positions: HashMap<String, String>,
+) -> Result<(), String> {
+    state
+        .lock()
+        .map_err(|_| "history_unavailable")?
+        .remember(positions)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn evaluate_animation(
+    state: tauri::State<'_, Mutex<Session>>,
+    owner: String,
+    index: usize,
+    progress: f64,
+    raw: Option<bool>,
+    positions: Option<HashMap<String, String>>,
+) -> Result<Scene, &'static str> {
+    let scene = current_scene(&state)?;
+    if raw.unwrap_or(false) {
+        scene.evaluate_progress(&owner, index, progress)
+    } else {
+        scene.evaluate_at(&owner, index, progress, &positions.unwrap_or_default())
+    }
+}
+
+#[tauri::command]
+pub(crate) fn animation_scope(
+    state: tauri::State<'_, Mutex<Session>>,
+    viewport: Viewport,
+    width: f64,
+    height: f64,
+) -> Result<Option<String>, &'static str> {
+    if !viewport.valid() || !width.is_finite() || !height.is_finite() {
+        return Err("invalid_viewport");
+    }
+    let scene = current_scene(&state)?;
+    Ok(scene.visible_slide(viewport, width, height))
 }
 
 #[cfg(test)]

@@ -94,13 +94,17 @@ impl Layout {
             .fold(0., f64::max);
         let mut scene = Scene {
             canvas_id: outline.canvas_id.clone(),
+            animation: outline.animation.clone(),
             ..Scene::default()
         };
         for (index, section) in outline.sections.iter().enumerate() {
             let mut children = vec![];
             let mut next_y = 96_f64;
             for field in &section.fields {
-                let source = outline.copies.get(&field.id).unwrap_or(&field.id);
+                let source = outline
+                    .originals
+                    .get(&field.id)
+                    .map_or(&field.id, |(source, _)| source);
                 let layer = layers.get(source).copied();
                 let object = field.object(layer, section.id.clone(), next_y)?;
                 if field.frame.is_none() {
@@ -141,6 +145,11 @@ impl Layout {
                 scene.canvas_index = Some(index);
             }
         }
+        scene.prune_groups();
+        // Check the outline before pruning any stale transition targets.
+        scene
+            .validate_animation()
+            .map_err(|e| format!("slides.org: {e}"))?;
         scene.reflow()?;
         Ok(Document {
             scene: Arc::new(scene),

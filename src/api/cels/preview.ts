@@ -1,0 +1,94 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { connections, emptyAnimation, entrance, type Animation } from "../animation";
+import { editScene, type Scene, type SceneEdit } from "../scene";
+import { assignField, changedFields, field, mergeFields, properties } from "./values";
+import type { Cursor } from "./studio";
+
+// The browser-only canvas has no Tauri solver. Mirror the cel deltas locally.
+export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1, positions: Record<string, string> = {}): Scene {
+  const data = base.animation;
+  if (!data) return base;
+  const slides = { ...base.slides }, objects = { ...base.objects };
+  const all = new Set(Object.values(data.sequences).flatMap(list => list.map(f => f.id)));
+  const ids = [owner, ...(data.sequences[owner] ?? []).slice(0, index).map(f => f.id)];
+  const target = ids[index];
+  for (const slide of base.order) {
+    if (slide === owner) continue;
+    const frames = data.sequences[slide] ?? [];
+    const at = frames.findIndex(f => f.id === positions[slide]) + 1;
+    ids.push(slide, ...frames.slice(0, at).map(f => f.id));
+  }
+  for (const [id, intro] of Object.entries(data.introduced)) {
+    if (objects[id] && all.has(intro)) objects[id] = { ...objects[id], show: false };
+  }
+  for (const key of ids) {
+    const t = data.transitions[key];
+    for (const [id, intro] of Object.entries(data.introduced)) {
+      if (intro === key && objects[id]) objects[id] = { ...objects[id], show: true };
+    }
+    if (!t) continue;
+    for (const m of t.morphs) {
+      if (objects[m.from] && !m.copy && m.to !== m.from) objects[m.from] = { ...objects[m.from], show: false };
+      if (objects[m.to]) objects[m.to] = { ...objects[m.to], show: true };
+    }
+    const p = key === target ? progress : 1;
+    for (const [id, { motion, unlinked: _u, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
+      if (slides[id]) slides[id] = { ...slides[id], ...mergeFields(slides[id], change, p) };
+      if (!objects[id]) continue;
+      const item = objects[id] = { ...objects[id], ...mergeFields(properties(objects[id]), change, p) };
+      if (motion) {
+        item.x += 2 * p * (1 - p) * motion.x;
+        item.y += 2 * p * (1 - p) * motion.y;
+      }
+    }
+  }
+  for (const link of connections(data, owner, index)) {
+    if (!objects[link.source] || !objects[link.target]) continue;
+    const source = field(properties(objects[link.source]), link.property);
+    if (source === undefined) continue;
+    const item = structuredClone(properties(objects[link.target]));
+    assignField(item, link.targetProperty ?? link.property, typeof source === "number" ? source + link.offset : source);
+    objects[link.target] = item;
+  }
+  return { ...base, objects, slides, alignment: undefined };
+}
+
+export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Record<string, string> = {}): Promise<Scene> {
+  if (!isTauri()) return Promise.resolve(previewScene(base, cursor, progress, positions));
+  return invoke<Scene>("evaluate_animation", { ...cursor, progress, positions });
+}
+
+export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: number; draft?: string; edit: SceneEdit }
+  | { type: "animate"; animation: Animation };
+
+export function browserEdit(base: Scene, edit: AuthorEdit): Scene {
+  if (edit.type === "animate") return { ...base, animation: edit.animation };
+  const scene = structuredClone(base);
+  if (edit.type !== "pose") {
+    editScene(scene, { payload: edit, type: "edit" });
+    return scene;
+  }
+  const animation = scene.animation ??= structuredClone(emptyAnimation);
+  const id = animation.sequences[edit.owner]?.[edit.index - 1]?.id ?? edit.owner;
+  if (edit.edit.type === "addObject") {
+    editScene(scene, { payload: edit.edit, type: "edit" });
+    if (edit.index) animation.introduced[edit.edit.id] = id;
+    return scene;
+  }
+  if (edit.edit.type === "deleteItems") {
+    const t = entrance(animation, id);
+    for (const key of edit.edit.ids) if (base.objects[key]) (t.changes[key] ??= {}).show = false;
+    return scene;
+  }
+  const before = previewScene(base, edit);
+  const after = structuredClone(before);
+  editScene(after, { payload: edit.edit, type: "edit" });
+  const t = entrance(animation, id);
+  for (const key of [...before.order, ...before.objectOrder]) {
+    const a = before.objects[key] ?? before.slides[key], b = after.objects[key] ?? after.slides[key];
+    if (!a || !b) continue;
+    const delta = changedFields(a, b);
+    if (Object.keys(delta).length) t.changes[key] = mergeFields(t.changes[key] ?? {}, delta);
+  }
+  return scene;
+}

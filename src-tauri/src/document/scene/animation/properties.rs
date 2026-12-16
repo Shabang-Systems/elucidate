@@ -1,0 +1,97 @@
+use super::super::{Content, Object, style::Style};
+use serde_json::{Value, json};
+impl Object {
+    pub(super) fn properties(&self) -> Value {
+        let mut value = json!(self);
+        if self.style.is_none() {
+            value["style"] = json!(Style::from(&self.content));
+        }
+        if let Content::Circle { arc: None } = self.content {
+            value["content"]["arc"] = json!({"start":0.,"sweep":360.,"ratio":0.});
+        }
+        if matches!(self.content, Content::Text { .. }) && value["style"]["background"].is_null() {
+            value["style"]["background"] = json!("#00000000");
+        }
+        if let Content::Text { .. } = self.content {
+            let typography = &mut value["style"]["typography"];
+            if typography["bulletGap"].is_null() {
+                typography["bulletGap"] = json!(typography["size"].as_f64().unwrap_or(48.) / 2.);
+            }
+            if typography["bullet"].is_null() {
+                typography["bullet"] = json!("none");
+            }
+        }
+        if let Content::Path { closed: false, .. } = self.content {
+            for key in ["startCap", "endCap"] {
+                if value["style"][key].is_null() {
+                    value["style"][key] = json!("flat");
+                }
+            }
+        }
+        value
+    }
+
+    pub(super) fn resolved(&self, mut value: Value, sampling: bool) -> Result<Self, &'static str> {
+        if sampling {
+            // Spring curves can overshoot. Keep physical domain limits on
+            // the rendered sample without clamping the authored motion.
+            if let Some(arc) = value.pointer_mut("/content/arc") {
+                for (key, max) in [("start", 360.), ("ratio", 99.), ("sweep", 360.)] {
+                    if let Some(n) = arc[key].as_f64() {
+                        arc[key] = json!(if key == "sweep" {
+                            if n < 0. {
+                                n.clamp(-max, -1.)
+                            } else {
+                                n.clamp(1., max)
+                            }
+                        } else {
+                            n.clamp(0., max)
+                        });
+                    }
+                }
+            }
+        }
+        let mut object: Object = serde_json::from_value(value).map_err(|_| "invalid_pose")?;
+
+        if object.groups != self.groups
+            || object.parent != self.parent
+            || object.frame != self.frame
+            || std::mem::discriminant(&object.content) != std::mem::discriminant(&self.content)
+        {
+            return Err("invalid_pose");
+        }
+        if sampling {
+            object.width = object.width.max(0.001);
+            object.height = object.height.max(0.001);
+            object.playback.opacity = object.playback.opacity.clamp(0., 1.);
+
+            for weight in &mut object.playback.paragraphs {
+                *weight = weight.clamp(0., 1.);
+            }
+        } else {
+            if object.width <= 0.
+                || object.height <= 0.
+                || !(0.0..=1.).contains(&object.playback.opacity)
+                || object
+                    .playback
+                    .paragraphs
+                    .iter()
+                    .any(|v| !(0.0..=1.).contains(v))
+            {
+                return Err("invalid_pose");
+            }
+            if let Some(style) = object.style.take() {
+                object.set_style(style)?;
+            }
+            if let Content::Path {
+                tool,
+                nodes,
+                closed,
+            } = &object.content
+            {
+                tool.validate(nodes, *closed)?;
+            }
+        }
+        Ok(object)
+    }
+}

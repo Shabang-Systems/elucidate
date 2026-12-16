@@ -11,7 +11,8 @@ import { store } from "./store";
 const accelerator = (binding: string) => binding.replace("mod+", "CmdOrCtrl+");
 
 export function joinSelection() {
-  const { slides, focus } = store.getState();
+  const { slides, focus, studio } = store.getState();
+  if (studio.enabled) return;
   const { selection, editingPath } = slides.viewport;
   const target = document.activeElement;
   if (focus.gesture || editingPath || selection.editing ||

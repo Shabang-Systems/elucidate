@@ -16,10 +16,11 @@ export default function SelectionBox({ item, selected, moving, multiple }: BoxPr
   const width = box.width * zoom;
   const height = box.height * zoom;
   const transform = moving ? "translate(var(--drag-x), var(--drag-y))" : undefined;
+  const rotation = item.rotation ? `rotate(${item.rotation} ${box.x+box.width/2} ${box.y+box.height/2})` : undefined;
   const focus = selected ? "stroke-object-focus" : "stroke-object-hover";
   if (content?.kind === "path" && content.tool === "line") {
     const points = content.nodes.map(node => ({ x: node.x * width, y: node.y * height }));
-    return <g style={{ transform }} pointerEvents="none">
+    return <g transform={rotation} style={{ transform }} pointerEvents="none">
       <g transform={`translate(${box.x} ${box.y}) scale(${1 / zoom})`}>
         <line data-selection={selected ? "selected" : "hovered"} className={focus}
           x1={points[0].x} y1={points[0].y} x2={points[1].x} y2={points[1].y} />
@@ -32,7 +33,7 @@ export default function SelectionBox({ item, selected, moving, multiple }: BoxPr
     </g>;
   }
   return (
-    <g style={{ transform }}>
+    <g transform={rotation} style={{ transform }}>
       <g transform={`translate(${box.x} ${box.y}) scale(${1 / zoom})`} pointerEvents="none">
         <rect data-selection={selected ? "selected" : "hovered"} width={width} height={height} fill="none"
           className={`drop-shadow-[0_0_2px_var(--color-object-glow)] ${focus}`} />

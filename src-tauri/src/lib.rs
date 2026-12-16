@@ -39,6 +39,9 @@ pub fn run() {
             color_panel::color_panel,
             document::document,
             document::preview_layout,
+            document::evaluate_animation,
+            document::remember_playheads,
+            document::animation_scope,
             fonts::font_families,
             haptics::alignment_feedback
         ])

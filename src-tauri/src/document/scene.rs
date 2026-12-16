@@ -1,9 +1,11 @@
 pub(crate) mod alignment;
+pub(crate) mod animation;
 mod arc;
 mod arrange;
 mod delete;
 mod duplicate;
 mod flex;
+mod group;
 mod membership;
 mod path;
 mod reflow;
@@ -20,6 +22,7 @@ use std::{collections::HashMap, sync::Arc};
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Scene {
+    animation: animation::Animation,
     slides: HashMap<String, Arc<Slide>>,
     order: Vec<String>,
     objects: HashMap<String, Arc<Object>>,
@@ -55,8 +58,13 @@ pub(crate) enum Content {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Object {
+    #[serde(flatten)]
+    playback: animation::Playback,
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    groups: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     frame: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -74,6 +82,23 @@ struct Object {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(crate) enum Edit {
+    Animate {
+        animation: animation::Animation,
+    },
+    Pose {
+        draft: Option<String>,
+        owner: String,
+        index: usize,
+        edit: Box<Edit>,
+    },
+    Group {
+        id: String,
+        ids: Vec<String>,
+        scope: Option<String>,
+    },
+    Ungroup {
+        id: String,
+    },
     SetBackground {
         id: String,
         color: String,
@@ -88,6 +113,8 @@ pub(crate) enum Edit {
     },
     Duplicate {
         copies: HashMap<String, String>,
+        #[serde(default, rename = "groupCopies")]
+        group_copies: HashMap<String, String>,
         delta: Point,
         #[serde(default)]
         absolute: bool,
@@ -171,6 +198,52 @@ pub(crate) enum Edit {
 impl Scene {
     pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
         let change = match edit {
+            Edit::Animate { animation } => {
+                self.animation = animation;
+                self.prune_animation();
+                self.validate_animation()?;
+                return Ok(Change::Animate);
+            }
+            Edit::Pose {
+                owner,
+                index,
+                edit,
+                draft,
+            } => {
+                let Some(id) = draft else {
+                    return self.pose(&owner, index, *edit);
+                };
+                let frames = self.animation.sequences.entry(owner.clone()).or_default();
+                if index == 0
+                    || index > frames.len() + 1
+                    || self.animation.transitions.contains_key(&id)
+                {
+                    return Err("invalid_draft");
+                }
+                frames.insert(
+                    index - 1,
+                    animation::Keyframe {
+                        id: id.clone(),
+                        ..Default::default()
+                    },
+                );
+                self.animation.transitions.entry(id.clone()).or_default();
+                let change = self.pose(&owner, index, *edit)?;
+                if self.animation.transitions[&id].changes.is_empty()
+                    && !self.animation.introduced.values().any(|key| key == &id)
+                {
+                    self.animation.transitions.remove(&id);
+                    let frames = self.animation.sequences.get_mut(&owner).unwrap();
+                    frames.remove(index - 1);
+                    if frames.is_empty() {
+                        self.animation.sequences.remove(&owner);
+                    }
+                }
+                self.validate_animation()?;
+                return Ok(change);
+            }
+            Edit::Group { id, ids, scope } => return self.group(id, ids, scope),
+            Edit::Ungroup { id } => self.ungroup(&id),
             Edit::SetBackground { id, color } if style::valid_color(&color) => {
                 let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
                 Arc::make_mut(slide).background = Some(color);
@@ -195,10 +268,11 @@ impl Scene {
             }
             Edit::Duplicate {
                 copies,
+                group_copies,
                 delta,
                 absolute,
                 pointer,
-            } => self.duplicate(copies, delta, pointer, absolute),
+            } => self.duplicate(copies, group_copies, delta, pointer, absolute),
             Edit::Transform { ids, action } => self.transform(ids, action),
             Edit::Stack { ids, action } => self.stack(ids, action),
             Edit::Arrange { ids, action } => self.arrange(&ids, action),
@@ -302,6 +376,8 @@ impl Scene {
                 self.objects.insert(
                     id.clone(),
                     Arc::new(Object {
+                        playback: Default::default(),
+                        groups: vec![],
                         style: None,
                         frame: None,
                         sizing: None,
@@ -353,6 +429,17 @@ impl Scene {
         ) {
             return Ok(change);
         }
+        if matches!(
+            change,
+            Change::DeleteObject
+                | Change::DeleteItems
+                | Change::DeleteSlide
+                | Change::JoinPaths
+                | Change::Duplicate
+        ) {
+            self.prune_groups();
+        }
+        self.prune_animation();
         self.reflow()?;
         // Content-only edits leave the outline untouched.
         if !matches!(
@@ -426,7 +513,7 @@ impl Scene {
             x: origin.x + object.width / 2.,
             y: origin.y + object.height / 2.,
         };
-        self.place(id, origin, center, false)
+        self.place(id, origin, center, !object.groups.is_empty())
     }
 }
 

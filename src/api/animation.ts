@@ -1,0 +1,49 @@
+import type { Point } from "./scene";
+
+export type Morph = {
+  from: string; to: string;
+  mode: "move" | "morph" | "crossfade" | "typewriter";
+  unit: "textbox" | "paragraph" | "line" | "word" | "character" | "glyph" | "custom";
+  matching: "content" | "position" | "manual";
+  anchors?: [number, number][];
+  copy?: boolean;
+};
+export type Pose = { opacity?: number; rotation?: number; show?: boolean; paragraphs?: number[] };
+export type Change = Pose & { unlinked?: boolean; appear?: string; disappear?: string; motion?: Point; [key: string]: unknown };
+export type Connection = { id: string; source: string; target: string; property: string; targetProperty?: string; offset: number };
+export type Pin = Point & { id: string; owner: string; object: string; property: string; start: string };
+export type Keyframe = { id: string; name: string; automatic: boolean; delay: number };
+export type Transition = {
+  duration: number;
+  ease: string;
+  curve?: [number, number, number, number];
+  changes: Record<string, Change>;
+  morphs: Morph[];
+  connect: Connection[];
+  disconnect: string[];
+};
+export type Animation = {
+  sequences: Record<string, Keyframe[]>;
+  introduced: Record<string, string>;
+  transitions: Record<string, Transition>;
+  handles: Pin[];
+};
+export const emptyAnimation: Animation = { sequences: {}, transitions: {}, introduced: {}, handles: [] };
+
+export function entrance(animation: Animation, id: string) {
+  return animation.transitions[id] ??= {
+    duration: 0, ease: "cut", changes: {}, morphs: [], connect: [], disconnect: [],
+  };
+}
+
+export function connections(animation: Animation, owner: string, index: number) {
+  const active = new Map<string, Connection>();
+  const frames = animation.sequences[owner] ?? [];
+  for (const id of [owner, ...frames.slice(0, index).map(f => f.id)]) {
+    const t = animation.transitions[id];
+    if (!t) continue;
+    for (const link of t.connect) active.set(link.id, link);
+    for (const removed of t.disconnect) active.delete(removed);
+  }
+  return [...active.values()];
+}

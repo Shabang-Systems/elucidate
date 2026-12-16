@@ -1,4 +1,6 @@
+import { DraftingCompass, Sparkles } from "lucide-react";
 import { ToolMenu, type Tool } from "./ui/tool-menu";
+import { SHORTCUTS } from "../shotcuts.js";
 import { STRINGS } from "../assets/strings.js";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -6,7 +8,13 @@ import { useEffect, useRef, useId, useState } from "react";
 import { useShortcutScope } from "../api/useShortcutScope";
 import { Tooltip } from "react-tooltip";
 
+const buttonClass = "relative grid size-10 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
+const trayClass = "flex gap-1 rounded-xl border border-tray-edge bg-tray p-1 shadow-tray transition-colors duration-100";
+const modeKey = SHORTCUTS.views.editor.animation.replace(/(^|\+)[a-z]/g, part => part.toUpperCase());
+
 type BottomProps<T extends string> = {
+  animation?: boolean;
+  toggle: () => void;
   label: string;
   tools: readonly (Tool<T> | { label: string; options: readonly Tool<T>[] })[];
   recent: readonly T[];
@@ -15,7 +23,7 @@ type BottomProps<T extends string> = {
   onSelect: (id: T) => void;
 };
 
-export default function Bottom<T extends string>({ label, tools, active, recent, shortcuts, onSelect }: BottomProps<T>) {
+export default function Bottom<T extends string>({ animation, toggle, label, tools, active, recent, shortcuts, onSelect }: BottomProps<T>) {
   const tooltipId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const focus = useShortcutScope("bottom", { activate: "hover" });
@@ -24,7 +32,7 @@ export default function Bottom<T extends string>({ label, tools, active, recent,
   useEffect(() => {
     if (!isTauri() || !tray.current) return;
     const observer = new ResizeObserver(([entry]) => {
-      const minWidth = Math.ceil(entry.target.getBoundingClientRect().width);
+      const minWidth = Math.ceil(entry.target.getBoundingClientRect().width) + 12;
       if (minWidth) void getCurrentWindow().setSizeConstraints({ minWidth }).catch(console.error);
     });
     observer.observe(tray.current, { box: "border-box" });
@@ -37,8 +45,19 @@ export default function Bottom<T extends string>({ label, tools, active, recent,
       {...focus}
       role="group"
       aria-label={label}
-      className="absolute bottom-6 left-1/2 flex w-max -translate-x-1/2 gap-1 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray transition-colors duration-100 data-[shortcut-active=true]:border-scope-focus"
+      className={`absolute bottom-6 flex w-max items-center gap-2 text-tray-icon ${animation ? "left-3 max-[865px]:left-1/2 max-[865px]:-translate-x-1/2" : "left-1/2 -translate-x-1/2"}`}
     >
+      <div className={trayClass} role="group" aria-label={STRINGS.animation.toggle}>
+        {[STRINGS.animation.design, STRINGS.animation.animate].map((label, i) => <button key={label}
+          type="button" aria-pressed={!!animation === !!i} aria-label={label} aria-keyshortcuts={modeKey}
+          data-tooltip-id={tooltipId}
+          data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", modeKey)}
+          onClick={() => { if (!!animation !== !!i) toggle(); }}
+          className={buttonClass}>
+          {i ? <Sparkles size={20} aria-hidden /> : <DraftingCompass size={20} aria-hidden />}
+        </button>)}
+      </div>
+      <div className={trayClass} data-tools="">
       {tools.map(tool => {
         const group = "options" in tool ? tool : undefined;
         const { id, label, icon } = "id" in tool ? tool : tool.options.find(option => recent.includes(option.id)) ?? tool.options[0];
@@ -51,7 +70,7 @@ export default function Bottom<T extends string>({ label, tools, active, recent,
           aria-keyshortcuts={shortcuts[id]}
           data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", shortcuts[id].toUpperCase())}
           onClick={() => onSelect(id)}
-          className="relative grid size-10 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tool-active aria-pressed:text-tool-selected"
+          className={buttonClass}
         >
           {icon}
           {group && <span aria-hidden className="absolute top-1 right-1 size-0 border-t-[5px] border-l-[5px] border-t-current border-l-transparent" />}
@@ -59,6 +78,7 @@ export default function Bottom<T extends string>({ label, tools, active, recent,
         return group ? <ToolMenu key={group.label} {...group} recent={id} active={active}
           shortcuts={shortcuts} onSelect={onSelect} onOpenChange={setMenuOpen}>{button}</ToolMenu> : button;
       })}
+      </div>
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}
     </div>
   );

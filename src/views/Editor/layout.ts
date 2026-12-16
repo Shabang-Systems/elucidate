@@ -4,7 +4,7 @@ import type { Scene } from "../../api/scene";
 import type { Selection } from "../../api/selection";
 import type { Item } from "../../components/scene";
 
-type State = { slides: Scene & { viewport: { selection: Selection } } };
+type State = { studio: { enabled: boolean; slide: string }; slides: Scene & { viewport: { selection: Selection } } };
 
 const selectScene = createSelector(
   (state: State) => state.slides.slides,
@@ -12,7 +12,11 @@ const selectScene = createSelector(
   (state: State) => state.slides.objects,
   (state: State) => state.slides.objectOrder,
   (state: State) => state.slides.alignment,
-  (slides, order, objects, objectOrder, alignment) => ({ slides, order, objects, objectOrder, alignment }),
+  (state: State) => state.studio.enabled && state.studio.slide,
+  (slides, order, objects, objectOrder, alignment, active) => active ? {
+    slides, objects, order: order.filter(id => id === active),
+    objectOrder: objectOrder.filter(id => objects[id].parent === active), alignment: undefined,
+  } : { slides, order, objects, objectOrder, alignment },
 );
 
 export const selectAlignment = createSelector(selectScene, scene => scene.alignment ?? buildAlignment(scene));
@@ -23,7 +27,7 @@ export function sceneItems({ slides, order, objects, objectOrder }: Scene) {
   const shapes = objectOrder.map((id): Item => {
     const { frame, parent, x, y, width, height, content } = objects[id];
     const base = parent === null ? null : slides[parent];
-    return { id, frame, parent, content, kind: "object", x: x + (base?.x ?? 0), y: y + (base?.y ?? 0), width, height };
+    return { ...objects[id], id, frame, parent, content, kind: "object", x: x + (base?.x ?? 0), y: y + (base?.y ?? 0), width, height };
   });
   return [...frames, ...shapes];
 }

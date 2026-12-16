@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { selectGroups } from "../../api/groups";
 import { hapticTick } from "../../api/haptics";
 import { snapBox, snapEdges, type Snap } from "../../api/alignment";
 import { slideAt, type Point } from "../../api/scene";
@@ -30,7 +31,7 @@ export function useAlignment() {
     const previous = last.current?.copying === copying && prior?.id === source.id && (edges || (prior.width === source.width && prior.height === source.height))
       ? last.current?.snap : undefined;
     const { ids } = scene.viewport.selection;
-    const moving = previous?.index === index ? last.current!.moving : subtree(scene, ids.includes(source.id) ? ids : [source.id]);
+    const moving = previous?.index === index ? last.current!.moving : subtree(scene, ids.includes(source.id) ? ids : selectGroups(state).expand([source.id]));
     const excluded = copying ? -1 : previous?.index === index ? previous.excluded :
       moving.size === 1 ? index.ids.indexOf(source.id) : new Set(index.ids.flatMap((id, i) => moving.has(id) ? [i] : []));
     const hit = !resizing && source.kind === "object" ? selectFrames(state).find(item =>

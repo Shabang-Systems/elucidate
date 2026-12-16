@@ -130,6 +130,8 @@ mod tests {
     #[test]
     fn resizing_preserves_anchor_and_membership() {
         let mut object = Object {
+            playback: Default::default(),
+            groups: vec![],
             style: None,
             frame: None,
             sizing: None,
@@ -165,6 +167,8 @@ mod tests {
     #[test]
     fn wrapping_does_not_change_the_text_frame() {
         let original = Object {
+            playback: Default::default(),
+            groups: vec![],
             style: None,
             frame: None,
             sizing: None,

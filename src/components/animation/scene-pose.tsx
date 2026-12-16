@@ -1,0 +1,32 @@
+import type { Morph } from "../../api/animation";
+import type { Item, SceneTransition } from "../scene";
+import { SceneObject, type SceneObjectProps } from "../scene-object";
+import { Appearance } from "./appearance";
+import { ObjectMorph } from "./object-morph";
+
+type Props = SceneObjectProps & { from?: Item; to?: Item; transition?: SceneTransition; morph?: Morph };
+
+export function ScenePose({ from, to, transition, morph, ...props }: Props) {
+  const { item, zoom } = props;
+  const { id, x, y, width, height } = item;
+  const object = <SceneObject {...props} />;
+  if (transition && from && to) {
+    if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
+        to.content?.kind === "text" && from.content.text !== to.content.text) {
+      morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };
+    }
+    if (morph) {
+      return <ObjectMorph from={from} to={to} progress={transition.progress} morph={morph}
+        source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;
+    }
+    if ((from.show === false) !== (to.show === false)) {
+      const entering = from.show === false;
+      const effect = transition.changes[id]?.[entering ? "appear" : "disappear"];
+      return <Appearance item={item} effect={effect}
+        progress={entering ? transition.progress : 1 - transition.progress}>{object}</Appearance>;
+    }
+  }
+  if (item.show === false) return null;
+  const rotate = item.rotation ? `rotate(${item.rotation} ${x + width / 2} ${y + height / 2})` : undefined;
+  return <g opacity={item.opacity} transform={rotate} pointerEvents={props.ghost ? "none" : undefined}>{object}</g>;
+}

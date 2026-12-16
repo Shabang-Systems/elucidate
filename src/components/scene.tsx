@@ -1,14 +1,23 @@
-import { arcData } from "../api/arc";
+import type { Change, Morph, Pose } from "../api/animation";
+import type { ObjectStyle } from "../api/style";
+import { ScenePose } from "./animation/scene-pose";
 import { memo, useId, type CSSProperties } from "react";
 import { useAppSelector } from "../api/store";
-import { VectorPath } from "./vector-path";
-import { transparent, defaultCircle, defaultFrame, defaultPath, defaultText } from "../api/style";
-import TextBox from "./text-box";
 import type { Box, Content } from "../api/scene";
 import SlideLabel from "./slide-label";
 
-export type Item = Box & { id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; background?: string | null; name?: string | null };
+export type Item = Box & Pose & { style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; background?: string | null; name?: string | null };
+export type SceneTransition = {
+  before: Item[];
+  after: Item[];
+  progress: number;
+  morphs: Morph[];
+  changes: Record<string, Change>;
+};
+
 type SceneProps = {
+  ghost?: boolean;
+  transition?: SceneTransition;
   items: Item[];
   zoom?: number;
   interactive?: boolean;
@@ -17,63 +26,6 @@ type SceneProps = {
 };
 
 export type Translation = CSSProperties & { "--drag-x": string; "--drag-y": string };
-
-function SceneObject({ item, interactive, zoom, movingIds }: Omit<SceneProps, "items"> & { item: Item }) {
-  const { id, parent } = item;
-  const draftArc = useAppSelector(state => state.slides.viewport.arcPreview?.[id]);
-  const preview = useAppSelector(state => {
-    const resize = state.slides.viewport.resize;
-    return resize?.id === id ? resize : null;
-  });
-  const style = useAppSelector(state => {
-    const draft = state.slides.viewport.stylePreview;
-    return draft?.[id] ?? state.slides.objects[id]?.style;
-  });
-  const content = preview?.content ?? item.content;
-  const { x, y, width, height } = preview?.box ?? item;
-  const moving = movingIds?.has(id) || (parent != null && movingIds?.has(parent));
-  const transform = moving ? "translate(var(--drag-x), var(--drag-y))" : undefined;
-  const events = interactive ? "all" : "none";
-  if (content?.kind === "frame") {
-    const paint = style ?? defaultFrame;
-    return <rect data-object={id} x={x} y={y} width={width} height={height} rx={content.layout.radius}
-      pointerEvents={events} className="cursor-move" style={{ transform }} fill={paint.fill}
-      stroke={paint.stroke} strokeWidth={paint.strokeWidth} />;
-  }
-  if (content?.kind === "path") {
-    return <g style={{ transform }}>
-      <VectorPath id={id} box={{ x, y, width, height }} content={content} style={style ?? defaultPath}
-        zoom={zoom} interactive={interactive} />
-    </g>;
-  }
-  if (content?.kind === "circle") {
-    const arc = draftArc ?? content.arc;
-    if (arc && (arc.ratio || Math.abs(arc.sweep) !== 360)) {
-      return <g style={{ transform }}><path data-object={id} transform={`translate(${x + width / 2} ${y + height / 2})`}
-        d={arcData(arc, width / 2)} pointerEvents={interactive ? "visiblePainted" : "none"} fillRule="evenodd"
-        className="cursor-move fill-circle" style={{ fill: style?.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} /></g>;
-    }
-    return <circle data-object={id} cx={x + width / 2} cy={y + height / 2} r={width / 2}
-      pointerEvents={events} className="cursor-move fill-circle"
-      style={{ transform, fill: style?.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} />;
-  }
-  if (content?.kind === "text") {
-    const [mx, my] = style?.typography?.mirror ?? [false, false];
-    const sx = mx !== !!preview?.flip?.[0] ? -1 : 1;
-    const sy = my !== !!preview?.flip?.[1] ? -1 : 1;
-    const transpose = style?.typography?.transpose;
-    const box = { x: 0, y: 0, width: transpose ? height : width, height: transpose ? width : height };
-    const matrix = transpose ? `0 ${sy} ${sx} 0` : `${sx} 0 0 ${sy}`;
-    return <g style={{ transform }}><g transform={`matrix(${matrix} ${sx < 0 ? x + width : x} ${sy < 0 ? y + height : y})`}>
-      <rect {...box} fill={style?.background ?? transparent} pointerEvents="none" />
-      {zoom ? <TextBox appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
-        : <text x={0} y={0} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
-            fontFamily={style?.typography?.font ?? defaultText.typography?.font} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
-    </g></g>;
-  }
-  return <rect x={x} y={y} width={width} height={height} data-object={id} pointerEvents={events}
-    className="cursor-move" style={{ transform, fill: style?.fill ?? defaultCircle.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} />;
-}
 
 export default memo(function Scene({ items, copying, movingIds, ...props }: SceneProps) {
   if (!copying || !movingIds) return <SceneLayer items={items} movingIds={movingIds} {...props} />;
@@ -84,7 +36,12 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
   </>;
 });
 
-function SceneLayer({ items, zoom, interactive, movingIds }: SceneProps) {
+function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+  const before = new Map(transition?.before.map(item => [item.id, item]));
+  const after = new Map(transition?.after.map(item => [item.id, item]));
+  const morphs = new Map(transition?.morphs.filter(m => before.has(m.from) && after.has(m.to)).map(m => [m.to, m]));
+  const consumed = new Set([...morphs.values()].filter(m => !m.copy).map(m => m.from));
+  if (ghost) interactive = false;
   const prefix = useId().replace(/:/g, "");
   const preview = useAppSelector(state => state.slides.viewport.stylePreview);
   const frames = items.filter(item => item.content?.kind === "frame");
@@ -105,7 +62,10 @@ function SceneLayer({ items, zoom, interactive, movingIds }: SceneProps) {
         const parent = byFrame.get(item.frame);
         ancestors.set(id, parent?.kind === "frame" && parent.layout.clip ? [...clips, item.frame] : clips);
       }
-      return clipped(id, <SceneObject key={id} item={item} zoom={zoom} interactive={interactive} movingIds={movingIds} />);
+      const morph = morphs.get(id);
+      if (!morph && consumed.has(id)) return null;
+      return clipped(id, <ScenePose key={id} item={item} from={before.get(morph?.from ?? id)} to={after.get(id)}
+        zoom={zoom} interactive={interactive} movingIds={movingIds} ghost={ghost} morph={morph} transition={transition} />);
     }
     const box = { x, y, width, height };
     const moving = movingIds?.has(id);
@@ -131,7 +91,7 @@ function SceneLayer({ items, zoom, interactive, movingIds }: SceneProps) {
           style={{ transform: movingIds?.has(id) ? "translate(var(--drag-x), var(--drag-y))" : undefined }} />
       </clipPath>)}</defs>
     {layer}
-    {zoom && frames.map(({ id, x, y, width, height, content }) => content?.kind === "frame" &&
+    {zoom && !ghost && frames.map(({ id, x, y, width, height, content, show }) => show !== false && content?.kind === "frame" &&
       clipped(id, <g key={id} style={{ transform: movingIds?.has(id) ? "translate(var(--drag-x), var(--drag-y))" : undefined }}>
         <rect x={x} y={y} width={width} height={height} rx={content.layout.radius}
           data-object={id} fill="none" stroke="transparent" strokeWidth={7} vectorEffect="non-scaling-stroke"

@@ -72,3 +72,16 @@ body {
   --transparent-paint: linear-gradient(135deg, transparent 45%, var(--color-crimson) 46% 54%, transparent 55%), var(--color-white);
   --mixed-paint: linear-gradient(135deg, var(--color-slate-200) 50%, var(--color-slate-500) 50%);
 }
+
+/* Switch the chrome without tinting authored artwork or the slide background. */
+[data-animation="true"] {
+  --color-tool-active: var(--color-crimson);
+  --color-tool-focus: var(--color-crimson);
+  --color-object-focus: var(--color-crimson);
+  --color-object-hover: color-mix(in srgb, var(--color-crimson) 50%, transparent);
+  --color-object-glow: color-mix(in srgb, var(--color-crimson) 18%, transparent);
+  --color-scope-focus: color-mix(in srgb, var(--color-crimson) 45%, var(--color-slate-300));
+  --color-selection-edge: var(--color-crimson);
+  --color-selection-fill: color-mix(in srgb, var(--color-crimson) 12%, transparent);
+  --color-slide-focus: var(--color-crimson);
+}

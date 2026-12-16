@@ -1,0 +1,61 @@
+import type { Change } from "../animation";
+import type { Scene } from "../scene";
+import { savedStyle } from "../selection-style";
+import { fullCircle } from "../arc";
+
+type Fields = Record<string, unknown>;
+export function field(root: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>((object, key) => (object as Fields)?.[key], root);
+}
+
+export function assignField(root: Fields, path: string, value: unknown) {
+  const keys = path.split(".");
+  if (keys.some(k => k === "__proto__" || k === "constructor" || k === "prototype")) return;
+  const last = keys.pop()!;
+  let current = root;
+  for (const key of keys) current = (current[key] ??= {}) as Fields;
+  current[last] = value;
+}
+
+export function properties(item: Scene["objects"][string]) {
+  const content = item.content.kind === "circle" ? { arc: fullCircle, ...item.content } : item.content;
+  const saved = savedStyle(item);
+  const style = { ...saved };
+  if (saved.typography) {
+    style.typography = { bullet: "none", bulletGap: saved.typography.size / 2, ...saved.typography };
+    style.background ??= "#00000000";
+  }
+  if (content.kind === "path" && !content.closed) {
+    style.startCap ??= "flat";
+    style.endCap ??= "flat";
+  }
+  return { opacity: 1, rotation: 0, show: true, ...item, content, style };
+}
+
+export function changedFields(a: Fields, b: Fields): Change {
+  const patch: Change = {};
+  for (const [key, value] of Object.entries(b)) {
+    if (a[key] === value || ["id", "groups", "children", "frame", "parent", "name", "kind"].includes(key)) continue;
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const nested = changedFields((a[key] as Fields) ?? {}, value as Fields);
+      if (Object.keys(nested).length) patch[key] = nested;
+    } else if (JSON.stringify(a[key]) !== JSON.stringify(value)) patch[key] = value;
+  }
+  return patch;
+}
+
+// Merge sparse paths without dropping sibling overrides on the same cel.
+export function mergeFields(a: Fields, b: Fields, p = 1): Change {
+  const next: Fields = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    const prior = a[k];
+    if (typeof v === "number" && typeof prior === "number") next[k] = prior + (v - prior) * p;
+    else if (v && typeof v === "object" && !Array.isArray(v)) {
+      const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p);
+      next[k] = Array.isArray(prior) ? Object.assign([...prior], nested) : nested;
+    } else if (Array.isArray(v) && Array.isArray(prior) && v.length === prior.length && p !== 1) {
+      next[k] = Object.values(mergeFields({ ...prior }, { ...v }, p));
+    } else if (p === 1 || k === "show") next[k] = v;
+  }
+  return next;
+}

@@ -1,12 +1,17 @@
+import { authorEdit } from "./cels/edit";
+import { rebaseAnimation } from "./cels/rebase";
+import { animate, publish, setDesk, selectAnimation, selectOwner, selectIndex, type Desk } from "./cels/studio";
+import { browserEdit, type AuthorEdit } from "./cels/preview";
+import { emptyAnimation } from "./animation";
 import type { Alignment } from "./alignment";
 import { createAction, isAnyOf, type Middleware } from "@reduxjs/toolkit";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { emptyScene, type Scene, type SceneEdit } from "./scene";
-import { clearObjectFocus, reportStorage, editScene, restoreScene, panBy, resetView, restoreCamera, slidesReducer, zoomAt, type Camera } from "./slides";
+import { emptyScene, type Scene } from "./scene";
+import { fitSlide, enterGroup, setSelection, clearObjectFocus, reportStorage, editScene, restoreScene, panBy, resetView, restoreCamera, slidesReducer, zoomAt, type Camera } from "./slides";
 import { selectTreeRows, restoreTree, showTree, type Moment, type treeReducer } from "./tree";
 
 type Navigation = "previous" | "next" | "read" | "undo" | "redo" | { type: "select"; id: number };
-type Reply = { issue: string | null; alignment: Alignment | null; scene: Scene | null; viewport: Camera; tree: Moment[] | null };
+type Reply = { positions?: Desk["positions"]; issue: string | null; alignment: Alignment | null; scene: Scene | null; viewport: Camera; tree: Moment[] | null };
 type Edit = ReturnType<typeof panBy | typeof zoomAt>;
 const isEdit = isAnyOf(panBy, zoomAt);
 
@@ -15,7 +20,7 @@ export const finishGesture = createAction("history/finishGesture");
 export const beforeHistory = "elucidate:before-history";
 export const navigate = createAction<Navigation>("history/navigate");
 
-type State = { tree: ReturnType<typeof treeReducer> };
+type State = { studio: Desk; slides: ReturnType<typeof slidesReducer>; tree: ReturnType<typeof treeReducer> };
 
 export const history: Middleware<object, State> = ({ dispatch, getState }) => {
   let gesture: Edit[] = [];
@@ -23,9 +28,11 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
   let scene = emptyScene;
   let queue = Promise.resolve();
   let pending = 0;
+  let saved: Desk["positions"] | undefined;
 
   // Rebase new input on the last Rust reply, even if it arrived during undo.
-  const enqueue = (request: Navigation | "commit" | { type: "edit"; edit: SceneEdit } | { type: "reset"; width: number }, edits: Edit[] = []) => {
+  const enqueue = (request: Navigation | "commit" | { type: "edit"; edit: AuthorEdit } | { type: "reset"; width: number }, edits: Edit[] = []) => {
+    const baseline = getState().studio.base.animation ?? emptyAnimation;
     pending++;
     queue = queue.then(async () => {
       const { x, y, zoom } = edits.reduce(slidesReducer, confirmed).viewport;
@@ -39,10 +46,17 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
           request = { type: "select", id: target.id };
         }
         const command = typeof request === "object" ? request : { type: request };
+        if ("edit" in command && command.edit.type === "animate" && baseline !== scene.animation) {
+          command.edit = { type: "animate", animation: rebaseAnimation(baseline, command.edit.animation, scene.animation ?? emptyAnimation) };
+        }
         const reply = await invoke<Reply>("document", {
           command: request === "commit" ? { type: request, viewport: { x, y, zoom } } : command,
           includeTree: state.tree.open,
         });
+        if (!saved && reply.positions) {
+          saved = reply.positions;
+          dispatch(setDesk({ positions: saved }));
+        }
         dispatch(reportStorage(reply.issue));
         confirmed = slidesReducer(confirmed, restoreCamera(reply.viewport));
         if (reply.scene) {
@@ -57,10 +71,16 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
         if (reply.tree) dispatch(restoreTree(reply.tree));
       } catch (error) {
         console.error(error);
+        if (getState().studio.enabled) dispatch(setDesk({ failed: true }));
+        scene = { ...scene };
       } finally {
         pending--;
-        if (!pending) dispatch(restoreScene(scene));
-        if (!pending && !gesture.length) {
+        if (!pending) {
+          dispatch(publish(scene));
+          if (getState().studio.pending) dispatch(setDesk({ pending: false }));
+          if (!getState().studio.slide || !scene.order.length) dispatch(restoreScene(scene));
+        }
+        if (!pending && !gesture.length && !getState().studio.enabled) {
           const { x, y, zoom } = confirmed.viewport;
           dispatch(restoreCamera({ x, y, zoom }));
         }
@@ -68,7 +88,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
     });
   };
 
-  const endsGesture = isAnyOf(finishGesture, navigate, editScene, resetView, panBy, zoomAt);
+  const endsGesture = isAnyOf(finishGesture, navigate, animate, editScene, resetView, panBy, zoomAt);
   return next => action => {
     if (showTree.match(action)) {
       const result = next(action);
@@ -76,7 +96,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       return result;
     }
     if (preview.match(action)) {
-      if (isTauri()) gesture.push(action.payload);
+      if (isTauri() && !getState().studio.enabled) gesture.push(action.payload);
       return next(action.payload);
     }
     if (navigate.match(action) && action.payload !== "read") {
@@ -84,7 +104,27 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       window.dispatchEvent(new Event(beforeHistory));
       const focus = document.activeElement;
       if (focus instanceof HTMLElement && focus.closest("[data-properties], [data-rename]")) focus.blur();
+      const { studio, slides } = getState();
       dispatch(clearObjectFocus());
+      if (studio.enabled && slides.viewport.scope) dispatch(enterGroup(slides.viewport.scope));
+      dispatch(setDesk({ draft: undefined, playing: false, progress: undefined, inspect: undefined }));
+    }
+    const state = getState();
+    if (state.studio.enabled) {
+      if (isEdit(action)) return next(action);
+      if (resetView.match(action)) {
+        const box = state.slides.slides[state.studio.slide];
+        if (box) return next(restoreCamera(fitSlide(box, innerWidth, innerHeight)));
+      }
+    }
+    const owner = selectOwner(state), index = selectIndex(state);
+    let edit: AuthorEdit | undefined;
+    if (animate.match(action)) edit = { type: "animate", animation: action.payload };
+    if (editScene.match(action)) {
+      edit = authorEdit(action.payload, { owner, index }, state.studio.enabled);
+      if (!edit) return;
+      if (edit.type === "pose" && state.studio.draft?.owner === owner) edit.draft = state.studio.draft.id;
+      if (state.studio.enabled && action.payload.type === "deleteItems") dispatch(setSelection([]));
     }
     if (isTauri() && endsGesture(action)) {
       if (gesture.length) {
@@ -93,9 +133,32 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       }
       if (navigate.match(action)) enqueue(action.payload);
       if (resetView.match(action)) enqueue({ type: "reset", width: action.payload });
-      if (editScene.match(action)) enqueue({ type: "edit", edit: action.payload });
+      if (edit) {
+        if (edit.type === "animate" || (edit.type === "pose" && edit.draft)) dispatch(setDesk({ pending: true }));
+        enqueue({ type: "edit", edit });
+      }
       if (isEdit(action)) enqueue("commit", [action]);
     }
-    return next(action);
+    const hiding = edit?.type === "pose" && edit.edit.type === "deleteItems";
+    const result = hiding ? action : next(action);
+    if (state.studio.draft && selectOwner(getState()) !== owner) dispatch(setDesk({ draft: undefined }));
+    if (edit?.type === "pose" && edit.draft) {
+      const base = { ...state.studio.base, animation: selectAnimation(state) };
+      dispatch(publish(isTauri() ? base : browserEdit(base, edit)));
+    } else if (edit && (!isTauri() || edit.type === "animate")) {
+      dispatch(publish(browserEdit(state.studio.base, edit)));
+    }
+    const { positions, progress } = getState().studio;
+    if (saved && positions !== saved && !pending && progress === undefined) {
+      saved = positions;
+      queue = queue.then(async () => {
+        try {
+          await invoke("remember_playheads", { positions });
+        } catch (error) {
+          dispatch(reportStorage(String(error)));
+        }
+      });
+    }
+    return result;
   };
 };

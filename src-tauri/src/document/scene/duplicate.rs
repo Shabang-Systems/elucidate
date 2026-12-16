@@ -7,10 +7,27 @@ impl Scene {
     pub(super) fn duplicate(
         &mut self,
         copies: HashMap<String, String>,
+        mut groups: HashMap<String, String>,
         delta: Point,
         pointer: Point,
         absolute: bool,
     ) -> Result<Change, &'static str> {
+        let reserved: HashSet<_> = groups.values().collect();
+        if reserved.len() != groups.len()
+            || reserved.iter().any(|id| {
+                id.len() != 36
+                    || uuid::Uuid::try_parse(id).is_err()
+                    || self.objects.contains_key(*id)
+                    || self.slides.contains_key(*id)
+            })
+            || copies.values().any(|id| reserved.contains(id))
+            || self
+                .objects
+                .values()
+                .any(|o| o.groups.iter().any(|g| reserved.contains(g)))
+        {
+            return Err("invalid_group_id");
+        }
         if copies.is_empty()
             || !delta.valid()
             || !pointer.valid()
@@ -60,9 +77,16 @@ impl Scene {
             self.order.push(id.clone());
             self.slides.insert(id, Arc::new(slide));
         }
+
         for source in objects {
             let id = &copies[&source];
             let mut object = (*self.objects[&source]).clone();
+            for group in &mut object.groups {
+                *group = groups
+                    .entry(group.clone())
+                    .or_insert_with(|| uuid::Uuid::new_v4().to_string())
+                    .clone();
+            }
             self.object_order.push(id.clone());
             if let Some(frame) = object.frame.as_ref().and_then(|key| copies.get(key)) {
                 object.frame = Some(frame.clone());
@@ -86,6 +110,8 @@ impl Scene {
                 self.place_centered(id, origin)?;
             }
         }
+        groups.extend(copies);
+        self.animation.copy_sequences(groups);
         Ok(Change::Duplicate)
     }
 }

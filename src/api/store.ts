@@ -2,6 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
+import { studioReducer } from "./cels/studio";
 import { focusReducer } from "./focus";
 import { history, navigate } from "./history";
 import { treeReducer } from "./tree";
@@ -9,7 +10,7 @@ import { slidesReducer } from "./slides";
 
 export const store = configureStore({
   middleware: defaults => defaults().concat(history),
-  reducer: { slides: slidesReducer, tree: treeReducer, focus: focusReducer },
+  reducer: { studio: studioReducer, slides: slidesReducer, tree: treeReducer, focus: focusReducer },
 });
 
 if (isTauri()) {

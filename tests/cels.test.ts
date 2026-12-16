@@ -1,0 +1,141 @@
+import { expect, test } from "bun:test";
+import { publish, seek, selectAnimation, selectIndex, setDesk, studioReducer } from "../src/api/cels/studio";
+import { emptyAnimation, entrance } from "../src/api/animation";
+import { emptyScene } from "../src/api/scene";
+import { insertCel, removeCel, showAt, splitCel, toggleParagraph } from "../src/api/cels/author";
+import { browserEdit, previewScene } from "../src/api/cels/preview";
+import { rebaseAnimation } from "../src/api/cels/rebase";
+import { eased } from "../src/api/cels/timing";
+import { assignField, mergeFields } from "../src/api/cels/values";
+import { unset } from "../src/api/cels/handles";
+import { authorEdit } from "../src/api/cels/edit";
+
+function document() {
+  const slide = browserEdit(emptyScene, { type: "addSlide", id: "s", origin: { x: 0, y: 0 } });
+  return browserEdit(slide, { type: "addObject", content: { kind: "rectangle" }, id: "a", origin: { x: 20, y: 10 }, width: 200, height: 100 });
+}
+
+test("a slide is cel zero and moving a pose keeps the design unchanged", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data,"s",0);
+  insertCel(data,"s",1).changes.a = { x: 180 };
+  const base = { ...document(), animation: data };
+  const cursor = { owner: "s", index: 1 };
+  const edit = authorEdit({ type: "moveObjects", ids: ["a"], delta: { x: 10, y: 25 } }, cursor, true)!;
+  const next = browserEdit(base, edit);
+  expect(next.objects.a).toMatchObject({ x: 20, y: 10 });
+  expect(previewScene(next, cursor).objects.a).toMatchObject({ x: 30, y: 35 });
+  expect(previewScene(next, { owner: "s", index: 2 }).objects.a).toMatchObject({ x: 180, y: 35 });
+  expect(authorEdit({ type: "transform", ids: ["a"], action: "flipX" }, cursor, true)).toBeUndefined();
+});
+
+test("rapid append rebases over the preceding pose and keeps an explicit unpin", () => {
+  const data = structuredClone(emptyAnimation);
+  const t = insertCel(data, "s", 0);
+  t.changes.a = { y: 12 };
+  const key = data.sequences.s[0].id;
+  const confirmed = structuredClone(data);
+  confirmed.transitions[key].changes.a.x = 321;
+  const updated = structuredClone(data);
+  insertCel(updated,"s",1);
+  unset(updated.transitions[key].changes.a, "y");
+  const rebased = rebaseAnimation(data, updated, confirmed);
+  expect(rebased.transitions[key].changes.a).toEqual({ x: 321 });
+  expect(rebased.sequences.s.length).toBe(2);
+});
+
+test("splitting retains duration and click, and deleting a cel preserves introduced artwork", () => {
+  const data = structuredClone(emptyAnimation);
+  const end = insertCel(data,"s",0);
+  expect(end).toMatchObject({ duration: 0, ease: "cut" });
+  end.ease = "linear";
+  end.duration = 0.6;
+  end.changes.a = { x: 120 };
+  const initial = { ...document(), animation: data };
+  const middle = previewScene(initial, {owner:"s",index:1}, 0.25);
+  splitCel(data, "s", 1, 0.25, initial, middle);
+  const [first, second] = data.sequences.s;
+  expect([first.automatic, second.automatic]).toEqual([false, true]);
+  expect(data.transitions[first.id].duration + end.duration).toBeCloseTo(0.6);
+  expect(data.transitions[first.id].changes.a.x).toBe(45);
+  data.introduced.a = second.id;
+  removeCel(data,"s",2);
+  expect(data.introduced.a).toBe(first.id);
+  removeCel(data,"s",1);
+  expect(data.introduced).toEqual({});
+});
+
+test("temporal show preserves authored opacity, delay and later overrides", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data,"s",0).changes.a = { opacity: 0.4 };
+  insertCel(data,"s",1);
+  insertCel(data,"s",2).changes.a = { show: false };
+  showAt(data,"s",2,"a",true,true);
+  const base = { ...document(), animation:data };
+  const states = [0,1,2,3].map(index => previewScene(base, {owner:"s",index}).objects.a);
+  expect(states.map(o=>o.show)).toEqual([false,false,true,false]);
+  expect(states[2].opacity).toBe(0.4);
+});
+
+test("sparse handle edits preserve other nodes and all but the unlocked inset", () => {
+  const patch = {};
+  assignField(patch,"content.nodes.0.x", 0.3);
+  const value = mergeFields({ content: { nodes: [{x:0,y:1},{x:1,y:0}] } }, patch);
+  expect(value.content).toEqual({ nodes: [{x:0.3,y:1},{x:1,y:0}] });
+  const insets = { padding: [1,2,3,4] };
+  unset(insets,"padding.1");
+  expect(insets.padding).toEqual({0:1,2:3,3:4});
+});
+
+test("easing is seekable in both directions and cut holds until the boundary", () => {
+  const t = entrance(structuredClone(emptyAnimation), "key");
+  expect(eased(t,0.99)).toBe(0);
+  for (const ease of ["linear","spring","ease","ease-in","ease-out","bezier"]) {
+    t.ease = ease;
+    const forward = [0,0.3,0.9,1].map(p=>eased(t,p));
+    expect(forward[0]).toBe(0);
+    expect(forward[3]).toBe(1);
+    expect([1,0.9,0.3,0].map(p=>eased(t,p))).toEqual(forward.reverse());
+  }
+});
+
+test("four rights and two lefts leave no unedited frames", () => {
+  let studio = studioReducer(undefined, setDesk({ slide: "s", enabled: true }));
+  const slides = { viewport: {} };
+  for (const direction of [1, 1, 1, 1, -1, -1]) {
+    const index = selectIndex({ studio, slides }) + direction;
+    if (index < 0) continue;
+    studio = studioReducer(studio, seek({ owner: "s", index, draft: direction > 0 ? crypto.randomUUID() : undefined }));
+    expect(selectAnimation({ studio, slides }).sequences.s?.length ?? 0).toBe(direction > 0 ? 1 : 0);
+  }
+  expect(studio.draft).toBeUndefined();
+  expect(studio.positions).toEqual({});
+  expect(selectIndex({ studio, slides })).toBe(0);
+});
+
+test("leaving an inserted draft preserves its neighbor and a timing edit commits it", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  const base = { ...document(), animation };
+  const slides = { viewport: {} };
+  let studio = studioReducer(undefined, publish(base));
+  studio = studioReducer(studio, setDesk({ slide: "s", enabled: true }));
+  const insert = seek({ owner: "s", index: 1, draft: crypto.randomUUID() });
+  studio = studioReducer(studio, insert);
+  studio = studioReducer(studio, seek({ owner: "s", index: 2 }));
+  expect(studio.positions.s).toBe(animation.sequences.s[0].id);
+  expect(selectIndex({ studio, slides })).toBe(1);
+  studio = studioReducer(studio, seek({ owner: "s", index: 2, draft: crypto.randomUUID() }));
+  const edited = structuredClone(selectAnimation({ studio, slides }));
+  edited.sequences.s[1].delay = 1;
+  studio = studioReducer(studio, publish({ ...base, animation: edited }));
+  expect(studio.draft).toBeUndefined();
+  expect(selectIndex({ studio, slides })).toBe(2);
+  studio = studioReducer(studio, publish(base));
+  expect(selectIndex({ studio, slides })).toBe(1);
+});
+
+test("bullet visibility toggles one paragraph and preserves sibling opacity", () => {
+  expect(toggleParagraph(undefined, 3, 1)).toEqual([1, 0, 1]);
+  expect(toggleParagraph([0.25, 0], 3, 1)).toEqual([0.25, 1, 1]);
+});

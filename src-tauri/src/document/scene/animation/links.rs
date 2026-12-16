@@ -1,0 +1,66 @@
+use super::{Connection, Transition};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+
+impl Connection {
+    fn target_property(&self) -> &str {
+        self.target_property.as_deref().unwrap_or(&self.property)
+    }
+
+    // Bindings use dotted fields, including indexed vector anchors and frame insets.
+    pub(super) fn solve(
+        links: &[&Self],
+        values: &mut HashMap<String, Value>,
+    ) -> Result<(), &'static str> {
+        let mut pending = links.to_vec();
+        while !pending.is_empty() {
+            let i = pending
+                .iter()
+                .position(|link| {
+                    !pending.iter().any(|other| {
+                        other.target == link.source && other.target_property() == link.property
+                    })
+                })
+                .ok_or("cyclic_binding")?;
+            let link = pending.remove(i);
+            let pointer = |field: &str| format!("/{}", field.replace('.', "/"));
+            let Some(source) = values
+                .get(&link.source)
+                .and_then(|v| v.pointer(&pointer(&link.property)))
+                .cloned()
+            else {
+                continue;
+            };
+            if let Some(slot) = values
+                .get_mut(&link.target)
+                .and_then(|v| v.pointer_mut(&pointer(link.target_property())))
+            {
+                match source {
+                    Value::Number(n) if slot.is_number() => {
+                        *slot = json!(n.as_f64().unwrap() + link.offset)
+                    }
+                    Value::String(_) if slot.is_string() => *slot = source,
+                    Value::Bool(_) if slot.is_boolean() => *slot = source,
+                    Value::Array(ref fields)
+                        if fields.len() == 4
+                            && slot.as_array().is_some_and(|other| other.len() == 4) =>
+                    {
+                        *slot = source
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Transition {
+    pub(super) fn update_links<'a>(&'a self, active: &mut Vec<&'a Connection>) {
+        for link in &self.connect {
+            active.retain(|old| old.id != link.id);
+            active.push(link);
+        }
+        active.retain(|link| !self.disconnect.contains(&link.id));
+    }
+}

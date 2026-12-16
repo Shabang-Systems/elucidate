@@ -1,0 +1,43 @@
+/// <reference lib="es2022.intl" />
+import type { Morph } from "../animation";
+import type { Box } from "../scene";
+
+export type Run = Box & { text: string; opacity: number };
+export type Fragment = { text: string; runs: Run[] };
+
+// Keep UTF-16 offsets for DOM ranges, but never bisect an emoji or combining mark.
+export function segments(text: string, granularity: "word" | "grapheme") {
+  if (typeof Intl.Segmenter === "function") {
+    return Array.from(new Intl.Segmenter(undefined, { granularity }).segment(text),
+      ({ segment, index }) => ({ segment, index }));
+  }
+  const pattern = granularity === "word" ? /\S+|\s+/gu : /./gsu;
+  return Array.from(text.matchAll(pattern), match => ({ segment: match[0], index: match.index! }));
+}
+
+export function matchFragments(a: string[], b: string[], morph: Morph) {
+  const used = new Set<number>();
+  const pairs = new Map<number, number>();
+  for (const [x, y] of morph.anchors ?? []) {
+    if (x in a && y in b && !pairs.has(x) && !used.has(y)) {
+      pairs.set(x, y);
+      used.add(y);
+    }
+  }
+  // Pop from the end to match repeated fragments in reading order.
+  const available = new Map<string, number[]>();
+  if (morph.matching === "content") for (let i = b.length - 1; i >= 0; i--) {
+    if (used.has(i)) continue;
+    const list = available.get(b[i]);
+    if (list) list.push(i);
+    else available.set(b[i], [i]);
+  }
+  for (const [x, text] of a.entries()) {
+    if (pairs.has(x) || morph.matching === "manual") continue;
+    const y = morph.matching === "position" ? x : available.get(text)?.pop() ?? -1;
+    if (y in b && !used.has(y)) { pairs.set(x, y); used.add(y); }
+  }
+  const result: [number, number][] = a.map((_, i) => [i, pairs.get(i) ?? -1]);
+  for (let i = 0; i < b.length; i++) if (!used.has(i)) result.push([-1, i]);
+  return result;
+}
