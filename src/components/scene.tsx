@@ -61,10 +61,13 @@ function SceneObject({ item, interactive, zoom, movingIds }: Omit<SceneProps, "i
     const [mx, my] = style?.typography?.mirror ?? [false, false];
     const sx = mx !== !!preview?.flip?.[0] ? -1 : 1;
     const sy = my !== !!preview?.flip?.[1] ? -1 : 1;
-    return <g style={{ transform }}><g transform={`translate(${sx < 0 ? 2*x + width : 0} ${sy < 0 ? 2*y + height : 0}) scale(${sx} ${sy})`}>
-      <rect x={x} y={y} width={width} height={height} fill={style?.background ?? transparent} pointerEvents="none" />
-      {zoom ? <TextBox appearance={style ?? defaultText} id={id} text={content.text} box={{ x, y, width, height }} interactive={interactive} />
-        : <text x={x} y={y} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
+    const transpose = style?.typography?.transpose;
+    const box = { x: 0, y: 0, width: transpose ? height : width, height: transpose ? width : height };
+    const matrix = transpose ? `0 ${sy} ${sx} 0` : `${sx} 0 0 ${sy}`;
+    return <g style={{ transform }}><g transform={`matrix(${matrix} ${sx < 0 ? x + width : x} ${sy < 0 ? y + height : y})`}>
+      <rect {...box} fill={style?.background ?? transparent} pointerEvents="none" />
+      {zoom ? <TextBox appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
+        : <text x={0} y={0} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
             fontFamily={style?.typography?.font ?? defaultText.typography?.font} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
     </g></g>;
   }

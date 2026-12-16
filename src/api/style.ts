@@ -4,6 +4,7 @@ export type Cap = "flat" | "round" | "square" | "arrow" | "triangle" | "dot" | "
 export type Typography = {
   bullet?: Bullet;
   bulletGap?: number;
+  transpose?: boolean;
   mirror?: [boolean, boolean];
   font: string;
   face: "regular" | "italic" | "bold" | "boldItalic";

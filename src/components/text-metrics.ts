@@ -37,7 +37,9 @@ export function measureTextSize(text: string, type: Typography): [number, number
   document.body.append(span);
   const { width, height } = span.getBoundingClientRect();
   span.remove();
-  return [Math.max(initialTextSize.width, Math.ceil(width) + 2), Math.max(initialTextSize.height, Math.ceil(height))];
+  const w = Math.max(initialTextSize.width, Math.ceil(width) + 2);
+  const h = Math.max(initialTextSize.height, Math.ceil(height));
+  return type.transpose ? [h, w] : [w, h];
 }
 
 // Measure in world coordinates with the same line breaking as the editable field.

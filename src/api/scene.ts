@@ -5,7 +5,10 @@ import { duplicate, type Duplicate } from "./duplicate";
 import { placeObject } from "./membership";
 export { slideAt } from "./membership";
 import { arrangedOrigins, type Arrangement } from "./arrange";
-import { defaultText, type ObjectStyle } from "./style";
+import { reorder, type StackAction } from "./stack";
+import { mirrorText, transformObjects, type Transform } from "./transform";
+import type { joinPaths } from "./join";
+import type { ObjectStyle } from "./style";
 import { reflectedContent, resizeGeometry, type ResizeEdit } from "./selection";
 import type { Alignment } from "./alignment";
 import type { PayloadAction } from "@reduxjs/toolkit";
@@ -29,6 +32,9 @@ export type SceneEdit = LayoutEdit | { type: "equalizeChildren"; id: string } | 
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setStyle"; styles: Record<string, ObjectStyle> }
+  | NonNullable<ReturnType<typeof joinPaths>>
+  | { type: "transform"; ids: string[]; action: Transform }
+  | { type: "stack"; ids: string[]; action: StackAction }
   | { type: "arrange"; ids: string[]; action: Arrangement }
   | { type: "deleteItems"; ids: string[] }
   | ResizeEdit
@@ -71,6 +77,12 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     duplicate(state, payload);
     return;
   }
+  if (payload.type === "transform" || payload.type === "stack") {
+    state.alignment = undefined;
+    if (payload.type === "transform") transformObjects(state, payload.ids, payload.action);
+    else reorder(state, payload.ids, payload.action);
+    return;
+  }
   if (payload.type === "arrange") {
     state.alignment = undefined;
     for (const [id, origin] of arrangedOrigins(state, payload.ids, payload.action)) {
@@ -93,10 +105,11 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     }
     return;
   }
-  if (payload.type === "deleteItems") {
-    const removed = subtree(state, payload.ids);
+  if (payload.type === "joinPaths" || payload.type === "deleteItems") {
+    const ids = payload.type === "joinPaths" ? payload.remove : payload.ids;
+    const removed = subtree(state, ids);
     state.alignment = undefined;
-    for (const id of payload.ids) {
+    for (const id of ids) {
       const slide = state.slides[id];
       if (!slide) continue;
       for (const child of slide.children) removed.add(child);
@@ -111,7 +124,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
         frame.children = frame.children.filter(child => !removed.has(child));
       }
     }
-    return;
+    if (payload.type === "deleteItems") return;
   }
   if (payload.type === "setArcs") {
     for (const [id, arc] of Object.entries(payload.arcs)) {
@@ -142,7 +155,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     return;
   }
   state.alignment = undefined;
-  if (payload.type === "setPath") {
+  if (payload.type === "setPath" || payload.type === "joinPaths") {
     const object = state.objects[id];
     if (object?.content.kind !== "path") return;
     const base = object.parent === null ? null : state.slides[object.parent];
@@ -161,12 +174,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
       Object.assign(object, box);
       if (flip[0] || flip[1]) {
         object.content = reflectedContent(object.content, flip);
-        if (object.content.kind === "text") {
-          const style = object.style ?? defaultText;
-          const type = style.typography!;
-          const [x, y] = type.mirror ?? [false, false];
-          object.style = { ...style, typography: { ...type, mirror: [x !== flip[0], y !== flip[1]] } };
-        }
+        if (object.content.kind === "text") mirrorText(object, flip);
       }
     }
     return;

@@ -3,6 +3,7 @@ import type { Box, Scene } from "./scene";
 export type SpacingHint = { field: "padding" | "margin" | "gapX" | "gapY"; side?: number };
 export type Insets = [number, number, number, number];
 export type Layout = {
+  mirror?: [boolean, boolean];
   direction: "row" | "column";
   justify: "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly";
   align: "start" | "center" | "end" | "stretch";

@@ -46,7 +46,7 @@ const slides = createSlice({
   reducers: {
     editScene(state, action: PayloadAction<SceneEdit>) {
       applySceneEdit(state, action);
-      if (action.payload.type === "deleteItems") reconcileSelection(state);
+      if (action.payload.type === "deleteItems" || action.payload.type === "joinPaths") reconcileSelection(state);
     },
     restoreScene(state, { payload }: PayloadAction<Scene>) {
       Object.assign(state, payload);
