@@ -23,6 +23,12 @@
   --font-sans: "Switzer", system-ui, sans-serif;
 }
 
+/* Only the canvas and individual panels own scrolling in the desktop shell. */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* Keep animation handles on the desk while the sheet is turning. */
 svg:has([data-film]) [data-cel-control] {
   visibility: hidden;
