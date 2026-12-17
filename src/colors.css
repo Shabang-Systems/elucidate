@@ -5,6 +5,8 @@
   --color-snow: #f1fffa;
   --color-mint: #a0eec0;
 
+  --color-presenter-ready: var(--color-emerald-600);
+  --color-presenter-playing: var(--color-crimson);
   --color-canvas: var(--color-slate-50);
   --color-map-background: var(--color-slate-100);
   --color-map-surface: var(--color-white);

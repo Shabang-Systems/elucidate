@@ -3,7 +3,7 @@ import type { Scene } from "../api/scene";
 import { beginning, cueProgress, successors, type Cue } from "./sequence";
 
 export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch";
-export type Monitor = { current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
+export type Monitor = { running: boolean; current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
 
 export function useShow(deck: Scene, exit: () => void, editing = false, start?: string | null) {
   const [history, visit] = useState(() => [start && deck.slides[start] ? { ...beginning(deck), owner: start } : beginning(deck)]);
@@ -72,7 +72,7 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
     const timer = window.setTimeout(exit, endDelay * 1000);
     return () => window.clearTimeout(timer);
   }, [current, running, review, black, options.length, endDelay, exit, editing]);
-  const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
-    [current, next, options, black, history.length]);
+  const monitor = useMemo(() => ({ running, current, next, options, black, canBack: history.length > 1 }),
+    [running, current, next, options, black, history.length]);
   return { monitor, progress, send, jump };
 }

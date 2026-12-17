@@ -33,8 +33,14 @@ function Timer() {
 
 export function Presenter({ send, deck, monitor, layout = "next", progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
+  const status = monitor.running ? s.playing : s.settled;
   return <main className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 bg-canvas p-5 pt-10 text-tray-icon select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
-    <div className="flex items-center justify-between"><Timer/>
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <span role="img" title={status} aria-label={status}
+          className={`size-3 rounded-full ${monitor.running ? "bg-presenter-playing" : "bg-presenter-ready"}`}/>
+        <Timer/>
+      </div>
       <div className="flex items-center gap-2">
         <button title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
         <button title={s.blackout} className="aria-pressed:text-ocean" aria-pressed={black} onClick={() => send("blackout")}><MonitorOff/></button>
@@ -51,7 +57,7 @@ export function Presenter({ send, deck, monitor, layout = "next", progress }: Co
             {cue ? s[which] : s.end}
             {name && name !== STRINGS.editor.slide && <span className="truncate text-control-muted">{name}</span>}
           </div>
-          {cue && <div className="min-h-0"><Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/></div>}
+          {cue && <div className="relative min-h-0 overflow-hidden"><div className="absolute inset-0"><Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/></div></div>}
         </section>;
       })}
     </div>

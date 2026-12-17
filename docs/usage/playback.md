@@ -109,6 +109,6 @@ Type below the preview to save [notes for this slide](../reference/notes.org/ind
 
 ### Presenter window
 
-The presenter sees navigation, the timer and a preview. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback.
+The dot beside the timer is red during a transition, including its delay, and green when playback settles. Only the presenter sees it. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback.
 
 See [all presentation shortcuts](shortcuts.md#menus-and-presentation) and [export options](../how-to/import-export.md).
