@@ -101,6 +101,10 @@ test("all four PDF faces keep aligned glyph offsets when subsetted", async () =>
   for (const face of ["400-normal","400-italic","700-normal","700-italic"]) {
     const file = Bun.file(new URL("../vendor/carlito/carlito-"+face+".woff",import.meta.url));
     const font = fontkit.create(new Uint8Array(await file.arrayBuffer()));
+    expect(font.underlinePosition).toBeLessThan(0);
+    expect(font.underlineThickness).toBeGreaterThan(0);
+    expect(font["OS/2"].yStrikeoutPosition).toBeGreaterThan(0);
+    expect(font["OS/2"].yStrikeoutSize).toBeGreaterThan(0);
     expect(font.loca.offsets.every(offset => offset % 4 === 0)).toBe(true);
     expect(font.hasGlyphForCodePoint("λ".codePointAt(0)!)).toBe(true);
   }
@@ -109,7 +113,7 @@ test("all four PDF faces keep aligned glyph offsets when subsetted", async () =>
 test("eligible rich text stays selectable while effects and mixed families use the renderer", () => {
   const page: Item = {kind:"slide",id:"slide",x:0,y:0,width:800,height:600};
   const label: Item = {...page,id:"title",kind:"object",content:{kind:"text",text:"Training Witnesses"},
-    style:{...defaultText,typography:{...defaultType,font:"Carlito",runs:[{start:0,end:8,bold:true}]}}};
+    style:{...defaultText,typography:{...defaultType,font:"Carlito",underline:true,runs:[{start:0,end:8,bold:true,underline:false,strikethrough:true}]}}};
   const mixed = {...label,style:{...label.style!,typography:{...label.style!.typography!,runs:[{start:0,end:8,font:"Arial"}]}}};
   expect(pdfBatches([page,label])?.[0].mode).toBe("text");
   expect(pdfBatches([page,mixed])).toBeUndefined();

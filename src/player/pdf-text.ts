@@ -97,9 +97,25 @@ export class PdfText {
         const shift = font.widthOfTextAtSize(segment,1000) - (positions[i+1]-positions[i])*1000/size;
         return [glyph,shift];
       });
-      page.pushOperators(beginText(), setFillingColor(ink(fill)),setFontAndSize(resources.get(face)!,size),
-        setTextMatrix(1,0,0,1,x,height-run.y-baseline),PDFOperator.of("TJ",[this.doc.context.obj(glyphs)]),
-        endText(),popGraphicsState());
+      const y = height - run.y - baseline;
+      const color = ink(fill);
+      page.pushOperators(beginText(), setFillingColor(color), setFontAndSize(resources.get(face)!, size),
+        setTextMatrix(1,0,0,1,x,y), PDFOperator.of("TJ",[this.doc.context.obj(glyphs)]), endText());
+      page.pushOperators(popGraphicsState());
+      // Keep decorations in the same local coordinates as the selectable glyphs.
+      if (!run.marker && (type.underline || type.strikethrough)) {
+        const metrics = coverage.get(face)!;
+        const unit = size / metrics.unitsPerEm;
+        const paint = { x, width: run.width, color, opacity, borderColor: color, borderWidth: 0, borderOpacity: 0 };
+        if (type.underline) {
+          const thickness = metrics.underlineThickness * unit;
+          page.drawRectangle({ ...paint, y: y + metrics.underlinePosition * unit - thickness, height: thickness });
+        }
+        if (type.strikethrough) {
+          const { yStrikeoutSize, yStrikeoutPosition } = metrics["OS/2"];
+          page.drawRectangle({ ...paint, y: y + (yStrikeoutPosition - yStrikeoutSize / 2) * unit, height: yStrikeoutSize * unit });
+        }
+      }
     }
     page.pushOperators(popGraphicsState());
   }
