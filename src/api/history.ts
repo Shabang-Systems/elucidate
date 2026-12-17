@@ -32,7 +32,10 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
 
   // Rebase new input on the last Rust reply, even if it arrived during undo.
   const enqueue = (request: Navigation | "commit" | { type: "edit"; edit: AuthorEdit } | { type: "reset"; width: number }, edits: Edit[] = []) => {
-    const baseline = getState().studio.base.animation ?? emptyAnimation;
+    const { studio } = getState();
+    const baseline = studio.base.animation ?? emptyAnimation;
+    // Capture the playheads at input time, before the queue waits on disk.
+    const view = { owner: selectOwner(getState()), positions: studio.positions };
     pending++;
     queue = queue.then(async () => {
       const { x, y, zoom } = edits.reduce(slidesReducer, confirmed).viewport;
@@ -52,6 +55,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
         const reply = await invoke<Reply>("document", {
           command: request === "commit" ? { type: request, viewport: { x, y, zoom } } : command,
           includeTree: state.tree.open,
+          view: "edit" in command ? view : undefined,
         });
         if (!saved && reply.positions) {
           saved = reply.positions;
@@ -79,8 +83,10 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
           dispatch(publish(scene));
           if (getState().studio.pending) dispatch(setDesk({ pending: false }));
           // Keep the optimistic pose visible until useSheets samples the accepted keyframe.
-          const pose = typeof request === "object" && request.type === "edit" && request.edit.type === "pose";
-          if ((!getState().studio.slide && !pose) || !scene.order.length) dispatch(restoreScene(scene));
+          const data = scene.animation;
+          if (!scene.order.length || (!selectOwner(getState()) && !Object.keys(data?.transitions ?? {}).length && !Object.keys(data?.introduced ?? {}).length)) {
+            dispatch(restoreScene(scene));
+          }
         }
         if (!pending && !gesture.length && !getState().studio.enabled) {
           const { x, y, zoom } = confirmed.viewport;
@@ -148,16 +154,17 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       const base = { ...state.studio.base, animation: selectAnimation(state) };
       dispatch(publish(isTauri() ? base : browserEdit(base, edit)));
     } else if (edit && (!isTauri() || edit.type === "animate")) {
-      dispatch(publish(browserEdit(state.studio.base, edit)));
+      dispatch(publish(browserEdit(state.studio.base, edit, state.studio.positions, { owner, index })));
     }
     const { positions, progress } = getState().studio;
-    if (saved && positions !== saved && !pending && progress === undefined) {
+    if (saved && positions !== saved && progress === undefined) {
       saved = positions;
       queue = queue.then(async () => {
         try {
           await invoke("remember_playheads", { positions });
         } catch (error) {
           dispatch(reportStorage(String(error)));
+          if (saved === positions) saved = { ...positions };
         }
       });
     }

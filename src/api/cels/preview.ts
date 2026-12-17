@@ -75,11 +75,40 @@ export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Rec
 export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: number; draft?: string; edit: SceneEdit }
   | { type: "animate"; animation: Animation };
 
-export function browserEdit(base: Scene, edit: AuthorEdit): Scene {
+export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<string, string> = {}, cursor: Cursor = { owner: "", index: 0 }): Scene {
   if (edit.type === "animate") return { ...base, animation: edit.animation };
   const scene = structuredClone(base);
   if (edit.type !== "pose") {
+    if (!scene.animation || ["group", "ungroup", "stack", "deleteItems", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
+      editScene(scene, { payload: edit, type: "edit" });
+      return scene;
+    }
+    const animation = scene.animation;
+    const before = previewScene(base, cursor, 1, positions);
+    Object.assign(scene, structuredClone(before));
     editScene(scene, { payload: edit, type: "edit" });
+    scene.animation = animation;
+    for (const id of [...scene.order, ...scene.objectOrder]) {
+      const object = scene.objects[id];
+      const owner = object?.groups?.includes(cursor.owner) ? cursor.owner : object ? object.parent : id;
+      if (!owner) continue;
+      const key = animation.sequences[owner]?.find(f => f.id === positions[owner])?.id ??
+        (animation.transitions[owner]?.changes[id] ? owner : undefined);
+      if (!key) continue;
+      const previous = before.objects[id] ?? before.slides[id];
+      if (!previous) {
+        if (object && key !== owner) animation.introduced[id] = key;
+        continue;
+      }
+      if (object && (object.parent !== before.objects[id].parent || object.frame !== before.objects[id].frame)) continue;
+      const delta = changedFields(previous, object ?? scene.slides[id]);
+      if (Object.keys(delta).length) {
+        const t = entrance(animation, key);
+        t.changes[id] = mergeFields(t.changes[id] ?? {}, delta);
+      }
+      if (object) scene.objects[id] = { ...base.objects[id], groups: object.groups };
+      else scene.slides[id] = { ...base.slides[id], children: scene.slides[id].children };
+    }
     return scene;
   }
   const animation = scene.animation ??= structuredClone(emptyAnimation);

@@ -223,11 +223,11 @@ test("Design drags move the visible keyed group after reopen without moving the 
   const move = { type: "moveObjects" as const, ids, delta: { x: -80, y: 40 } };
   const cursor = { owner: "", index: 0 };
   expect(authorEdit(move, cursor, initial)).toEqual(move);
-  for (const [i, frame] of animation.sequences.s.entries()) {
+  for (const frame of animation.sequences.s) {
     const studio = studioReducer(initial, setDesk({ positions: { s: frame.id } }));
     const edit = authorEdit(move, cursor, studio)!;
-    expect(edit).toMatchObject({ type: "pose", owner: "s", index: i + 1 });
-    const result = browserEdit(studio.base, edit);
+    expect(edit).toEqual(move);
+    const result = browserEdit(studio.base, edit, studio.positions);
     expect(result.objects).toEqual(base.objects);
     const visible = previewScene(result, cursor, 1, studio.positions);
     expect(visible.objects.a).toMatchObject({ x: 220, y: 340, rotation: -145 });

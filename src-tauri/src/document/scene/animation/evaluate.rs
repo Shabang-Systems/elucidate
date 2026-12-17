@@ -43,6 +43,18 @@ impl Scene {
         progress: f64,
         positions: &HashMap<String, String>,
     ) -> Result<Self, &'static str> {
+        let mut scene = self.evaluate_local(owner, index, progress, positions)?;
+        scene.inherit_visibility();
+        Ok(scene)
+    }
+
+    pub(super) fn evaluate_local(
+        &self,
+        owner: &str,
+        index: usize,
+        progress: f64,
+        positions: &HashMap<String, String>,
+    ) -> Result<Self, &'static str> {
         self.animation.key(owner, index)?;
         if !progress.is_finite() {
             return Err("invalid_progress");
@@ -58,16 +70,7 @@ impl Scene {
             let at = if id == owner {
                 index
             } else {
-                positions
-                    .get(id)
-                    .and_then(|key| {
-                        self.animation
-                            .sequences
-                            .get(id)?
-                            .iter()
-                            .position(|f| &f.id == key)
-                    })
-                    .map_or(0, |i| i + 1)
+                self.animation.position(id, positions)
             };
             clocks.insert(id, at);
             if animated(id) {
@@ -153,24 +156,34 @@ impl Scene {
             }
         }
         scene.reflow()?;
-        for id in &scene.object_order {
-            let o = &scene.objects[id];
+        Ok(scene)
+    }
+
+    pub(in crate::document) fn inherit_visibility(&mut self) {
+        for id in &self.object_order {
+            let o = &self.objects[id];
             if let Some(frame) = &o.frame {
-                let parent = &scene.objects[frame].playback;
+                let parent = &self.objects[frame].playback;
                 if !parent.show || parent.opacity != 1. {
                     let opacity = parent.opacity;
                     let show = parent.show;
-                    let playback = &mut Arc::make_mut(scene.objects.get_mut(id).unwrap()).playback;
+                    let playback = &mut Arc::make_mut(self.objects.get_mut(id).unwrap()).playback;
                     playback.show &= show;
                     playback.opacity *= opacity;
                 }
             }
         }
-        Ok(scene)
     }
 }
 
 impl Animation {
+    pub(super) fn position(&self, owner: &str, positions: &HashMap<String, String>) -> usize {
+        positions
+            .get(owner)
+            .and_then(|key| self.sequences.get(owner)?.iter().position(|f| &f.id == key))
+            .map_or(0, |i| i + 1)
+    }
+
     pub(super) fn key<'a>(&'a self, owner: &'a str, index: usize) -> Result<&'a str, &'static str> {
         if index == 0 {
             return Ok(owner);

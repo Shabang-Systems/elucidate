@@ -210,3 +210,47 @@ fn playheads_survive_reopening_without_writing_animation_or_history() {
     assert!(!previous.objects[&base.object_order[0]].playback.show);
     assert!(previous.objects[&base.object_order[1]].playback.show);
 }
+
+#[test]
+fn design_edits_follow_each_visible_slide_across_history_and_reopen() {
+    let mut f = Fixture::new();
+    f.replace("slides.org","* One\n** Circle\n** Text\nOriginal\n** Keyframe\n* Two\n** Circle\n** Keyframe\n** Keyframe\n");
+    let base = f.0.history.current().scene.clone();
+    let [a, text, b]: [String; 3] = base.object_order.clone().try_into().unwrap();
+    let positions = base
+        .order
+        .iter()
+        .enumerate()
+        .map(|(i, id)| (id.clone(), base.animation.sequences[id][i].id.clone()))
+        .collect::<HashMap<_, _>>();
+    f.0.remember(positions.clone()).unwrap();
+    let style = json!({"fill":"#B9314F","stroke":"#0D1821","strokeWidth":2});
+    f.edit(json!({"type":"setStyle","styles":{(a.clone()):style,(b.clone()):style}}));
+    f.edit(json!({"type":"setText","id":text,"text":"Edited"}));
+    f.edit(json!({"type":"setBackground","id":base.order[0],"color":"#A0EEC0"}));
+    f.edit(json!({"type":"setPlacement","id":a,"field":"opacity","value":0.4}));
+    f.edit(json!({"type":"setPlacement","id":a,"field":"opacity","value":0.7}));
+    f.0.history.undo();
+    let key = &positions[&base.order[0]];
+    assert_eq!(
+        f.0.history.current().scene.animation.transitions[key].changes[&a]["opacity"],
+        0.4
+    );
+    f.0.history.redo();
+    f.0.refresh();
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let scene = &restored.history.current().scene;
+    assert_eq!(scene.objects, base.objects);
+    assert_eq!(scene.slides, base.slides);
+    let visible = scene.evaluate_at("", 0, 1., &restored.positions).unwrap();
+    for id in [&a, &b] {
+        assert_eq!(json!(visible.objects[id])["style"]["fill"], "#B9314F");
+    }
+    assert_eq!(visible.objects[&a].playback.opacity, 0.7);
+    assert_eq!(json!(visible.objects[&text])["content"]["text"], "Edited");
+    assert_eq!(
+        visible.slides[&base.order[0]].background.as_deref(),
+        Some("#A0EEC0")
+    );
+}

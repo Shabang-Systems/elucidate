@@ -3,7 +3,7 @@ pub(crate) use scene::storage::Session;
 mod slide;
 mod viewport;
 
-use scene::{Edit, Scene, alignment::Alignment};
+use scene::{Edit, Scene, alignment::Alignment, animation::View};
 
 use crate::momento::Momento;
 use serde::{Deserialize, Serialize};
@@ -107,9 +107,11 @@ struct Node {
 pub(crate) fn preview_layout(
     state: tauri::State<'_, Mutex<Session>>,
     edit: Edit,
+    view: View,
 ) -> Result<Scene, &'static str> {
-    let mut scene = current_scene(&state)?.as_ref().clone();
+    let mut scene = view.visible(current_scene(&state)?.as_ref())?;
     scene.apply(edit)?;
+    scene.inherit_visibility();
     Ok(scene)
 }
 
@@ -118,13 +120,18 @@ pub(crate) fn document(
     state: tauri::State<'_, Mutex<Session>>,
     command: Command,
     include_tree: bool,
+    view: Option<View>,
 ) -> Result<Reply, &'static str> {
     let mut session = state.lock().map_err(|_| "history_unavailable")?;
     let read = session.refresh() || matches!(command, Command::Read) || session.issue.is_some();
     let history = &session.history;
     let previous = Arc::clone(&history.current().scene);
     if session.issue.is_none() && !matches!(command, Command::Read) {
-        command.apply(&mut session.history)?;
+        let view = view.unwrap_or_else(|| View {
+            positions: session.positions.clone(),
+            ..Default::default()
+        });
+        command.apply_at(&mut session.history, &view)?;
         session.refresh();
     }
     let history = &session.history;
@@ -158,7 +165,11 @@ pub(crate) fn document(
 }
 
 impl Command {
+    #[cfg(test)]
     pub(crate) fn apply(self, history: &mut History) -> Result<Viewport, &'static str> {
+        self.apply_at(history, &View::default())
+    }
+    fn apply_at(self, history: &mut History, view: &View) -> Result<Viewport, &'static str> {
         match self {
             Command::Read => {}
             Command::Reset { width } => {
@@ -180,7 +191,7 @@ impl Command {
             }
             Command::Edit { edit } => {
                 let mut scene = Arc::clone(&history.current().scene);
-                let label = Arc::make_mut(&mut scene).apply(edit)?;
+                let label = Arc::make_mut(&mut scene).edit_visible(edit, view)?;
                 history.edit(label, |doc| doc.scene = scene);
             }
             Command::Select { id } => {

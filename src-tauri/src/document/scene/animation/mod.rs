@@ -29,7 +29,9 @@ mod links;
 mod properties;
 mod timing;
 mod validation;
+mod view;
 use serde_json::Value;
+pub(crate) use view::View;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]

@@ -1,4 +1,5 @@
-use super::super::{Change, Edit, Point, Scene};
+use super::super::{Change, Edit, Object, Point, Scene};
+use super::Transition;
 use super::interpolate::{changes, merge};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -35,7 +36,7 @@ impl Scene {
             }
             return Ok(change);
         }
-        let old = self.evaluate(owner, index, 1.)?;
+        let old = self.evaluate_local(owner, index, 1., &Default::default())?;
         let mut next = old.clone();
         // A pose never alters ownership, even if the drag ends over another slide.
         match edit {
@@ -83,44 +84,55 @@ impl Scene {
         let step = self.animation.transitions.entry(key).or_default();
         for (id, object) in &next.objects {
             let previous = &old.objects[id];
-            if previous == object {
-                continue;
-            }
-            if let Some(mut patch) = changes(&previous.properties(), &object.properties()) {
-                let fields = patch.as_object_mut().unwrap();
-                for field in ["parent", "frame", "groups"] {
-                    fields.remove(field);
-                }
-                if object.frame.is_some() {
-                    for field in ["x", "y", "width", "height"] {
-                        fields.remove(field);
-                    }
-                }
-                if !fields.is_empty() {
-                    merge(
-                        step.changes.entry(id.clone()).or_insert(Value::Null),
-                        &patch,
-                    );
-                }
-            }
+            step.record_object(id, previous, object);
         }
         if let Some(slide) = next.slides.get(owner) {
             let previous = &old.slides[owner];
-            let mut patch = json!({});
-            if previous.background != slide.background {
-                patch["background"] = json!(slide.background);
-            }
-            if previous.opacity != slide.opacity {
-                patch["opacity"] = json!(slide.opacity);
-            }
-            if patch != json!({}) {
-                merge(
-                    step.changes.entry(owner.into()).or_insert(Value::Null),
-                    &patch,
-                );
-            }
+            step.record_slide(owner, previous, slide);
         }
         self.validate_animation()?;
         Ok(Change::Animate)
+    }
+}
+
+impl Transition {
+    pub(super) fn record_object(&mut self, id: &str, previous: &Object, object: &Object) {
+        if previous == object {
+            return;
+        }
+        if let Some(mut patch) = changes(&previous.properties(), &object.properties()) {
+            let fields = patch.as_object_mut().unwrap();
+            for field in ["parent", "frame", "groups"] {
+                fields.remove(field);
+            }
+            if object.frame.is_some() {
+                for field in ["x", "y", "width", "height"] {
+                    fields.remove(field);
+                }
+            }
+            if !fields.is_empty() {
+                merge(self.changes.entry(id.into()).or_insert(Value::Null), &patch);
+            }
+        }
+    }
+    pub(super) fn record_slide(
+        &mut self,
+        owner: &str,
+        previous: &super::super::Slide,
+        slide: &super::super::Slide,
+    ) {
+        let mut patch = json!({});
+        if previous.background != slide.background {
+            patch["background"] = json!(slide.background);
+        }
+        if previous.opacity != slide.opacity {
+            patch["opacity"] = json!(slide.opacity);
+        }
+        if patch != json!({}) {
+            merge(
+                self.changes.entry(owner.into()).or_insert(Value::Null),
+                &patch,
+            );
+        }
     }
 }

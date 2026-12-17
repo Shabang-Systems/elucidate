@@ -16,7 +16,13 @@ impl Fixture {
         Command::Edit {
             edit: serde_json::from_value(edit).unwrap(),
         }
-        .apply(&mut self.0.history)
+        .apply_at(
+            &mut self.0.history,
+            &crate::document::View {
+                positions: self.0.positions.clone(),
+                ..Default::default()
+            },
+        )
         .unwrap();
         self.0.refresh();
         assert_eq!(self.0.issue, None);

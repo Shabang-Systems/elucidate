@@ -1,0 +1,123 @@
+use super::super::{Change, Edit, Scene};
+use super::Animation;
+use serde::Deserialize;
+use std::{collections::HashMap, sync::Arc};
+
+#[derive(Default, Deserialize)]
+pub(crate) struct View {
+    #[serde(default)]
+    pub owner: String,
+    pub positions: HashMap<String, String>,
+}
+
+impl View {
+    // Only an entered group runs on its own clock. Other slides retain their own playheads.
+    fn target<'a>(&self, animation: &'a Animation, owner: &'a str, id: &str) -> Option<&'a str> {
+        let index = animation.position(owner, &self.positions);
+        if index == 0
+            && !animation
+                .transitions
+                .get(owner)
+                .is_some_and(|t| t.changes.contains_key(id))
+        {
+            return None;
+        }
+        animation.key(owner, index).ok()
+    }
+
+    pub(in crate::document) fn visible(&self, scene: &Scene) -> Result<Scene, &'static str> {
+        scene.evaluate_local(
+            &self.owner,
+            scene.animation.position(&self.owner, &self.positions),
+            1.,
+            &self.positions,
+        )
+    }
+}
+
+impl Scene {
+    pub(in crate::document) fn edit_visible(
+        &mut self,
+        edit: Edit,
+        view: &View,
+    ) -> Result<Change, &'static str> {
+        // Timeline commands have an explicit destination. Outline edits apply across time.
+        match &edit {
+            Edit::Animate { .. }
+            | Edit::Pose { .. }
+            | Edit::Group { .. }
+            | Edit::Ungroup { .. }
+            | Edit::Stack { .. }
+            | Edit::DeleteItems { .. }
+            | Edit::AddSlide { .. }
+            | Edit::MoveSlide { .. }
+            | Edit::RenameSlide { .. } => return self.apply(edit),
+            Edit::Duplicate { copies, .. }
+                if copies.keys().any(|id| self.slides.contains_key(id)) =>
+            {
+                return self.apply(edit);
+            }
+            _ if self.animation.sequences.is_empty() && self.animation.transitions.is_empty() => {
+                return self.apply(edit);
+            }
+            _ => {}
+        }
+        let before = view.visible(self)?;
+        let mut next = before.clone();
+        let change = next.apply(edit)?;
+        // Retain structural changes from placement and duplication, but never bake
+        // sampled properties into the base just because they were on screen.
+        for (id, object) in &mut next.objects {
+            let Some(parent) = object.parent.as_deref() else {
+                continue;
+            };
+            let owner = object
+                .groups
+                .iter()
+                .find(|g| **g == view.owner)
+                .map_or(parent, String::as_str);
+            let target = view.target(&self.animation, owner, id);
+            let Some(previous) = before.objects.get(id) else {
+                if let Some(key) = target.filter(|key| *key != owner) {
+                    next.animation.introduced.insert(id.clone(), key.into());
+                }
+                continue;
+            };
+            if previous.parent != object.parent
+                || previous.frame != object.frame
+                || previous.groups != object.groups
+            {
+                continue;
+            }
+            if previous != object {
+                let Some(key) = target else { continue };
+                next.animation
+                    .transitions
+                    .entry(key.into())
+                    .or_default()
+                    .record_object(id, previous, object);
+            }
+            *object = self.objects[id].clone();
+        }
+        for (id, slide) in &mut next.slides {
+            let previous = &before.slides[id];
+            if previous == slide {
+                *slide = self.slides[id].clone();
+            } else if let Some(key) = view.target(&self.animation, id, id) {
+                next.animation
+                    .transitions
+                    .entry(key.into())
+                    .or_default()
+                    .record_slide(id, previous, slide);
+                let base = &self.slides[id];
+                let slide = Arc::make_mut(slide);
+                slide.background.clone_from(&base.background);
+                slide.opacity = base.opacity;
+            }
+        }
+        next.reflow()?;
+        next.validate_animation()?;
+        *self = next;
+        Ok(change)
+    }
+}
