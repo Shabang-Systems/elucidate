@@ -9,7 +9,7 @@ use scene::{Edit, Scene, alignment::Alignment, animation::View};
 use crate::momento::Momento;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use viewport::Viewport;
 
 #[derive(Clone, PartialEq)]
@@ -106,11 +106,11 @@ struct Node {
 // Previews use the same solver without touching the undo tree or disk.
 #[tauri::command]
 pub(crate) fn preview_layout(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     edit: Edit,
     view: View,
 ) -> Result<Scene, &'static str> {
-    let mut scene = view.visible(current_scene(&state)?.as_ref())?;
+    let mut scene = view.visible(current_scene(&window)?.as_ref())?;
     scene.apply(edit)?;
     scene.inherit_visibility();
     Ok(scene)
@@ -119,11 +119,12 @@ pub(crate) fn preview_layout(
 // Never hold the WebView event loop while saving a large deck.
 #[tauri::command(async)]
 pub(crate) fn document(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     command: Command,
     include_tree: bool,
     view: Option<View>,
 ) -> Result<Reply, &'static str> {
+    let state = crate::workspace::session(&window)?;
     let mut session = state.lock().map_err(|_| "history_unavailable")?;
     let read = session.refresh() || matches!(command, Command::Read) || session.issue.is_some();
     let history = &session.history;
@@ -208,17 +209,18 @@ impl Command {
     }
 }
 
-fn current_scene(state: &Mutex<Session>) -> Result<Arc<Scene>, &'static str> {
+fn current_scene(window: &tauri::WebviewWindow) -> Result<Arc<Scene>, &'static str> {
+    let state = crate::workspace::session(window)?;
     let session = state.lock().map_err(|_| "history_unavailable")?;
     Ok(Arc::clone(&session.history.current().scene))
 }
 
 #[tauri::command]
 pub(crate) fn remember_playheads(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     positions: HashMap<String, String>,
 ) -> Result<(), String> {
-    state
+    crate::workspace::session(&window)?
         .lock()
         .map_err(|_| "history_unavailable")?
         .remember(positions)
@@ -227,19 +229,19 @@ pub(crate) fn remember_playheads(
 
 #[tauri::command]
 pub(crate) fn evaluate_animation(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     owner: String,
     index: usize,
     progress: f64,
     positions: Option<HashMap<String, String>>,
 ) -> Result<Scene, &'static str> {
-    let scene = current_scene(&state)?;
+    let scene = current_scene(&window)?;
     scene.evaluate_at(&owner, index, progress, &positions.unwrap_or_default())
 }
 
 #[tauri::command]
 pub(crate) fn animation_scope(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     viewport: Viewport,
     width: f64,
     height: f64,
@@ -247,7 +249,7 @@ pub(crate) fn animation_scope(
     if !viewport.valid() || !width.is_finite() || !height.is_finite() {
         return Err("invalid_viewport");
     }
-    let scene = current_scene(&state)?;
+    let scene = current_scene(&window)?;
     Ok(scene.visible_slide(viewport, width, height))
 }
 

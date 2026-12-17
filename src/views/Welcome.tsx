@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { ArrowUpRight, FilePlus2, FolderOpen, Presentation } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "../api/store";
+import { chooseDecks } from "../api/workspace";
+import { STRINGS } from "../assets/strings.js";
+import { SHORTCUTS, shortcutLabel } from "../shotcuts.js";
+
+const labels = STRINGS.files;
+export default function Welcome() {
+  const dispatch = useAppDispatch();
+  const busy = useAppSelector(state => state.workspace.busy);
+  const [recent,setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    if (!isTauri()) return;
+    const load = () => void invoke<string[]>("recent_decks").then(setRecent);
+    load();
+    window.addEventListener("focus",load);
+    return () => window.removeEventListener("focus",load);
+  },[]);
+  return <main className="grid h-dvh place-items-center overflow-auto bg-canvas px-6 py-12 text-ink">
+    <section className="w-full max-w-[30rem]">
+      <h1 className="mb-7 text-[2rem] font-semibold tracking-tight">{labels.name}</h1>
+      <div className="grid grid-cols-2 gap-3">
+        {([FilePlus2, FolderOpen] as const).map((Icon,i) => <button key={i} disabled={busy}
+          onClick={() => dispatch(chooseDecks(!i))}
+          className="group flex cursor-pointer flex-col items-start gap-6 rounded-xl border border-tray-edge bg-tray p-4 text-sm font-medium shadow-tray transition-colors hover:border-slide-focus hover:text-slide-focus disabled:opacity-50">
+          <Icon size={22} strokeWidth={1.6} />
+          <span className="flex w-full items-baseline justify-between">{i ? labels.open : labels.create}
+            <kbd className="text-xs font-medium text-control-muted">{shortcutLabel(i ? SHORTCUTS.views.files.open : SHORTCUTS.views.files.create)}</kbd>
+          </span>
+        </button>)}
+      </div>
+      {!!recent.length && <div className="mt-8">
+        <h2 className="mb-2 text-xs font-medium text-control-muted">{labels.recent}</h2>
+        <div className="max-h-[36vh] overflow-auto border-t border-tray-edge">
+          {recent.map(path => <button key={path} title={path} disabled={busy} onClick={() => dispatch(chooseDecks(false,path))}
+            className="group flex w-full cursor-pointer items-center gap-3 border-b border-tray-edge py-3 text-left text-sm hover:text-slide-focus">
+            <Presentation size={16} /><span className="truncate">{path.split(/[\\/]/).pop()?.replace(/\.elucidation$/i,"")}</span>
+            <ArrowUpRight className="ml-auto opacity-0 group-hover:opacity-100" size={15} />
+          </button>)}
+        </div>
+      </div>}
+    </section>
+  </main>;
+}

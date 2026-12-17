@@ -1,4 +1,6 @@
-import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { chooseDecks } from "./workspace";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { setDesk } from "./cels/studio";
 import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
 import { STRINGS } from "../assets/strings.js";
@@ -25,11 +27,13 @@ export function joinSelection() {
 if (isTauri()) {
   Menu.default().then(async menu => {
     const items = await menu.items();
+    let file: Submenu | undefined;
     let view: Submenu | undefined;
     let viewIndex = items.length;
     for (const [index, item] of items.entries()) {
       if (!(item instanceof Submenu)) continue;
       const title = await item.text();
+      if (title === STRINGS.files.file) file = item;
       if (title === STRINGS.menu.view) view = item;
       if (title !== STRINGS.menu.edit) continue;
       viewIndex = index + 1;
@@ -104,7 +108,25 @@ if (isTauri()) {
       void links.setEnabled(!next).catch(console.error);
       void minimap.setEnabled(!next).catch(console.error);
     });
-    if (navigator.platform.startsWith("Mac")) await menu.setAsAppMenu();
+    if (!file) {
+      file = await Submenu.new({ text: STRINGS.files.file });
+      await menu.insert(file, navigator.platform.startsWith("Mac") ? 1 : 0);
+    }
+    for (const key of ["open", "window", "create"] as const) {
+      await file.prepend({
+        text: STRINGS.files[key], accelerator: accelerator(SHORTCUTS.views.files[key]),
+        action: () => {
+          if (key === "window") void invoke("new_window");
+          else if (!store.getState().workspace.busy) void store.dispatch(chooseDecks(key === "create"));
+        },
+      });
+    }
+    if (navigator.platform.startsWith("Mac")) {
+      const current = getCurrentWindow();
+      const stop = await current.onFocusChanged(({payload}) => { if (payload) void menu.setAsAppMenu(); });
+      import.meta.hot?.dispose(stop);
+      if (await current.isFocused()) await menu.setAsAppMenu();
+    }
     else await menu.setAsWindowMenu();
   }).catch(console.error);
 }

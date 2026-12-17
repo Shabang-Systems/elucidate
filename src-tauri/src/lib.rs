@@ -4,39 +4,30 @@ mod document;
 mod fonts;
 mod haptics;
 mod momento;
+mod workspace;
 
-use document::Session;
-use std::sync::Mutex;
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(workspace::Workspace::default())
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                window.state::<workspace::Workspace>().close(window.label());
+            }
+        })
         .setup(|app| {
-            let window = app
-                .get_webview_window("main")
-                .ok_or("missing_main_window")?;
-            let size = window
-                .inner_size()?
-                .to_logical::<f64>(window.scale_factor()?);
-            let root = app.path().home_dir()?.join("Desktop/test.elucidation");
-            app.manage(Mutex::new(Session::open(root, size.width)));
-            let handle = app.handle().clone();
-            std::thread::spawn(move || {
-                loop {
-                    std::thread::sleep(std::time::Duration::from_millis(250));
-                    let state = handle.state::<Mutex<Session>>();
-                    let changed = state.try_lock().is_ok_and(|mut session| session.refresh());
-                    if changed {
-                        let _ = handle.emit("document-changed", ());
-                    }
-                }
-            });
+            workspace::Workspace::watch(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             #[cfg(target_os = "macos")]
             color_panel::color_panel,
+            workspace::new_window,
+            workspace::deck_path,
+            workspace::recent_decks,
+            workspace::choose_decks,
             document::assets::save_asset,
             document::assets::read_asset,
             document::document,

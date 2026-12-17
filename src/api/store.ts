@@ -1,5 +1,6 @@
-import { isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { workspaceReducer, opened } from "./workspace";
 import { configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
 import { studioReducer } from "./cels/studio";
@@ -10,14 +11,22 @@ import { slidesReducer } from "./slides";
 
 export const store = configureStore({
   middleware: defaults => defaults().concat(history),
-  reducer: { studio: studioReducer, slides: slidesReducer, tree: treeReducer, focus: focusReducer },
+  reducer: { workspace: workspaceReducer, studio: studioReducer, slides: slidesReducer, tree: treeReducer, focus: focusReducer },
 });
 
 if (isTauri()) {
   const reload = () => { store.dispatch(navigate("read")); };
-  const subscription = listen("document-changed", reload);
-  void subscription.catch(console.error).then(reload);
-  import.meta.hot?.dispose(() => void subscription.then(stop => stop()));
+  const window = getCurrentWebviewWindow();
+  const ready = (path: string | null) => {
+    store.dispatch(opened(path));
+    if (path) reload();
+  };
+  const subscriptions = Promise.all([
+    window.listen("document-changed", reload),
+    window.listen<string>("deck-opened", event => ready(event.payload)),
+  ]);
+  void subscriptions.then(() => invoke<string | null>("deck_path")).then(ready);
+  import.meta.hot?.dispose(() => void subscriptions.then(stops => stops.forEach(stop => stop())));
 }
 
 export const useAppSelector = useSelector.withTypes<ReturnType<typeof store.getState>>();

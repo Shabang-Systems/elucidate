@@ -1,5 +1,5 @@
 use super::Session;
-use std::{fs, io::Write, path::PathBuf, sync::Mutex};
+use std::{fs, io::Write, path::PathBuf};
 use tauri::ipc::{InvokeBody, Request, Response};
 
 const MAX_BYTES: usize = 64 * 1024 * 1024;
@@ -51,7 +51,7 @@ impl Session {
 
 #[tauri::command]
 pub(crate) fn save_asset(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     request: Request<'_>,
 ) -> Result<String, &'static str> {
     let InvokeBody::Raw(bytes) = request.body() else {
@@ -61,7 +61,10 @@ pub(crate) fn save_asset(
         return Err("asset_size");
     }
     let name = format!("{}.{}", uuid::Uuid::new_v4(), extension(bytes)?);
-    let dir = state.lock().map_err(|_| "session")?.assets_dir()?;
+    let dir = crate::workspace::session(&window)?
+        .lock()
+        .map_err(|_| "session")?
+        .assets_dir()?;
     fs::create_dir_all(&dir).map_err(|_| "asset_directory")?;
     let path = dir.join(&name);
     let mut file = fs::File::create_new(&path).map_err(|_| "asset_create")?;
@@ -75,14 +78,17 @@ pub(crate) fn save_asset(
 
 #[tauri::command]
 pub(crate) fn read_asset(
-    state: tauri::State<'_, Mutex<Session>>,
+    window: tauri::WebviewWindow,
     src: String,
 ) -> Result<Response, &'static str> {
     let pdf = valid_asset(&src, true);
     if !pdf && !valid_asset(&src, false) {
         return Err("invalid_asset");
     }
-    let dir = state.lock().map_err(|_| "session")?.assets_dir()?;
+    let dir = crate::workspace::session(&window)?
+        .lock()
+        .map_err(|_| "session")?
+        .assets_dir()?;
     let path = dir.join(&src["assets/".len()..]);
     let info = fs::symlink_metadata(&path).map_err(|_| "asset_missing")?;
     if !info.is_file() || info.len() > MAX_BYTES as u64 {
