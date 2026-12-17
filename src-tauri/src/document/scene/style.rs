@@ -12,7 +12,7 @@ pub(crate) struct Style {
     background: Option<String>,
     fill: String,
     stroke: String,
-    stroke_width: f64,
+    pub(super) stroke_width: f64,
     pub(super) typography: Option<Typography>,
 }
 
@@ -22,14 +22,14 @@ pub(super) struct Typography {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) bullet: Option<Bullet>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    bullet_gap: Option<f64>,
+    pub(super) bullet_gap: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) mirror: Option<[bool; 2]>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) transpose: bool,
     font: String,
     face: String,
-    size: f64,
+    pub(super) size: f64,
     line_height: f64,
     align: String,
     vertical: String,

@@ -15,7 +15,7 @@ import { useDrawing } from "./useDrawing";
 import { usePlacement } from "./usePlacement";
 
 export const tapDistance = 3;
-type Mode = { bend: ReturnType<typeof beginBend>; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
+type Mode = { group: string; handle: Handle } | { bend: ReturnType<typeof beginBend>; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
 
 export function useCanvasDrag(pan: boolean) {
   const dispatch = useAppDispatch();
@@ -49,8 +49,10 @@ export function useCanvasDrag(pan: boolean) {
       if (element instanceof HTMLElement && element.closest("foreignObject") && !hit.object && !(copying && hit.slideLabel)) return "cancel";
       if (pan || buttons === 4) return "pan";
       if (studio.tool || studio.progress !== undefined || (element instanceof Element && element.closest("[data-cel-control]"))) return "cancel";
+      const handle = hit.handle && Object.prototype.hasOwnProperty.call(directions, hit.handle) ? hit.handle as Handle : undefined;
+      const group = hit.object && handle && groups.members.has(hit.object) ? hit.object : undefined;
       if (studio.enabled && hit.slide && (hit.slide !== studio.slide || groups.scope)) return "cancel";
-      if (studio.enabled && hit.object) {
+      if (!group && studio.enabled && hit.object) {
         const object = objects.get(hit.object);
         if (object?.parent !== studio.slide || groups.scope && !groups.inside.has(hit.object)) return "cancel";
       }
@@ -66,20 +68,23 @@ export function useCanvasDrag(pan: boolean) {
       }
       if (placing) return "place";
       const item = objects.get(hit.object ?? hit.slide ?? hit.slideLabel ?? "");
-      const handle = hit.handle && Object.prototype.hasOwnProperty.call(directions, hit.handle) ? hit.handle as Handle : undefined;
       const endpoint = hit.endpoint === "0" ? 0 : hit.endpoint === "1" ? 1 : undefined;
       if (handle || endpoint !== undefined) event.preventDefault();
       else if (document.activeElement instanceof HTMLTextAreaElement) {
         document.activeElement.blur();
         if (hit.object && !store.getState().slides.objects[hit.object]) return "cancel";
       }
-      mode = item ? { item, handle, endpoint, copying } : "marquee";
+      mode = group && handle ? { group, handle } : item ? { item, handle, endpoint, copying } : "marquee";
     }
 
     const drop = event.type === "pointerup";
     const bypass = event[SHORTCUTS.components.canvas.bypassSnap];
     if (mode === "pan") {
       if (active) dispatch(preview(panBy({ x: delta[0], y: delta[1] })));
+    } else if (typeof mode === "object" && "group" in mode) {
+      const edit = { type: "resizeGroup" as const, id: mode.group, handle: mode.handle, delta: { x: dx / zoom, y: dy / zoom } };
+      dispatch(previewResize(drop ? null : { edit }));
+      if (drop && (dx || dy)) dispatch(editScene(edit));
     } else if (typeof mode === "object" && "bend" in mode) {
       const { id, bend, closed } = mode;
       const nodes = bend(world(...xy), event[SHORTCUTS.components.canvas.constrainLine]);

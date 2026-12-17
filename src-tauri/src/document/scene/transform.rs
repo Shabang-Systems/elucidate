@@ -23,16 +23,10 @@ impl Transform {
 }
 
 impl Scene {
-    pub(super) fn transform(
-        &mut self,
-        ids: Vec<String>,
-        action: Transform,
-    ) -> Result<Change, &'static str> {
-        use Transform::*;
+    pub(super) fn selection_bounds(&self, ids: &HashSet<String>) -> Result<[f64; 4], &'static str> {
         if ids.is_empty() {
             return Err("invalid_selection");
         }
-        let mut selected = HashSet::new();
         let (mut left, mut top, mut right, mut bottom) = (
             f64::INFINITY,
             f64::INFINITY,
@@ -40,14 +34,24 @@ impl Scene {
             f64::NEG_INFINITY,
         );
         for id in ids {
-            let o = self.objects.get(&id).ok_or("unknown_object")?;
+            let o = self.objects.get(id).ok_or("unknown_object")?;
             let p = self.world_origin(o, Point::default());
             left = left.min(p.x);
             top = top.min(p.y);
             right = right.max(p.x + o.width);
             bottom = bottom.max(p.y + o.height);
-            selected.insert(id);
         }
+        Ok([left, top, right, bottom])
+    }
+
+    pub(super) fn transform(
+        &mut self,
+        ids: Vec<String>,
+        action: Transform,
+    ) -> Result<Change, &'static str> {
+        use Transform::*;
+        let mut selected: HashSet<_> = ids.into_iter().collect();
+        let [left, top, right, bottom] = self.selection_bounds(&selected)?;
         let rotate = matches!(action, Left | Right);
         // A quarter turn is an axis swap followed by a world-space reflection.
         let axis = usize::from(matches!(action, FlipY | Left));

@@ -6,6 +6,7 @@ mod delete;
 mod duplicate;
 mod flex;
 mod group;
+mod group_resize;
 mod membership;
 mod path;
 mod reflow;
@@ -194,6 +195,11 @@ pub(crate) enum Edit {
         origin: Point,
         width: f64,
         height: f64,
+    },
+    ResizeGroup {
+        id: String,
+        handle: resize::Handle,
+        delta: Point,
     },
     ResizeObject {
         id: String,
@@ -437,6 +443,7 @@ impl Scene {
                 self.place(&id, origin, pointer.unwrap_or(origin), absolute)?;
                 Ok(change)
             }
+            Edit::ResizeGroup { id, handle, delta } => self.resize_group(&id, handle, delta),
             Edit::ResizeObject {
                 id,
                 handle,

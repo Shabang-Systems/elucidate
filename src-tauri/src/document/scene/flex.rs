@@ -76,7 +76,7 @@ pub(crate) struct Flex {
     pub(super) gap_y: f64,
     pub(super) padding: [f64; 4],
     clip: bool,
-    radius: f64,
+    pub(super) radius: f64,
 }
 
 impl Flex {

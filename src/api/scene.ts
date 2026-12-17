@@ -1,3 +1,4 @@
+import { resizeGroup, type GroupResize } from "./group-resize";
 import type { Animation, Pose } from "./animation";
 import type { GroupEdit } from "./groups";
 import { frameChildren, subtree, type Layout, type Sizing, type LayoutEdit } from "./frame";
@@ -32,7 +33,7 @@ export type Scene = {
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
-export type SceneEdit = GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
@@ -51,6 +52,7 @@ export type SceneEdit = GroupEdit | LayoutEdit | { type: "equalizeChildren"; id:
 
 // Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
 export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
+  if (payload.type === "resizeGroup") return resizeGroup(state, payload);
   if (payload.type === "group") {
     for (const id of payload.ids) {
       const object = state.objects[id];

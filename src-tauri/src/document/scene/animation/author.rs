@@ -70,6 +70,7 @@ impl Scene {
             | Edit::SetBackground { .. }
             | Edit::SetArcs { .. }
             | Edit::SetPath(_)
+            | Edit::ResizeGroup { .. }
             | Edit::ResizeObject { .. }
             | Edit::EqualizeChildren { .. }
             | Edit::Arrange { .. } => {

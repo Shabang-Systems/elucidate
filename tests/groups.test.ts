@@ -23,3 +23,20 @@ test("nested groups resolve hits at the entered level and keep their original po
   expect(slides.objectOrder).toEqual(ids);
   expect(ids.map(id => slides.objects[id].x)).toEqual([0, 125, 250]);
 });
+
+test("group handles scale around the opposite anchor and mirror through it", () => {
+  const scene = structuredClone(emptyScene);
+  scene.objectOrder = ["a", "b", "c"];
+  for (const [i, id] of scene.objectOrder.entries()) {
+    scene.objects[id] = { x: i * 100, y: 20, width: 50, height: 50, parent: null,
+      groups: i < 2 ? ["outer", "inner"] : ["outer"],
+      content: i ? { kind: "circle" } : { kind: "text", text: "Hello", autoSize: true } };
+  }
+  editScene(scene, { type: "edit", payload: { type: "resizeGroup", id: "inner", handle: "se", delta: { x: 150, y: 50 } } });
+  expect(scene.objects.a).toMatchObject({ x: 0, y: 20, width: 100, height: 100, content: { autoSize: false }, style: { typography: { size: 96 } } });
+  expect(scene.objects.b).toMatchObject({ x: 200, y: 20, width: 100, height: 100 });
+  expect(scene.objects.c).toMatchObject({ x: 200, width: 50 });
+  editScene(scene, { type: "edit", payload: { type: "resizeGroup", id: "inner", handle: "e", delta: { x: -600, y: 0 } } });
+  expect(scene.objects.a).toMatchObject({ x: -100, y: 20, style: { typography: { mirror: [true, false] } } });
+  expect(scene.objects.b.x).toBe(-300);
+});

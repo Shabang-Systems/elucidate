@@ -14,6 +14,22 @@ pub(crate) enum Handle {
     W,
 }
 
+impl Handle {
+    pub(super) fn direction(self) -> (f64, f64) {
+        use Handle::*;
+        match self {
+            Nw => (-1., -1.),
+            N => (0., -1.),
+            Ne => (1., -1.),
+            E => (1., 0.),
+            Se => (1., 1.),
+            S => (0., 1.),
+            Sw => (-1., 1.),
+            W => (-1., 0.),
+        }
+    }
+}
+
 impl Object {
     pub(super) fn reflect(&mut self, axis: usize) -> Result<(), &'static str> {
         match &mut self.content {
@@ -58,17 +74,7 @@ impl Object {
         delta: Point,
         fit: [bool; 2],
     ) -> Result<(), &'static str> {
-        use Handle::*;
-        let (hx, hy): (f64, f64) = match handle {
-            Nw => (-1., -1.),
-            N => (0., -1.),
-            Ne => (1., -1.),
-            E => (1., 0.),
-            Se => (1., 1.),
-            S => (0., 1.),
-            Sw => (-1., 1.),
-            W => (-1., 0.),
-        };
+        let (hx, hy) = handle.direction();
         if !delta.valid() {
             return Err("invalid_resize");
         }

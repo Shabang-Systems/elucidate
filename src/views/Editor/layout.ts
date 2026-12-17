@@ -1,10 +1,11 @@
-import { createSelector } from "@reduxjs/toolkit";
+import { resizeGroup } from "../../api/group-resize";
+import { createNextState, createSelector } from "@reduxjs/toolkit";
 import { buildAlignment } from "../../api/alignment";
 import type { Scene } from "../../api/scene";
-import type { Selection } from "../../api/selection";
+import type { ResizePreview, Selection } from "../../api/selection";
 import type { Item } from "../../components/scene";
 
-type State = { studio: { enabled: boolean; slide: string }; slides: Scene & { viewport: { selection: Selection } } };
+type State = { studio: { enabled: boolean; slide: string }; slides: Scene & { viewport: { selection: Selection; resize: ResizePreview | null } } };
 
 const selectScene = createSelector(
   (state: State) => state.slides.slides,
@@ -32,7 +33,11 @@ export function sceneItems({ slides, order, objects, objectOrder }: Scene) {
   return [...frames, ...shapes];
 }
 export const selectItems = createSelector(
-  createSelector(selectScene, sceneItems),
+  createSelector(selectScene, (state: State) => {
+    const edit = state.slides.viewport.resize?.edit;
+    return edit?.type === "resizeGroup" ? edit : undefined;
+  }, (scene, edit) => sceneItems(edit
+      ? createNextState(scene, draft => resizeGroup(draft, edit)) : scene)),
   (state: State) => state.slides.viewport.selection,
   (items, { editing, draftSize }) => {
     if (!editing || !draftSize) return items;

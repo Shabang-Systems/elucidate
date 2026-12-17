@@ -806,3 +806,53 @@ fn design_placement_round_trips_without_keyframes() {
     assert_eq!((item.playback.rotation, item.playback.opacity), (45., 0.35));
     assert!(scene.animation.transitions.is_empty());
 }
+
+#[test]
+fn resizing_a_group_scales_nested_members_as_one_history_edit() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Circle\n** Rectangle\n** Text\nLabel\n",
+    );
+    let ids = f.0.history.current().scene.object_order.clone();
+    let inner = Uuid::new_v4().to_string();
+    let outer = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"group","id":inner,"ids":ids[..2]}));
+    f.edit(json!({"type":"group","id":outer,"ids":ids}));
+    let before = f.0.history.current().scene.clone();
+    let left = before
+        .objects
+        .values()
+        .map(|o| o.local.x)
+        .reduce(f64::min)
+        .unwrap();
+    let right = before
+        .objects
+        .values()
+        .map(|o| o.local.x + o.width)
+        .reduce(f64::max)
+        .unwrap();
+    f.edit(json!({"type":"resizeGroup","id":outer,"handle":"e","delta":{"x":right-left,"y":0}}));
+    let after = &f.0.history.current().scene;
+    for id in &ids {
+        let old = &before.objects[id];
+        let new = &after.objects[id];
+        assert_eq!(new.groups, old.groups);
+        assert_eq!(new.local.x, left + 2. * (old.local.x - left));
+        assert_eq!((new.width, new.height), (2. * old.width, 2. * old.height));
+    }
+    assert_eq!(
+        after.objects[&ids[2]]
+            .style
+            .as_ref()
+            .unwrap()
+            .typography
+            .as_ref()
+            .unwrap()
+            .size,
+        96.
+    );
+    assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
+    f.0.history.undo();
+    assert!(f.0.history.current().scene == before);
+}

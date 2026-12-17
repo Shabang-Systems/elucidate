@@ -54,7 +54,7 @@ function reconcileSelection(state: Scene & { viewport: Viewport }) {
   if (selection.editing && !state.objects[selection.editing]) selection.editing = null;
   if (view.editingPath && !state.objects[view.editingPath]) view.editingPath = null;
   if (view.hovered && !state.objects[view.hovered]) view.hovered = null;
-  if (view.resize && !state.objects[view.resize.id]) view.resize = null;
+  if (view.resize?.id && !state.objects[view.resize.id]) view.resize = null;
 }
 
 const slides = createSlice({

@@ -193,6 +193,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
                 <GroupOutlines items={byId} selected={selected} hovered={hovered} moving={movingIds} />
                 {highlighted && !groups.unit.has(highlighted.id) && !selected.includes(highlighted.id) && !dragging && !marquee && <SelectionBox item={highlighted} />}
                 {selected.map(id => {
+                  if (groups.unit.has(id)) return null;
                   const item = byId.get(id);
                   return item && <SelectionBox key={id} item={item} selected multiple={!!marquee || selected.length > 1}
                     moving={movingIds?.has(id) || dragging === item.parent && !!dragging} />;
