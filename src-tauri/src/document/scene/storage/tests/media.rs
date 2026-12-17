@@ -177,13 +177,17 @@ fn local_import_fixture() {
     let edit: serde_json::Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
     let expected: crate::document::scene::animation::Animation =
         serde_json::from_value(edit["animation"].clone()).unwrap();
-    f.edit(edit);
+    f.edit(edit.clone());
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
     let scene = &loaded.history.current().scene;
     let source = &f.0.history.current().scene;
     assert_eq!(scene.order, source.order);
     assert_eq!(scene.object_order, source.object_order);
+    for page in edit["pages"].as_array().unwrap() {
+        let id = page["id"].as_str().unwrap();
+        assert_eq!(scene.slides[id].notes.as_deref(), page["notes"].as_str());
+    }
     for (id, object) in &source.objects {
         if matches!(
             object.content,

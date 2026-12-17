@@ -13,3 +13,9 @@ Which signal changed first?
 The first save with notes creates this file beside [slides.org](../slides.org/index.md). A missing file means no notes. The title line above is optional. After clearing the last note, Elucidate keeps the title line. Avoid a zero-byte file, which the editor treats as an incomplete save.
 
 Notes follow the slide UUID across renames and moves. The visible slide artwork and timeline are stored separately. A copied slide carries its note. A slide template leaves the destination’s notes intact.
+
+## Import and export
+
+PPTX import reads the speaker notes body as plain text. It excludes page numbers, dates and footers. When you edit a note, its paragraphs are exported as plain text. Exporting each build separately repeats the slide’s note for every build.
+
+The HTML presenter shows notes below the preview. Notes are embedded in the file, even though the audience window hides them. PDF export omits notes.

@@ -1,3 +1,4 @@
+import { readNotes } from "./notes";
 import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import type { Animation } from "../animation";
@@ -33,8 +34,10 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     }
     const bg = first(root, "bg") ?? first(layoutRoot, "bg") ?? first(masterRoot, "bg");
     const { fill: background, gradient } = palette.surface(child(bg, "bgPr") ?? child(bg, "bgRef"), "#FFFFFF");
+    const notePart = (await parts.relations(key, "notesSlide")).values().next().value;
+    const notes = notePart && readNotes(await parts.xml(notePart));
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
-      width:1920,height,x:0,y:0,items,background, ...(gradient && { gradient })};
+      width:1920,height,x:0,y:0,items,background, ...(notes && { notes }), ...(gradient && { gradient })};
     const page = {sheet,drawing,transition:first(root,"transition")};
     addresses[sheet.id] = { part: key, shape: "", effects: builds(data, page, root) };
     if (pages.length) connect(data,pages[pages.length-1],page,pages.length);

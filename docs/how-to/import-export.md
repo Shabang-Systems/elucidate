@@ -16,7 +16,7 @@
 
 Bring a slide into the center of the viewport and press <kbd>F5</kbd>. Step through the builds with the arrows below the preview. Type your speaking cues in the field below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
 
-Use the export button below the preview to choose HTML, PDF or PPTX. The HTML file includes the notes for the presenter window. Anyone with the file can read them, so remove private notes before sharing.
+Use the export button below the preview to choose HTML, PDF or PPTX. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
 
 ## Choose a delivery format
 

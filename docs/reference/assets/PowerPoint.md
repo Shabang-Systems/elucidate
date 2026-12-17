@@ -2,4 +2,4 @@
 
 Import into an empty deck can preserve the source under `assets/<first-slide-uuid>.pptx` with a neighboring JSON index. The index records source identities for writing compatible changes back. Treat it as importer-owned data. Playback uses the converted [scene](../api.md#scene) and [animation](../warp.lisp/index.md).
 
-Keep the pair together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update source runs, transforms, colors or effect timings. Structural changes, unsupported formatting or separate builds can require flattened export. Check the result before distributing.
+Keep the pair together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update [presenter notes](../notes.org/index.md), source runs, transforms, colors or effect timings. Structural changes, unsupported formatting or separate builds can require flattened export. Check the result before distributing.

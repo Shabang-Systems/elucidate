@@ -35,7 +35,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           const layers = initial && effects ? initial : playbackPose(deck, cue, owner)();
           const editable = editableSlide(layers, deck.slides[deck.order[0]], effects);
           if (editable) {
-            yield { editable };
+            yield { editable, notes: slide.notes };
             continue;
           }
         }
@@ -70,7 +70,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         const scale = Math.min(1920/width, 1920/height);
         const data = await snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale));
         if (base && overlay) yield { ...base, overlay: { ...overlay, layers: [], data } };
-        else yield { width, height, data };
+        else yield { width, height, data, notes: slide.notes };
       }
     }
   } finally {
@@ -96,12 +96,14 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
   const width = 40/3, height = width*first.height/first.width;
   doc.defineLayout({name:"deck",width,height});
   doc.layout = "deck";
+  const notes = new Map<number, string>();
   const patches = new Map<number, EditableSlide>();
   let index = 0;
   for await (const page of pages(deck, builds, false)) {
     const slide = doc.addSlide();
     index++;
     if ("pdf" in page) throw new Error("invalid_slide");
+    if (page.notes) notes.set(index, page.notes);
     if (page.editable) {
       patches.set(index, page.editable);
       continue;
@@ -113,13 +115,17 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
   }
   const bytes = await doc.write({ outputType: "arraybuffer" });
   const timing = presentationTimings(deck, builds);
-  if (!patches.size && !timing.pages.size) return new Uint8Array(bytes);
+  if (!notes.size && !patches.size && !timing.pages.size) return new Uint8Array(bytes);
   const { PictureParts } = await import("../api/import/write-pictures");
   const { Parts } = await import("../api/import/xml");
   const { writeSlide } = await import("../api/import/write-slide");
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
   const pictures = new PictureParts(zip, parts);
+  if (notes.size) {
+    const { writeNotes } = await import("../api/import/notes");
+    for (const [number, text] of notes) await writeNotes(zip, parts, `ppt/slides/slide${number}.xml`, text);
+  }
   for (const number of new Set([...patches.keys(), ...timing.pages.keys()])) {
     const key = `ppt/slides/slide${number}.xml`;
     const root = await parts.xml(key);

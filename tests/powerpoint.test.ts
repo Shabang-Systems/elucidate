@@ -272,8 +272,28 @@ test("grouped label and shape share one native blink and a keyframe delay", () =
   expect(timingEdits(original, next, addresses)).toBeUndefined();
 });
 
+import { readNotes } from "../src/api/import/notes";
 import { slideEdits, writeSlide } from "../src/api/import/write-slide";
 import { emptyScene } from "../src/api/scene";
+
+test("speaker notes keep runs and breaks while excluding slide numbers and footers", () => {
+  const text = (value: string) => node("r", {}, Object.assign(node("t"), { textContent: value }));
+  const shape = (type: string, ...lines: Element[]) => node("sp", {}, node("ph", {type}), node("txBody", {}, ...lines));
+  const page = node("notes", {}, shape("sldNum", node("p", {}, text("4"))),
+    shape("body", node("p", {}, text("Wait "), text("& listen"), node("br"), text("again")),
+      node("p"), node("p", {}, text("Next"))), shape("ftr", node("p", {}, text("Footer"))));
+  expect(readNotes(page)).toBe("Wait & listen\nagain\n\nNext");
+  expect(readNotes(node("notes", {}, shape("body", node("p"))))).toBeUndefined();
+});
+
+test("adding or clearing notes produces only a notes patch", () => {
+  const slide = { name: null, x: 0, y: 0, width: 1920, height: 1080, children: [] };
+  const blank = { ...emptyScene, order: ["a"], slides: { a: slide } };
+  const annotated = { ...blank, slides: { a: { ...slide, notes: "Pause" } } };
+  const addresses = { a: { part: "slide1.xml", shape: "" } };
+  expect(slideEdits(blank, annotated, addresses)?.get("slide1.xml")).toEqual({ notes: "Pause" });
+  expect(slideEdits(annotated, blank, addresses)?.get("slide1.xml")).toEqual({ notes: "" });
+});
 
 test("moving a slide leaves PowerPoint intact, changing its name or fill patches just that page", () => {
   const slide = { name: "First", x: 0, y: 0, width: 1920, height: 1080, background: "#FFFFFF", children: [] };

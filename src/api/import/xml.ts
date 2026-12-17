@@ -34,11 +34,12 @@ export class Parts {
     this.documents.set(key, root);
     return root;
   }
-  async relations(key: string) {
+  async relations(key: string, type?: string) {
     const path = key.replace(/[^/]+$/, "_rels/$&.rels");
     const links = new Map<string, string>();
     if (!this.zip.file(path)) return links;
     for (const rel of (await this.xml(path)).children) {
+      if (type && !rel.getAttribute("Type")?.endsWith("/" + type)) continue;
       const target = rel.getAttribute("Target");
       if (!target || rel.getAttribute("TargetMode") === "External") continue;
       const url = new URL(target, "https://package.invalid/" + key);

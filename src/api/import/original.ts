@@ -1,3 +1,4 @@
+import { writeNotes } from "./notes";
 import { formula } from "./write-equation";
 import { equivalent } from "../equivalent";
 import type { EffectMap } from "./timing";
@@ -164,6 +165,10 @@ export async function originalPresentation(scene: Scene) {
   for (const key of new Set([...slides.keys(), ...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);
     const slide = slides.get(key);
+    if (slide?.notes !== undefined) {
+      await writeNotes(zip, parts, key, slide.notes);
+      if (Object.keys(slide).length === 1 && !edits.has(key) && !timings.has(key)) continue;
+    }
     if (slide && !writeSlide(doc, slide, scale, await pictures.attach(key, slide))) return;
     const timing = timings.get(key);
     if (timing && !writeTiming(doc, timing)) return;

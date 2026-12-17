@@ -9,7 +9,7 @@ import { child } from "./xml";
 
 type Caption = { key: string; group: string; item: Scene["objects"][string] };
 export type Insertion = { pageNumber?: boolean; caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
-export type SlidePatch = { name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
+export type SlidePatch = { notes?: string; name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
 // in slide coordinates, so moving a page never moves the shapes in its XML.
@@ -22,7 +22,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
     if (!before || !after || !addresses[id]) return;
     const { x, y, name, background, gradient } = after;
     const children = after.children.filter(key => original.objects[key]);
-    if (!equivalent({ ...before, x, y, name, background, gradient }, { ...after, background, gradient, children })) return;
+    if (!equivalent({ ...before, x, y, name, background, gradient, notes: after.notes }, { ...after, background, gradient, children, notes: after.notes })) return;
     const patch: SlidePatch = {};
     if (children.length !== after.children.length) {
       const insertions: Insertion[] = [];
@@ -40,6 +40,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
       }
       patch.insertions = insertions.reverse();
     }
+    if (before.notes !== after.notes) patch.notes = after.notes ?? "";
     if (name !== before.name) patch.name = name;
     if (background !== before.background || !equivalent(gradient, before.gradient)) {
       patch.background = background ?? "#FFFFFF";
