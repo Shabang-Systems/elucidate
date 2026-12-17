@@ -1,18 +1,25 @@
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo } from "react";
 import { defaultCircle, defaultFrame, defaultPath, defaultText, defaultType } from "../api/style";
 import { pathData } from "../api/path";
 import type { Item } from "./scene";
 
+const raster = new WeakMap<Item[], string>();
+
 // A small navigation surface. Paint from model geometry, without loading
 // embedded documents, measuring DOM text or mounting interactive children.
 export const SlideThumbnail = memo(function SlideThumbnail({ page, children }: { page: Item; children: Item[] }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
   const { x, y, width, height } = page;
-  useLayoutEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+  let url = raster.get(children);
+  if (!url) {
+    // A composited HTML canvas inside foreignObject can ignore ancestor SVG
+    // transforms in WKWebView. Only the SVG image reaches the live document.
+    const canvas = document.createElement("canvas");
+    const scale = 288 / Math.max(width, height);
+    canvas.width = Math.ceil(width * scale);
+    canvas.height = Math.ceil(height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.scale(canvas.width / width, canvas.height / height);
     for (const item of children) {
       const { content, width: w, height: h } = item;
       if (!content || item.show === false) continue;
@@ -51,9 +58,10 @@ export const SlideThumbnail = memo(function SlideThumbnail({ page, children }: {
       }
       ctx.restore();
     }
-  }, [children, x, y, width, height]);
-  const scale = 288 / Math.max(width, height);
-  return <foreignObject x={x} y={y} width={width} height={height} pointerEvents="none">
-    <canvas ref={canvas} className="size-full" width={Math.ceil(width*scale)} height={Math.ceil(height*scale)}/>
-  </foreignObject>;
+    url = canvas.toDataURL();
+    raster.set(children, url);
+    canvas.width = canvas.height = 0;
+  }
+  return <image href={url} x={x} y={y} width={width} height={height}
+    preserveAspectRatio="none" pointerEvents="none" data-thumbnail={page.id}/>;
 });
