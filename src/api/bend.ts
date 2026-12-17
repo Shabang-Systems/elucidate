@@ -1,6 +1,25 @@
 import { incoming, lineTip, type Knot } from "./path";
 import type { Point } from "./scene";
 
+// Project onto the finite edges of a closed outline in unrotated coordinates.
+export function nearestBorder(points: Point[], start: Point) {
+  let point = start, distance = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[(i + 1) % points.length];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) continue;
+    const t = Math.min(1, Math.max(0, ((start.x - a.x) * dx + (start.y - a.y) * dy) / lengthSquared));
+    const x = a.x + dx * t, y = a.y + dy * t;
+    const gap = Math.hypot(x - start.x, y - start.y);
+    if (gap < distance) {
+      point = { x, y };
+      distance = gap;
+    }
+  }
+  return { point, distance };
+}
+
 // Locate the grabbed point once, in world space. The two end anchors stay fixed.
 export function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
   let best = Infinity, first = 0, t = 0.5, point = start;

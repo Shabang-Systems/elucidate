@@ -43,3 +43,18 @@ test("editing a driven angle inverts the chain and respects the input travel lim
   expect(driveField(points, step.connect, "wheel", "angle", 25)?.value.distance).toBeCloseTo(220);
   expect(driveField(points, step.connect, "wheel", "angle", 120)?.value.distance).toBe(300);
 });
+
+test("handle placement projects onto every rectangle edge and clamps past corners", async () => {
+  const { widgetContours } = await import("../src/api/cels/crossings");
+  const { nearestBorder } = await import("../src/api/bend");
+  for (const width of [100, 240]) {
+    const [outline] = widgetContours({ id: "box", kind: "object", content: { kind: "rectangle" },
+      x: 20, y: 10, width, height: 100 });
+    const points = outline.points;
+    expect(nearestBorder(points, { x: 45, y: 6 }).point).toEqual({ x: 45, y: 10 });
+    expect(nearestBorder(points, { x: 55, y: 105 }).point).toEqual({ x: 55, y: 110 });
+    expect(nearestBorder(points, { x: 16, y: 83 }).point).toEqual({ x: 20, y: 83 });
+    expect(nearestBorder(points, { x: width+25, y: 38 }).point).toEqual({ x: width+20, y: 38 });
+    expect(nearestBorder(points, { x: 18, y: 7 }).distance).toBeCloseTo(Math.sqrt(13));
+  }
+});

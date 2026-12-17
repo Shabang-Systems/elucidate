@@ -6,26 +6,24 @@ import { anchor, type Widget } from "./widgets";
 type Segment = { box: Item; a: Point; b: Point };
 type Crossing = Point & { points: Widget[] };
 
+// Retain exact corners on straight borders, including text and square frames.
+export function widgetContours(box: Item) {
+  const content = box.content;
+  if (content?.kind === "path" || content?.kind === "circle" ||
+      (content?.kind === "frame" && content.layout.radius > 0)) return vectorContours(box);
+  const { x, y, width, height } = box;
+  return [{ closed: true, points: [
+    { x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height },
+  ] }];
+}
+
 // Only compare segments whose x intervals overlap. Keep the local address
 // on each participant so the crossing survives translations and rotation.
 export function crossings(items: Item[], surface: Point, zoom: number) {
   const segments: Segment[] = [];
   for (const box of items) {
     if (!box.width || !box.height) continue;
-    const contours =
-      box.content?.kind === "path" || box.content?.kind === "circle"
-        ? vectorContours(box)
-        : [
-            {
-              closed: true,
-              points: [
-                box,
-                { x: box.x + box.width, y: box.y },
-                { x: box.x + box.width, y: box.y + box.height },
-                { x: box.x, y: box.y + box.height },
-              ],
-            },
-          ];
+    const contours = widgetContours(box);
     for (const contour of contours) {
       const points = contour.points.map((p) => anchor(box, (p.x - box.x) / box.width, (p.y - box.y) / box.height));
       if (contour.closed && points.length) points.push(points[0]);

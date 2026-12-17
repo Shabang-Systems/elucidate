@@ -1,11 +1,11 @@
-import { nearestSegment } from "../../api/bend";
+import { nearestBorder, nearestSegment } from "../../api/bend";
 import { worldKnots } from "../../api/path";
 import { STRINGS } from "../../assets/strings.js";
 
 import { useMemo, useContext, useRef, useState, type PointerEvent } from "react";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setDesk } from "../../api/cels/studio";
-import { crossings } from "../../api/cels/crossings";
+import { crossings, widgetContours } from "../../api/cels/crossings";
 import { anchor, polar, type Widget } from "../../api/cels/widgets";
 import { selectGroups } from "../../api/groups";
 import { setSelection } from "../../api/slides";
@@ -54,15 +54,13 @@ export function WidgetPlacement({
     }
     return points;
   }, [visible, surface]);
-  const paths = useMemo(
-    () =>
-      visible.flatMap((box) =>
-        box.content?.kind === "path" && box.width && box.height
-          ? [{ box, nodes: worldKnots(box.content, box), closed: box.content.closed }]
-          : [],
-      ),
-    [visible],
-  );
+  const outlines = useMemo(() => visible.flatMap((box) => {
+    if (!box.width || !box.height) return [];
+    if (box.content?.kind === "path") {
+      return [{ box, nodes: worldKnots(box.content, box), closed: box.content.closed }];
+    }
+    return widgetContours(box).map(({ points }) => ({ box, nodes: points, closed: true }));
+  }), [visible]);
   const snap = (e: PointerEvent<SVGRectElement>): Endpoint => {
     const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
     let point: Widget = { widget: "handle", x, y, locks: {} };
@@ -94,13 +92,15 @@ export function WidgetPlacement({
       }
     }
     if (id || (point.object && best * zoom < 5)) return { point, id };
-    for (const { box, nodes, closed } of paths) {
+    for (const { box, nodes, closed } of outlines) {
       const local = anchor(
         { ...box, rotation: -(box.rotation ?? 0) },
         (surface.x + x - box.x) / box.width,
         (surface.y + y - box.y) / box.height,
       );
-      const hit = nearestSegment(nodes, closed, local);
+      const hit = box.content?.kind === "path"
+        ? nearestSegment(nodes, closed, local)
+        : nearestBorder(nodes, local);
       if (hit.distance >= best) continue;
       best = hit.distance;
       const u = (hit.point.x - box.x) / box.width,
