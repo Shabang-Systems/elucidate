@@ -233,8 +233,8 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           />
         )}
       </div>
-      {!enabled && !placing && !pan && !editingPath && !dragging && !marquee && tool === "select" &&
-        <SlideConnections items={items} camera={{ x, y, zoom }} />}
+      {!enabled && <SlideConnections items={items} camera={{ x, y, zoom }}
+        interactive={!placing && !pan && !editingPath && !dragging && !marquee && tool === "select"} />}
       {showControls && hint && <div className="pointer-events-none absolute top-4 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
       {!enabled && minimapOpen && <Minimap home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}

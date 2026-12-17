@@ -45,7 +45,7 @@ function Wire({ a, b, active, open }: { a: Point; b: Point; active: boolean; ope
   </g>;
 }
 
-export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[]; camera: Camera }) {
+export function SlideConnections({ items, camera: { x,y,zoom }, interactive }: { items: Item[]; camera: Camera; interactive: boolean }) {
   const dispatch = useAppDispatch();
   const data = useAppSelector(selectAnimation);
   const all = useAppSelector(state => state.studio.showLinks);
@@ -57,6 +57,7 @@ export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[
   const links = Object.entries(data.slideLinks ?? {});
   useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => setDrag(undefined), { enabled: !!drag });
   useEffect(() => {
+    if (!interactive) { setHover(undefined); setDrag(undefined); return; }
     const track = (e: PointerEvent) => {
       if (e.buttons) return;
       const el = e.target instanceof Element ? e.target : null;
@@ -73,7 +74,7 @@ export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[
     };
     window.addEventListener("pointermove",track);
     return () => window.removeEventListener("pointermove",track);
-  },[slides]);
+  },[slides, interactive]);
   const open = (id: string, to: string) => {
     dispatch(clearObjectFocus());
     dispatch(setDesk({ enabled:true, slide:to, link:id, endpoint:1, progress:undefined, playing:false,
@@ -93,7 +94,7 @@ export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[
     if (!i) next.start = next.start === id ? undefined : id;
     else next.ends = next.ends?.includes(id) ? next.ends.filter(key => key !== id) : [...next.ends ?? [], id];
   })));
-  const active = hover && slides.get(hover);
+  const active = interactive && hover && slides.get(hover);
   return <svg className="pointer-events-none absolute inset-0 size-full"
     onPointerMove={e => {
       if (!drag) return;
@@ -108,7 +109,7 @@ export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[
       if (flag >= 0) mark(drag.from.id,flag);
       else if (target) connect(drag.from.id,target.id);
     }} onLostPointerCapture={() => setDrag(undefined)} onPointerCancel={() => setDrag(undefined)}>
-    {links.map(([id,link]) => {
+    {interactive && links.map(([id,link]) => {
       const from = slides.get(link.from), to = slides.get(link.to);
       if (!from || !to) return null;
       return <Wire key={id} a={nearest(from,center(to))} b={nearest(to,center(from))}
@@ -135,7 +136,7 @@ export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[
           if (!visible && !marked) return null;
           const p = flags(slide)[i];
           const label = i ? labels.finish : labels.start;
-          return <g key={label} role="button" aria-label={label} aria-pressed={!!marked || drag?.from.id === slide.id && flagAt(slide,drag.point) === i} pointerEvents="all"
+          return <g key={label} role={interactive ? "button" : "img"} aria-label={label} aria-pressed={!!marked || drag?.from.id === slide.id && flagAt(slide,drag.point) === i} pointerEvents={interactive ? "all" : "none"}
             className="cursor-pointer text-slide-label hover:text-slide-focus aria-pressed:text-slide-focus"
             transform={`translate(${p.x-11} ${p.y-12})`}
             onClick={() => mark(slide.id,i)}>
