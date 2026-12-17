@@ -27,6 +27,9 @@ export async function decodeSelection(json: string) {
     const data = assets?.[src];
     if (typeof data !== "string" || !/^data:(image\/(png|jpeg|webp|gif|bmp|avif)|application\/pdf);base64,/i.test(data))
       throw new Error("clipboard_asset");
+    // Preserve image identity for Morph without trusting a filename from another deck.
+    const existing = await readAsset(src).catch(() => null);
+    if (existing && await dataUrl(existing) === data) continue;
     paths.set(src,await saveAsset(await (await fetch(data)).blob()));
   }
   if (!paths.size) return scene;
