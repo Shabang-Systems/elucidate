@@ -1,3 +1,4 @@
+import { displayGlyphs, pdfBaseline } from "../api/media/pdf-glyphs";
 import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/media/document-fonts";
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
@@ -8,7 +9,7 @@ import { displayText } from "../api/references";
 import { SHORTCUTS } from "../shotcuts.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Box } from "../api/scene";
-import { measureTextHeight, textDecorationLine, fontFace, textLayout, textPaint, textStyle } from "./text-metrics";
+import { measureTextHeight, naturalTextSize, textDecorationLine, fontFace, textLayout, textPaint, textStyle } from "./text-metrics";
 import { defaultType, type ObjectStyle } from "../api/style";
 import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
@@ -27,9 +28,9 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   const resolved = resolvedFont(source, type.font);
   const sameFont = run && (type.font === run.font || resolved === `pdf:${pdf}#${run.font}`);
   const embedded = sameFont && run.family;
-  const glyphs = !editing && sameFont && run.paths.length && visible === run.text && type.face === run.face &&
+  const glyphs = !editing && sameFont && type.face === run.face &&
     !type.runs?.length && !type.underline && !type.strikethrough && type.casing === "normal" &&
-    type.align === "left" && type.vertical === "top" && (!type.bullet || type.bullet === "none") ? run : undefined;
+    type.align === "left" && type.vertical === "top" && (!type.bullet || type.bullet === "none") ? displayGlyphs(run, visible) : undefined;
   const field = useRef<HTMLDivElement>(null);
   const autoSize = useAppSelector(state => {
     const item = state.slides.objects[id];
@@ -49,6 +50,16 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   // The drawing surface can extend past the frame. Never feed the measured
   // line height back into selection bounds, alignment or document geometry.
   const [measured, setMeasured] = useState(0);
+  const [baselineShift, setBaselineShift] = useState(0);
+  const alignBaseline = !!embedded && !glyphs && type.vertical === "top";
+  useLayoutEffect(() => {
+    if (!alignBaseline) return;
+    // The PDF specifies a baseline. CSS positions a line box, whose ascent
+    // depends on the embedded font and on the browser's rounding.
+    const line = visible.split("\n", 1)[0];
+    const { baseline } = naturalTextSize(line, { ...type, font: resolved }, true);
+    setBaselineShift(type.size * pdfBaseline - (baseline ?? 0));
+  }, [alignBaseline, visible, type, resolved, fonts]);
   // PDF text operators describe one baseline. Preserve explicit newlines after edits.
   const textHeight = (value: string, typography: typeof type) => pdf
     ? value.split("\n").length * typography.size * typography.lineHeight / 100
@@ -96,7 +107,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
       opacity={paragraphs?.[0]}>
       {glyphs.paths.map(({ d, x, y }, i) => <path key={i} d={d} transform={`translate(${x} ${y})`} />)}
     </g>}
-    <foreignObject overflow={pdf ? "visible" : undefined} opacity={glyphs ? 0 : undefined} x={box.x} y={box.y} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
+    <foreignObject overflow={pdf ? "visible" : undefined} opacity={glyphs ? 0 : undefined} x={box.x} y={box.y + (alignBaseline ? baselineShift : 0)} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
       <div ref={grid} className={`grid size-full grid-cols-1 grid-rows-1 ${embedded ? "[&_span]:[font-family:inherit]!" : ""}`}>
         {bullet && <ListMarkers appearance={appearance} paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
         {editing && !draft && (

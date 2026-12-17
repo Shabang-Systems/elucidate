@@ -2,7 +2,7 @@ import { glyphProgram, type GlyphProgram } from "./pdf-glyph-program";
 import { embeddedFamily } from "./pdf-fonts";
 import type { Embedded } from "./pdf-font-map";
 import { OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
-import { pageGlyphs, type GlyphPath } from "./pdf-glyphs";
+import { pageGlyphs, pdfBaseline, type GlyphAlphabet, type GlyphPath } from "./pdf-glyphs";
 import { defaultText, defaultType, type Typography } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
@@ -21,6 +21,9 @@ type Font = Embedded & {
   italic?: boolean;
   fontMatrix?: number[];
 };
+
+// Identical font names can refer to unrelated subsets, even on one page.
+const alphabets = new WeakMap<Font, GlyphAlphabet>();
 
 export const textDefaults = {
   line: new DOMMatrix(),
@@ -60,6 +63,8 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     let advance = 0,
       text = "";
     const paths: GlyphPath[] = [];
+    const alphabet = alphabets.get(state.font) ?? new Map();
+    alphabets.set(state.font, alphabet);
     let complete = true;
     const outline = (char: string, x: number, y: number) => {
       const key = state.font.loadedName + "_path_" + char;
@@ -72,6 +77,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         advance -= (glyph * state.size) / 1000;
         if (glyph < -200 && !text.endsWith(" ")) text += " ";
       } else {
+        const start = paths.length;
         if (glyph.unicode.trim() && state.size) {
           const position = advance / state.size;
           const program = glyph.operatorListId && state.font.charProcOperatorList?.[glyph.operatorListId];
@@ -82,10 +88,11 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
           if (accent) outline(accent.fontChar, position + accent.offset.x, accent.offset.y);
         }
         text += glyph.unicode.replace(/[\x00-\x1f\x7f-\x9f]/g, "\ufffd");
-        advance +=
-          glyph.width * (state.font.fontMatrix?.[0] ?? 0.001) * state.size +
-          state.spacing +
-          (glyph.isSpace ? state.word : 0);
+        const width = glyph.width * (state.font.fontMatrix?.[0] ?? 0.001);
+        if (glyph.unicode === " " || (glyph.unicode.length === 1 && !glyph.accent && paths.length === start + 1)) {
+          alphabet.set(glyph.unicode, { width, d: paths[start]?.d ?? "" });
+        }
+        advance += width * state.size + state.spacing + (glyph.isSpace ? state.word : 0);
       }
     }
     state.advance += advance * state.scale;
@@ -108,8 +115,9 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     const height = size * 1.1;
     // Text matrices position a baseline. The editor rotates about the box center.
     const angle = Math.atan2(matrix.b, matrix.a);
-    const x = matrix.e + ((Math.cos(angle) - 1) * width) / 2 + Math.sin(angle) * size * 0.35;
-    const y = matrix.f + (Math.sin(angle) * width) / 2 - Math.cos(angle) * size * 0.35 - height / 2;
+    const rise = size * pdfBaseline - height / 2;
+    const x = matrix.e + ((Math.cos(angle) - 1) * width) / 2 + Math.sin(angle) * rise;
+    const y = matrix.f + (Math.sin(angle) * width) / 2 - Math.cos(angle) * rise - height / 2;
     if (family || (complete && paths.length)) {
       // Strip the box rotation (already applied by SceneObject), preserving
       // horizontal stretch, skew, kerning and the PDF baseline in em units.
@@ -118,9 +126,12 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         .rotate((-angle * 180) / Math.PI)
         .multiply(basis)
         .scale((state.scale * state.size) / size, state.size / size);
-      const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} 0 0.9)`;
+      const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} 0 ${pdfBaseline})`;
       pageGlyphs(page).set(items.length, {
         transform,
+        alphabet,
+        spacing: state.spacing / state.size,
+        wordSpacing: state.word / state.size,
         paths: complete ? paths : [],
         text,
         font,

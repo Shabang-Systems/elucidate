@@ -1,3 +1,4 @@
+import { displayGlyphs } from "../src/api/media/pdf-glyphs";
 import { expect, test } from "bun:test";
 import { chosenFont, fontName, fontSources, fontStack, resolvedFont, setDocumentFonts } from "../src/api/media/document-fonts";
 import { defaultText, defaultType } from "../src/api/style";
@@ -31,4 +32,15 @@ test("discover font dependencies even after deleting all the source artwork", ()
     key: { duration: 1, changes: { name: { style: object.style } }, morphs: [], connect: [], disconnect: [] },
   } })).toEqual([src]);
   expect(fontSources({}, undefined)).toEqual([]);
+});
+
+test("edited PDF labels retain subset outlines, advances and the original baseline", () => {
+  const source = { ...run, transform: "matrix(1 0 0 -1 0 0.9)", spacing: .125, wordSpacing: .25,
+    paths: [{ d: "x", x: -.125, y: 0 }],
+    alphabet: new Map([["x", { d: "x", width: .5 }], [" ", { d: "", width: .25 }], ["i", { d: "i", width: .25 }]]) };
+  expect(displayGlyphs(source, "x")).toBe(source);
+  expect(displayGlyphs(source, "xi x")).toEqual({ transform: source.transform,
+    paths: [{ d: "x", x: 0, y: 0 }, { d: "i", x: .625, y: 0 }, { d: "x", x: 1.625, y: 0 }] });
+  expect(displayGlyphs(source, "x?")).toBeUndefined();
+  expect(displayGlyphs(source, "x\ni")).toBeUndefined();
 });
