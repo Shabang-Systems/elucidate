@@ -41,17 +41,32 @@ type Layout = ReturnType<typeof layout>;
 
 function project(start: Layout, end: Layout, matches: Map<HTMLElement, HTMLElement>, reverse: boolean) {
   const offsets = new Map<HTMLElement, DOMMatrix>();
+  const viewport = start.keys().next().value?.ownerDocument.defaultView;
+  const other = end.keys().next().value?.ownerDocument.defaultView;
   const animations: { seek: (progress: number) => void; cancel: () => void }[] = [];
+  if (!viewport || !other) return animations;
+  const root = new DOMMatrix();
+  const dx = other.innerWidth / viewport.innerWidth - 1;
+  const dy = other.innerHeight / viewport.innerHeight - 1;
   for (const [node, a] of start) {
     const target = matches.get(node);
     const b = target && end.get(target);
     if (!b) continue;
     let parent = node.parentElement;
     while (parent && !offsets.has(parent)) parent = parent.parentElement;
-    const inherited = parent && offsets.get(parent);
+    const inherited = (parent && offsets.get(parent)) || root;
     const projection = new DOMMatrix();
     offsets.set(node, projection);
-    const motion = node.animate(reverse ? [b.style, a.style] : [a.style, b.style], {
+    // Let the box and its paint travel continuously, but never print two
+    // different labels over one another while their boxes coincide.
+    const frames = reverse ? [b.style, a.style] : [a.style, b.style];
+    if (a.text && b.text && a.text !== b.text) {
+      const hidden = { color: "transparent", textShadow: "none" };
+      const edge = reverse ? 0 : 1;
+      frames[edge] = { ...frames[edge], ...hidden };
+      frames.splice(1, 0, { ...hidden, offset: 0.5 });
+    }
+    const motion = node.animate(frames, {
       duration: 1000,
       fill: "both",
     });
@@ -67,7 +82,9 @@ function project(start: Layout, end: Layout, matches: Map<HTMLElement, HTMLEleme
         projection.d = 1 + t * (b.rect.height / a.rect.height - 1);
         projection.e = t * (b.rect.x - a.rect.x) + (1 - projection.a) * a.rect.x;
         projection.f = t * (b.rect.y - a.rect.y) + (1 - projection.d) * a.rect.y;
-        const local = inherited ? inherited.inverse().multiply(projection) : projection;
+        root.a = 1 + t * dx;
+        root.d = 1 + t * dy;
+        const local = inherited.inverse().multiply(projection);
         node.style.transformOrigin = "0 0";
         node.style.translate = `${local.e + (local.a - 1) * a.rect.x}px ${local.f + (local.d - 1) * a.rect.y}px`;
         node.style.scale = `${local.a} ${local.d}`;

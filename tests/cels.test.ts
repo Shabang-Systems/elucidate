@@ -381,3 +381,22 @@ test("Design preserves a drag from the second handle on a free rigid pair at fra
   expect(shown.objects.b.y).toBeCloseTo(85);
   expect(edited.animation?.transitions.s.changes.a).toBeUndefined();
 });
+
+test("the HTML morph consumes Hello even with Show keyed on both endpoints", () => {
+  const base = document();
+  base.objects.a.content = { kind: "html", source: "<main>Hello</main>" };
+  base.objects.b = { ...base.objects.a, content: { kind: "html", source: "<main>Goodbye</main>" } };
+  base.objectOrder.push("b");
+  base.slides.s.children.push("b");
+  const animation = base.animation = structuredClone(emptyAnimation);
+  entrance(animation, "s").changes.b = { show: false };
+  const step = insertCel(animation, "s", 0);
+  step.changes = { a: { show: true }, b: { show: true } };
+  step.morphs.push({ from: "a", to: "b", mode: "morph", unit: "textbox", matching: "position" });
+  const cursor = { owner: "s", index: 1 };
+  expect(playbackDuration(step)).toBeGreaterThan(0);
+  expect(previewScene(base, cursor).objects.a.show).toBe(false);
+  expect(previewScene(base, cursor).objects.b.show).toBe(true);
+  step.morphs[0].copy = true;
+  expect(previewScene(base, cursor).objects.a.show).toBe(true);
+});

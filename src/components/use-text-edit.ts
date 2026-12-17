@@ -3,7 +3,7 @@ import type { Typography } from "../api/style";
 import type { TextFormat } from "../api/text-format";
 import { beforeHistory } from "../api/history";
 import { measureTextSize } from "./text-metrics";
-import { editScene, editText, previewTextSize } from "../api/slides";
+import { editScene, editText, previewTextSize, setSelection } from "../api/slides";
 import { useAppDispatch } from "../api/store";
 import { InlineDraft, readSelection } from "./inline-editor";
 import { listEdit } from "../api/list";
@@ -127,10 +127,11 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
       if (event.nativeEvent.isComposing || !event.currentTarget.isContentEditable) return;
       const keys = SHORTCUTS.components.textBox;
       const input = event.currentTarget, draft = local.current;
-      if (event.key === keys.cancel) {
-        local.current = new InlineDraft(text, type.runs ?? []);
+      if (event.key === keys.unfocus) {
+        event.stopPropagation();
         event.preventDefault();
         input.blur();
+        dispatch(setSelection([]));
         return;
       }
       const bullet = type.bullet && type.bullet !== "none";

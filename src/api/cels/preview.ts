@@ -35,10 +35,6 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
       if (intro === key && objects[id]) objects[id] = { ...objects[id], show: true };
     }
     if (!t) continue;
-    for (const m of t.morphs) {
-      if (objects[m.from] && !m.copy && m.to !== m.from) objects[m.from] = { ...objects[m.from], show: false };
-      if (objects[m.to]) objects[m.to] = { ...objects[m.to], show: true };
-    }
     const raw = key === target ? progress : 1;
     const span = playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
@@ -62,6 +58,11 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
         item.x += motionOffset(motion, p, "x");
         item.y += motionOffset(motion, p, "y");
       }
+    }
+    // As in Rust, a consuming link wins over an explicit Show on its source.
+    for (const m of t.morphs) {
+      if (objects[m.from] && !m.copy && m.to !== m.from) objects[m.from] = { ...objects[m.from], show: false };
+      if (objects[m.to]) objects[m.to] = { ...objects[m.to], show: true };
     }
     solveWidgets(data, scopes[at].owner, scopes[at].at, objects, raw);
   }

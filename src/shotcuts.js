@@ -37,7 +37,7 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
     objectMenu: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },
     numberField: { fine: "shiftKey" },
-    textBox: { cancel: "Escape", indent: "Tab", outdent: "shiftKey", nextItem: "Enter" },
+    textBox: { unfocus: "Escape", indent: "Tab", outdent: "shiftKey", nextItem: "Enter" },
     minimap: { close: "escape" },
     canvas: {
       panHorizontal: "shiftKey",
