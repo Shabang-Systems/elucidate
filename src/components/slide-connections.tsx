@@ -19,12 +19,13 @@ const labels = STRINGS.routes;
 type Drag = { from: Item; start: Point; target?: Item; point: Point };
 const ports = (s: Item) => [
   { x: s.x - 9, y: s.y + s.height/2 }, { x: s.x + s.width + 9, y: s.y + s.height/2 },
-  { x: s.x + s.width/2, y: s.y - 9 }, { x: s.x + s.width/2, y: s.y + s.height + 9 },
 ];
 const center = (s: Item) => ({ x: s.x + s.width/2, y: s.y + s.height/2 });
 function nearest(s: Item, p: Point) {
   const distance = (a: Point) => Math.hypot(a.x-p.x, a.y-p.y);
-  return ports(s).reduce((a,b) => distance(a) < distance(b) ? a : b);
+  // Stacked slides can still route across the short gap without extra drag handles.
+  const edges = [...ports(s), { x: s.x + s.width/2, y: s.y - 9 }, { x: s.x + s.width/2, y: s.y + s.height + 9 }];
+  return edges.reduce((a,b) => distance(a) < distance(b) ? a : b);
 }
 
 function Wire({ a, b, active, open }: { a: Point; b: Point; active: boolean; open?: () => void }) {

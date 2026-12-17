@@ -23,7 +23,7 @@ To call attention to an existing object, advance past frame 0, choose **Emphasis
 
 ## Connect two slides
 
-In Design, hover over the first slide’s edge. Drag from its connection point to the next slide. Click the resulting arrow to edit timing and easing in place. The sparkle button opens the two endpoint poses for object-level transitions. **Disconnect slides** removes the route.
+In Design, hover over the first slide’s edge. Drag from its left or right connection point to the next slide. Click the resulting arrow to edit timing and easing in place. The sparkle button opens the two endpoint poses for object-level transitions. **Disconnect slides** removes the route.
 
 ![Arrow between slides with timing, easing and disconnect controls](../assets/controls/connector.png){ width="240" }
 
