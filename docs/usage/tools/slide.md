@@ -1,6 +1,8 @@
 # Slide
 
-<span class="tray"><span class="tool active">Slide</span><kbd>S</kbd></span> &nbsp; Design
+![Slide selected in the toolbar](../../assets/controls/slide.png){ width="532" }
+
+Design · <kbd>S</kbd>
 
 ## Create a presentation surface
 

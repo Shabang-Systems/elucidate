@@ -1,6 +1,8 @@
 # Emphasis
 
-<span class="tray animate"><span class="tool active">Emphasis</span><kbd>E</kbd></span> &nbsp; Animate
+![Emphasis selected in the toolbar](../../assets/controls/emphasis.png){ width="430" }
+
+Animate · <kbd>E</kbd>
 
 ## Highlight an object during a keyframe
 

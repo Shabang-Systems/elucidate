@@ -1,6 +1,6 @@
 # Edit a slide on the canvas
 
-<span class="tray"><span class="tool active">Design</span><span class="tool">Animate</span></span>
+![Design and Select active](../assets/controls/design.png){ width="532" }
 
 ## Place and select
 

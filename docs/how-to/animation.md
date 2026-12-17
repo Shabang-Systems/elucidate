@@ -1,6 +1,6 @@
 # Animate a change
 
-<span class="tray animate"><span class="tool">Design</span><span class="tool active">Animate</span></span>
+![Animate and Select active](../assets/controls/animate.png){ width="430" }
 
 ## Move once, then reveal a label
 
@@ -24,5 +24,7 @@ To call attention to an existing object, advance past frame 0, choose **Emphasis
 ## Connect two slides
 
 In Design, hover over the first slide’s edge. Drag from its connection point to the next slide. Click the resulting arrow to edit timing and easing in place. The sparkle button opens the two endpoint poses for object-level transitions. **Disconnect slides** removes the route.
+
+![Arrow between slides with timing, easing and disconnect controls](../assets/controls/connector.png){ width="240" }
 
 The triangle marks the start and the square marks the end. By default, the first slide starts the presentation and the longest route determines the end. Click a marker to pin that endpoint, then click it again to release it. A slide’s page number counts the shortest route from the start, with the start numbered 1. Slides without a route from the start have a blank number.

@@ -1,6 +1,8 @@
 # Pan
 
-<span class="tray"><span class="tool active">Pan</span><kbd>H</kbd></span> &nbsp; Design · Animate
+![Pan selected in the toolbar](../../assets/controls/pan.png){ width="532" }
+
+Design · Animate · <kbd>H</kbd>
 
 ## Move the camera
 

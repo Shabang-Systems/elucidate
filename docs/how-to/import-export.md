@@ -28,7 +28,7 @@ A standalone page number can remain a live PPTX field when its route number matc
 
 Open the HTML file. Choose what the presenter sees, then click **Present**.
 
-<span class="tray"><span class="tool">Current</span> <span class="tool active">Current and next</span> <span class="tool">Next</span></span>
+![Current and next selected in the presenter layout](../assets/controls/presenter.png){ width="334" }
 
 Move the presenter window with the timer to your own display. Leave the audience view on the projector. If a second window did not open, allow pop-ups for the local file and try again.
 

@@ -1,6 +1,8 @@
 # Measure
 
-<span class="tray animate"><span class="tool active">Measure</span><kbd>M</kbd></span> &nbsp; Animate
+![Measure selected in the toolbar](../../assets/controls/measure.png){ width="430" }
+
+Animate · <kbd>M</kbd>
 
 ## Constrain distance and angle
 

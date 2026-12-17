@@ -1,6 +1,8 @@
 # Handle
 
-<span class="tray animate"><span class="tool active">Handle</span><kbd>A</kbd></span> &nbsp; Animate
+![Handle selected in the toolbar](../../assets/controls/handle.png){ width="430" }
+
+Animate · <kbd>A</kbd>
 
 ## Attach a control point
 

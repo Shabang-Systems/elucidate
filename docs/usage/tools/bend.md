@@ -1,6 +1,8 @@
 # Bend
 
-<span class="tray"><span class="tool active">Bend</span><kbd>U</kbd></span> &nbsp; Design · Animate
+![Bend selected in the toolbar](../../assets/controls/bend.png){ width="532" }
+
+Design · Animate · <kbd>U</kbd>
 
 ## Change curve geometry
 

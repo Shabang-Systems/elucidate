@@ -1,6 +1,8 @@
 # Rectangle
 
-<span class="tray"><span class="tool active">Rectangle</span><kbd>R</kbd></span> &nbsp; Design
+![Rectangle selected in the toolbar](../../assets/controls/rectangle.png){ width="532" }
+
+Design · <kbd>R</kbd>
 
 ## Draw a box with optional rounded corners
 

@@ -1,6 +1,8 @@
 # Sketch
 
-<span class="tray"><span class="tool active">Sketch</span><kbd>B</kbd></span> &nbsp; Design
+![Sketch selected in the toolbar](../../assets/controls/sketch.png){ width="532" }
+
+Design · <kbd>B</kbd>
 
 ## Draw a freehand stroke
 

@@ -1,6 +1,8 @@
 # Pen
 
-<span class="tray"><span class="tool active">Pen</span><kbd>P</kbd></span> &nbsp; Design
+![Pen selected in the toolbar](../../assets/controls/pen.png){ width="532" }
+
+Design · <kbd>P</kbd>
 
 ## Create a Bézier path
 

@@ -1,6 +1,8 @@
 # PDF
 
-<span class="tray"><span class="tool active">PDF</span><kbd>D</kbd></span> &nbsp; Design
+![PDF highlighted in the tool menu](../../assets/controls/pdf.png){ width="166" }
+
+Design · <kbd>D</kbd>
 
 ## Place imported document artwork
 

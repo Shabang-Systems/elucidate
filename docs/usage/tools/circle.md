@@ -1,6 +1,8 @@
 # Circle
 
-<span class="tray"><span class="tool active">Circle</span><kbd>C</kbd></span> &nbsp; Design
+![Circle selected in the toolbar](../../assets/controls/circle.png){ width="532" }
+
+Design · <kbd>C</kbd>
 
 ## Draw a disk, arc or ring
 

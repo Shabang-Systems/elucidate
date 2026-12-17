@@ -14,7 +14,7 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ### Design and Animate
 
-<span class="tray"><span class="tool active">Design</span><span class="tool">Animate</span></span>
+![Design and Select active](../assets/controls/design.png){ width="532" }
 
 **Design** places artwork on the canvas. **Animate** fits the slide under the pointer or uses the most visible slide when the pointer is outside. An open group can supply its own timeline. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
 
@@ -92,7 +92,7 @@ Open a color chip for HEX, RGB, HSV and HSL. **Transparent** removes visible pai
 
 | Control | Values and availability |
 | --- | --- |
-| Effect | None, Shadow, Glow or Glass. Glass requires a rectangle, circle or frame |
+| Effect | None, Blur, Shadow, Glow or Glass. Glass requires a rectangle, circle or frame |
 | Blur | 0–100 px for an active effect, initially 12 px |
 | Refraction | 0–100 px for Glass, initially 18 px. Place glass over detailed artwork to see it |
 | Radius | 0–10000 px for rectangles, text, images and HTML. Frames have a separate radius in layout |

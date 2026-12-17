@@ -1,6 +1,8 @@
 # HTML + CSS
 
-<span class="tray"><span class="tool active">HTML + CSS</span><kbd>E</kbd></span> &nbsp; Design
+![HTML + CSS highlighted in the tool menu](../../assets/controls/html.png){ width="166" }
+
+Design · <kbd>E</kbd>
 
 ## Place a responsive HTML object
 

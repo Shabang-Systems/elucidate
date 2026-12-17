@@ -1,6 +1,8 @@
 # Resize
 
-<span class="tray"><span class="tool active">Resize</span><kbd>K</kbd></span> &nbsp; Design · Animate
+![Resize selected in the toolbar](../../assets/controls/resize.png){ width="532" }
+
+Design · Animate · <kbd>K</kbd>
 
 ## Scale artwork as a unit
 

@@ -1,6 +1,8 @@
 # Math
 
-<span class="tray"><span class="tool active">Math</span><kbd>M</kbd></span> &nbsp; Design
+![Math highlighted in the tool menu](../../assets/controls/math.png){ width="166" }
+
+Design · <kbd>M</kbd>
 
 ## Typeset an equation
 

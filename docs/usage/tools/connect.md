@@ -1,6 +1,8 @@
 # Connect
 
-<span class="tray animate"><span class="tool active">Connect</span><kbd>C</kbd></span> &nbsp; Animate
+![Connect selected in the toolbar](../../assets/controls/connect.png){ width="430" }
+
+Animate · <kbd>C</kbd>
 
 ## Link objects or measurements
 

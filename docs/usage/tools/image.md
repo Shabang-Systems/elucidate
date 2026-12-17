@@ -1,6 +1,8 @@
 # Image
 
-<span class="tray"><span class="tool active">Image</span><kbd>I</kbd></span> &nbsp; Design
+![Image highlighted in the tool menu](../../assets/controls/image.png){ width="166" }
+
+Design · <kbd>I</kbd>
 
 ## Place a raster image
 

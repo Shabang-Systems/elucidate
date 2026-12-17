@@ -1,6 +1,8 @@
 # Text
 
-<span class="tray"><span class="tool active">Text</span><kbd>T</kbd></span> &nbsp; Design
+![Text selected in the toolbar](../../assets/controls/text.png){ width="532" }
+
+Design · <kbd>T</kbd>
 
 ## Insert editable text
 

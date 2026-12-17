@@ -1,6 +1,8 @@
 # Frame
 
-<span class="tray"><span class="tool active">Frame</span><kbd>F</kbd></span> &nbsp; Design
+![Frame selected in the toolbar](../../assets/controls/frame.png){ width="532" }
+
+Design · <kbd>F</kbd>
 
 ## Lay out children automatically
 

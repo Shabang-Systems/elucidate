@@ -1,6 +1,8 @@
 # Select
 
-<span class="tray"><span class="tool active">Select</span><kbd>V</kbd></span> &nbsp; Design · Animate
+![Select selected in the toolbar](../../assets/controls/select.png){ width="532" }
+
+Design · Animate · <kbd>V</kbd>
 
 ## Select objects and resize their boxes
 

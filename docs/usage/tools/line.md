@@ -1,6 +1,8 @@
 # Line
 
-<span class="tray"><span class="tool active">Line</span><kbd>L</kbd></span> &nbsp; Design
+![Line selected in the toolbar](../../assets/controls/line.png){ width="532" }
+
+Design · <kbd>L</kbd>
 
 ## Connect two endpoints visually
 

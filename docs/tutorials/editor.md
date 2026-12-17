@@ -6,11 +6,7 @@ Make a blue dot cross a slide when you advance, then take the audience to a seco
 
 Choose **New** on the home screen. Pick a location and name the deck **Signal**. Elucidate saves your edits there as you work.
 
-<div class="tray" aria-label="Design tools, excerpt">
-  <span class="tool active">Design</span><span class="tool">Animate</span>
-  <span class="tool"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="2"/><path d="M6 10h8M10 6v8"/></svg> Slide</span>
-  <span class="tool">○ Circle</span><span class="tool">T Text</span>
-</div>
+![Design and Select active. Slide is the square with a plus after the hand.](../assets/controls/design.png){ width="532" }
 
 1. Press <kbd>S</kbd>. Move the slide preview fully into view and click to place it. Click **Slide** above its upper-left corner, type **Send** and press <kbd>Enter</kbd>. This name helps you find the slide in the editor.
 2. Press <kbd>T</kbd> and click **inside** the slide near the upper left. Type **Signal sent** and press <kbd>Esc</kbd> to finish typing. This heading is what the audience reads.
@@ -22,22 +18,15 @@ Choose **New** on the home screen. Pick a location and name the deck **Signal**.
 
 Hold the pointer over **Send** and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The editor fits this slide in the window. The active controls change from blue to crimson.
 
-<span class="tray animate"><span class="tool">Design</span><span class="tool active">✧ Animate</span></span>
+![Sparkles marks Animate. The selection arrow stays active.](../assets/controls/animate.png){ width="430" }
 
 1. Click **0** on the timeline. This is the scene you drew.
 2. Press <kbd>→</kbd> once. While **1** is current, hold <kbd>Shift</kbd> and drag the circle horizontally to the right. Release the pointer, then release Shift. This move commits the new keyframe.
 3. Turn on **Show shadows** using the two overlapping dots at the end of the timeline. A pale dot marks the earlier position. There is still only one circle.
 
-**Try it here.** Switch between 0 and 1 in this illustration. The manual animates the change so you can see where the circle ends up. In the app, use Play to watch the motion.
+![Keyframe 1 selected, with Show shadows enabled on the right](../assets/controls/timeline.png){ width="214" }
 
-<div class="practice">
-  <div class="sheet" aria-hidden="true">Signal sent<span class="signal"></span></div>
-  <div class="tray animate" role="radiogroup" aria-label="Preview the two signal positions">
-    <label><input type="radio" id="pose0" name="preview" checked aria-label="Keyframe zero, signal on the left"><span>0</span></label>
-    <span class="interval" aria-hidden="true"></span>
-    <label><input type="radio" id="pose1" name="preview" aria-label="Keyframe one, signal on the right"><span>1</span></label>
-  </div>
-</div>
+![Motion path from the earlier position on the left to the solid blue circle on the right](../assets/controls/motion.png){ width="800" }
 
 If **1** disappears, you left the empty keyframe before editing it. Press Right again and move the circle before navigating away.
 
@@ -45,7 +34,11 @@ If **1** disappears, you left the empty keyframe before editing it. Press Right 
 
 Choose **1**. Click the line between the pale and solid circles **on the slide**. Set **Easing** to **Ease** and **Duration** to **0.8** seconds. Click outside to close the controls.
 
+![Motion path using Ease over 0.8 seconds](../assets/controls/motion-timing.png){ width="254" }
+
 Click the short line **on the timeline** between 0 and 1. Choose **On click** and set **Delay** to **0**. This gives you time to talk before the dot moves.
+
+![On click selected, with a delay of zero seconds](../assets/controls/interval.png){ width="222" }
 
 Click **0** and press <kbd>Space</kbd>. Watch the circle accelerate and settle. Drag along the short timeline line to inspect the motion partway through. Click **1** to return to the final pose.
 
@@ -55,6 +48,8 @@ Click **0** and press <kbd>Space</kbd>. Watch the circle accelerate and settle. 
 2. Press <kbd>S</kbd> and place a second slide to the right. Name it **Receive**. Press <kbd>T</kbd>, click near its center and type **Signal received**. Press <kbd>Esc</kbd>.
 3. Hover over the right edge of **Send**. Drag from the small connection point to the left edge of **Receive**. Check that the arrow points right.
 4. Click the arrow. In the panel beneath it, choose **On click**, **Delay 0** and **Cut** for easing. Click outside the panel.
+
+![Slide connector with its initial settings before you choose Cut](../assets/controls/connector.png){ width="240" }
 
 The triangle by **Send** marks the start. The square by **Receive** marks the end. If they point to other slides, hover near the names and select the correct markers.
 
