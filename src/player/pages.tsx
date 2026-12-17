@@ -11,6 +11,7 @@ import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
 import { visibilityBuilds, writeBuilds } from "./powerpoint-builds";
 import { editableSlide, type EditableSlide } from "./editable-slide";
+import { presentationTimings, writeTransition } from "./powerpoint-transitions";
 import { Stage } from "./stage";
 
 async function* pages(deck: Scene, builds: boolean, vector: boolean) {
@@ -126,19 +127,29 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
     slide.addImage({ data: page.data, x: (width-w)/2, y: (height-h)/2, w, h });
   }
   const bytes = await doc.write({ outputType: "arraybuffer" });
-  if (!patches.size) return new Uint8Array(bytes);
+  const timing = presentationTimings(deck, builds);
+  if (!patches.size && !timing.pages.size) return new Uint8Array(bytes);
   const { PictureParts } = await import("../api/import/write-pictures");
   const { Parts } = await import("../api/import/xml");
   const { writeSlide } = await import("../api/import/write-slide");
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
   const pictures = new PictureParts(zip, parts);
-  for (const [number, { patch, scale, builds }] of patches) {
+  for (const number of new Set([...patches.keys(), ...timing.pages.keys()])) {
     const key = `ppt/slides/slide${number}.xml`;
     const root = await parts.xml(key);
-    const ids = new Map<string, number>();
-    if (!writeSlide(root, patch, scale, await pictures.attach(key, patch), ids)) throw new Error("invalid_slide");
-    if (builds?.length) writeBuilds(root, builds, ids);
+    const editable = patches.get(number);
+    if (editable) {
+      const { patch, scale, builds } = editable;
+      for (const addition of patch.insertions ?? []) {
+        if (addition.key) addition.name = timing.names.get(addition.key);
+      }
+      const ids = new Map<string, number>();
+      if (!writeSlide(root, patch, scale, await pictures.attach(key, patch), ids)) throw new Error("invalid_slide");
+      if (builds?.length) writeBuilds(root, builds, ids);
+    }
+    const transition = timing.pages.get(number);
+    if (transition) writeTransition(root, transition);
     zip.file(key, new XMLSerializer().serializeToString(root));
   }
   return pictures.finish();

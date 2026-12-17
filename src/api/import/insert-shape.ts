@@ -1,4 +1,5 @@
 import { STRINGS } from "../../assets/strings.js";
+import type { Insertion } from "./write-slide";
 import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
@@ -69,7 +70,7 @@ export function shapePlan(item: Layer, scale: number) {
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 
-export function insertShape(tree: Element, item: Layer, id: number, scale: number, before?: Element, links?: Map<string, string>) {
+export function insertShape(tree: Element, { item, name }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
   const plan = shapePlan(item, scale);
   if (!plan) return false;
   const picture = item.content.kind === "image";
@@ -78,7 +79,7 @@ export function insertShape(tree: Element, item: Layer, id: number, scale: numbe
   const nv = presentationNode(shape, picture ? "nvPicPr" : "nvSpPr");
   const meta = presentationNode(nv, "cNvPr");
   meta.setAttribute("id", String(id));
-  meta.setAttribute("name", plan.label + " " + id);
+  meta.setAttribute("name", name ?? plan.label + " " + id);
   const flags = presentationNode(nv, picture ? "cNvPicPr" : "cNvSpPr");
   presentationNode(nv, "nvPr");
   if (item.content.kind === "image") {

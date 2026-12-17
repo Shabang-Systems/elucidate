@@ -75,7 +75,10 @@ export class Drawing {
           layers.push({...art,id:key,groups:membership,rotation:angle});
           const name = meta.getAttribute("name") ?? "";
           const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;
-          if (identity) this.identities.set(key,art.content.kind+":"+identity);
+          // Explicit Morph names span shape types. A separate label on
+          // the same shape still needs a distinct identity from its backing.
+          const role = identity.startsWith("!!") ? (shape && art === text ? "label" : "") : art.content.kind;
+          if (identity) this.identities.set(key, role + ":" + identity);
         }
       }
       this.targets.set(id,layers);

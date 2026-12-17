@@ -9,6 +9,7 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
     localName, children,
     getAttribute: (key: string) => attrs[key] ?? null,
     setAttribute: (key: string, value: string) => { attrs[key] = value; },
+    setAttributeNS: (_: string, key: string, value: string) => { attrs[key] = value; },
     append: (element: Element) => children.push(element),
     insertBefore: (element: Element, before: Element | null) => {
       if (children.includes(element)) children.splice(children.indexOf(element), 1);
@@ -370,4 +371,39 @@ test("groups split across unrelated layers preserve the stacking order", () => {
   }}));
   expect(writeSlide(root, { insertions })).toBe(true);
   expect(Array.from(tree.children, n => n.localName)).toEqual(["sp", "sp", "sp", "sp"]);
+});
+
+import { presentationTimings, writeTransition } from "../src/player/powerpoint-transitions";
+
+test("native slide transitions span split builds, share Morph identities and advance from the source", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.sequences.a = [{ id: "build", delay: 0, automatic: false, name: "" }];
+  animation.slideLinks = {
+    ab: { from: "a", to: "b", automatic: false, delay: 0 },
+    bc: { from: "b", to: "c", automatic: true, delay: .8 },
+    cd: { from: "c", to: "d", automatic: false, delay: 0, throughBlack: true },
+  };
+  for (const [key, { from, to }] of Object.entries(animation.slideLinks)) {
+    animation.transitions[key] = {
+      duration: .7, ease: "linear", connect: [], disconnect: [], changes: { [to]: {} },
+      morphs: key === "cd" ? [] : [{ from: from + "1", to: to + "1", mode: "move", unit: "word", matching: "content" }],
+    };
+  }
+  const deck = { ...emptyScene, order: ["a", "b", "c", "d"], animation };
+  for (const split of [true, false]) {
+    const { pages, names } = presentationTimings(deck, split);
+    const at = split ? 3 : 2;
+    expect([...pages.keys()]).toEqual([at, at + 1, at + 2]);
+    expect([...names.values()]).toEqual(["!!a1", "!!a1", "!!a1"]);
+    const root = node("sld", {}, node("timing"));
+    expect(writeTransition(root, pages.get(at)!)).toBe(true);
+    expect(root.children[0].localName).toBe("AlternateContent");
+    expect(root.getElementsByTagNameNS("*", "morph")[0].getAttribute("option")).toBe("byWord");
+    const branches = root.getElementsByTagNameNS("*", "transition");
+    expect(branches[0].getAttribute("p14:dur")).toBe("700");
+    expect(Array.from(branches, branch => branch.getAttribute("advTm"))).toEqual(["800", "800"]);
+    const black = node("sld");
+    writeTransition(black, pages.get(at + 2)!);
+    expect(Array.from(black.getElementsByTagNameNS("*", "fade"), n => n.getAttribute("thruBlk"))).toEqual(["1", "1"]);
+  }
 });
