@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Timing } from "../../api/animation";
-import { linkTiming } from "../../api/cels/timing";
+import { linkTiming, setLinkTiming } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
 import { useCel } from "./use-cel";
@@ -32,9 +32,10 @@ export function LinkTiming({ id }: { id: string }) {
   const { transition, modify } = useCel();
   const [draft, setDraft] = useState<number>();
   const timing = linkTiming(transition, id);
-  const update = (next: Timing) => modify((_, step) => {
-    (step.changes[id] ??= {}).timing = next.ease !== "cut" && !next.duration
+  const update = (next: Timing) => modify((data, step, key) => {
+    const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
+    setLinkTiming(step, id, value, data.slideLinks?.[key]?.to);
   });
   return <>
     <label className="grid grid-cols-[4rem_1fr] items-center gap-2">

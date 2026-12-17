@@ -78,7 +78,10 @@ export function connect(data: Animation, from: Page, to: Page) {
     automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
   const step = entrance(data,key);
   const morph = first(to.transition,"morph");
-  const duration = num(to.transition,"p14:dur",morph ? 2000 : to.transition?.getAttribute("spd")==="slow" ? 1000 : 500)/1000;
+  // A missing speed denotes fast, including Morph. New transitions created
+  // by the PowerPoint UI may use a different, explicitly stored duration.
+  const speed = to.transition?.getAttribute("spd");
+  const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
   step.duration = morph || first(to.transition,"fade") ? duration : 0;
   step.ease = morph ? "ease" : step.duration ? "linear" : "cut";
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};

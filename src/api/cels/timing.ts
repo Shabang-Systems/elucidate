@@ -12,6 +12,17 @@ export function linkTiming(step: Transition | undefined, id: string): Timing {
   return { duration, ease: visibility && !step?.morphs.some(m => m.to === id) ? "cut" : "ease" };
 }
 
+// The slide owns the default clock for its incoming objects. Explicit
+// per-object timings continue to override that clock.
+export function setLinkTiming(step: Transition, id: string, timing: Timing, slide?: string) {
+  (step.changes[id] ??= {}).timing = timing;
+  if (id !== slide) return;
+  step.ease = timing.ease;
+  step.duration = timing.ease === "cut" ? 0 : timing.duration ?? 0.6;
+  if (timing.curve) step.curve = timing.curve;
+  else delete step.curve;
+}
+
 export function playbackDuration(step?: Transition) {
   if (!step) return 0;
   let span = 0;

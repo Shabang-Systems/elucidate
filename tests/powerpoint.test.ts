@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { emptyAnimation } from "../src/api/animation";
 import { builds, connect, type Page } from "../src/api/import/timing";
-import { playbackDuration } from "../src/api/cels/timing";
+import { playbackDuration, setLinkTiming } from "../src/api/cels/timing";
 
 // Exercise the same DrawingML lookup interface in Bun without a browser DOM.
 function node(localName: string, attrs: Record<string,string> = {}, ...children: Element[]): Element {
@@ -96,4 +96,17 @@ test("PowerPoint runs preserve emoji and inline emphasis across source run bound
   const pieces = [...textParts(marks, 0, edge), ...textParts(marks, edge, line.length)];
   expect(pieces.map(p => line.slice(p.start, p.end))).toEqual(["a", "🙂", "b", "cd"]);
   expect(pieces.filter(p => p.underline).map(p => p.size)).toEqual([40, 40]);
+});
+
+test("untimed Morph uses half a second and shortening the slide also retimes inherited movement", () => {
+  const animation = structuredClone(emptyAnimation);
+  connect(animation, page("a", ["x"]), page("b", ["y"], node("transition", {}, node("morph"))));
+  const [step] = Object.values(animation.transitions);
+  expect(playbackDuration(step)).toBe(.5);
+  setLinkTiming(step, "b", { ease: "ease", duration: .25 }, "b");
+  expect(playbackDuration(step)).toBe(.25);
+  setLinkTiming(step, "y", { ease: "linear", duration: .4 }, "b");
+  expect(playbackDuration(step)).toBe(.4);
+  setLinkTiming(step, "b", { ease: "cut" }, "b");
+  expect(playbackDuration(step)).toBe(.4);
 });
