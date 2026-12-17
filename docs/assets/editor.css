@@ -65,3 +65,12 @@
 .guide-grid a:hover { border-color: var(--blue); }
 .guide-grid strong { display: block; margin-bottom: .25rem; font-size: .88rem; color: var(--md-typeset-a-color); }
 .guide-grid p:nth-child(2) a strong { color: var(--crimson); }
+
+.md-grid { max-width: 65rem; }
+/* Preserve the editor's own corners and one CSS pixel per two capture pixels. */
+.md-typeset p:has(> img[src*="assets/controls/"]:only-child) { overflow-x: auto; }
+.md-typeset img[src*="assets/controls/"][width] {
+  display: block;
+  max-width: none;
+  border-radius: 0;
+}
