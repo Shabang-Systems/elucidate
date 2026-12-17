@@ -26,7 +26,7 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
 }
 
 function page(id: string, names: string[], transition?: Element) {
-  const items = names.map((name, x) => ({ id: name, x, y: 0, content: {kind: "rectangle"} }));
+  const items = names.map((name, x) => ({ id: name, x, y: 0, width: 100, height: 40, content: {kind: "rectangle"} }));
   return {
     sheet: { id, items }, transition,
     drawing: { targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
@@ -45,6 +45,46 @@ test("Morph reserves a named target even when a closer shape occurs first", () =
   const step = animation.transitions[key];
   expect(playbackDuration(step)).toBe(.7);
   expect(step.morphs.map(m => [m.from,m.to])).toEqual([["other","near"], ["named","far"]]);
+});
+
+test("Morph reserves stationary objects before pairing new objects in drawing order", () => {
+  const data = structuredClone(emptyAnimation);
+  const from = page("a", ["stationary", "moving"]);
+  const to = page("b", ["new", "same"], node("transition", {}, node("morph")));
+  to.sheet.items[0].x = .1;
+  to.sheet.items[1].x = 0;
+  connect(data, from, to);
+  expect(Object.values(data.transitions)[0].morphs.map(m => [m.from, m.to])).toEqual([
+    ["moving", "new"], ["stationary", "same"],
+  ]);
+});
+
+test("an incoming plain connector cannot consume an unrelated arrow", () => {
+  const data = structuredClone(emptyAnimation);
+  const from = page("a", ["arrow"]);
+  const to = page("b", ["connector"], node("transition", {}, node("morph")));
+  for (const layer of [...from.sheet.items, ...to.sheet.items]) {
+    layer.content = {kind:"path", tool:"line", closed:false, nodes:[{x:0,y:0},{x:1,y:1}]};
+    layer.style = {fill:"#00000000", stroke:"#000000", strokeWidth:4, endCap:layer.id === "arrow" ? "arrow" : "flat"};
+  }
+  connect(data, from, to);
+  expect(Object.values(data.transitions)[0].morphs).toEqual([]);
+});
+
+test("unrelated equations dissolve while explicitly paired equations retain their link", () => {
+  for (const named of [false, true]) {
+    const data = structuredClone(emptyAnimation);
+    const from = page("a", ["old"]);
+    const to = page("b", ["new"], node("transition", {}, node("morph")));
+    from.sheet.items[0].content = {kind:"math", source:"x"};
+    to.sheet.items[0].content = {kind:"math", source:"y"};
+    if (named) {
+      from.drawing.identities.set("old", ":!!expression");
+      to.drawing.identities.set("new", ":!!expression");
+    }
+    connect(data, from, to);
+    expect(Object.values(data.transitions)[0].morphs).toHaveLength(named ? 1 : 0);
+  }
 });
 
 test("Morph keeps the backing with its label when a nearby box is inserted", () => {

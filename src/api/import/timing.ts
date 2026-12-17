@@ -110,6 +110,37 @@ export function builds(data: Animation, page: Page, root: Element) {
   return effects;
 }
 
+function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candidates: Set<Layer>, limit: number) {
+  const left = from.drawing.labels, right = to.drawing.labels;
+  for (const item of to.sheet.items) {
+    if (pairs.has(item.id)) continue;
+    const b = item.content;
+    let best: Layer | undefined, distance = limit;
+    for (const source of candidates) {
+      const a = source.content;
+      if (left.get(source.id) !== right.get(item.id) || a.kind !== b.kind) continue;
+      if (a.kind === "image" && b.kind === "image") {
+        if (a.src !== b.src) continue;
+      } else if (a.kind === "text" && b.kind === "text") {
+        if (a.text !== b.text) continue;
+      } else if (a.kind === "math" && b.kind === "math") {
+        if (a.source !== b.source) continue;
+      } else if (source.style?.fill !== item.style?.fill) continue;
+      if (a.kind === "path" && b.kind === "path" && (a.tool !== b.tool || a.closed !== b.closed ||
+        source.style?.startCap !== item.style?.startCap || source.style?.endCap !== item.style?.endCap)) continue;
+      const delta = Math.hypot(source.x-item.x, source.y-item.y, source.width-item.width, source.height-item.height);
+      if (delta >= distance) continue;
+      best = source;
+      distance = delta;
+      if (!delta) break;
+    }
+    if (best) {
+      candidates.delete(best);
+      pairs.set(item.id, best);
+    }
+  }
+}
+
 export function connect(data: Animation, from: Page, to: Page) {
   const key = crypto.randomUUID(), target = to.sheet.id;
   const advance = from.transition;
@@ -149,15 +180,15 @@ export function connect(data: Animation, from: Page, to: Page) {
     if (left.has(source.id) !== right.has(item.id) && !identity.includes(":!!")) continue;
     if (candidates.delete(source)) pairs.set(item.id, source);
   }
+  // Resolve stationary pairs before new objects can claim a nearby source.
+  // PowerPoint often regenerates creation IDs when copying a slide.
+  pairByGeometry(from, to, pairs, candidates, .01);
+  pairByGeometry(from, to, pairs, candidates, Infinity);
   const option = morph.getAttribute("option");
   for (const item of to.sheet.items) {
     const b = item.content;
-    const same = pairs.get(item.id) ?? [...candidates].filter(({id,content:a,style}) =>
-      left.get(id) === right.get(item.id) && a.kind === b.kind && (b.kind === "image" ? a.kind === "image" && a.src === b.src :
-        b.kind === "text" ? a.kind === "text" && a.text === b.text : style?.fill === item.style?.fill))
-      .sort((a,b) => Math.hypot(a.x-item.x,a.y-item.y)-Math.hypot(b.x-item.x,b.y-item.y))[0];
+    const same = pairs.get(item.id);
     if (!same) continue;
-    candidates.delete(same);
     const unit = b.kind !== "text" ? "textbox" : option === "byWord" ? "word" :
       option === "byChar" ? "character" : "textbox";
     step.morphs.push({from:same.id,to:item.id,mode:"move",matching:"content",unit});

@@ -70,6 +70,23 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBeUndefined();
 });
 
+test("PowerPoint Morph starts behind the original foreground and lands in the new stack", () => {
+  const route = { from: "a", to: "b", automatic: false, delay: 0, stagedFade: true };
+  const step = entrance(structuredClone(emptyAnimation), "link");
+  step.ease = "linear";
+  step.duration = 1;
+  const page = { kind: "slide" as const, id: "b", x: 0, y: 0, width: 400, height: 300 };
+  const from = [page, ...["strip", "face"].map(id => ({ ...page, kind: "object" as const, id }))];
+  const to = [page, ...["face2", "strip2"].map(id => ({ ...page, kind: "object" as const, id }))];
+  for (const id of ["face", "strip"]) {
+    step.morphs.push({from:id, to:id+"2", mode:"move", matching:"content", unit:"textbox"});
+  }
+  for (const t of [0, .2, .8, 1]) {
+    const ids = slideTransition(route, step, from, to, t).sample.map(o => o.id).filter(id => id.endsWith("2"));
+    expect(ids).toEqual(t < .5 ? ["strip2", "face2"] : ["face2", "strip2"]);
+  }
+});
+
 import { cueProgress } from "../src/player/sequence";
 
 test("automatic transitions keep their clock across late frames, delays and cuts", () => {

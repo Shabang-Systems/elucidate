@@ -1,3 +1,6 @@
+import { interpolateLine } from "../../api/cels/line";
+import { mergeFields } from "../../api/cels/values";
+import { SceneObject } from "../scene-object";
 import { HtmlMorph } from "./html-morph";
 import { MathMorph } from "./math-morph";
 import type { ReactNode } from "react";
@@ -37,6 +40,12 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   } else if (t === 0 || t === 1) body = t === 0 ? source : target;
   else if (mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
     body = <MathMorph from={from} to={to} progress={t} />;
+  } else if (mode === "move" && from.content?.kind === "path" && from.content.tool === "line" &&
+      to.content?.kind === "path" && to.content.tool === "line") {
+    // Stretching the bounding box also stretches the stroke and arrowheads.
+    const line = interpolateLine({ ...from, content: from.content }, { ...to, content: to.content }, t);
+    const paint = mergeFields({style: from.style}, {style: to.style}, t);
+    body = <SceneObject item={{...from, ...line, style: paint.style as Item["style"]}} ghost />;
   } else if (mode === "move" && from.content?.kind === to.content?.kind &&
       JSON.stringify(from.content) === JSON.stringify(to.content) && JSON.stringify(from.style) === JSON.stringify(to.style)) {
     const sx = mix(from.width, to.width, t) / from.width;

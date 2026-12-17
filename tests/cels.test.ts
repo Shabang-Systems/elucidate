@@ -177,6 +177,9 @@ test("a reversing arrow keeps its length and pivots around a fixed endpoint", ()
   const a = { ...document().objects.a, x: 0, y: 0, width: 150, height: 140,
     content: { kind: "path" as const, tool: "line" as const, closed: false, nodes: [{ x: 0, y: 0 }, { x: 1, y: 1 }] } };
   const b = { ...a, x: 360, y: -60, width: 1, height: 220, content: { ...a.content, nodes: [...a.content.nodes].reverse() } };
+  const translated = interpolateLine(a, { ...a, x: 100, y: 50 }, .5)!;
+  expect(translated.x).toBeCloseTo(50);
+  expect(translated.y).toBeCloseTo(25);
   const mid = interpolateLine(a, b, 0.5)!;
   expect(Math.hypot(mid.width, mid.height)).toBeCloseTo((Math.hypot(150, 140) + Math.hypot(1, 220)) / 2);
   expect(mid.content.nodes[1]).toMatchObject({ x: 1, y: 0 });

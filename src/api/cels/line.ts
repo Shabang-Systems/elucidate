@@ -2,7 +2,7 @@ import type { Scene } from "../scene";
 import { fitPath, worldKnots } from "../path";
 import { mix, mixAngle } from "../morph/contour";
 
-type Item = Scene["objects"][string];
+type Item = Pick<Scene["objects"][string], "x" | "y" | "width" | "height" | "content">;
 
 function linePose(item: Item) {
   const path = item.content;
@@ -15,7 +15,8 @@ function linePose(item: Item) {
 // Browser preview follows the native line sampler, including fixed-end pivots.
 export function interpolateLine(start: Item, end: Item, t: number) {
   if (t === 0 || t === 1) return;
-  if (start.width === end.width && start.height === end.height && start.content.kind === "path" &&
+  if (start.x === end.x && start.y === end.y && start.width === end.width && start.height === end.height &&
+    start.content.kind === "path" &&
     end.content.kind === "path" && start.content.nodes === end.content.nodes) return;
   const a = linePose(start), b = linePose(end);
   if (!a || !b) return;

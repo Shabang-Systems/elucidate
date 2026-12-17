@@ -41,5 +41,12 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
     ...before.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*outgoing })),
     ...after.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*incoming })),
   ];
+  // Preserve occlusion while objects leave the original stack. The renderer
+  // draws linked objects at the destination ID, even at the first tick.
+  if (route.stagedFade && t < .5 && morphs.length) {
+    const depth = new Map(before.map((item, index) => [item.id, index]));
+    for (const pair of morphs) depth.set(pair.to, depth.get(pair.from)!);
+    sample.sort((a, b) => (depth.get(a.id) ?? before.length) - (depth.get(b.id) ?? before.length));
+  }
   return { motion, sample };
 }
