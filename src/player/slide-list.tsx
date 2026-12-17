@@ -1,3 +1,4 @@
+import type { Action } from "./use-show";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
@@ -7,10 +8,10 @@ import { beginning } from "./sequence";
 
 const s = STRINGS.player;
 
-export const SlideList = memo(function SlideList({ deck, current, jump }: {
-  deck: Scene; current: string; jump: (id: string) => void;
+export const SlideList = memo(function SlideList({ deck, current, send, defaultOpen = false }: {
+  deck: Scene; current: string; send: (command: Action) => void; defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
   const list = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(new Set<string>());
   useLayoutEffect(() => {
@@ -18,7 +19,8 @@ export const SlideList = memo(function SlideList({ deck, current, jump }: {
   }, [open, current]);
   useEffect(() => {
     if (!open || !list.current) return;
-    const observer = new IntersectionObserver(entries => {
+    const view = list.current.ownerDocument.defaultView!;
+    const observer = new view.IntersectionObserver(entries => {
       setVisible(previous => {
         const next = new Set(previous);
         for (const entry of entries) {
@@ -43,7 +45,7 @@ export const SlideList = memo(function SlideList({ deck, current, jump }: {
       {deck.order.map((id, index) => {
         const slide = deck.slides[id];
         return <button key={id} data-slide={id} aria-current={current === id ? "page" : undefined}
-          onClick={() => jump(id)} className="group mb-1 block w-full cursor-pointer rounded-md p-2 text-left text-control-muted hover:bg-tool-hover aria-[current=page]:text-tool-active">
+          onClick={() => send({ jump: id })} className="group mb-1 block w-full cursor-pointer rounded-md p-2 text-left text-control-muted hover:bg-tool-hover aria-[current=page]:text-tool-active">
           <span className="pointer-events-none block overflow-hidden rounded-sm bg-tray ring-1 ring-tray-edge group-aria-[current=page]:ring-2 group-aria-[current=page]:ring-tool-active"
             style={{aspectRatio: slide.width / slide.height}} aria-hidden="true">
             {visible.has(id) && <Stage deck={deck} cue={cues[index]}/>}

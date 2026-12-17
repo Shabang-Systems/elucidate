@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { beginning, cueProgress, successors, type Cue } from "./sequence";
 
-export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch";
+export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch" | { jump: string };
 export type Monitor = { running: boolean; current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
 
 export function useShow(deck: Scene, exit: () => void, editing = false, start?: string | null) {
@@ -21,18 +21,21 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
     visit(h => [...h.slice(-4095), cue]);
     seek(cueProgress(cue, deadline.current, time));
   }, []);
-  const jump = useCallback((owner: string) => {
-    hold(true);
-    blank(false);
-    choose(0);
-    seek(1);
-    visit(h => {
-      const last = h[h.length - 1];
-      if (last.owner === owner && !last.index && !last.link) return h;
-      return [...h.slice(-4095), { ...beginning(deck), owner }];
-    });
-  }, [deck]);
   const send = useCallback((command: Action) => {
+    if (typeof command === "object") {
+      const owner = command.jump;
+      if (!deck.order.includes(owner)) return;
+      hold(true);
+      blank(false);
+      choose(0);
+      seek(1);
+      visit(h => {
+        const last = h[h.length - 1];
+        if (last.owner === owner && !last.index && !last.link) return h;
+        return [...h.slice(-4095), { ...beginning(deck), owner }];
+      });
+      return;
+    }
     if (command === "exit") return exit();
     if (command === "blackout") return blank(value => !value);
     if (command === "branch" && running) return;
@@ -74,5 +77,5 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
   }, [current, running, review, black, options.length, endDelay, exit, editing]);
   const monitor = useMemo(() => ({ running, current, next, options, black, canBack: history.length > 1 }),
     [running, current, next, options, black, history.length]);
-  return { monitor, progress, send, jump };
+  return { monitor, progress, send };
 }

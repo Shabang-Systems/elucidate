@@ -26,7 +26,7 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
   const [full, setFull] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const exit = useCallback(() => full ? setFull(false) : onExit(), [full, onExit]);
-  const { monitor, progress, send, jump } = useShow(deck, exit, editing, start);
+  const { monitor, progress, send } = useShow(deck, exit, editing, start);
   const { current, next, options, canBack, black } = monitor;
   const id = current.owner;
   const slide = deck.slides[id];
@@ -76,7 +76,7 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
     <Preload deck={deck} owner={id} next={next?.owner}/>
     {full ? <div className="fixed inset-0 z-50 bg-black">{stage}</div> :
       <div className="flex h-full">
-        <SlideList deck={deck} current={id} jump={jump}/>
+        <SlideList deck={deck} current={id} send={send} defaultOpen/>
         <div className="grid h-full min-w-0 flex-1 px-[4%] grid-rows-[minmax(0,1fr)_auto_auto] gap-3 pb-5 pt-12">
           <div className="grid min-h-0 place-items-center [container-type:size]">
             <div className="bg-tray shadow-tray ring-1 ring-tray-edge" style={{

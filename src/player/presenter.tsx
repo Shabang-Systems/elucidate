@@ -1,3 +1,4 @@
+import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, SkipBack, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { STRINGS } from "../assets/strings.js";
@@ -34,41 +35,44 @@ function Timer() {
 export function Presenter({ send, deck, monitor, layout = "next", progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   const status = monitor.running ? s.playing : s.settled;
-  return <main className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 bg-canvas p-5 pt-10 text-tray-icon select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <span role="img" title={status} aria-label={status}
-          className={`size-3 rounded-full ${monitor.running ? "bg-presenter-playing" : "bg-presenter-ready"}`}/>
-        <Timer/>
+  return <div className="flex h-dvh bg-canvas text-tray-icon">
+    <SlideList deck={deck} current={current.owner} send={send}/>
+    <main className="grid min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 p-5 pt-10 select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span role="img" title={status} aria-label={status}
+            className={`size-3 rounded-full ${monitor.running ? "bg-presenter-playing" : "bg-presenter-ready"}`}/>
+          <Timer/>
+        </div>
+        <div className="flex items-center gap-2">
+          <button title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
+          <button title={s.blackout} className="aria-pressed:text-ocean" aria-pressed={black} onClick={() => send("blackout")}><MonitorOff/></button>
+          <button title={s.exit} onClick={() => send("exit")}><X/></button>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <button title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
-        <button title={s.blackout} className="aria-pressed:text-ocean" aria-pressed={black} onClick={() => send("blackout")}><MonitorOff/></button>
-        <button title={s.exit} onClick={() => send("exit")}><X/></button>
+      <div className={layout === "both" ? "grid min-h-0 grid-cols-2 gap-4" : "grid min-h-0"}>
+        {(["current","next"] as const).map(which => {
+          if (layout !== "both" && layout !== which) return null;
+          const cue = which === "current" ? current : next;
+          const name = cue && deck.slides[cue.owner].name;
+          return <section key={which} className="grid min-h-0 min-w-0 grid-rows-[2rem_1fr] gap-2">
+            <div className="flex items-center gap-3 text-sm font-medium">
+              {cue ? s[which] : s.end}
+              {name && name !== STRINGS.editor.slide && <span className="truncate text-control-muted">{name}</span>}
+            </div>
+            {cue && <div className="relative min-h-0 overflow-hidden"><div className="absolute inset-0"><Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/></div></div>}
+          </section>;
+        })}
       </div>
-    </div>
-    <div className={layout === "both" ? "grid min-h-0 grid-cols-2 gap-4" : "grid min-h-0"}>
-      {(["current","next"] as const).map(which => {
-        if (layout !== "both" && layout !== which) return null;
-        const cue = which === "current" ? current : next;
-        const name = cue && deck.slides[cue.owner].name;
-        return <section key={which} className="grid min-h-0 min-w-0 grid-rows-[2rem_1fr] gap-2">
-          <div className="flex items-center gap-3 text-sm font-medium">
-            {cue ? s[which] : s.end}
-            {name && name !== STRINGS.editor.slide && <span className="truncate text-control-muted">{name}</span>}
-          </div>
-          {cue && <div className="relative min-h-0 overflow-hidden"><div className="absolute inset-0"><Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/></div></div>}
-        </section>;
-      })}
-    </div>
-    {deck.slides[current.owner].notes && <p className="max-h-[24dvh] select-text overflow-auto whitespace-pre-wrap text-base leading-relaxed">{deck.slides[current.owner].notes}</p>}
-    <div className="flex items-center justify-between">
-      <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length}</span>
-      <div className="flex gap-3">
-        {options.length > 1 && <button title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
-        <button title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
-        <button title={s.next} disabled={!next} onClick={() => send("next")}><ArrowRight/></button>
+      {deck.slides[current.owner].notes && <p className="max-h-[24dvh] select-text overflow-auto whitespace-pre-wrap text-base leading-relaxed">{deck.slides[current.owner].notes}</p>}
+      <div className="flex items-center justify-between">
+        <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length}</span>
+        <div className="flex gap-3">
+          {options.length > 1 && <button title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
+          <button title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
+          <button title={s.next} disabled={!next} onClick={() => send("next")}><ArrowRight/></button>
+        </div>
       </div>
-    </div>
-  </main>;
+    </main>
+  </div>;
 }
