@@ -10,23 +10,70 @@ const delta = (a: Point, b: Point, scale = 1) => ({ x: (a.x - b.x) * scale, y: (
 // each knot, including a separate incoming vector for asymmetric curves.
 export function readCurve(path: Element, flipH = false, flipV = false): PathContent | undefined {
   const width = num(path, "w"), height = num(path, "h");
+  return traceCurve(segments(Array.from(path.children, command => {
+    const args = command.localName === "arcTo"
+      ? ["wR","hR","stAng","swAng"].map(key => num(command,key,NaN))
+      : Array.from(command.children).flatMap(pt => [num(pt,"x",NaN), num(pt,"y",NaN)]);
+    return [command.localName, ...args];
+  })), width, height, flipH, flipV);
+}
+
+type Command = [string, ...number[]];
+
+// DrawingML uses the polar angle to a point on an ellipse. Convert to
+// parametric angles before splitting the arc into cubic quarter turns.
+export function* segments(commands: Command[]): Generator<Command> {
+  let x = NaN, y = NaN;
+  for (const command of commands) {
+    if (command[0] !== "arcTo") {
+      yield command;
+      x = Number(command[command.length-2]);
+      y = Number(command[command.length-1]);
+      continue;
+    }
+    const [,rx,ry,start,sweep] = command;
+    if (![rx,ry,start,sweep].every(Number.isFinite) || rx < 0 || ry < 0) {
+      yield ["invalid"];
+      return;
+    }
+    if (!rx || !ry || !sweep) continue;
+    const turn = Math.PI * 2;
+    const angle = (a: number) => Math.atan2(rx*Math.sin(a), ry*Math.cos(a));
+    const from = start * turn / 21600000;
+    const span = Math.max(-1, Math.min(1, sweep / 21600000)) * turn;
+    let t = angle(from);
+    const diff = angle(from + span) - t;
+    const total = diff + turn * Math.round((span - diff) / turn);
+    const count = Math.ceil(Math.abs(total) / (Math.PI/2));
+    const step = total / count, k = 4/3 * Math.tan(step/4);
+    for (let i = 0; i < count; i++) {
+      const next = t + step;
+      const ex = x + rx*(Math.cos(next)-Math.cos(t));
+      const ey = y + ry*(Math.sin(next)-Math.sin(t));
+      yield ["cubicBezTo", x-k*rx*Math.sin(t), y+k*ry*Math.cos(t),
+        ex+k*rx*Math.sin(next), ey-k*ry*Math.cos(next), ex, ey];
+      x = ex; y = ey; t = next;
+    }
+  }
+}
+
+export function traceCurve(commands: Iterable<Command>, width: number, height: number, flipH: boolean, flipV: boolean): PathContent | undefined {
   if (width <= 0 || height <= 0) return;
   const nodes: Knot[] = [];
   let closed = false;
-  for (const command of path.children) {
+  for (const [kind, ...args] of commands) {
     if (closed) return;
-    const kind = command.localName;
     if (kind === "close") {
       closed = true;
       continue;
     }
-    const points = Array.from(command.children, point => {
-      const x = num(point, "x", NaN) / width, y = num(point, "y", NaN) / height;
-      return { x: flipH ? 1 - x : x, y: flipV ? 1 - y : y };
-    });
+    const points = [];
+    for (let i = 0; i < args.length; i += 2) {
+      const x = args[i]/width, y = args[i+1]/height;
+      points.push({ x: flipH ? 1 - x : x, y: flipV ? 1 - y : y });
+    }
     const end = points[points.length - 1];
-    if (!end || points.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
-        end.x < 0 || end.x > 1 || end.y < 0 || end.y > 1) return;
+    if (!end || points.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return;
     const start = nodes[nodes.length - 1];
     if (!start && kind === "moveTo") nodes.push(end);
     else if (!start) return;
@@ -39,7 +86,7 @@ export function readCurve(path: Element, flipH = false, flipV = false): PathCont
   }
   if (closed && nodes.length) {
     const first = nodes[0], last = nodes[nodes.length - 1];
-    if (first.x === last.x && first.y === last.y && nodes.length > 3) {
+    if (Math.hypot(first.x-last.x, first.y-last.y) < 1e-8 && nodes.length > 3) {
       if (last.incoming) first.incoming = last.incoming;
       else first.straight = true;
       nodes.pop();

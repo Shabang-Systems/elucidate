@@ -1,14 +1,31 @@
+import { presetCurve } from "./presets";
 import { defaultCircle, transparent, type Cap, type CapSize } from "../style";
 import { readCurve } from "./curve";
-import { fitPath } from "../path";
+import { fitPath, type Knot } from "../path";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 
+// Callout tips can sit outside the shape. Expand symmetrically so rotation
+// and animation keep the same pivot, and rescale tangents along with knots.
+function fitCurveAxis(box: Box, nodes: Knot[], axis: "x" | "y") {
+  const size = axis === "x" ? "width" : "height";
+  const factor = nodes.reduce((f, p) => Math.max(f, Math.abs(2*p[axis]-1)), 1);
+  if (factor === 1 && nodes.every(p => p[axis] >= 0 && p[axis] <= 1)) return;
+  box[axis] -= box[size]*(factor-1)/2;
+  box[size] *= factor;
+  for (const p of nodes) {
+    p[axis] = Math.max(0, Math.min(1, (p[axis]-.5)/factor+.5));
+    if (p.handle) p.handle[axis] /= factor;
+    if (p.incoming) p.incoming[axis] /= factor;
+  }
+}
+
 export function shapeLayer(node: Element, box: Box, palette: Palette, scale: number): Artwork | undefined {
   const props = child(node,"spPr");
-  const preset = first(props,"prstGeom")?.getAttribute("prst");
+  const geometry = first(props,"prstGeom");
+  const preset = geometry?.getAttribute("prst");
   const line = child(props,"ln"), ref = first(node,"lnRef");
   const stroke = palette.paint(line,num(ref,"idx") ? palette.paint(ref,transparent) : transparent);
   const fillRef = first(node,"fillRef");
@@ -22,9 +39,13 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
   }
   const {x,y,width,height} = box;
   const paths = child(child(props, "custGeom"), "pathLst")?.children;
-  if (paths?.length === 1 || node.localName === "cxnSp" || preset === "line") {
-    const xfrm = child(props,"xfrm");
-    const h = num(xfrm,"flipH"), v = num(xfrm,"flipV");
+  const xfrm = child(props,"xfrm");
+  const flipped = (key: string) => ["1","true"].includes(xfrm?.getAttribute(key) ?? "");
+  const h = flipped("flipH"), v = flipped("flipV");
+  const curve = paths?.length === 1 ? readCurve(paths[0], h, v)
+    : geometry && preset && !["rect","ellipse","roundRect","line","straightConnector1"].includes(preset)
+      ? presetCurve(geometry, width/scale, height/scale, h, v) : undefined;
+  if (curve || node.localName === "cxnSp" || preset === "line" || preset === "straightConnector1") {
     const dimension = (value?: string | null) => value === "sm" || value === "lg" ? value : "med";
     const cap = (key: string): [Cap, CapSize?] => {
       const end = child(line, key);
@@ -38,10 +59,13 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
     };
     const [startCap, startCapSize] = cap("headEnd"), [endCap, endCapSize] = cap("tailEnd");
     const ends = { ...style, startCap, endCap, ...(startCapSize && {startCapSize}), ...(endCapSize && {endCapSize}) };
-    if (paths?.length === 1) {
-      const content = readCurve(paths[0], !!h, !!v);
-      if (content) return { ...box, style: content.closed ? style : ends, content };
-    } else return {...fitPath("line", [{x:x+h*width,y:y+v*height},{x:x+(1-h)*width,y:y+(1-v)*height}],false),
+    if (curve) {
+      const bounds = { ...box };
+      fitCurveAxis(bounds, curve.nodes, "x");
+      fitCurveAxis(bounds, curve.nodes, "y");
+      return { ...bounds, style: curve.closed ? style : ends, content: curve };
+    }
+    return {...fitPath("line", [{x:h?x+width:x,y:v?y+height:y},{x:h?x:x+width,y:v?y:y+height}],false),
       style:ends};
   }
   if (fill === transparent && !strokeWidth && !style.gradient) return;

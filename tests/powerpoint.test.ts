@@ -1037,3 +1037,39 @@ test("simultaneous Spin and Grow preserve separate clocks in either source order
     expect(nativeBuilds(copy,"s",initial)?.[0].effects).toEqual([grow,{...spin,period:200}]);
   }
 });
+
+import presets from "../vendor/drawingml/presets.json";
+import { presetCurve } from "../src/api/import/presets";
+
+test("single-contour PowerPoint shapes stay editable across aspect ratios", () => {
+  const palette = new Palette(node("theme"), node("master"));
+  for (const prst of Object.keys(presets)) {
+    const shape = node("sp", {}, node("spPr", {}, node("prstGeom", {prst}),
+      node("solidFill", {}, node("srgbClr", {val:"3E7CB1"}))));
+    for (const width of [60,116,260]) {
+      const layer = shapeLayer(shape, {x:5,y:10,width,height:116}, palette, 1)!;
+      expect(layer.x + layer.width/2).toBeCloseTo(5 + width/2);
+      expect(layer.y + layer.height/2).toBeCloseTo(68);
+      if (["ellipse","roundRect","rect"].includes(prst)) continue;
+      if (layer.content.kind !== "path") throw Error(prst);
+      for (const p of layer.content.nodes) {
+        expect(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1).toBe(true);
+        for (const v of [p.handle,p.incoming]) if (v) expect(Number.isFinite(v.x+v.y)).toBe(true);
+      }
+    }
+  }
+});
+
+test("PowerPoint guide overrides precede reflections and arc tangents survive import", () => {
+  const triangle = node("prstGeom", {prst:"triangle"}, node("avLst", {},
+    node("gd", {name:"adj",fmla:"val 20000"})));
+  expect(presetCurve(triangle,200,100)!.nodes[1].x).toBeCloseTo(.2);
+  expect(presetCurve(triangle,200,100,true)!.nodes[1].x).toBeCloseTo(.8);
+  const arc = node("path", {w:"200",h:"100"}, node("moveTo",{},node("pt",{x:"200",y:"50"})),
+    node("arcTo",{wR:"100",hR:"50",stAng:"0",swAng:"-5400000"}));
+  const { nodes } = readCurve(arc)!;
+  expect(nodes[0].handle!.y).toBeCloseTo(-.276142,5);
+  expect(nodes[1].x).toBeCloseTo(.5);
+  expect(nodes[1].y).toBeCloseTo(0);
+  expect(nodes[1].incoming!.x).toBeCloseTo(.276142,5);
+});
