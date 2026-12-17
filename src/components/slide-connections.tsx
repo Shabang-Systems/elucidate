@@ -1,5 +1,5 @@
 import { createNextState } from "@reduxjs/toolkit";
-import { Flag, FlagTriangleRight } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { entrance } from "../api/animation";
@@ -14,7 +14,7 @@ import type { Item } from "./scene";
 
 const labels = STRINGS.routes;
 const flags = (s: Item) => [0,1].map(i => ({
-  x: Math.max(14,s.x-34)+i*23, y: Math.max(15,s.y-14),
+  x: s.x + (s.x < 46 ? 12 : -34) + i*23, y: s.y + (s.x < 46 || s.y < 26 ? 14 : -14),
 }));
 function flagAt(box: Item, point: Point) {
   return flags(box).findIndex(p => Math.hypot(point.x-p.x, point.y-p.y)<13);
@@ -125,19 +125,26 @@ export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[
         <circle r={8} pointerEvents="all" fill="transparent"/>
         <circle r={4} className="fill-tray" stroke="currentColor"/>
       </g>)}
-      {([FlagTriangleRight,Flag] as const).map((Icon,i) => {
-        const marked = i ? data.ends?.includes(active.id) : data.start === active.id;
-        const p = flags(active)[i];
-        const label = i ? labels.finish : labels.start;
-        return <g key={label} role="button" aria-label={label} aria-pressed={!!marked || !!drag && flagAt(active,drag.point) === i} pointerEvents="all"
-          className="cursor-pointer text-slide-label hover:text-slide-focus aria-pressed:text-slide-focus"
-          transform={`translate(${p.x-11} ${p.y-12})`}
-          onClick={() => mark(active.id,i)}>
-          <title>{label}</title><rect width={22} height={24} fill="transparent" />
-          <Icon size={15} x={3} y={4} fill={marked ? "currentColor" : "none"} />
-        </g>;
-      })}
     </g>}
+    {Array.from(slides.values(), slide => {
+      const visible = active === slide;
+      if (!visible && data.start !== slide.id && !data.ends?.includes(slide.id)) return null;
+      return <g key={slide.id} data-port="" onPointerEnter={() => { if (!drag) setHover(slide.id); }}>
+        {([Play, Square] as const).map((Icon, i) => {
+          const marked = i ? data.ends?.includes(slide.id) : data.start === slide.id;
+          if (!visible && !marked) return null;
+          const p = flags(slide)[i];
+          const label = i ? labels.finish : labels.start;
+          return <g key={label} role="button" aria-label={label} aria-pressed={!!marked || drag?.from.id === slide.id && flagAt(slide,drag.point) === i} pointerEvents="all"
+            className="cursor-pointer text-slide-label hover:text-slide-focus aria-pressed:text-slide-focus"
+            transform={`translate(${p.x-11} ${p.y-12})`}
+            onClick={() => mark(slide.id,i)}>
+            <title>{label}</title><rect width={22} height={24} fill="transparent" />
+            <Icon size={13} x={4.5} y={5.5} fill={marked ? "currentColor" : "none"} />
+          </g>;
+        })}
+      </g>;
+    })}
     {drag && <Wire a={drag.start} b={drag.target ? nearest(drag.target,drag.start) : drag.point} active />}
   </svg>;
 }
