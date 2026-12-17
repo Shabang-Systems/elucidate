@@ -97,7 +97,9 @@ export default function Editor() {
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const active = heldKey ? "pan" : tool;
 
-  useHotkeys(SHORTCUTS.views.editor.present, () => void runPresentation("present"), options);
+  useHotkeys(SHORTCUTS.views.editor.present, event => {
+    if (!event.repeat) void runPresentation("present");
+  }, options);
   useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
   const openTemplates = (event: Event) => {
     if (templateTarget || gesture || selection.ids.length > 1 || document.querySelector("dialog[open], :popover-open")) return;

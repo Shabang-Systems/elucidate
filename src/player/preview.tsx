@@ -11,6 +11,8 @@ import type { Scene } from "../api/scene";
 import { editScene } from "../api/slides";
 import { useAppDispatch, useAppSelector } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
+import { useHotkeys } from "react-hotkeys-hook";
+import { SHORTCUTS } from "../shotcuts.js";
 import { usePlayerKeys } from "./controls";
 import { Preload } from "./preload";
 import { Stage } from "./stage";
@@ -50,6 +52,14 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
     return () => window.removeEventListener(beforeHistory, save);
   }, [save]);
   usePlayerKeys(send);
+  useHotkeys(SHORTCUTS.views.editor.present, () => {
+    save();
+    onExit();
+  }, {
+    useKey: true, preventDefault: true, enableOnFormTags: ["textarea"],
+    ignoreEventWhen: event => event.repeat || event.isComposing || event.defaultPrevented ||
+      !!document.querySelector("dialog[open], :popover-open"),
+  }, [save, onExit]);
   useEffect(() => {
     if (!full) return;
     if (!isTauri()) {

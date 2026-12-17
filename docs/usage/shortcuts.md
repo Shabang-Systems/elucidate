@@ -17,7 +17,7 @@
 | Mod+= or Mod++ · Mod+− | Zoom in · Zoom out |
 | Mod+0 | Reset view |
 | Shift+Tab | Switch Design and Animate |
-| F5 | Preview the slide with the largest visible area |
+| Mod+Enter · F5 | Toggle Preview from the slide with the largest visible area |
 
 ## Design
 

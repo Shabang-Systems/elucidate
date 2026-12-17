@@ -8,7 +8,7 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
     files: { create: "mod+n", window: "mod+shift+n", open: "mod+o", export: "mod+alt+e" },
     editor: {
-      present: "f5", templates: "tab",
+      present: ["mod+enter", "f5"], templates: "tab",
       animation: "shift+tab", toggleMinimap: "mod+shift+m",
       toggleTree: "mod+shift+u",
       deleteSelection: ["delete", "backspace"],
