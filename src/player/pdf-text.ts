@@ -1,5 +1,6 @@
 import fontkit from "../../vendor/export/fontkit.mjs";
-import { beginText, endText, PDFOperator, setTextMatrix, setFontAndSize, setFillingColor, setGraphicsState, type PDFName, popGraphicsState, pushGraphicsState, type PDFDocument, type PDFFont, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
+import { layerMatrix } from "./pdf-batches";
+import { concatTransformationMatrix, beginText, endText, PDFOperator, setTextMatrix, setFontAndSize, setFillingColor, setGraphicsState, type PDFName, popGraphicsState, pushGraphicsState, type PDFDocument, type PDFFont, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
 import regular from "../../vendor/carlito/carlito-400-normal.woff?inline";
 import bold from "../../vendor/carlito/carlito-700-normal.woff?inline";
 import italic from "../../vendor/carlito/carlito-400-italic.woff?inline";
@@ -52,10 +53,16 @@ export class PdfText {
     doc.registerFontkit(fontkit);
   }
 
-  async draw(page: PDFPage, layer: Item, height: number) {
+  async draw(page: PDFPage, layer: Item, pageHeight: number) {
     const style = layer.style;
     if (layer.content?.kind !== "text" || !style) return;
-    const fragments = textRuns(layer,layer.content.text,"line",true);
+    // Wrap before applying the same stretch, transpose and rotation as the canvas.
+    const [sx,sy] = layer.stretch ?? [1,1];
+    const w = layer.width / Math.max(sx, 1e-9), h = layer.height / Math.max(sy, 1e-9);
+    const [width,height] = style.typography?.transpose ? [h,w] : [w,h];
+    const local = { ...layer, x:0, y:0, width, height };
+    const fragments = textRuns(local,layer.content.text,"line",true);
+    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...layerMatrix(layer,pageHeight,width,height)));
     const resources = this.resources.get(page) ?? new Map<Face,PDFName>();
     this.resources.set(page,resources);
     for (const part of fragments) for (const run of [...part.markers,...part.runs]) {
@@ -94,5 +101,6 @@ export class PdfText {
         setTextMatrix(1,0,0,1,x,height-run.y-baseline),PDFOperator.of("TJ",[this.doc.context.obj(glyphs)]),
         endText(),popGraphicsState());
     }
+    page.pushOperators(popGraphicsState());
   }
 }

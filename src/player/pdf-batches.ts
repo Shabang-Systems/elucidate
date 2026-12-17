@@ -22,8 +22,8 @@ export function pdfBatches([surface, ...items]: Item[]) {
       !style?.radius && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
       (!style?.gradient || style.gradient.kind === "none");
     const type = style?.typography;
-    const text = content?.kind === "text" && type?.font === "Carlito" && !item.rotation &&
-      !type.mirror?.some(Boolean) && !type.transpose && type.casing === "normal" &&
+    const text = content?.kind === "text" && type?.font === "Carlito" && item.width > 0 && item.height > 0 &&
+      type.casing === "normal" &&
       !type.underline && !type.strikethrough && !style?.strokeWidth && (!style?.background || style.background === transparent) &&
       (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
       !type.runs?.some(r => r.underline || r.strikethrough || (r.font && r.font !== type.font));
@@ -36,15 +36,16 @@ export function pdfBatches([surface, ...items]: Item[]) {
   if (batches.some(b => b.mode !== "snapshot")) return batches;
 }
 
-// The image stream has a bottom-left origin. Orient the unit square first,
-// then map the cropped source into it, including any off-image margins.
-export function pictureMatrix(item: Item, pageHeight: number) {
-  if (item.content?.kind !== "image") throw new Error("invalid_picture");
+// PDF coordinates start at the bottom left. Images use a unit square and
+// text uses its unscaled layout box. Both rotate about the final box center.
+export function layerMatrix(item: Item, pageHeight: number, sourceWidth = 1, sourceHeight = 1) {
   const { width, height, rotation = 0 } = item;
-  const [mx, my] = item.content.mirror ?? [];
+  const orientation = item.content?.kind === "image" ? item.content : item.style?.typography;
+  const [mx, my] = orientation?.mirror ?? [];
   const angle = -rotation * Math.PI / 180;
   const c = Math.cos(angle), s = Math.sin(angle);
   const w = mx ? -width : width, h = my ? -height : height;
-  const [a,b,d,e] = item.content.transpose ? [s*h,-c*h,-c*w,-s*w] : [c*w,s*w,-s*h,c*h];
-  return [a,b,d,e,item.x+(width-a-d)/2,pageHeight-item.y-(height+b+e)/2] as const;
+  const [a,b,d,e] = orientation?.transpose ? [s*h,-c*h,-c*w,-s*w] : [c*w,s*w,-s*h,c*h];
+  return [a/sourceWidth,b/sourceWidth,d/sourceHeight,e/sourceHeight,
+    item.x+(width-a-d)/2,pageHeight-item.y-(height+b+e)/2] as const;
 }

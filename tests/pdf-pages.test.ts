@@ -41,7 +41,7 @@ test("an added vector forces composition and never returns the unchanged origina
 });
 
 import { paintedBounds } from "../src/player/painted-bounds";
-import { pdfBatches, pictureMatrix } from "../src/player/pdf-batches";
+import { pdfBatches, layerMatrix } from "../src/player/pdf-batches";
 
 test("PDF snapshot trims include faint edge pixels and align downsampled origins", () => {
   const data = new Uint8ClampedArray(32*64*4);
@@ -67,7 +67,7 @@ test("all eight PDF image orientations preserve the same box and source corners"
   for (const transpose of [false,true]) for (const mx of [false,true]) for (const my of [false,true]) {
     const layer: Item = {id:"photo",kind:"object",x:20,y:15,width:80,height:40,
       content:{kind:"image",src:"assets/photo.jpg",mirror:[mx,my],transpose}};
-    const [a,b,c,d,e,f] = pictureMatrix(layer,100);
+    const [a,b,c,d,e,f] = layerMatrix(layer,100);
     for (const x of [0,1]) for (const y of [0,1]) {
       const [u,v] = transpose ? [y,x] : [x,y];
       expect(a*x+c*(1-y)+e).toBe(20+80*(mx ? 1-u : u));
@@ -113,5 +113,23 @@ test("eligible rich text stays selectable while effects and mixed families use t
   const mixed = {...label,style:{...label.style!,typography:{...label.style!.typography!,runs:[{start:0,end:8,font:"Arial"}]}}};
   expect(pdfBatches([page,label])?.[0].mode).toBe("text");
   expect(pdfBatches([page,mixed])).toBeUndefined();
-  expect(pdfBatches([page,{...label,rotation:10}])).toBeUndefined();
+  expect(pdfBatches([page,{...label,rotation:10}])?.[0].mode).toBe("text");
+});
+
+test("PDF text transforms carry the original baseline through flips, stretch and rotation", () => {
+  for (const transpose of [false,true]) for (const mx of [false,true]) for (const my of [false,true]) {
+    for (const rotation of [-90,0,37,180]) {
+      const layer: Item = {id:"text",kind:"object",x:30,y:25,width:240,height:60,rotation,stretch:[1.5,.5],
+        content:{kind:"text",text:"Label"},style:{...defaultText,typography:{...defaultType,transpose,mirror:[mx,my]}}};
+      const [width,height] = transpose ? [120,160] : [160,120];
+      const [a,b,c,d,e,f] = layerMatrix(layer,300,width,height);
+      const angle = rotation*Math.PI/180;
+      for (const [x,y] of [[0,0],[.5,.5],[.2,.65],[1,1]]) {
+        const u = ((transpose ? y : x)-.5)*240*(mx ? -1 : 1);
+        const v = ((transpose ? x : y)-.5)*60*(my ? -1 : 1);
+        expect(a*x*width+c*(1-y)*height+e).toBeCloseTo(150+u*Math.cos(angle)-v*Math.sin(angle));
+        expect(b*x*width+d*(1-y)*height+f).toBeCloseTo(245-u*Math.sin(angle)-v*Math.cos(angle));
+      }
+    }
+  }
 });

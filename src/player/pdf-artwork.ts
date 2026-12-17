@@ -2,7 +2,7 @@ import { clip, concatTransformationMatrix, endPath, popGraphicsState, pushGraphi
   type PDFDocument, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
 import type { Box } from "../api/scene";
 import { readAsset } from "../api/media/assets";
-import { pictureMatrix, type Batch } from "./pdf-batches";
+import { layerMatrix, type Batch } from "./pdf-batches";
 import { drawOverlay } from "./pdf-overlay";
 
 // Image references belong to a single document and can be reused across
@@ -34,7 +34,7 @@ export class PdfArtwork {
     }
     const [left,top,right,bottom] = crop ?? [0,0,0,0];
     const width = 1/(1-left-right), height = 1/(1-top-bottom);
-    target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...pictureMatrix(layer,batch.height)),
+    target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...layerMatrix(layer,batch.height)),
       rectangle(0,0,1,1), clip(), endPath());
     target.drawImage(this.images.get(src), { x:-left*width, y:-bottom*height, width, height, opacity:layer.opacity ?? 1 });
     target.pushOperators(popGraphicsState());
