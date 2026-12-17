@@ -35,6 +35,9 @@ export class Palette {
 
   paint(node: Element | undefined, fallback: string) {
     if (!node || child(node,"noFill")) return node ? transparent : fallback;
+    // Linked text may retain the underlying paragraph fill in its run.
+    const link = child(node, "hlinkClick") && this.colors.get("hlink");
+    if (link && /^[0-9a-f]{6}$/i.test(link)) return "#" + link.toUpperCase();
     const color = (child(node,"solidFill") ?? node).firstElementChild;
     const value = color?.getAttribute("val");
     if (!value || !color) return fallback;

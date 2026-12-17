@@ -11,6 +11,7 @@ import { linkProgress, linkTiming, playbackDuration, setLinkTiming } from "../sr
 function node(localName: string, attrs: Record<string,string> = {}, ...children: Element[]): Element {
   return {
     localName, children,
+    get attributes() { return Object.entries(attrs).map(([name, value]) => ({name, value})); },
     get firstElementChild() { return children[0] ?? null; },
     getAttributeNS: (_: string, key: string) => attrs["m:"+key] ?? null,
     getAttribute: (key: string) => attrs[key] ?? null,
@@ -212,6 +213,20 @@ test("plain cuts ignore Office duration hints", () => {
   expect(root.getElementsByTagNameNS("*","cut")).toHaveLength(2);
 });
 
+test("ordinary slide fades retain their cosine opacity across the editable clock", () => {
+  const animation = structuredClone(emptyAnimation);
+  connect(animation, page("a", []), page("b", [], node("transition", {"p14:dur":"1500"}, node("fade"))));
+  const [step] = Object.values(animation.transitions);
+  for (const id of ["b", "inherited"]) {
+    const clock = linkTiming(step, id);
+    expect(clock.duration).toBe(1.5);
+    for (let frame = 0; frame <= 150; frame++) {
+      const t = frame / 150;
+      expect(Math.abs(linkProgress(clock, t, 1.5) - Math.sin(Math.PI * t / 2) ** 2)).toBeLessThan(.00022);
+    }
+  }
+});
+
 test("through-black is retained only for fades that request it", () => {
   for (const thruBlk of ["0", "1", "true", "false"]) {
     const animation = structuredClone(emptyAnimation);
@@ -219,7 +234,9 @@ test("through-black is retained only for fades that request it", () => {
     connect(animation, page("a", ["x"]), page("b", ["y"], transition));
     const [route] = Object.values(animation.slideLinks!);
     expect(!!route.throughBlack).toBe(thruBlk === "1" || thruBlk === "true");
-    expect(playbackDuration(Object.values(animation.transitions)[0])).toBe(1);
+    const [step] = Object.values(animation.transitions);
+    expect(playbackDuration(step)).toBe(1);
+    expect(linkTiming(step, "b").ease).toBe(route.throughBlack ? "linear" : "bezier");
   }
 });
 
@@ -702,6 +719,18 @@ test("Office Math distinguishes DrawingML wrappers, upright variables and empty 
 import { writeEquation } from "../src/api/import/write-equation";
 import { Palette } from "../src/api/import/paint";
 import { mathML } from "../vendor/mathjax/tex.js";
+
+test("hyperlinks use the master link color without recoloring adjacent text", () => {
+  const theme = node("theme", {}, node("clrScheme", {},
+    node("accent2", {}, node("srgbClr", {val:"169C9A"}))));
+  const palette = new Palette(theme, node("master", {}, node("clrMap", {hlink:"accent2"})));
+  const ink = node("solidFill", {}, node("srgbClr", {val:"102030"}));
+  const link = node("hlinkClick", {"r:id":"rId5"});
+  expect(palette.paint(node("rPr", {}, ink, link), "#000000")).toBe("#169C9A");
+  expect(palette.paint(node("rPr", {}, link), "#000000")).toBe("#169C9A");
+  expect(palette.paint(node("rPr", {}, ink), "#000000")).toBe("#102030");
+  expect(new Palette(theme, node("master")).paint(node("rPr", {}, ink, link), "#000000")).toBe("#102030");
+});
 
 test("editable fractions, scripts and colored terms round-trip through native Office Math", () => {
   const token = (textContent: string) => Object.assign(node("mi"), { textContent });

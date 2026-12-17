@@ -17,7 +17,7 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   const fitted = fontScale === 1 ? points : Math.round(points * fontScale);
   return {
     size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
-    fill: palette.paint(nodes.find(r => child(r, "solidFill")), fallback),
+    fill: palette.paint(nodes.find(r => child(r, "solidFill") || child(r, "hlinkClick")), fallback),
     bold: ["1","true","on"].includes(attr(nodes, "b") ?? ""),
     italic: ["1","true","on"].includes(attr(nodes, "i") ?? ""),
     underline: (attr(nodes, "u") ?? "none") !== "none",
