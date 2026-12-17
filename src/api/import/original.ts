@@ -130,6 +130,15 @@ export async function originalPresentation(scene: Scene) {
   for (const ids of members.values()) {
     if (ids.every(id => equivalent(original.objects[id], scene.objects[id]))) continue;
     const { part, shape } = addresses[ids[0]];
+    // A single native preset cannot express independently edited faces.
+    // Keep its shape ID on the replacement group so timing still targets it.
+    if (ids.filter(id => original.objects[id].content.kind === "path").length > 1) {
+      const patch = slides.get(part) ?? {};
+      patch.replacements ??= new Map();
+      patch.replacements.set(shape, ids.map(id => scene.objects[id]));
+      slides.set(part,patch);
+      continue;
+    }
     const change: Revision = {};
     for (const id of ids) {
       if (!revise(change, addresses[id], original.objects[id], scene.objects[id])) return;
@@ -147,7 +156,7 @@ export async function originalPresentation(scene: Scene) {
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
   const pictures = new PictureParts(zip, parts);
-  const scale = [...slides.values()].some(s => s.insertions?.length)
+  const scale = [...slides.values()].some(s => s.insertions?.length || s.replacements?.size)
     ? 1920 / num(first(await parts.xml("ppt/presentation.xml"), "sldSz"), "cx", 12192000) : 1;
   for (const key of new Set([...slides.keys(), ...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);

@@ -797,3 +797,22 @@ fn morph_motion_matches_recorded_positions() {
         assert!((sample.objects["a"].local.x - 100. - distance).abs() < 0.5);
     }
 }
+
+#[test]
+fn compound_paths_subdivide_each_loop_without_bridging_the_gap() {
+    let from = json!([
+        {"x":0,"y":0},{"x":1,"y":0},{"x":1,"y":1},
+        {"x":0.3,"y":0.3,"move":true},{"x":0.4,"y":0.3},{"x":0.5,"y":0.3},{"x":0.5,"y":0.5}
+    ]);
+    let to = json!([
+        {"x":0,"y":0},{"x":0.5,"y":0},{"x":1,"y":0},{"x":1,"y":1},
+        {"x":0.3,"y":0.3,"move":true},{"x":0.5,"y":0.3},{"x":0.5,"y":0.5}
+    ]);
+    for (start, end) in [(&from, &to), (&to, &from)] {
+        let nodes = super::contour::mix(start, end, true, 0.5).unwrap();
+        assert_eq!(nodes.as_array().unwrap().len(), 8);
+        assert_eq!(nodes[4]["move"], true);
+        assert_eq!(nodes[4]["x"], 0.3);
+        assert_eq!(nodes[3]["y"], 1.);
+    }
+}

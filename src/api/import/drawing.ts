@@ -5,7 +5,7 @@ import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import type { Pictures } from "./picture";
 import { child, first, num } from "./xml";
-import { shapeLayer } from "./shapes";
+import { shapeLayers } from "./shapes";
 import { typeLayer } from "./text";
 
 export class Drawing {
@@ -51,8 +51,8 @@ export class Drawing {
         const angle = rotation + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
         const fill = first(node,"blipFill");
         const path = this.links.get(first(fill,"blip")?.getAttribute("r:embed") ?? "");
-        const shape = fill && path ? { ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path,fill)} }
-          : shapeLayer(node,box,this.palette,scale);
+        const shapes = fill && path ? [{ ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path,fill)} }]
+          : shapeLayers(node,box,this.palette,scale);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
         if (label) delete text.label;
@@ -76,11 +76,11 @@ export class Drawing {
           }
         }
         layers = [];
-        const membership = shape && text ? [...groups,crypto.randomUUID()] : groups;
-        for (const art of [shape,text]) {
+        const membership = shapes.length + Number(!!text) > 1 ? [...groups,crypto.randomUUID()] : groups;
+        for (const [index, art] of [...shapes,text].entries()) {
           if (!art) continue;
           const key = crypto.randomUUID();
-          if (art === shape && text?.content.kind === "text") this.labels.set(key, text.content.text);
+          if (art === shapes[0] && text?.content.kind === "text") this.labels.set(key, text.content.text);
           if (off && ext) this.spaces.set(key, {
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });
@@ -89,8 +89,8 @@ export class Drawing {
           const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;
           // Explicit Morph names span shape types. A separate label on
           // the same shape still needs a distinct identity from its backing.
-          const role = identity.startsWith("!!") ? (shape && art === text ? "label" : "") : art.content.kind;
-          if (identity) this.identities.set(key, role + ":" + identity);
+          const role = identity.startsWith("!!") ? (shapes.length && art === text ? "label" : "") : art.content.kind;
+          if (identity) this.identities.set(key, role + ":" + identity + (shapes.length > 1 && art !== text ? ":" + index : ""));
         }
       }
       this.targets.set(id,layers);

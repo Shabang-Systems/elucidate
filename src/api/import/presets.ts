@@ -4,7 +4,7 @@ import { child } from "./xml";
 
 const radians = Math.PI / 10_800_000;
 const presets = new Map<string, {
-  avLst: string[]; gdLst: string[]; w?: number; h?: number; commands: string[][];
+  avLst: string[]; gdLst: string[]; paths: { w?: number; h?: number; commands: string[][]; fill: string; stroke: boolean }[];
 }>(Object.entries(definitions));
 
 // DrawingML angles are in 60,000ths of a degree. A guide may refer to an
@@ -32,9 +32,9 @@ function evaluate(op: string, a: number, b: number, c: number) {
   }
 }
 
-export function presetCurve(geometry: Element, w: number, h: number, flipH = false, flipV = false) {
+export function presetCurves(geometry: Element, w: number, h: number, flipH = false, flipV = false) {
   const preset = presets.get(geometry.getAttribute("prst") ?? "");
-  if (!preset) return;
+  if (!preset) return [];
   const values = new Map(Object.entries({
     w, h, l: 0, t: 0, r: w, b: h, hc: w/2, vc: h/2, ss: Math.min(w,h), ls: Math.max(w,h),
   }));
@@ -56,6 +56,10 @@ export function presetCurve(geometry: Element, w: number, h: number, flipH = fal
       values.set(name, evaluate(op,a,b,c));
     }
   }
-  return traceCurve(segments(preset.commands.map(([kind,...args]) => [kind,...args.map(resolve)])),
-    preset.w ?? w, preset.h ?? h, flipH, flipV);
+  return preset.paths.flatMap(({commands,fill,stroke,w:width,h:height}) => {
+    if (fill === "none" && !stroke) return [];
+    const content = traceCurve(segments(commands.map(([kind,...args]) => [kind,...args.map(resolve)])),
+      width ?? w, height ?? h, flipH, flipV);
+    return content ? [{content, fill, stroke}] : [];
+  });
 }

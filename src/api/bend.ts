@@ -1,4 +1,4 @@
-import { incoming, lineTip, type Knot } from "./path";
+import { incoming, nextKnot, lineTip, type Knot } from "./path";
 import type { Point } from "./scene";
 
 // Project onto the finite edges of a closed outline in unrotated coordinates.
@@ -25,7 +25,8 @@ export function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
   let best = Infinity, first = 0, t = 0.5, point = start;
   const segments = closed ? nodes.length : nodes.length - 1;
   for (let i = 0; i < segments; i++) {
-    const a = nodes[i], b = nodes[(i + 1) % nodes.length];
+    const a = nodes[i], b = nodes[nextKnot(nodes, i, closed)];
+    if (!b) continue;
     const out = b.straight ? undefined : a.handle;
     const into = b.straight ? undefined : incoming(b);
     const distance = (v: number, record = false) => {
@@ -55,7 +56,7 @@ export function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
 
 export function beginBend(nodes: Knot[], closed: boolean, start: Point) {
   const { first, t } = nearestSegment(nodes, closed, start);
-  const second = (first + 1) % nodes.length;
+  const second = nextKnot(nodes, first, true);
   const a = nodes[first], b = nodes[second];
   const out = b.straight ? undefined : a.handle;
   const into = b.straight ? undefined : incoming(b);
@@ -85,7 +86,7 @@ export function splitSegment(nodes: Knot[], closed: boolean, point: Point) {
 }
 
 export function splitAt(nodes: Knot[], first: number, t: number) {
-  const second = (first + 1) % nodes.length;
+  const second = nextKnot(nodes, first, true);
   const a = nodes[first], b = nodes[second];
   const mix = (a: Point, b: Point) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   const diff = (a: Point, b: Point) => ({ x: a.x - b.x, y: a.y - b.y });

@@ -340,7 +340,7 @@ test("new artwork is inserted in slide order without renumbering the old animati
   expect(slideEdits(original, next, source)).toBeUndefined();
 });
 
-import { readCurve } from "../src/api/import/curve";
+import { readCurve, writeCurve } from "../src/api/import/curve";
 
 test("custom PowerPoint geometry keeps asymmetric tangents and a curved closing edge", () => {
   const pt = (x: number, y: number) => node("pt", { x: String(x), y: String(y) });
@@ -645,7 +645,7 @@ test("editable fractions, scripts and colored terms round-trip through native Of
   expect(markup).toContain('mathcolor="#B9314F"');
 });
 
-import { shapeLayer } from "../src/api/import/shapes";
+import { shapeLayers } from "../src/api/import/shapes";
 import { writeEnds } from "../src/api/import/write-shape";
 
 test("PowerPoint markers retain independent dimensions and clear an existing end", () => {
@@ -653,13 +653,13 @@ test("PowerPoint markers retain independent dimensions and clear an existing end
   const ln = node("ln", {w:"5"}, node("tailEnd", {type:"triangle"}));
   const line = node("cxnSp", {}, node("spPr", {}, ln));
   const box = {x:0, y:0, width:100, height:0};
-  expect(shapeLayer(line, box, palette, 1)?.style?.endCapSize).toEqual({width:"med", length:"med"});
+  expect(shapeLayers(line, box, palette, 1)[0]?.style?.endCapSize).toEqual({width:"med", length:"med"});
   const ends = {startCap:"stealth", startCapSize:{width:"lg", length:"sm"},
     endCap:"dot", endCapSize:{width:"sm", length:"lg"}} as const;
   writeEnds(ln, ends);
-  expect(shapeLayer(line, box, palette, 1)?.style).toMatchObject(ends);
+  expect(shapeLayers(line, box, palette, 1)[0]?.style).toMatchObject(ends);
   writeEnds(ln, {...ends, endCap:"flat"});
-  const updated = shapeLayer(line, box, palette, 1)?.style;
+  const updated = shapeLayers(line, box, palette, 1)[0]?.style;
   expect(updated?.endCap).toBe("flat");
   expect(updated?.endCapSize).toBeUndefined();
 });
@@ -1039,22 +1039,26 @@ test("simultaneous Spin and Grow preserve separate clocks in either source order
 });
 
 import presets from "../vendor/drawingml/presets.json";
-import { presetCurve } from "../src/api/import/presets";
+import { presetCurves } from "../src/api/import/presets";
 
-test("single-contour PowerPoint shapes stay editable across aspect ratios", () => {
+test("PowerPoint shapes stay editable across aspect ratios", () => {
   const palette = new Palette(node("theme"), node("master"));
   for (const prst of Object.keys(presets)) {
     const shape = node("sp", {}, node("spPr", {}, node("prstGeom", {prst}),
       node("solidFill", {}, node("srgbClr", {val:"3E7CB1"}))));
     for (const width of [60,116,260]) {
-      const layer = shapeLayer(shape, {x:5,y:10,width,height:116}, palette, 1)!;
-      expect(layer.x + layer.width/2).toBeCloseTo(5 + width/2);
-      expect(layer.y + layer.height/2).toBeCloseTo(68);
-      if (["ellipse","roundRect","rect"].includes(prst)) continue;
-      if (layer.content.kind !== "path") throw Error(prst);
-      for (const p of layer.content.nodes) {
-        expect(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1).toBe(true);
-        for (const v of [p.handle,p.incoming]) if (v) expect(Number.isFinite(v.x+v.y)).toBe(true);
+      const layers = shapeLayers(shape, {x:5,y:10,width,height:116}, palette, 1);
+      const expected = presets[prst as keyof typeof presets].paths.filter(p => p.stroke || p.fill !== "none");
+      expect(layers.length,prst).toBe(expected.length);
+      for (const layer of layers) {
+        expect(layer.x + layer.width/2).toBeCloseTo(5 + width/2);
+        expect(layer.y + layer.height/2).toBeCloseTo(68);
+        if (["ellipse","roundRect","rect"].includes(prst)) continue;
+        if (layer.content.kind !== "path") throw Error(prst);
+        for (const p of layer.content.nodes) {
+          expect(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1).toBe(true);
+          for (const v of [p.handle,p.incoming]) if (v) expect(Number.isFinite(v.x+v.y)).toBe(true);
+        }
       }
     }
   }
@@ -1063,8 +1067,8 @@ test("single-contour PowerPoint shapes stay editable across aspect ratios", () =
 test("PowerPoint guide overrides precede reflections and arc tangents survive import", () => {
   const triangle = node("prstGeom", {prst:"triangle"}, node("avLst", {},
     node("gd", {name:"adj",fmla:"val 20000"})));
-  expect(presetCurve(triangle,200,100)!.nodes[1].x).toBeCloseTo(.2);
-  expect(presetCurve(triangle,200,100,true)!.nodes[1].x).toBeCloseTo(.8);
+  expect(presetCurves(triangle,200,100)[0].content.nodes[1].x).toBeCloseTo(.2);
+  expect(presetCurves(triangle,200,100,true)[0].content.nodes[1].x).toBeCloseTo(.8);
   const arc = node("path", {w:"200",h:"100"}, node("moveTo",{},node("pt",{x:"200",y:"50"})),
     node("arcTo",{wR:"100",hR:"50",stAng:"0",swAng:"-5400000"}));
   const { nodes } = readCurve(arc)!;
@@ -1072,4 +1076,35 @@ test("PowerPoint guide overrides precede reflections and arc tangents survive im
   expect(nodes[1].x).toBeCloseTo(.5);
   expect(nodes[1].y).toBeCloseTo(0);
   expect(nodes[1].incoming!.x).toBeCloseTo(.276142,5);
+});
+
+import { contours, pathData, worldKnots } from "../src/api/path";
+import { nearestSegment, splitSegment } from "../src/api/bend";
+
+test("PowerPoint cutouts keep separate closing edges during editing and export", () => {
+  const frame = presetCurves(node("prstGeom", {prst:"frame"}),100,100)[0].content;
+  const nodes = worldKnots(frame,{x:0,y:0,width:100,height:100});
+  const [outer,inner] = contours(nodes);
+  expect(outer.length).toBe(4);
+  expect(inner.length).toBe(4);
+  expect(pathData(nodes,true).match(/Z/g)).toHaveLength(2);
+  const tip = {x:(inner[0].x+inner[3].x)/2,y:(inner[0].y+inner[3].y)/2};
+  expect(nearestSegment(nodes,true,tip).distance).toBeCloseTo(0,3);
+  expect(contours(splitSegment(nodes,true,tip)!.nodes).map(path => path.length)).toEqual([4,5]);
+  const props = node("spPr");
+  writeCurve(props,frame);
+  const path = props.getElementsByTagNameNS("*","path")[0];
+  expect(path.getElementsByTagNameNS("*","close")).toHaveLength(2);
+  expect(readCurve(path)).toEqual(frame);
+});
+
+test("mixed PowerPoint outlines close the perimeter without connecting open details", () => {
+  const cube = presetCurves(node("prstGeom", {prst:"cube"}),100,100);
+  expect(cube.map(p => p.fill)).toEqual(["norm","darkenLess","lightenLess","none"]);
+  const outline = cube[3].content;
+  const [rim,...details] = contours(outline.nodes);
+  expect(outline.closed).toBe(false);
+  expect(rim.at(-1)).toMatchObject({x:rim[0].x,y:rim[0].y});
+  expect(details.map(p => p.length)).toEqual([3,2]);
+  expect(pathData(outline.nodes,false).match(/M/g)).toHaveLength(3);
 });

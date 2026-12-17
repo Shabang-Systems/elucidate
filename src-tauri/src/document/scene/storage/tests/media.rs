@@ -181,8 +181,8 @@ fn local_import_fixture() {
     assert_eq!(scene.order, source.order);
     assert_eq!(scene.object_order, source.object_order);
     for (id, object) in &source.objects {
-        if matches!(object.content, Content::Text { .. }) {
-            assert_eq!(&scene.objects[id], object, "imported text {id}");
+        if matches!(object.content, Content::Text { .. } | Content::Path { .. }) {
+            assert_eq!(&scene.objects[id], object, "imported object {id}");
         }
     }
     for actual in [&source.animation, &scene.animation] {

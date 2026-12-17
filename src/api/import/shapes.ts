@@ -1,4 +1,4 @@
-import { presetCurve } from "./presets";
+import { presetCurves } from "./presets";
 import { defaultCircle, transparent, type Cap, type CapSize } from "../style";
 import { readCurve } from "./curve";
 import { fitPath, type Knot } from "../path";
@@ -22,7 +22,27 @@ function fitCurveAxis(box: Box, nodes: Knot[], axis: "x" | "y") {
   }
 }
 
-export function shapeLayer(node: Element, box: Box, palette: Palette, scale: number): Artwork | undefined {
+// DrawingML's four face shades mix each channel with black or white.
+function shade(color: string, mode: string) {
+  const amount = mode.endsWith("Less") ? .2 : .4;
+  const target = mode.startsWith("lighten") ? 255 : 0;
+  return color.slice(0,7).replace(/[0-9a-f]{2}/gi, byte =>
+    Math.round(parseInt(byte,16)*(1-amount) + target*amount).toString(16).padStart(2,"0")) + color.slice(7);
+}
+
+function lineCap(line: Element | undefined, key: string): [Cap, CapSize?] {
+  const end = child(line,key);
+  const name = end?.getAttribute("type");
+  if (name === "oval" || name === "triangle" || name === "diamond" || name === "arrow" || name === "stealth") {
+    const dimension = (value?: string | null) => value === "sm" || value === "lg" ? value : "med";
+    return [name === "oval" ? "dot" : name, {
+      width: dimension(end?.getAttribute("w")), length: dimension(end?.getAttribute("len")),
+    }];
+  }
+  return [line?.getAttribute("cap") === "rnd" ? "round" : line?.getAttribute("cap") === "sq" ? "square" : "flat"];
+}
+
+export function shapeLayers(node: Element, box: Box, palette: Palette, scale: number): Artwork[] {
   const props = child(node,"spPr");
   const geometry = first(props,"prstGeom");
   const preset = geometry?.getAttribute("prst");
@@ -42,41 +62,46 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
   const xfrm = child(props,"xfrm");
   const flipped = (key: string) => ["1","true"].includes(xfrm?.getAttribute(key) ?? "");
   const h = flipped("flipH"), v = flipped("flipV");
-  const curve = paths?.length === 1 ? readCurve(paths[0], h, v)
-    : geometry && preset && !["rect","ellipse","roundRect","line","straightConnector1"].includes(preset)
-      ? presetCurve(geometry, width/scale, height/scale, h, v) : undefined;
-  if (curve || node.localName === "cxnSp" || preset === "line" || preset === "straightConnector1") {
-    const dimension = (value?: string | null) => value === "sm" || value === "lg" ? value : "med";
-    const cap = (key: string): [Cap, CapSize?] => {
-      const end = child(line, key);
-      const name = end?.getAttribute("type");
-      if (name === "oval" || name === "triangle" || name === "diamond" || name === "arrow" || name === "stealth") {
-        return [name === "oval" ? "dot" : name, {
-          width: dimension(end?.getAttribute("w")), length: dimension(end?.getAttribute("len")),
-        }];
-      }
-      return [line?.getAttribute("cap") === "rnd" ? "round" : line?.getAttribute("cap") === "sq" ? "square" : "flat"];
-    };
-    const [startCap, startCapSize] = cap("headEnd"), [endCap, endCapSize] = cap("tailEnd");
+  const curves = paths ? Array.from(paths).flatMap(path => {
+    const content = readCurve(path,h,v);
+    const fill = path.getAttribute("fill") ?? "norm";
+    const stroke = !["false","0"].includes(path.getAttribute("stroke") ?? "");
+    return content ? [{content,fill,stroke}] : [];
+  }) : geometry && preset && !["rect","ellipse","roundRect","line","straightConnector1"].includes(preset)
+    ? presetCurves(geometry, width/scale, height/scale, h, v) : [];
+  if (curves.length || node.localName === "cxnSp" || preset === "line" || preset === "straightConnector1") {
+    const [startCap, startCapSize] = lineCap(line,"headEnd"), [endCap, endCapSize] = lineCap(line,"tailEnd");
     const ends = { ...style, startCap, endCap, ...(startCapSize && {startCapSize}), ...(endCapSize && {endCapSize}) };
-    if (curve) {
+    if (curves.length) return curves.map(({content,fill,stroke}) => {
       const bounds = { ...box };
-      fitCurveAxis(bounds, curve.nodes, "x");
-      fitCurveAxis(bounds, curve.nodes, "y");
-      return { ...bounds, style: curve.closed ? style : ends, content: curve };
-    }
-    return {...fitPath("line", [{x:h?x+width:x,y:v?y+height:y},{x:h?x:x+width,y:v?y:y+height}],false),
-      style:ends};
+      fitCurveAxis(bounds, content.nodes, "x");
+      fitCurveAxis(bounds, content.nodes, "y");
+      const paint = { ...(content.closed ? style : ends) };
+      if (!stroke) {
+        paint.stroke = transparent;
+        paint.strokeWidth = 0;
+      }
+      if (fill === "none") {
+        paint.fill = transparent;
+        paint.gradient = undefined;
+      } else if (fill !== "norm") {
+        paint.fill = shade(paint.fill,fill);
+        if (paint.gradient) paint.gradient = {...paint.gradient,color:shade(paint.gradient.color,fill)};
+      }
+      return { ...bounds, style: paint, content };
+    });
+    return [{...fitPath("line", [{x:h?x+width:x,y:v?y+height:y},{x:h?x:x+width,y:v?y:y+height}],false),
+      style:ends}];
   }
-  if (fill === transparent && !strokeWidth && !style.gradient) return;
+  if (fill === transparent && !strokeWidth && !style.gradient) return [];
   if (preset === "ellipse") {
-    if (width === height) return {...box,style,content:{kind:"circle"}};
+    if (width === height) return [{...box,style,content:{kind:"circle"}}];
     const nodes = [0,1,2,3].map(i => {
       const angle = Math.PI*i/2;
       return {x:.5+.5*Math.cos(angle),y:.5+.5*Math.sin(angle),handle:{x:-.276142*Math.sin(angle),y:.276142*Math.cos(angle)}};
     });
-    return {...box,style,content:{kind:"path",tool:"pen",closed:true,nodes}};
+    return [{...box,style,content:{kind:"path",tool:"pen",closed:true,nodes}}];
   }
   if (preset === "roundRect") style.radius = Math.min(width,height)*Math.min(.5, Number(first(props,"gd")?.getAttribute("fmla")?.split(" ")[1] ?? 16667)/100000);
-  return {...box,style,content:{kind:"rectangle"}};
+  return [{...box,style,content:{kind:"rectangle"}}];
 }

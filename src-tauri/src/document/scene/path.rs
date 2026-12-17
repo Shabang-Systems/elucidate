@@ -17,6 +17,8 @@ pub(crate) struct Knot {
     pub(super) anchor: Point,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) straight: bool,
+    #[serde(default, rename = "move", skip_serializing_if = "std::ops::Not::not")]
+    pub(super) move_to: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) handle: Option<Point>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -60,6 +62,7 @@ impl Knot {
             handle: None,
             incoming: None,
             straight: false,
+            move_to: false,
         }
     }
 }

@@ -2,7 +2,7 @@ import type { Box, Point } from "./scene";
 
 export type DrawingTool = "line" | "sketch" | "pen";
 // A straight incoming segment ignores the two adjacent tangents.
-export type Knot = Point & { handle?: Point; incoming?: Point; straight?: boolean };
+export type Knot = Point & { move?: boolean; handle?: Point; incoming?: Point; straight?: boolean };
 export type PathContent = { kind: "path"; tool: DrawingTool; nodes: Knot[]; closed: boolean };
 
 export function lineTip(start: Point, end: Point, constrain: boolean) {
@@ -19,7 +19,8 @@ export function incoming(node: Knot) {
 }
 
 export function worldKnots(path: PathContent, box: Box): Knot[] {
-  return path.nodes.map(({ x, y, handle, incoming, straight }) => ({
+  return path.nodes.map(({ x, y, handle, incoming, straight, move }) => ({
+    ...(move && {move}),
     x: box.x + x * box.width, y: box.y + y * box.height, straight,
     handle: handle && { x: handle.x * box.width, y: handle.y * box.height },
     incoming: incoming && { x: incoming.x * box.width, y: incoming.y * box.height },
@@ -28,7 +29,8 @@ export function worldKnots(path: PathContent, box: Box): Knot[] {
 
 export function reverseKnots(nodes: Knot[]) {
   return nodes.map((node, i) => ({
-    x: node.x, y: node.y, straight: nodes[i + 1]?.straight,
+    x: node.x, y: node.y, straight: nodes[i + 1]?.move ? undefined : nodes[i + 1]?.straight,
+    ...(nodes[i+1]?.move && {move:true}),
     handle: incoming(node),
     incoming: node.incoming ? node.handle ?? { x: 0, y: 0 } : undefined,
   })).reverse();
@@ -42,24 +44,49 @@ export function smoothSketch(points: Point[]): Knot[] {
   });
 }
 
+// A move starts another contour without drawing a bridge. Closed contours
+// return to their own start, including when editing the closing segment.
+export function contours(nodes: Knot[]) {
+  const paths: Knot[][] = [];
+  let start = 0;
+  for (let i = 1; i < nodes.length; i++) {
+    if (!nodes[i].move) continue;
+    paths.push(nodes.slice(start,i));
+    start = i;
+  }
+  if (nodes.length) paths.push(start ? nodes.slice(start) : nodes);
+  return paths;
+}
+
+export function nextKnot(nodes: Knot[], index: number, closed: boolean) {
+  if (index + 1 < nodes.length && !nodes[index+1].move) return index+1;
+  if (!closed) return -1;
+  while (index > 0 && !nodes[index].move) index--;
+  return index;
+}
+
 export function pathData(nodes: Knot[], closed: boolean, width = 1, height = 1) {
   if (!nodes.length) return "";
   const point = (node: Knot, offset?: Point) =>
     `${(node.x + (offset?.x ?? 0)) * width} ${(node.y + (offset?.y ?? 0)) * height}`;
-  let d = `M${point(nodes[0])}`;
-  for (let i = 1; i < nodes.length + Number(closed); i++) {
-    const a = nodes[i - 1], b = nodes[i % nodes.length];
-    const control = incoming(b);
-    d += !b.straight && (a.handle || control) ? `C${point(a, a.handle)} ${point(b, control)} ${point(b)}` : `L${point(b)}`;
+  let d = "";
+  for (const path of contours(nodes)) {
+    d += `M${point(path[0])}`;
+    for (let i = 1; i < path.length + Number(closed); i++) {
+      const a = path[i - 1], b = path[i % path.length];
+      const control = incoming(b);
+      d += !b.straight && (a.handle || control) ? `C${point(a, a.handle)} ${point(b, control)} ${point(b)}` : `L${point(b)}`;
+    }
+    if (closed) d += "Z";
   }
-  return closed ? d + "Z" : d;
+  return d;
 }
 
 // Include the extrema of each cubic, even when they fall between anchors.
 function extent(nodes: Knot[], closed: boolean, axis: keyof Point) {
   let min = Infinity, max = -Infinity;
   for (const [i, from] of nodes.entries()) {
-    const to = nodes[i + 1] ?? (closed ? nodes[0] : null);
+    const to = nodes[nextKnot(nodes, i, closed)];
     const p = from[axis];
     min = Math.min(min, p);
     max = Math.max(max, p);

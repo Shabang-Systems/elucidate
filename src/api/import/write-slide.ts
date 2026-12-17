@@ -7,7 +7,7 @@ import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
 export type Insertion = { key?: string; name?: string; item: Scene["objects"][string]; before?: string };
-export type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[] };
+export type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
 // in slide coordinates, so moving a page never moves the shapes in its XML.
@@ -58,7 +58,7 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
     child(background, "bgRef")?.remove();
     writeFill(property(background, "bgPr", []), slide.background);
   }
-  if (slide.insertions) {
+  if (slide.insertions || slide.replacements) {
     const tree = child(surface, "spTree");
     if (!tree) return false;
     // IDs are local to a slide and include non-rendering placeholders.
@@ -71,9 +71,9 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
       next = Math.max(next, Number(id) + 1);
       if (shape.parentElement === tree) nodes.set(id, shape);
     }
-    const spans = groupSpans(slide.insertions);
+    const spans = groupSpans(slide.insertions ?? []);
     const groups = new Map<string, Element>();
-    for (const addition of slide.insertions) {
+    for (const addition of slide.insertions ?? []) {
       let before = addition.before ? nodes.get(addition.before) : undefined;
       if (addition.before && !before) return false;
       let parent = tree;
@@ -89,6 +89,17 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
       }
       if (addition.key) ids?.set(addition.key, next);
       if (!insertShape(parent, addition, next++, scale, before, links)) return false;
+    }
+    for (const [id, members] of slide.replacements ?? []) {
+      const source = nodes.get(id);
+      if (!source) return false;
+      const group = insertGroup(tree, members, Number(id), scale, source);
+      const meta = child(child(source,"nvSpPr"),"cNvPr");
+      if (meta) child(child(group,"nvGrpSpPr"),"cNvPr")!.replaceWith(meta.cloneNode(true));
+      for (const item of members) {
+        if (!insertShape(group, {item}, next++, scale)) return false;
+      }
+      source.remove();
     }
   }
   return true;

@@ -70,6 +70,7 @@ fn expand(mut nodes: Vec<Knot>, target: &[Knot], closed: bool) -> Option<Value> 
             a = Knot {
                 anchor,
                 straight: false,
+                move_to: false,
                 handle: Some(add(right, anchor, -1.)),
                 incoming: Some(add(left, anchor, -1.)),
             };
@@ -86,24 +87,35 @@ fn expand(mut nodes: Vec<Knot>, target: &[Knot], closed: bool) -> Option<Value> 
 }
 
 pub(super) fn mix(start: &Value, end: &Value, closed: bool, t: f64) -> Option<Value> {
-    let a = start.as_array()?.len();
-    let b = end.as_array()?.len();
-    if a == b {
+    let a = start.as_array()?;
+    let b = end.as_array()?;
+    if a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x["move"] == y["move"]) {
         return None;
     }
-    let from = controls(start, closed)?;
-    let to = controls(end, closed)?;
-    if a < b {
-        Some(super::interpolate::mix(
-            &expand(from, &to, closed)?,
-            &json!(to),
-            t,
-        ))
-    } else {
-        Some(super::interpolate::mix(
-            &json!(from),
-            &expand(to, &from, closed)?,
-            t,
-        ))
+    // Subdivide each perimeter independently. A hole must never borrow
+    // anchors from the surrounding outline, even if total counts match.
+    let split = |_: &Value, next: &Value| next["move"] != true;
+    let mut targets = b.chunk_by(split);
+    let mut result = Vec::new();
+    for source in a.chunk_by(split) {
+        let target = targets.next()?;
+        let mut from = json!(source);
+        let mut to = json!(target);
+        if source.len() != target.len() {
+            let left = controls(&from, closed)?;
+            let right = controls(&to, closed)?;
+            if left.len() < right.len() {
+                from = expand(left, &right, closed)?;
+                to = json!(right);
+            } else {
+                to = expand(right, &left, closed)?;
+                from = json!(left);
+            }
+        }
+        let Value::Array(mut part) = super::interpolate::mix(&from, &to, t) else {
+            return None;
+        };
+        result.append(&mut part);
     }
+    targets.next().is_none().then_some(Value::Array(result))
 }
