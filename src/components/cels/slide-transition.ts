@@ -23,6 +23,10 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const morphs = step.morphs.filter(m => visible.has(m.from) && visible.has(m.to));
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
+  if (!morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
+    motion.dissolve = t;
+    return { motion, sample: after };
+  }
   const background = `color-mix(in srgb, ${a.background ?? "var(--color-slide)"} ${100*(1-t)}%, ${b.background ?? "var(--color-slide)"})`;
   const sample = [
     { ...b, background, opacity: (a.opacity ?? 1)*(1-t) + (b.opacity ?? 1)*t },

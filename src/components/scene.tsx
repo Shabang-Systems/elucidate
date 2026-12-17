@@ -13,6 +13,7 @@ export type Item = Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: num
 export type SceneTransition = {
   before: Item[];
   after: Item[];
+  dissolve?: number;
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
@@ -33,6 +34,15 @@ type SceneProps = {
 export type Translation = CSSProperties & { "--drag-x": string; "--drag-y": string };
 
 export default memo(function Scene({ items, copying, movingIds, ...props }: SceneProps) {
+  const fade = props.transition;
+  if (fade?.dissolve !== undefined) {
+    // Composite the two opaque pages once. Fading each object independently
+    // leaks the background through coincident shapes and overlapping ink.
+    return <>
+      <SceneLayer items={fade.before} zoom={props.zoom} ghost />
+      <g opacity={fade.dissolve}><SceneLayer items={fade.after} zoom={props.zoom} ghost /></g>
+    </>;
+  }
   if (!copying || !movingIds) return <SceneLayer items={items} movingIds={movingIds} {...props} />;
   const copies = items.filter(item => movingIds.has(item.id) || (item.parent != null && movingIds.has(item.parent)));
   return <>

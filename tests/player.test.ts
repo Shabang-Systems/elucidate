@@ -45,3 +45,17 @@ test("nested tracks use the parent clock, carry translation and inherit visibili
   expect(at(1)[2]).toMatchObject({x:130, opacity:0.5});
   expect(scene.objects.x.x).toBe(10);
 });
+
+import { slideTransition } from "../src/components/cels/slide-transition";
+
+test("a whole-slide fade composites once and a linked object still moves independently", () => {
+  const route = { from: "a", to: "b", automatic: false, delay: 0 };
+  const step = entrance(structuredClone(emptyAnimation), "link");
+  step.ease = "linear";
+  const page = { kind: "slide" as const, id: "b", x: 0, y: 0, width: 400, height: 300 };
+  const from = [page, { ...page, kind: "object" as const, id: "x" }];
+  const to = [page, { ...page, kind: "object" as const, id: "y" }];
+  expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBe(.5);
+  step.morphs.push({ from: "x", to: "y", mode: "move", matching: "content", unit: "textbox" });
+  expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBeUndefined();
+});
