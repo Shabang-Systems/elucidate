@@ -6,7 +6,8 @@ import { groupSpans, insertGroup } from "./write-groups";
 import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
-export type Insertion = { key?: string; name?: string; item: Scene["objects"][string]; before?: string };
+type Caption = { key: string; group: string; item: Scene["objects"][string] };
+export type Insertion = { caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
 export type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
@@ -88,6 +89,10 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
         before = undefined;
       }
       if (addition.key) ids?.set(addition.key, next);
+      if (addition.caption) {
+        ids?.set(addition.caption.key, next);
+        ids?.set(addition.caption.group, next);
+      }
       if (!insertShape(parent, addition, next++, scale, before, links)) return false;
     }
     for (const [id, members] of slide.replacements ?? []) {

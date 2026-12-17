@@ -1,10 +1,24 @@
+import { measureTextHeight, naturalTextSize } from "../../components/text-metrics";
 import type { Box } from "../scene";
 import type { Typography } from "../style";
 
 type Metrics = { width: number; height: number; baseline?: number };
 type Format = Pick<Typography, "size" | "align" | "vertical" | "lineHeight">;
 
-export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: "fixed" | "none" | "auto",
+type Wrap = "fixed" | "none" | "auto";
+
+// The Office baseline correction is a translation for a fixed-size text box.
+// Undo it when writing the native shape so repeated imports cannot accumulate it.
+export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, writing = false) {
+  const uniform = (type.font === "Carlito" || type.font === "Calibri") &&
+    !text.includes("\n") && !type.runs?.some(mark => mark.size);
+  if (writing && !uniform) return box;
+  const natural = naturalTextSize(text, type, uniform);
+  const area = placeTextBox(box, type, natural, wrap, 12700 * scale, width => measureTextHeight(text, width, type));
+  return writing ? { ...box, y: box.y - (area.y - box.y) } : area;
+}
+
+export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wrap,
   point: number, measureHeight: (width: number) => number) {
   const area = { ...box };
   const { width, height } = box;

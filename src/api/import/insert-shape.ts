@@ -1,3 +1,4 @@
+import { officeTextBox } from "./text-placement";
 import { formula } from "./write-equation";
 import { STRINGS } from "../../assets/strings.js";
 import type { Insertion } from "./write-slide";
@@ -80,7 +81,7 @@ export function shapePlan(item: Layer, scale: number) {
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 
-export function insertShape(tree: Element, { item, name }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
+export function insertShape(tree: Element, { item, name, caption }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
   const plan = shapePlan(item, scale);
   if (!plan) return false;
   const picture = item.content.kind === "image";
@@ -110,11 +111,32 @@ export function insertShape(tree: Element, { item, name }: Insertion, id: number
     guide.setAttribute("name", "adj");
     guide.setAttribute("fmla", "val " + Math.round(plan.radius * 100000));
   }
+  const insets = { lIns: 0, tIns: 0, rIns: 0, bIns: 0 };
+  if (caption) {
+    const text = shapePlan(caption.item, scale)?.change;
+    const outer = plan.change.box, inner = text?.box;
+    if (!text?.lettering || !inner || !outer) return false;
+    plan.change.text = text.text;
+    plan.change.lettering = text.lettering;
+    insets.lIns = inner.x - outer.x;
+    insets.tIns = inner.y - outer.y;
+    insets.rIns = outer.width - inner.width - insets.lIns;
+    insets.bIns = outer.height - inner.height - insets.tIns;
+  }
+  if (plan.change.lettering && plan.change.text && plan.change.box) {
+    const box = caption?.item ?? item;
+    const source = officeTextBox(box, plan.change.lettering.type, plan.change.text, scale, "fixed", true);
+    const dy = Math.round(source.y / scale) - Math.round(box.y / scale);
+    if (caption) {
+      insets.tIns += dy;
+      insets.bIns -= dy;
+    } else plan.change.box.y += dy;
+  }
   if (plan.change.lettering || plan.change.equation) {
-    flags.setAttribute("txBox", "1");
+    if (!caption) flags.setAttribute("txBox", "1");
     const body = presentationNode(shape, "txBody");
     const settings = property(body, "bodyPr", []);
-    for (const inset of ["lIns", "tIns", "rIns", "bIns"]) settings.setAttribute(inset, "0");
+    for (const [key, value] of Object.entries(insets)) settings.setAttribute(key, String(value));
     settings.setAttribute("wrap", "square");
     property(settings, "noAutofit", []);
     property(body, "p", ["bodyPr"]);

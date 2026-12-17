@@ -1,11 +1,10 @@
-import { placeTextBox } from "./text-placement";
+import { officeTextBox } from "./text-placement";
 import type { MathLabel } from "./math-label";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
-import { measureTextHeight, naturalTextSize } from "../../components/text-metrics";
 import { readBullet } from "./list";
 import { equation } from "../media/math";
 import { latex } from "./equation";
@@ -122,12 +121,8 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   if (!text.trim()) return;
   if (marks.length) type.runs = marks;
-  const uniform = (font === "Carlito" || font === "Calibri") &&
-    !text.includes("\n") && !marks.some(mark => mark.size);
-  const natural = naturalTextSize(text, type, uniform);
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
-  const bounds = placeTextBox(area, type, natural, wrap === "none" ? "none" : fixed ? "fixed" : "auto",
-    12700 * scale, width => measureTextHeight(text, width, type));
+  const bounds = officeTextBox(area, type, text, scale, wrap === "none" ? "none" : fixed ? "fixed" : "auto");
   return {...bounds,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};
 }

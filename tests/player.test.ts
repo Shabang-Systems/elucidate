@@ -160,3 +160,24 @@ test("PowerPoint exports independently animated children at slide level and keep
   }
   expect(objects[0].groups).toEqual(["outer","pair"]);
 });
+
+import { labeledShapes } from "../src/player/powerpoint-labels";
+
+test("shared transparency keeps an inset caption editable without merging independently targeted artwork", () => {
+  const box = {x:20,y:30,width:200,height:100,parent:"s"};
+  const shape = {key:"a",item:{...box,content:{kind:"rectangle" as const}}};
+  const label = {key:"b",item:{...box,x:40,y:40,width:160,height:80,content:{kind:"text" as const,text:"Caption"}}};
+  const pair = [shape,label];
+  const transparency = {automatic:false,delay:0,effects:pair.map(({key}) =>
+    ({target:key,group:"g",period:1000,temporaryOpacity:.5}))};
+  const paint = {automatic:false,delay:0,effects:[{target:"b",period:1000,paint:{attribute:"style.color",color:"#B9314F"}}]};
+  const merged = labeledShapes(pair,[paint,transparency]);
+  expect(merged).toHaveLength(1);
+  expect(merged[0].caption).toEqual({key:"b",group:"g",item:label.item});
+  expect(shape).not.toHaveProperty("caption");
+  const move = {automatic:false,delay:0,effects:[{target:"b",period:500,path:"M 0 0 L .1 .2 E"}]};
+  expect(labeledShapes(pair,[move,transparency])).toEqual(pair);
+  expect(labeledShapes([shape,{...label,name:"!!caption"}],[transparency])).toHaveLength(2);
+  expect(labeledShapes([shape,{...label,item:{...label.item,x:100}}],[transparency])).toHaveLength(2);
+  expect(labeledShapes([shape,{...shape,key:"c"},label],[transparency])).toHaveLength(3);
+});

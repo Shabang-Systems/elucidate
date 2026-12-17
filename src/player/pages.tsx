@@ -1,3 +1,4 @@
+import { labeledShapes } from "./powerpoint-labels";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
@@ -127,6 +128,7 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
       for (const addition of patch.insertions ?? []) {
         if (addition.key) addition.name = timing.names.get(addition.key);
       }
+      if (builds && patch.insertions) patch.insertions = labeledShapes(patch.insertions, builds);
       const ids = new Map<string, number>();
       if (!writeSlide(root, patch, scale, await pictures.attach(key, patch), ids)) throw new Error("invalid_slide");
       if (builds?.length) writeBuilds(root, builds, ids);
