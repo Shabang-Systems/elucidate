@@ -110,3 +110,44 @@ test("untimed Morph uses half a second and shortening the slide also retimes inh
   setLinkTiming(step, "b", { ease: "cut" }, "b");
   expect(playbackDuration(step)).toBe(.4);
 });
+
+import { timingEdits } from "../src/api/import/write-timing";
+
+test("round-trip advance belongs to source, duration to destination and other edits never go missing", () => {
+  const original = structuredClone(emptyAnimation);
+  connect(original, page("a", ["x"]), page("b", ["y"], node("transition", {}, node("morph"))));
+  const addresses = { a: {part: "one", shape: ""}, b: {part: "two", shape: ""} };
+  const next = structuredClone(original);
+  const [key, link] = Object.entries(next.slideLinks!)[0];
+  link.automatic = true;
+  link.delay = 1.75;
+  setLinkTiming(next.transitions[key], "b", { ease: "ease", duration: 1.25 }, "b");
+  const changes = timingEdits(original, next, addresses)!;
+  expect(changes.get("one")?.advance).toEqual(link);
+  expect(changes.get("two")?.duration).toBe(1.25);
+  expect(changes.get("one")?.duration).toBeUndefined();
+  expect(changes.get("two")?.advance).toBeUndefined();
+  next.transitions[key].morphs.length = 0;
+  expect(timingEdits(original, next, addresses)).toBeUndefined();
+});
+
+test("grouped label and shape share one native blink and a keyframe delay", () => {
+  const original = structuredClone(emptyAnimation);
+  const slide = page("s", ["shape", "label"]);
+  slide.drawing.targets.set("group", slide.sheet.items);
+  const effects = builds(original, slide, node("timing", {},
+    node("cTn", {id:"5", presetClass:"emph", presetID:"35", repeatCount:"5000", nodeType:"clickEffect"},
+      node("cBhvr", {}, node("cTn", {dur:"200"}), node("spTgt", {spid:"group"}))),
+  ));
+  const addresses = { s: {part:"one", shape:"", effects} };
+  const next = structuredClone(original);
+  const frame = next.sequences.s[0];
+  frame.delay = .45;
+  const step = next.transitions[frame.id];
+  const timing = { ease:"linear", duration:1.2, blinks:4 };
+  setLinkTiming(step, "shape", timing, undefined, ["shape", "label"]);
+  expect(step.changes.label.timing).toEqual(timing);
+  expect(timingEdits(original, next, addresses)?.get("one")?.effects.get("5")).toEqual({delay:.45, timing});
+  setLinkTiming(step, "label", { ...timing, duration:2 });
+  expect(timingEdits(original, next, addresses)).toBeUndefined();
+});

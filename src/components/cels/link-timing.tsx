@@ -1,3 +1,5 @@
+import { selectGroups } from "../../api/groups";
+import { useAppSelector } from "../../api/store";
 import { useState } from "react";
 import type { Timing } from "../../api/animation";
 import { linkTiming, setLinkTiming } from "../../api/cels/timing";
@@ -30,12 +32,14 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
 
 export function LinkTiming({ id }: { id: string }) {
   const { transition, modify } = useCel();
+  const groups = useAppSelector(selectGroups);
+  const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const timing = linkTiming(transition, id);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
-    setLinkTiming(step, id, value, data.slideLinks?.[key]?.to);
+    setLinkTiming(step, id, value, data.slideLinks?.[key]?.to, group ? groups.members.get(group) : undefined);
   });
   return <>
     <label className="grid grid-cols-[4rem_1fr] items-center gap-2">

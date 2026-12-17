@@ -1,3 +1,6 @@
+import { equivalent } from "./equivalent";
+import type { EffectMap } from "./timing";
+import { timingEdits, writeTiming } from "./write-timing";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Scene } from "../scene";
 import { writeShape, type Revision } from "./write-shape";
@@ -5,7 +8,7 @@ import { placement, type Space } from "./placement";
 import { Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
-type Address = { part: string; shape: string; space?: Space };
+type Address = { part: string; shape: string; space?: Space; effects?: EffectMap };
 export type Addresses = Record<string,Address>;
 type Metadata = { original: Scene; addresses: Addresses };
 const preview = new Map<string,{source:File;metadata:Metadata}>();
@@ -25,15 +28,6 @@ export async function archive(file: File, scene: Scene, addresses: Addresses) {
   payload.set(index,4);
   payload.set(new Uint8Array(await file.arrayBuffer()),4+index.length);
   await invoke("archive_presentation",payload);
-}
-
-function equivalent(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a === "number" && typeof b === "number") return Math.abs(a-b)<1e-8;
-  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
-  const keys = Object.keys(a);
-  return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwnProperty.call(b,k) &&
-    equivalent(Reflect.get(a,k),Reflect.get(b,k)));
 }
 
 type Layer = Scene["objects"][string];
@@ -88,7 +82,9 @@ export async function originalPresentation(scene: Scene) {
   if (!metadata) return;
   const {original,addresses}=metadata;
   if (!equivalent(original.order,scene.order) || !equivalent(original.slides,scene.slides) ||
-      !equivalent(original.objectOrder,scene.objectOrder) || !equivalent(original.animation,scene.animation)) return;
+      !equivalent(original.objectOrder,scene.objectOrder)) return;
+  const timings = timingEdits(original.animation, scene.animation, addresses);
+  if (!timings) return;
   const edits = new Map<string, Map<string, Revision>>();
   const members = new Map<string, string[]>();
   for (const id of scene.objectOrder) {
@@ -118,14 +114,16 @@ export async function originalPresentation(scene: Scene) {
   }
   const bytes = saved ? await saved.source.arrayBuffer() : await invoke<ArrayBuffer>("presentation_source",{metadata:false});
   if (!bytes.byteLength) return;
-  if (!edits.size) return new Uint8Array(bytes);
+  if (!edits.size && !timings.size) return new Uint8Array(bytes);
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
-  for (const [key,changes] of edits) {
+  for (const key of new Set([...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);
+    const timing = timings.get(key);
+    if (timing && !writeTiming(doc, timing)) return;
     const shapes = new Map(Array.from(doc.getElementsByTagNameNS("*","cNvPr"), meta =>
       [meta.getAttribute("id"), meta.parentElement?.parentElement]));
-    for (const [id, change] of changes) {
+    for (const [id, change] of edits.get(key) ?? []) {
       const shape = shapes.get(id);
       if (!shape || !writeShape(shape, change)) return;
     }

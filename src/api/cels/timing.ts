@@ -14,7 +14,19 @@ export function linkTiming(step: Transition | undefined, id: string): Timing {
 
 // The slide owns the default clock for its incoming objects. Explicit
 // per-object timings continue to override that clock.
-export function setLinkTiming(step: Transition, id: string, timing: Timing, slide?: string) {
+export function setLinkTiming(step: Transition, id: string, timing: Timing, slide?: string, members?: string[]) {
+  // One Office shape can have a separate background and label in the scene.
+  // Keep synchronized blinks together until the user enters the group.
+  const original = step.changes[id]?.timing;
+  if (original?.blinks !== undefined && members) {
+    for (const key of members) {
+      const current = step.changes[key]?.timing;
+      if (current?.blinks === original.blinks && current.duration === original.duration &&
+          current.ease === original.ease && !current.curve && !original.curve) {
+        step.changes[key].timing = { ...timing };
+      }
+    }
+  }
   (step.changes[id] ??= {}).timing = timing;
   if (id !== slide) return;
   step.ease = timing.ease;

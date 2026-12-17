@@ -5,8 +5,11 @@ import { child, first, num } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
 
+export type EffectMap = Record<string, { node: string; targets: string[] }[]>;
+
 export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
+  const effects: EffectMap = {};
   let frame: Keyframe | undefined;
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
@@ -21,6 +24,8 @@ export function builds(data: Animation, page: Page, root: Element) {
         delay:num(first(child(node,"stCondLst"),"cond"),"delay")/1000};
       (data.sequences[owner] ??= []).push(frame);
     }
+    const source = node.getAttribute("id");
+    if (source) (effects[frame.id] ??= []).push({ node: source, targets: layers.map(layer => layer.id) });
     const step = entrance(data,frame.id);
     const range = first(target,"pRg");
     const kind = node.getAttribute("presetClass");
@@ -69,6 +74,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       rows.splice(0,rows.length,...patch.paragraphs);
     }
   }
+  return effects;
 }
 
 export function connect(data: Animation, from: Page, to: Page) {

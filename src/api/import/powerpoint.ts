@@ -33,7 +33,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
       width:1920,height,x:0,y:0,items,background:palette.paint(first(root,"bgPr"),"#FFFFFF")};
     const page = {sheet,drawing,transition:first(root,"transition")};
-    builds(data,page,root);
+    addresses[sheet.id] = { part: key, shape: "", effects: builds(data, page, root) };
     if (pages.length) connect(data,pages[pages.length-1],page);
     pages.push(page);
   }

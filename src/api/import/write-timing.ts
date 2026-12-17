@@ -1,0 +1,108 @@
+import type { Animation, SlideLink, Timing } from "../animation";
+import type { Addresses } from "./original";
+import { equivalent } from "./equivalent";
+import { child, first } from "./xml";
+
+type EffectEdit = { delay?: number; timing?: Timing };
+type SlideEdit = { advance?: SlideLink; duration?: number; effects: Map<string, EffectEdit> };
+
+const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
+
+// Mirror only edits representable by the original timing graph. Any other
+// difference must prevent a stale source presentation from being exported.
+export function timingEdits(original: Animation | undefined, next: Animation | undefined, addresses: Addresses) {
+  const edits = new Map<string, SlideEdit>();
+  if (equivalent(original, next)) return edits;
+  if (!original || !next) return;
+  const projected = structuredClone(original);
+  const slide = (id: string) => {
+    const part = addresses[id].part;
+    const edit = edits.get(part) ?? { effects: new Map<string, EffectEdit>() };
+    edits.set(part, edit);
+    return edit;
+  };
+  for (const [id, route] of Object.entries(projected.slideLinks ?? {})) {
+    const update = next.slideLinks?.[id];
+    if (!update || !addresses[route.from] || !addresses[route.to]) return;
+    if (route.automatic !== update.automatic || route.delay !== update.delay) {
+      if (!update.automatic && update.delay) return;
+      route.automatic = update.automatic;
+      route.delay = update.delay;
+      slide(route.from).advance = route;
+    }
+    const step = projected.transitions[id];
+    const current = step?.changes[route.to]?.timing;
+    const duration = next.transitions[id]?.changes[route.to]?.timing?.duration;
+    if (current && duration && current.duration !== duration && current.ease !== "cut") {
+      current.duration = step.duration = duration;
+      slide(route.to).duration = duration;
+    }
+  }
+  for (const [owner, frames] of Object.entries(projected.sequences)) {
+    for (const [index, frame] of frames.entries()) {
+      const update = next.sequences[owner]?.[index];
+      const step = projected.transitions[frame.id];
+      const target = next.transitions[frame.id];
+      if (!update || !step || !target) return;
+      for (const { node, targets } of addresses[owner]?.effects?.[frame.id] ?? []) {
+        const patch: EffectEdit = {};
+        if (frame.delay !== update.delay) patch.delay = update.delay;
+        const timing = target.changes[targets[0]]?.timing;
+        if (timing?.blinks && timing.duration && !equivalent(timing, step.changes[targets[0]]?.timing)) {
+          if (timing.ease !== "linear" || timing.curve || !Number.isInteger(timing.blinks)) return;
+          for (const key of targets) {
+            if (!step.changes[key]?.timing?.blinks) return;
+            step.changes[key].timing = timing;
+          }
+          patch.timing = timing;
+        }
+        if (patch.delay !== undefined || patch.timing) slide(owner).effects.set(node, patch);
+      }
+      if (addresses[owner]?.effects?.[frame.id]?.length) frame.delay = update.delay;
+    }
+  }
+  return equivalent(projected, next) ? edits : undefined;
+}
+
+export function writeTiming(root: Element, edit: SlideEdit) {
+  const transitions = Array.from(root.getElementsByTagNameNS("*", "transition"));
+  if (!transitions.length && edit.advance) {
+    const transition = root.ownerDocument.createElementNS(root.namespaceURI, "p:transition");
+    root.insertBefore(transition, child(root, "timing") ?? child(root, "extLst") ?? null);
+    transitions.push(transition);
+  }
+  // Advance is stored on the outgoing slide, duration on the incoming one.
+  // Keep both branches of AlternateContent in sync for older Office readers.
+  for (const entry of transitions) {
+    if (edit.advance) {
+      entry.setAttribute("advClick", edit.advance.automatic ? "0" : "1");
+      if (edit.advance.automatic) entry.setAttribute("advTm", milliseconds(edit.advance.delay));
+      else entry.removeAttribute("advTm");
+    }
+    if (edit.duration) {
+      entry.setAttribute("spd", edit.duration < .65 ? "fast" : edit.duration < .9 ? "med" : "slow");
+      if (entry.parentElement?.localName !== "Fallback") {
+        entry.setAttributeNS("http://schemas.microsoft.com/office/powerpoint/2010/main", "p14:dur", milliseconds(edit.duration));
+      }
+    }
+  }
+  if (edit.duration && !transitions.length) return false;
+  const nodes = new Map(Array.from(root.getElementsByTagNameNS("*", "cTn"), n => [n.getAttribute("id"), n]));
+  for (const [key, { delay, timing }] of edit.effects) {
+    const node = nodes.get(key);
+    if (!node) return false;
+    if (delay !== undefined) {
+      const condition = child(child(node, "stCondLst"), "cond");
+      if (!condition) return false;
+      condition.setAttribute("delay", milliseconds(delay));
+    }
+    if (timing?.blinks && timing.duration) {
+      const cycle = child(first(node, "cBhvr"), "cTn");
+      const period = milliseconds(timing.duration / timing.blinks);
+      if (!cycle || node.getAttribute("presetID") !== "35" || period === "0") return false;
+      node.setAttribute("repeatCount", String(timing.blinks * 1000));
+      cycle.setAttribute("dur", period);
+    }
+  }
+  return true;
+}
