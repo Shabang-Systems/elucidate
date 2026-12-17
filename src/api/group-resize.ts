@@ -1,3 +1,4 @@
+import { groupBounds, rotationPivot, type Member } from "./pivot";
 import { subtree, type Insets } from "./frame";
 import type { Box, Point, Scene } from "./scene";
 import { directions, reflectedContent, type Handle } from "./selection";
@@ -5,23 +6,6 @@ import { defaultPath, defaultText } from "./style";
 import { mirrorText } from "./transform";
 
 export type GroupResize = { type: "resizeGroup"; id: string; handle: Handle; delta: Point };
-
-type Member = Box & { rotation?: number; content?: { kind: string } };
-
-export function groupBounds(items: Iterable<Member | undefined>) {
-  let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
-  for (const item of items) {
-    if (!item) continue;
-    const angle = (item.content?.kind === "circle" ? 0 : item.rotation ?? 0) * Math.PI / 180;
-    const sin = Math.abs(Math.sin(angle)), cos = Math.abs(Math.cos(angle));
-    const w = cos * item.width + sin * item.height, h = sin * item.width + cos * item.height;
-    x = Math.min(x, item.x + (item.width - w) / 2);
-    y = Math.min(y, item.y + (item.height - h) / 2);
-    right = Math.max(right, item.x + (item.width + w) / 2);
-    bottom = Math.max(bottom, item.y + (item.height + h) / 2);
-  }
-  if (Number.isFinite(x)) return { x, y, width: right - x, height: bottom - y };
-}
 
 export type SelectionTransform = { type: "transformSelection"; ids: string[]; field: "x" | "y" | "rotation" | "opacity"; value: number };
 
@@ -39,16 +23,17 @@ export function transformSelection(scene: Scene, edit: GroupResize | SelectionTr
   if (edit.type === "transformSelection") {
     const { field, value } = edit;
     const angle = value * Math.PI / 180;
+    const pivot = field === "rotation" ? rotationPivot([...roots].sort().map(key => world.get(key)!)) : undefined;
     for (const [key, p] of world) {
       const o = scene.objects[key];
       if (field === "opacity") o.opacity = value;
-      else if (field === "rotation") {
-        const dx = p.x - bounds.x + (p.width - bounds.width) / 2;
-        const dy = p.y - bounds.y + (p.height - bounds.height) / 2;
+      else if (pivot) {
+        const dx = p.x + p.width / 2 - pivot.x;
+        const dy = p.y + p.height / 2 - pivot.y;
         o.x += (Math.cos(angle) - 1) * dx - Math.sin(angle) * dy;
         o.y += Math.sin(angle) * dx + (Math.cos(angle) - 1) * dy;
         o.rotation = (o.rotation ?? 0) + value;
-      } else o[field] += value;
+      } else if (field === "x" || field === "y") o[field] += value;
     }
     return;
   }

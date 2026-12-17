@@ -56,6 +56,8 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
   };
   const layer = items.map(item => {
     const { id, kind, x, y, width, height, name } = item;
+    const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
+    const transform = moving ? "translate(var(--drag-x), var(--drag-y))" : undefined;
     if (kind === "object") {
       if (item.frame) {
         const clips = ancestors.get(item.frame) ?? [];
@@ -64,12 +66,13 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
       }
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
-      return clipped(id, <ScenePose key={id} item={item} from={before.get(morph?.from ?? id)} to={after.get(id)}
-        zoom={zoom} interactive={interactive} movingIds={movingIds} ghost={ghost} morph={morph} transition={transition} />);
+      // Pointer deltas are in canvas coordinates, outside the object's rotation.
+      return clipped(id, <g key={id} style={{ transform }}>
+        <ScenePose item={item} from={before.get(morph?.from ?? id)} to={after.get(id)}
+          zoom={zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
+      </g>);
     }
     const box = { x, y, width, height };
-    const moving = movingIds?.has(id);
-    const transform = moving ? "translate(var(--drag-x), var(--drag-y))" : undefined;
     return (
       <g key={id} style={{ transform }}>
         {zoom && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}

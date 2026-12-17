@@ -9,6 +9,7 @@ mod group;
 mod group_resize;
 mod membership;
 mod path;
+mod pivot;
 mod reflow;
 mod resize;
 mod stack;

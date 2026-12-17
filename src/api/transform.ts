@@ -1,3 +1,4 @@
+import { groupBounds, rotationPivot, type Member } from "./pivot";
 import { subtree, type Insets } from "./frame";
 import { reflectedContent } from "./selection";
 import { defaultText } from "./style";
@@ -26,26 +27,24 @@ export function transformObjects(scene: Scene, ids: string[], action: Transform)
   const rotate = action === "left" || action === "right";
   const x = action === "flipX" || action === "right";
   const flip: [boolean, boolean] = [x, !x];
-  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  const world = new Map<string, { x: number; y: number }>();
+  const world = new Map<string, Member>();
   const selected = new Set(ids);
   for (const id of subtree(scene, ids)) {
     const o = scene.objects[id];
     if (!o) return;
     const base = o.parent === null ? null : scene.slides[o.parent];
     const p = { x: o.x + (base?.x ?? 0), y: o.y + (base?.y ?? 0) };
-    world.set(id, p);
-    if (!selected.has(id)) continue;
-    left = Math.min(left, p.x);
-    top = Math.min(top, p.y);
-    right = Math.max(right, p.x + o.width);
-    bottom = Math.max(bottom, p.y + o.height);
+    world.set(id, { ...p, width: o.width, height: o.height, rotation: o.rotation, content: o.content });
   }
+  const items = [...selected].sort().map(id => world.get(id)!);
+  const bounds = groupBounds(items);
+  if (!bounds) return;
+  const pivot = rotate ? rotationPivot(items) : { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
   for (const [id, p] of world) {
     const o = scene.objects[id];
     const { width, height, content, sizing } = o;
-    const dx = p.x + (width - left - right) / 2;
-    const dy = p.y + (height - top - bottom) / 2;
+    const dx = p.x + width / 2 - pivot.x;
+    const dy = p.y + height / 2 - pivot.y;
     if (rotate) {
       o.width = height;
       o.height = width;

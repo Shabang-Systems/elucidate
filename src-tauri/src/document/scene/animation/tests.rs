@@ -443,6 +443,7 @@ fn grouped_tick_stays_on_the_rim_through_a_turn() {
         let t = i as f64 / 20.;
         let frame = scene.evaluate("s", 1, t).unwrap();
         let ring = &frame.objects["a"];
+        assert_eq!(ring.local, scene.objects["a"].local);
         let tick = &frame.objects["tick"];
         assert_eq!(tick.width, 0.5);
         let x = tick.local.x + tick.width / 2. - ring.local.x - 50.;

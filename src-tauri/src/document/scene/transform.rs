@@ -1,3 +1,4 @@
+use super::pivot::{RotationBox, bounds_of, rotation_pivot};
 use super::{Change, Content, Placement, Point, Scene, flex::Direction};
 use serde::Deserialize;
 use std::{collections::HashSet, mem::swap, sync::Arc};
@@ -22,44 +23,37 @@ impl Transform {
     }
 }
 
-pub(super) fn bounds_of(boxes: impl Iterator<Item = (Point, f64, f64, f64)>) -> [f64; 4] {
-    let (mut left, mut top, mut right, mut bottom) = (
-        f64::INFINITY,
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-        f64::NEG_INFINITY,
-    );
-    for (p, width, height, angle) in boxes {
-        let (sin, cos) = angle.to_radians().sin_cos();
-        let w = cos.abs() * width + sin.abs() * height;
-        let h = sin.abs() * width + cos.abs() * height;
-        left = left.min(p.x + (width - w) / 2.);
-        top = top.min(p.y + (height - h) / 2.);
-        right = right.max(p.x + (width + w) / 2.);
-        bottom = bottom.max(p.y + (height + h) / 2.);
-    }
-    [left, top, right, bottom]
-}
-
 impl Scene {
-    pub(super) fn selection_bounds(&self, ids: &HashSet<String>) -> Result<[f64; 4], &'static str> {
+    fn selection_boxes(&self, ids: &HashSet<String>) -> Result<Vec<RotationBox>, &'static str> {
         if ids.is_empty() {
             return Err("invalid_selection");
         }
-        let boxes = ids
-            .iter()
+        let mut keys: Vec<_> = ids.iter().collect();
+        keys.sort_unstable();
+        keys.into_iter()
             .map(|id| {
                 let o = self.objects.get(id).ok_or("unknown_object")?;
-                let p = self.world_origin(o, Point::default());
-                let angle = if matches!(o.content, Content::Circle { .. }) {
-                    0.
-                } else {
-                    o.playback.rotation
-                };
-                Ok((p, o.width, o.height, angle))
+                Ok(RotationBox {
+                    origin: self.world_origin(o, Point::default()),
+                    width: o.width,
+                    height: o.height,
+                    rotation: o.playback.rotation,
+                    circle: matches!(o.content, Content::Circle { .. }),
+                })
             })
-            .collect::<Result<Vec<_>, &'static str>>()?;
-        Ok(bounds_of(boxes.into_iter()))
+            .collect()
+    }
+
+    pub(super) fn selection_bounds(&self, ids: &HashSet<String>) -> Result<[f64; 4], &'static str> {
+        let boxes = self.selection_boxes(ids)?;
+        Ok(bounds_of(boxes.iter().map(|o| {
+            (
+                o.origin,
+                o.width,
+                o.height,
+                if o.circle { 0. } else { o.rotation },
+            )
+        })))
     }
 
     // Translation and rotation are deltas. Opacity sets a common value even for a mixed selection.
@@ -70,7 +64,8 @@ impl Scene {
         value: f64,
     ) -> Result<Change, &'static str> {
         let mut selected: HashSet<_> = ids.into_iter().collect();
-        let [left, top, right, bottom] = self.selection_bounds(&selected)?;
+        let boxes = self.selection_boxes(&selected)?;
+        let pivot = rotation_pivot(boxes.iter());
         let (sin, cos) = value.to_radians().sin_cos();
         for id in &self.object_order {
             let o = &self.objects[id];
@@ -86,8 +81,8 @@ impl Scene {
                 Placement::X => o.local.x += value,
                 Placement::Y => o.local.y += value,
                 Placement::Rotation => {
-                    let dx = p.x + (o.width - left - right) / 2.;
-                    let dy = p.y + (o.height - top - bottom) / 2.;
+                    let dx = p.x + o.width / 2. - pivot.x;
+                    let dy = p.y + o.height / 2. - pivot.y;
                     o.local.x += (cos - 1.) * dx - sin * dy;
                     o.local.y += sin * dx + (cos - 1.) * dy;
                     o.playback.rotation += value;
@@ -109,8 +104,16 @@ impl Scene {
     ) -> Result<Change, &'static str> {
         use Transform::*;
         let mut selected: HashSet<_> = ids.into_iter().collect();
-        let [left, top, right, bottom] = self.selection_bounds(&selected)?;
         let rotate = matches!(action, Left | Right);
+        let pivot = if rotate {
+            rotation_pivot(self.selection_boxes(&selected)?.iter())
+        } else {
+            let [left, top, right, bottom] = self.selection_bounds(&selected)?;
+            Point {
+                x: (left + right) / 2.,
+                y: (top + bottom) / 2.,
+            }
+        };
         // A quarter turn is an axis swap followed by a world-space reflection.
         let axis = usize::from(matches!(action, FlipY | Left));
         for id in &self.object_order {
@@ -125,8 +128,8 @@ impl Scene {
                 continue;
             }
             let p = self.world_origin(o, Point::default());
-            let mut dx = p.x + (o.width - left - right) / 2.;
-            let mut dy = p.y + (o.height - top - bottom) / 2.;
+            let mut dx = p.x + o.width / 2. - pivot.x;
+            let mut dy = p.y + o.height / 2. - pivot.y;
             let o = Arc::make_mut(self.objects.get_mut(id).unwrap());
             let (w, h) = (o.width, o.height);
             if rotate {

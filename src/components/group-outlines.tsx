@@ -1,4 +1,4 @@
-import { groupBounds } from "../api/group-resize";
+import { groupBounds } from "../api/pivot";
 import { handles } from "../api/selection";
 import ResizeHandle from "./resize-handle";
 import { useAppSelector } from "../api/store";

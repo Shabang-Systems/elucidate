@@ -1,4 +1,5 @@
-import { groupBounds, groupScale, type GroupResize, type SelectionTransform } from "../../api/group-resize";
+import { groupBounds } from "../../api/pivot";
+import { groupScale, type GroupResize, type SelectionTransform } from "../../api/group-resize";
 import { groupCommands, selectGroups } from "../../api/groups";
 import type { Placement } from "../../api/scene";
 import { editScene, previewResize } from "../../api/slides";

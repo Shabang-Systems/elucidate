@@ -1,18 +1,15 @@
-use super::super::{Point, transform::bounds_of};
+use super::super::{
+    Point,
+    pivot::{RotationBox, rotation_pivot},
+};
 use super::{Transition, interpolate::mix_angle};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 
-struct Pose {
-    origin: Point,
-    width: f64,
-    height: f64,
-    rotation: f64,
-}
-
-impl Pose {
+impl RotationBox {
     fn read(v: &Value) -> Option<Self> {
         Some(Self {
+            circle: v["content"]["kind"] == "circle",
             origin: Point {
                 x: v["x"].as_f64()?,
                 y: v["y"].as_f64()?,
@@ -21,13 +18,6 @@ impl Pose {
             height: v["height"].as_f64()?,
             rotation: v["rotation"].as_f64()?,
         })
-    }
-
-    fn center(&self) -> Point {
-        Point {
-            x: self.origin.x + self.width / 2.,
-            y: self.origin.y + self.height / 2.,
-        }
     }
 }
 
@@ -84,7 +74,11 @@ pub(super) fn centers(
                 {
                     return None;
                 }
-                Some((id, Pose::read(&start[id])?, Pose::read(&end[id])?))
+                Some((
+                    id,
+                    RotationBox::read(&start[id])?,
+                    RotationBox::read(&end[id])?,
+                ))
             })
             .collect::<Option<Vec<_>>>()
         else {
@@ -96,18 +90,7 @@ pub(super) fn centers(
             continue;
         }
         let scale = b.width / a.width;
-        let [l, top, r, bottom] = bounds_of(members.iter().map(|(id, p, _)| {
-            let angle = if start[*id]["content"]["kind"] == "circle" {
-                0.
-            } else {
-                p.rotation
-            };
-            (p.origin, p.width, p.height, angle)
-        }));
-        let pivot = Point {
-            x: (l + r) / 2.,
-            y: (top + bottom) / 2.,
-        };
+        let pivot = rotation_pivot(members.iter().map(|(_, p, _)| p));
         let target = rotate(a.center(), pivot, turn, scale);
         let dx = b.center().x - target.x;
         let dy = b.center().y - target.y;

@@ -57,3 +57,19 @@ test("a selection turns around its common center and keeps individual angles", (
   editScene(scene, { type: "edit", payload: { type: "transformSelection", ids, field: "opacity", value: 0.45 } });
   expect(ids.map(id => scene.objects[id].opacity)).toEqual([0.45, 0.45]);
 });
+
+test("a protruding marker leaves the dial center fixed across repeated and quarter turns", () => {
+  const scene = structuredClone(emptyScene);
+  const ids = scene.objectOrder = ["ring", "tick"];
+  scene.objects.ring = { parent: null, groups: ["dial"], x: 200, y: 100, width: 400, height: 400, content: { kind: "circle" } };
+  scene.objects.tick = { parent: null, groups: ["dial"], x: 399, y: 90, width: 2, height: 40, content: { kind: "rectangle" } };
+  for (const value of [-145, 71, 74]) {
+    editScene(scene, { type: "edit", payload: { type: "transformSelection", ids, field: "rotation", value } });
+    expect(scene.objects.ring).toMatchObject({ x: 200, y: 100 });
+  }
+  expect(scene.objects.tick.x).toBeCloseTo(399);
+  expect(scene.objects.tick.y).toBeCloseTo(90);
+  editScene(scene, { type: "edit", payload: { type: "transform", ids, action: "right" } });
+  expect(scene.objects.ring).toMatchObject({ x: 200, y: 100 });
+  expect(scene.objects.tick.x).toBeCloseTo(570);
+});

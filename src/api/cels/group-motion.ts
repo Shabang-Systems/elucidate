@@ -1,5 +1,5 @@
 import type { Transition } from "../animation";
-import { groupBounds } from "../group-resize";
+import { rotationPivot } from "../pivot";
 import { shortestTurn } from "../morph/contour";
 import type { Box, Point, Scene } from "../scene";
 
@@ -39,7 +39,7 @@ export function groupCenters(start: Scene["objects"], step: Transition, t: numbe
     const { from, to, turn } = members[0];
     if (Math.abs(turn) < 1e-8) continue;
     const scale = to.width / from.width;
-    const pivot = center(groupBounds(ids.map(id => start[id]))!);
+    const pivot = rotationPivot(ids.map(id => start[id]));
     const target = rotate(from, pivot, turn, scale);
     const dx = center(to).x - target.x, dy = center(to).y - target.y;
     if (!members.every(m => {
