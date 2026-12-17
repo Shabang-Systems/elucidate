@@ -1,3 +1,4 @@
+import { routeMarkers } from "../api/slide-route";
 import { intervalSteps, playbackDuration } from "../api/cels/timing";
 import type { Cursor } from "../api/cels/studio";
 import type { Scene } from "../api/scene";
@@ -13,8 +14,8 @@ export function cueProgress(cue: Cue, end: number, time: number) {
 }
 
 export function beginning(deck: Scene): Cue {
-  const start = deck.animation?.start;
-  return { owner: start && deck.slides[start] ? start : deck.order[0], index: 0, delay: 0, duration: 0, automatic: false };
+  const { start } = routeMarkers(deck.order, deck.animation);
+  return { owner: start, index: 0, delay: 0, duration: 0, automatic: false };
 }
 
 // A route belongs to the interval entering its destination. Within a slide
@@ -28,7 +29,7 @@ export function successors(deck: Scene, current: Cursor): Cue[] {
     const duration = Math.max(0, ...intervalSteps(deck, at).map(playbackDuration));
     return [{ ...at, duration, delay: frame.delay, automatic: frame.automatic }];
   }
-  if (data?.ends?.includes(owner)) return [];
+  if (routeMarkers(deck.order, data).ends.includes(owner)) return [];
   const links = Object.entries(data?.slideLinks ?? {});
   if (links.length) return links.filter(([, route]) => route.from === owner && deck.slides[route.to])
     .sort(([, a], [, b]) => deck.order.indexOf(a.to) - deck.order.indexOf(b.to))

@@ -2,6 +2,7 @@ import { createNextState } from "@reduxjs/toolkit";
 import { Play, Square } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
+import { routeMarkers, toggleMarker } from "../api/slide-route";
 import { entrance } from "../api/animation";
 import { animate, selectAnimation, setDesk } from "../api/cels/studio";
 import { snapLink } from "../api/cels/links";
@@ -49,9 +50,10 @@ type ConnectionProps = {
 export function SlideConnections({ items, camera: { x,y,zoom }, interactive, moving }: ConnectionProps) {
   const dispatch = useAppDispatch();
   const data = useAppSelector(selectAnimation);
+  const { start, ends } = useAppSelector(state => routeMarkers(state.slides.order, data));
   // A lone mark hugs the title. Hover reveals the other choice farther out.
   const flags = (slide: Item) => {
-    const first = data.start === slide.id && !data.ends?.includes(slide.id);
+    const first = start === slide.id && !ends.includes(slide.id);
     return [0, 1].map(i => ({
       x: slide.x + (slide.x < 44 ? 12 : -12) + (i === Number(!first) ? 0 : slide.x < 44 ? 21 : -21),
       y: slide.y + (slide.x < 44 || slide.y < 26 ? 14 : -15.5),
@@ -106,8 +108,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
     open(id,to);
   };
   const mark = (id: string, i: number) => dispatch(animate(createNextState(data,next => {
-    if (!i) next.start = next.start === id ? undefined : id;
-    else next.ends = next.ends?.includes(id) ? next.ends.filter(key => key !== id) : [...next.ends ?? [], id];
+    toggleMarker(next, id, i ? "end" : "start");
   })));
   const active = interactive && hover && slides.get(hover);
   return <svg className="pointer-events-none absolute inset-0 size-full"
@@ -144,15 +145,17 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
     </g>}
     {Array.from(slides.values(), slide => {
       const visible = active === slide;
-      if (!visible && data.start !== slide.id && !data.ends?.includes(slide.id)) return null;
+      if (!visible && start !== slide.id && !ends.includes(slide.id)) return null;
       return <g key={slide.id} data-port="" onPointerEnter={() => { if (!drag) setHover(slide.id); }}>
         {([Play, Square] as const).map((Icon, i) => {
-          const marked = i ? data.ends?.includes(slide.id) : data.start === slide.id;
+          const marked = i ? ends.includes(slide.id) : start === slide.id;
           if (!visible && !marked) return null;
+          const pinned = i ? data.ends?.includes(slide.id) : data.start === slide.id;
           const p = flags(slide)[i];
           const label = i ? labels.finish : labels.start;
           return <g key={label} role={interactive ? "button" : "img"} aria-label={label} aria-pressed={!!marked || drag?.from.id === slide.id && flagAt(slide,drag.point) === i} pointerEvents={interactive ? "all" : "none"}
-            className="cursor-pointer text-slide-label hover:text-slide-focus aria-pressed:text-slide-focus"
+            data-automatic={marked && !pinned}
+            className="cursor-pointer text-slide-label transition-opacity hover:text-slide-focus aria-pressed:text-slide-focus data-[automatic=true]:opacity-65"
             transform={`translate(${p.x-10} ${p.y-12})`}
             onClick={() => mark(slide.id,i)}>
             <title>{label}</title><rect width={20} height={24} fill="transparent" />

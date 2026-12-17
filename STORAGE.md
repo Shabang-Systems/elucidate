@@ -162,7 +162,7 @@ The editor uses the original PDF to render intact pages and recover embedded fon
 
 ## Slide connections
 
-In `warp.lisp`, `:start` is the starting slide UUID and `:ends` lists terminal slide UUIDs. The optional `:slide-links` association list maps a link UUID to `:from` and `:to` slide UUIDs, `:automatic`, `:delay`, and the same transition fields as an ordinary keyframe. Each connection runs from the last pose of its source to the first pose of its destination. Neither pose changes the saved playheads.
+In `warp.lisp`, `:start` pins the starting slide UUID and `:ends` lists pinned terminal slide UUIDs. An absent start or empty list of ends lets the player derive that marker independently from the outline and connections. The optional `:slide-links` association list maps a link UUID to `:from` and `:to` slide UUIDs, `:automatic`, `:delay`, and the same transition fields as an ordinary keyframe. Each connection runs from the last pose of its source to the first pose of its destination. Neither pose changes the saved playheads.
 
 ## Templates and swatches
 

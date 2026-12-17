@@ -78,7 +78,9 @@ Select (V) resizes boxes within a group and preserves font sizes and stroke widt
 
 ## Presenting a deck
 
-In Design, hover a slide edge and drag its connector to another slide. Click the connection to animate between the source’s final pose and the destination’s initial pose. Mark a starting slide with the triangle or a stopping slide with the square. Without connections, playback follows outline order.
+In Design, hover a slide edge and drag its connector to another slide. Click the connection to animate between the source’s final pose and the destination’s initial pose. The triangle starts on the first slide. The square follows the longest connected route from the triangle, counting slide links and ignoring loops back to an ancestor. Ties follow outline order. Without connections, playback follows outline order to the last slide.
+
+Click either marker to pin it independently. Pinned markers use full color. Click a pinned marker again to restore automatic placement.
 
 Press **F5** to present. The presenter window shows a timer and the next build. Use **Right** to advance, **Left** to review, **Tab** to cycle outgoing branches, **B** for blackout, **Home** to restart and **Esc** to exit.
 

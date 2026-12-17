@@ -1,3 +1,4 @@
+import { routeMarkers } from "../api/slide-route";
 import type { Scene } from "../api/scene";
 import type { SlideLink } from "../api/animation";
 import { playbackDuration } from "../api/cels/timing";
@@ -14,6 +15,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
   const names = new Map<string, string>();
   const routes = new Map(Object.entries(deck.animation?.slideLinks ?? {}).map(([key, route]) =>
     [route.from + "/" + route.to, { key, route }]));
+  const { ends } = routeMarkers(deck.order, deck.animation);
   let page = 0;
   for (const [i, id] of deck.order.entries()) {
     page += 1 + (split ? deck.animation?.sequences[id]?.length ?? 0 : 0);
@@ -22,7 +24,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
       pages.set(page, { ...pages.get(page), advance: { automatic: true, delay } });
     }
     const link = routes.get(id + "/" + deck.order[i + 1]);
-    if (!link || deck.animation?.ends?.includes(id)) continue;
+    if (!link || ends.includes(id)) continue;
     const { key, route } = link;
     if (route.automatic) pages.set(page, { ...pages.get(page), advance: route });
     const step = deck.animation?.transitions[key];
