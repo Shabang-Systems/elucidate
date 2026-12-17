@@ -20,7 +20,7 @@ The overlapping dots toggle earlier positions. The previous pose is more promine
 
 ### Visibility
 
-The dot at an object’s upper right is filled when visible and hollow when hidden. A list also has per-item visibility controls. **Delete** on artwork in Animate hides the object for this and subsequent poses until shown again. A hidden object’s editing outline can still be visible where the change occurs.
+Hover over an object to reveal its visibility controls. They stay available across empty space until you hover over another object. The dot at its upper right is filled when visible and hollow when hidden. A list also has per-item visibility controls. **Delete** on artwork in Animate hides the object for this and subsequent poses until shown again. A hidden object’s editing outline can still be visible where the change occurs.
 
 ### Appear and Disappear
 

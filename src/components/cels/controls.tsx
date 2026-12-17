@@ -16,7 +16,7 @@ import { Wires } from "./pins";
 import type { Item } from "../scene";
 
 export function Controls({ items, before, zoom, widgets = new Map<string,Widget>() }: { widgets?:Map<string,Widget>; items: Map<string, Item>; before?: Item[]; zoom: number }) {
-  const { slide, link, tool } = useAppSelector(state => state.studio);
+  const { slide, link, tool, visibilityTarget } = useAppSelector(state => state.studio);
   const groups = useAppSelector(selectGroups);
   const ids = useAppSelector(state => state.slides.viewport.selection.ids);
   const dispatch = useAppDispatch();
@@ -36,11 +36,13 @@ export function Controls({ items, before, zoom, widgets = new Map<string,Widget>
       const { x, y, width } = item;
       const patch = transition?.changes[item.id];
       const hiddenHere = item.show === false ? patch?.show === false : patch?.paragraphs?.includes(0);
+      const emphasis = index > 0 && emphasisKind(patch?.timing);
+      if (!emphasis && !hiddenHere && visibilityTarget !== item.id) return null;
       return <g key={item.id} transform={`translate(${x + width} ${y})`}>
-        {index > 0 && emphasisKind(patch?.timing) &&
+        {emphasis &&
           <EmphasisMarker key={owner + index} id={item.id} zoom={zoom} />}
         {hiddenHere && <HiddenOutline item={item} zoom={zoom} />}
-        <g transform={`scale(${1/zoom}) translate(10 -10)`}>
+        {visibilityTarget === item.id && <g transform={`scale(${1/zoom}) translate(10 -10)`}>
           <circle className={`stroke-tool-active ${item.show !== false ? "fill-tool-active" : "fill-tray"}`} r={3.3} />
           <circle data-show={item.id} aria-label={item.show !== false ? STRINGS.animation.hide : STRINGS.animation.reveal}
             r={8} fill="transparent" pointerEvents="all" className="cursor-pointer"
@@ -49,7 +51,7 @@ export function Controls({ items, before, zoom, widgets = new Map<string,Widget>
               if (e.button === 2) { dispatch(setSelection([item.id])); dispatch(setDesk({ tool: undefined })); }
               if (!e.button) modify(a => showAt(a, owner, index, item.id, item.show === false, e.altKey));
             }} onContextMenu={e => e.preventDefault()} />
-        </g>
+        </g>}
       </g>;
     })}
     {selected?.content && !tool && selected.show !== false && <Rotation item={selected} zoom={zoom} />}

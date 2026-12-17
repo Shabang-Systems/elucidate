@@ -45,7 +45,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   const caret = useRef(0);
   const bullet = type.bullet !== "none" && type.bullet;
   const controlZoom = useAppSelector(state => {
-    if (!interactive || ghost || editing || !bullet || !state.studio.enabled || state.slides.viewport.editingPath) return false;
+    if (!interactive || ghost || editing || !bullet || !state.studio.enabled || state.studio.visibilityTarget !== id || state.slides.viewport.editingPath) return false;
     const groups = selectGroups(state);
     return (!groups.scope || groups.inside.has(id)) && state.slides.viewport.zoom;
   });

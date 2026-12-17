@@ -8,6 +8,7 @@ export type Desk = {
   base: Scene;
   enabled: boolean;
   showLinks?: boolean;
+  visibilityTarget?: string;
   link?: string;
   endpoint?: number;
   slide: string;
@@ -57,6 +58,7 @@ const studio = createSlice({
     },
     setDesk(state, { payload }: PayloadAction<Partial<Omit<Desk, "base">>>) {
       if ("tool" in payload || payload.enabled===false) state.widgetDraft=undefined;
+      if (payload.enabled === false || (payload.slide && payload.slide !== state.slide)) state.visibilityTarget = undefined;
       Object.assign(state, payload);
     },
     seek(state, { payload }: PayloadAction<Cursor & { turnSheet?: boolean; progress?: number; playing?: boolean; focused?: boolean; inspect?: boolean }>) {

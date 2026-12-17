@@ -197,8 +197,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
         }}
         onPointerOver={({ target, buttons }) => {
           if (link || pan || placing || buttons) return;
-          const id = target instanceof SVGElement || target instanceof HTMLElement ? target.dataset.object : null;
-          if (id !== hovered) dispatch(hoverObject(id ?? null));
+          if (!(target instanceof Element)) return;
+          const id = target.closest("[data-object]")?.getAttribute("data-object") ?? null;
+          const object = id ?? target.getAttribute("data-hidden-target");
+          if (showControls && object && object !== store.getState().studio.visibilityTarget)
+            dispatch(setDesk({ visibilityTarget: object }));
+          if (id !== hovered) dispatch(hoverObject(id));
         }}
         onPointerMove={event => {
           if (!pan && tool === "pen" && !event.buttons && drawing.draft.length)
@@ -220,6 +224,11 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
             {enabled && !sheets.motion ? <>
               <Scene items={items.filter(item => item.kind === "slide")} zoom={zoom} />
+              {/* A hidden object has no painted hit area. Keep its hover target behind visible artwork. */}
+              {showControls && !link && items.map(item => item.show === false && item.parent === slide &&
+                <rect key={item.id} data-hidden-target={item.id} x={item.x} y={item.y} width={item.width} height={item.height}
+                  transform={item.rotation ? `rotate(${item.rotation} ${item.x + item.width/2} ${item.y + item.height/2})` : undefined}
+                  fill="transparent" pointerEvents="all"/>)}
               <Ghosts items={items} destination={sheets.current} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts && !previewing}
                 index={sheets.displayedIndex ?? index}>
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
