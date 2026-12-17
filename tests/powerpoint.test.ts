@@ -388,6 +388,25 @@ test("new native shapes retain direction, scale and alpha", () => {
   expect(rectangle).toMatchObject({ preset: "roundRect", radius: .2, change: { fill: "#12345640" } });
 });
 
+test("editing shared artwork detaches just the affected page behind its native shapes", () => {
+  const item = { x:0, y:0, width:20, height:20, parent:"s", content:{kind:"circle" as const} };
+  const slide = { ...item, name:null, children:["logo","stripe","title"] };
+  const original: Scene = { ...emptyScene, order:["s"], slides:{s:slide}, objectOrder:slide.children,
+    objects:{logo:item, stripe:{...item,x:20}, title:{...item,x:40}} };
+  const part = "slide.xml", inherited = { part, shape:"", inherited:true };
+  const addresses = {s:{part,shape:""}, logo:inherited, stripe:inherited, title:{part,shape:"3"}};
+  const next = structuredClone(original);
+  next.objects.title.x = 60;
+  expect(slideEdits(original, next, addresses)?.size).toBe(0);
+  next.objects.logo.x = 10;
+  const patch = slideEdits(original, next, addresses)?.get(part);
+  expect(patch?.detachArtwork).toBe(true);
+  expect(patch?.insertions?.map(({item,before}) => [item.x,before])).toEqual([[10,"3"],[20,"3"]]);
+  const doc = node("sld", {}, node("cSld"));
+  expect(writeSlide(doc, {detachArtwork:true})).toBe(true);
+  expect(doc.getAttribute("showMasterSp")).toBe("0");
+});
+
 test("new artwork is inserted in slide order without renumbering the old animation targets", () => {
   const item = { x: 0, y: 0, width: 100, height: 100, parent: "a", content: { kind: "circle" as const } };
   const slide = { ...item, name: null, children: ["old"] };
@@ -753,6 +772,23 @@ import { Drawing } from "../src/api/import/drawing";
 import { shapeLayers } from "../src/api/import/shapes";
 import { tableCells } from "../src/api/import/table-grid";
 import { writeEnds, writeShape } from "../src/api/import/write-shape";
+
+test("master and layout shapes share neither animation targets nor placeholder text", async () => {
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
+    {save:async path => path}, new Map(), 1);
+  const matrix = { a:1, b:0, c:0, d:1, transformPoint:(p:DOMPoint) => p } as DOMMatrix;
+  const image = node("pic", {}, node("cNvPr", {id:"2"}), node("blipFill", {}, node("blip", {"r:embed":"rId1"})));
+  const sample = node("sp", {}, node("cNvPr", {id:"3"}), node("ph"), node("spPr", {},
+    node("solidFill", {}, node("srgbClr", {val:"111111"}))));
+  const source = node("root", {}, node("spTree", {}, image, sample));
+  for (const part of ["master","layout"]) {
+    const layers = await drawing.inherit(part, source, new Map([["rId1",part+".png"]]), matrix);
+    expect(layers.map(layer => layer.content)).toMatchObject([{kind:"image",src:part+".png"}]);
+  }
+  expect(drawing.targets.size).toBe(0);
+  expect(new Set(drawing.identities.values()).size).toBe(2);
+});
 
 test("a reflected parent reverses child turns, arrow direction and local rotation edits", async () => {
   const theme = node("theme"), master = node("master");

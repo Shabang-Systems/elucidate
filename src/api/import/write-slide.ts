@@ -9,7 +9,7 @@ import { child } from "./xml";
 
 type Caption = { key: string; group: string; item: Scene["objects"][string] };
 export type Insertion = { pageNumber?: boolean; caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
-export type SlidePatch = { notes?: string; name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
+export type SlidePatch = { detachArtwork?: boolean; notes?: string; name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
 // in slide coordinates, so moving a page never moves the shapes in its XML.
@@ -24,12 +24,19 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
     const children = after.children.filter(key => original.objects[key]);
     if (!equivalent({ ...before, x, y, name, background, gradient, notes: after.notes }, { ...after, background, gradient, children, notes: after.notes })) return;
     const patch: SlidePatch = {};
-    if (children.length !== after.children.length) {
+    // Materialize shared artwork only on the page where it changed. The
+    // source master, layout and every other slide remain untouched.
+    const detach = before.children.some((key, i) => addresses[key]?.inherited &&
+      (after.children[i] !== key || !equivalent(original.objects[key], scene.objects[key])));
+    if (detach) patch.detachArtwork = true;
+    if (detach || children.length !== after.children.length) {
       const insertions: Insertion[] = [];
       let anchor: string | undefined;
       for (let i = after.children.length - 1; i >= 0; i--) {
         const key = after.children[i];
-        if (original.objects[key]) {
+        if (addresses[key]?.inherited) {
+          if (detach) insertions.push({ ...pageInsertion(scene, key, scene.objects[key], index + 1), before: anchor });
+        } else if (original.objects[key]) {
           anchor = addresses[key]?.shape;
           if (!anchor) return;
         } else {
@@ -54,6 +61,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
 export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: Map<string, string>, ids?: Map<string, number>) {
   const surface = child(doc, "cSld");
   if (!surface) return false;
+  if (slide.detachArtwork) doc.setAttribute("showMasterSp", "0");
   if (slide.name === null) surface.removeAttribute("name");
   else if (slide.name !== undefined) surface.setAttribute("name", slide.name);
   if (slide.background) {

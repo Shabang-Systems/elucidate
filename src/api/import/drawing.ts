@@ -20,7 +20,20 @@ export class Drawing {
   readonly labels = new Map<string, string>();
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
-    private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element) {}
+    private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element,
+    private inherited = false) {}
+
+  // IDs and relationships belong to one XML part. Shared artwork can
+  // match across slides but cannot claim a slide animation target.
+  async inherit(part: string, source: Element, links: Map<string, string>, matrix: DOMMatrix) {
+    const tree = first(source, "spTree");
+    if (!tree) return [];
+    const background = new Drawing(this.theme, this.master, this.layout, this.palette,
+      this.pictures, links, this.slide, this.tableStyles, true);
+    const layers = await background.layers(tree, matrix);
+    for (const [i, layer] of layers.entries()) this.identities.set(layer.id, part + ":" + i);
+    return layers;
+  }
 
   async layers(tree: Element, matrix: DOMMatrix, groups: string[] = []): Promise<Layer[]> {
     const items:Layer[] = [];
@@ -33,7 +46,9 @@ export class Drawing {
       const grid = node.localName === "graphicFrame" ? first(node, "tbl") : undefined;
       if (!grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
       const meta = first(node,"cNvPr")!;
-      if (num(meta,"hidden")) continue;
+      if (["1","true"].includes(meta.getAttribute("hidden") ?? "")) continue;
+      // Layout and master placeholders supply defaults to slide instances.
+      if (this.inherited && node.localName !== "grpSp" && first(node,"ph")) continue;
       const id = meta.getAttribute("id")!;
       const chain = placeholderChain(node, this.layout, this.master);
       const xfrm = grid ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);

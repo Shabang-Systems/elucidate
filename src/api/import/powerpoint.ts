@@ -25,12 +25,22 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const key = rels.get(ref.getAttribute("r:id")!)!;
     const root = await parts.xml(key), links = await parts.relations(key);
     const layout = [...links.values()].find(k => k.includes("/slideLayouts/"))!;
-    const master = [...(await parts.relations(layout)).values()].find(k => k.includes("/slideMasters/"))!;
-    const theme = [...(await parts.relations(master)).values()].find(k => k.includes("/theme/"))!;
+    const layoutLinks = await parts.relations(layout);
+    const master = [...layoutLinks.values()].find(k => k.includes("/slideMasters/"))!;
+    const masterLinks = await parts.relations(master);
+    const theme = [...masterLinks.values()].find(k => k.includes("/theme/"))!;
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
     const palette = new Palette(themeRoot, masterRoot);
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,tableStyles || undefined);
-    const items = await drawing.layers(first(root,"spTree")!,new DOMMatrix().scale(scale));
+    const matrix = new DOMMatrix().scale(scale);
+    const items: Page["sheet"]["items"] = [];
+    const showArtwork = (part: Element) => !["0", "false"].includes(part.getAttribute("showMasterSp") ?? "");
+    if (showArtwork(root)) {
+      if (showArtwork(layoutRoot)) items.push(...await drawing.inherit(master, masterRoot, masterLinks, matrix));
+      items.push(...await drawing.inherit(layout, layoutRoot, layoutLinks, matrix));
+      for (const layer of items) addresses[layer.id] = {part:key, shape:"", inherited:true};
+    }
+    items.push(...await drawing.layers(first(root,"spTree")!,matrix));
     for (const [shape,layers] of drawing.targets) {
       for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id),cell:drawing.cells.get(layer.id)};
     }
