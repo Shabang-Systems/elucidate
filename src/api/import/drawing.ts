@@ -3,7 +3,7 @@ import { artworkBox, artworkStamp } from "../media/math-artwork";
 import type { Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
-import type { Pictures } from "./picture";
+import { pictureCrop, type Pictures } from "./picture";
 import { child, first, num } from "./xml";
 import { shapeLayers } from "./shapes";
 import { typeLayer } from "./text";
@@ -51,7 +51,7 @@ export class Drawing {
         const angle = rotation + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
         const fill = first(node,"blipFill");
         const path = this.links.get(first(fill,"blip")?.getAttribute("r:embed") ?? "");
-        const shapes = fill && path ? [{ ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path,fill)} }]
+        const shapes = fill && path ? [{ ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path),crop:pictureCrop(fill)} }]
           : shapeLayers(node,box,this.palette,scale);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;

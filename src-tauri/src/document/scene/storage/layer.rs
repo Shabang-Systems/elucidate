@@ -18,6 +18,7 @@ pub(super) struct Layer {
     pub pdf_index: Option<usize>,
     #[serde(rename = "pdfPage")]
     pub pdf_page: Option<usize>,
+    pub crop: Option<super::super::ImageCrop>,
     pub artwork: Option<super::super::MathArtwork>,
     pub gradient: Option<super::super::style::Gradient>,
     pub background: Option<String>,
@@ -82,6 +83,7 @@ impl Field {
             },
             Kind::Image => Content::Image {
                 src: self.text.clone(),
+                crop: l.crop,
             },
             Kind::Html => Content::Html {
                 source: self.text.clone(),

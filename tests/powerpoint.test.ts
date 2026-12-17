@@ -1258,3 +1258,35 @@ test("complementary and contrasting colors preserve relative hue on native round
   expect(rotateHue("#B13E7C80",240)).toBe("#3E7CB180");
   expect(rotateHue("#FFFFFF",120)).toBe("#FFFFFF");
 });
+
+import { pictureCrop } from "../src/api/import/picture";
+import { mixCrop } from "../src/api/morph/image";
+
+test("native pictures keep signed crop insets, the full asset reference and DrawingML element order", () => {
+  const tree = node("spTree"), root = node("sld", {}, node("cSld", {}, tree));
+  const src = "assets/bands.png";
+  const insertions = [.125, -.125].map(edge => ({item:{
+    x:0, y:0, width:1920, height:1080, parent:"slide",
+    content:{ kind:"image" as const, src, crop:[edge,0,edge,0] as [number,number,number,number] },
+  }}));
+  expect(writeSlide(root, {insertions}, 1, new Map([[src,"rId9"]]))).toBe(true);
+  const fills = Array.from(root.getElementsByTagNameNS("*","blipFill"));
+  expect(fills.map(pictureCrop)).toEqual(insertions.map(o => o.item.content.crop));
+  for (const fill of fills) {
+    expect(Array.from(fill.children, c => c.localName)).toEqual(["blip","srcRect","stretch"]);
+    expect(fill.children[0].getAttribute("r:embed")).toBe("rId9");
+  }
+  expect(pictureCrop(node("blipFill"))).toBeUndefined();
+  expect(() => pictureCrop(node("blipFill",{},node("srcRect",{l:"50000",r:"50000"})))).toThrow();
+});
+
+test("picture Morph moves the original ink linearly through a changing crop", () => {
+  const box = {x:0,y:0,width:1920,height:1080};
+  const [left,top,right,bottom] = mixCrop(box,box,.5,[.125,0,.125,0],[-.125,0,-.125,0]);
+  expect([top,bottom]).toEqual([0,0]);
+  expect(left).toBeCloseTo(.03125);
+  expect(right).toBeCloseTo(.03125);
+  expect(box.width / (1-left-right)).toBeCloseTo((2560+1536)/2);
+  const [x] = mixCrop(box,{...box,width:960},.5,undefined,[.5,0,0,0]);
+  expect(x).toBeCloseTo(.25);
+});

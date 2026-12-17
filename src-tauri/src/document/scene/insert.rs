@@ -79,7 +79,7 @@ impl Scene {
             } => tool.validate(nodes, *closed)?,
             Content::Circle { .. } if width == height => Change::AddCircle,
             Content::Text { .. } => Change::AddText,
-            Content::Image { src } if valid_asset(src, false) => Change::AddObject,
+            Content::Image { src, .. } if valid_asset(src, false) => Change::AddObject,
             Content::Math {
                 artwork: Some(image),
                 ..

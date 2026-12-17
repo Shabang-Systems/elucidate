@@ -1,3 +1,4 @@
+import { mixCrop } from "../../api/morph/image";
 import { samePaint } from "../../api/morph/vector";
 import { artworkStamp } from "../../api/media/math-artwork";
 import { defaultText } from "../../api/style";
@@ -48,6 +49,12 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   } else if (t === 0 || t === 1) body = t === 0 ? source : target;
   else if (!moveArtwork && mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
     body = <MathMorph from={from} to={to} progress={t} />;
+  } else if (mode === "move" && from.content?.kind === "image" && to.content?.kind === "image" &&
+      from.content.src === to.content.src && (from.content.crop || to.content.crop) && samePaint(from, to)) {
+    const width = mix(from.width, to.width, t), height = mix(from.height, to.height, t);
+    const crop = mixCrop(from, to, t, from.content.crop, to.content.crop);
+    body = <SceneObject ghost item={{ ...from, x:x-width/2, y:y-height/2, width, height,
+      content: { ...from.content, crop } }} />;
   } else if (mode === "move" && from.content?.kind === "path" && from.content.tool === "line" &&
       to.content?.kind === "path" && to.content.tool === "line") {
     // Stretching the bounding box also stretches the stroke and arrowheads.

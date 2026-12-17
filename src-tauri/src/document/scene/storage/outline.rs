@@ -575,7 +575,7 @@ impl Scene {
                     appear,
                     self.objects[child].pdf.as_ref(),
                 );
-                if let Content::Image { src } = content {
+                if let Content::Image { src, .. } = content {
                     writeln!(out, "[[file:{src}]]").unwrap();
                 }
                 if let Content::Html { source } | Content::Math { source, .. } = content {

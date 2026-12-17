@@ -1,3 +1,4 @@
+import type { ImageCrop } from "../../api/scene";
 import { useEffect, useState, type ReactNode } from "react";
 import { ImageOff } from "lucide-react";
 import { embeddedAssets, readAsset } from "../../api/media/assets";
@@ -7,7 +8,7 @@ import { embeddedAssets, readAsset } from "../../api/media/assets";
 type Picture = { ready?: string; url: Promise<string>; users: number; expiry?: number };
 const cache = new Map<string, Picture>();
 
-export function ImageObject({ src, width, height, fallback }: { src: string; width: number; height: number; fallback?: ReactNode }) {
+export function ImageObject({ src, width, height, crop, fallback }: { src: string; crop?: ImageCrop; width: number; height: number; fallback?: ReactNode }) {
   const embedded = embeddedAssets.get(src);
   const [loaded, setLoaded] = useState<{ src:string; url:string | null }>();
   useEffect(() => {
@@ -33,6 +34,11 @@ export function ImageObject({ src, width, height, fallback }: { src: string; wid
   }, [src,embedded]);
   const url = loaded?.src === src ? loaded.url : embedded ?? cache.get(src)?.ready;
   if (url === null) return fallback ?? <ImageOff data-asset-failed="" x={width/2-12} y={height/2-12} className="text-control-muted" />;
-  return url ? <image href={url} width={width} height={height} preserveAspectRatio="none"
-    onError={() => setLoaded({src,url:null})} /> : <g data-asset-pending=""/>;
+  if (!url) return <g data-asset-pending=""/>;
+  const image = <image href={url} width={crop ? 1 : width} height={crop ? 1 : height}
+    preserveAspectRatio="none" onError={() => setLoaded({src,url:null})} />;
+  if (!crop) return image;
+  const [left, top, right, bottom] = crop;
+  return <svg width={width} height={height} overflow="hidden" preserveAspectRatio="none"
+    viewBox={`${left} ${top} ${1-left-right} ${1-top-bottom}`}>{image}</svg>;
 }

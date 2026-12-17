@@ -24,7 +24,8 @@ export type Box = Point & { width: number; height: number };
 export const initialTextSize = { width: 108, height: 72 };
 export const slideSize = { width: 1920, height: 1080 };
 export type MathArtwork = Box & { src: string; stamp: number };
-export type Content = {kind:"image";src:string} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+export type ImageCrop = [left: number, top: number, right: number, bottom: number];
+export type Content = {kind:"image";src:string;crop?:ImageCrop} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 export type Scene = {
   library?: Library;
   animation?: Animation;

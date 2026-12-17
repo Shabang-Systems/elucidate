@@ -60,6 +60,27 @@ impl MathArtwork {
     }
 }
 
+// Insets are fractions of the original image size. Negative insets
+// add empty space. An empty source rectangle has no valid projection.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(try_from = "[f64; 4]")]
+pub(crate) struct ImageCrop([f64; 4]);
+
+impl TryFrom<[f64; 4]> for ImageCrop {
+    type Error = &'static str;
+
+    fn try_from(edges: [f64; 4]) -> Result<Self, Self::Error> {
+        let [left, top, right, bottom] = edges;
+        if !edges.iter().all(|v| v.is_finite())
+            || left + right >= 1.
+            || top + bottom >= 1.
+        {
+            return Err("invalid_image_crop");
+        }
+        Ok(Self(edges))
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum Content {
@@ -67,6 +88,8 @@ pub(crate) enum Content {
     Rectangle,
     Image {
         src: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        crop: Option<ImageCrop>,
     },
     Html {
         source: String,

@@ -100,7 +100,11 @@ export function insertShape(tree: Element, { item, name, caption }: Insertion, i
     const image = property(fill, "blip", []);
     image.setAttributeNS(imageRelationship, "r:embed", link);
     setPictureOpacity(image, item.opacity ?? 1);
-    property(property(fill, "stretch", ["blip"]), "fillRect", []);
+    if (item.content.crop) {
+      const rect = property(fill, "srcRect", ["blip"]);
+      item.content.crop.forEach((edge, index) => rect.setAttribute("ltrb"[index], String(Math.round(edge * 100000))));
+    }
+    property(property(fill, "stretch", ["blip", "srcRect"]), "fillRect", []);
   }
   const props = presentationNode(shape, "spPr");
   const geometry = property(props, "prstGeom", []);

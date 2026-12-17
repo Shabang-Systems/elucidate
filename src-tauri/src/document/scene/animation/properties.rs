@@ -81,7 +81,7 @@ impl Object {
         {
             return Err("invalid_asset");
         }
-        if matches!(&object.content,Content::Image{src} if !super::super::storage::valid_asset(src,false))
+        if matches!(&object.content,Content::Image{src,..} if !super::super::storage::valid_asset(src,false))
         {
             return Err("invalid_asset");
         }

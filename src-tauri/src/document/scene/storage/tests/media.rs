@@ -181,7 +181,10 @@ fn local_import_fixture() {
     assert_eq!(scene.order, source.order);
     assert_eq!(scene.object_order, source.object_order);
     for (id, object) in &source.objects {
-        if matches!(object.content, Content::Text { .. } | Content::Path { .. }) {
+        if matches!(
+            object.content,
+            Content::Text { .. } | Content::Path { .. } | Content::Image { .. }
+        ) {
             assert_eq!(&scene.objects[id], object, "imported object {id}");
         }
     }
@@ -237,4 +240,23 @@ fn assigned_default_paint_survives_reopen() {
     let restored = Session::open(f.0.root.clone(), 800.);
     assert_eq!(restored.issue, None);
     assert_eq!(restored.history.current().scene.objects[&id].style, Some(style));
+}
+
+#[test]
+fn source_crop_stays_in_layout_without_replacing_the_org_link() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Crops\n");
+    let id = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"addObject","id":id,"origin":{"x":40,"y":80},"width":640,"height":240,
+        "content":{"kind":"image","src":"assets/bands.png","crop":[0.125,-0.05,0.125,0]}}));
+    let files = Files::read(&f.0.root).unwrap();
+    assert!(files.org.contains("[[file:assets/bands.png]]"));
+    assert!(files.lisp.contains(":crop"));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert_eq!(reopened.history.current().scene, f.0.history.current().scene);
+    for crop in [[0.75, 0., 0.25, 0.], [0., 1.01, 0., 0.]] {
+        let bad = json!({"kind":"image","src":"assets/bands.png","crop":crop});
+        assert!(serde_json::from_value::<Content>(bad).is_err());
+    }
 }
