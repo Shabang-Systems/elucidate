@@ -27,6 +27,23 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
 
 const faces = new Map<string,string>();
 let measure: CanvasRenderingContext2D | undefined;
+function readFont(runs: (Element | undefined)[], theme: Element) {
+  const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
+  const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
+  const requested = family || "Calibri";
+  if (!faces.has(requested)) {
+    // FontFaceSet.check also returns true for an unknown system family.
+    const widths = ["monospace","serif"].map(base => {
+      measure ??= document.createElement("canvas").getContext("2d")!;
+      measure.font = "48px " + JSON.stringify(requested) + ", " + base;
+      return measure.measureText("MWim.01234").width;
+    });
+    faces.set(requested, widths[0] === widths[1] ? requested : "Carlito");
+  }
+  const font = faces.get(requested)!;
+  return { font, requested };
+}
+
 export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
   const body = child(chain[0],"txBody");
   if (!body) return;
@@ -47,21 +64,9 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, bold, italic, underline, strikethrough } = base;
-  const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
-  const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
+  const { font, requested } = readFont(runs, theme);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
-  const requested = family || "Calibri";
-  if (!faces.has(requested)) {
-    // FontFaceSet.check also returns true for an unknown system family.
-    const widths = ["monospace","serif"].map(base => {
-      measure ??= document.createElement("canvas").getContext("2d")!;
-      measure.font = "48px " + JSON.stringify(requested) + ", " + base;
-      return measure.measureText("MWim.01234").width;
-    });
-    faces.set(requested, widths[0] === widths[1] ? requested : "Carlito");
-  }
-  const font = faces.get(requested)!;
   const type: Typography = { ...defaultType, size, face, font,
     underline, strikethrough,
     letterSpacing: Number(attr(runs, "spc") ?? 0) * 127 * scale,
@@ -120,6 +125,8 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
       const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
+      const currentFont = readFont(inherited, theme).font;
+      if (currentFont !== font) overrides.push(["font", currentFont]);
       if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
     }
   }

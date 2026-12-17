@@ -11,7 +11,7 @@ type Wrap = "fixed" | "none" | "auto";
 // Undo it when writing the native shape so repeated imports cannot accumulate it.
 export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, writing = false) {
   const uniform = (type.font === "Carlito" || type.font === "Calibri") &&
-    !text.includes("\n") && !type.runs?.some(mark => mark.size);
+    !text.includes("\n") && !type.runs?.some(mark => mark.size || mark.font);
   if (writing && !uniform) return box;
   const natural = naturalTextSize(text, type, uniform);
   const area = placeTextBox(box, type, natural, wrap, 12700 * scale, width => measureTextHeight(text, width, type));
