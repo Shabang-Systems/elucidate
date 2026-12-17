@@ -12,6 +12,9 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Finder can send documents before Tauri creates the first window.
+    #[cfg(target_os = "macos")]
+    let mut pending = Vec::new();
     tauri::Builder::default()
         .manage(export::Exports::default())
         .manage(workspace::Workspace::default())
@@ -55,6 +58,40 @@ pub fn run() {
             haptics::alignment_feedback
         ])
         .plugin(tauri_plugin_opener::init())
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(move |_app, _event| {
+            #[cfg(target_os = "macos")]
+            {
+                match _event {
+                    tauri::RunEvent::Opened { urls } => {
+                        pending.extend(urls.iter().filter_map(|url| url.to_file_path().ok()));
+                    }
+                    tauri::RunEvent::Ready => {}
+                    _ => return,
+                }
+                if pending.is_empty() {
+                    return;
+                }
+                let windows = _app.webview_windows();
+                let Some(window) = windows
+                    .get("main")
+                    .or_else(|| {
+                        windows
+                            .values()
+                            .find(|w| !w.label().starts_with("presenter-"))
+                    })
+                    .cloned()
+                else {
+                    return;
+                };
+                let paths = std::mem::take(&mut pending);
+                tauri::async_runtime::spawn_blocking(move || {
+                    if let Err(error) = workspace::open_decks(&window, paths, false) {
+                        use tauri::Emitter;
+                        let _ = window.emit("deck-open-failed", error);
+                    }
+                });
+            }
+        });
 }

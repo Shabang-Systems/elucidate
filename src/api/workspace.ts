@@ -27,7 +27,7 @@ export const { importing, exportOptions, present, exporting, showTemplates, open
 export const workspaceReducer = workspace.reducer;
 
 export function deckName(path: string) {
-  return path.split(/[\\/]/).pop()?.replace(/\.elucidation$/i, "");
+  return path.split(/[\\/]/).pop();
 }
 
 export function chooseDecks(create: boolean, recent?: string) {

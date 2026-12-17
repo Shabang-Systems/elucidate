@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { workspaceReducer, opened } from "./workspace";
+import { workspaceReducer, failed, opened } from "./workspace";
 import { configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
 import { studioReducer } from "./cels/studio";
@@ -23,6 +23,7 @@ if (isTauri()) {
   };
   const subscriptions = Promise.all([
     window.listen("document-changed", reload),
+    window.listen("deck-open-failed", () => { store.dispatch(failed()); }),
     window.listen<string>("deck-opened", event => ready(event.payload)),
   ]);
   void subscriptions.then(() => invoke<string | null>("deck_path")).then(ready);

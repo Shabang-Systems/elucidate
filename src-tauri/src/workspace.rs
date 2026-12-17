@@ -106,7 +106,7 @@ pub fn build_window(
 ) -> Result<WebviewWindow, String> {
     let mut config = app.config().app.windows[0].clone();
     config.label = id;
-    if let Some(name) = path.and_then(Path::file_stem) {
+    if let Some(name) = path.and_then(Path::file_name) {
         config.title = name.to_string_lossy().into_owned();
     }
     WebviewWindowBuilder::from_config(app, &config)
@@ -121,17 +121,14 @@ pub fn choose_decks(
     recent: Option<PathBuf>,
 ) -> Result<(), String> {
     let app = window.app_handle();
-    let mut paths = recent_decks(app.clone());
+    let dialog = rfd::FileDialog::new().add_filter("Elucidate", &["elucidation"]);
     let selection = if let Some(path) = recent {
-        if create || !paths.contains(&path) {
+        if create || !recent_decks(app.clone()).contains(&path) {
             return Err("unknown_recent".into());
         }
         vec![path]
     } else if create {
-        let Some(mut path) = rfd::FileDialog::new()
-            .add_filter("Elucidate", &["elucidation"])
-            .save_file()
-        else {
+        let Some(mut path) = dialog.save_file() else {
             return Ok(());
         };
         if path.extension().is_none_or(|e| e != "elucidation") {
@@ -140,8 +137,18 @@ pub fn choose_decks(
         fs::create_dir(&path).map_err(|e| e.to_string())?;
         vec![path]
     } else {
-        rfd::FileDialog::new().pick_folders().unwrap_or_default()
+        dialog.pick_folders().unwrap_or_default()
     };
+    open_decks(&window, selection, create)
+}
+
+pub fn open_decks(
+    window: &WebviewWindow,
+    selection: Vec<PathBuf>,
+    create: bool,
+) -> Result<(), String> {
+    let app = window.app_handle();
+    let mut paths = recent_decks(app.clone());
     let width = window
         .inner_size()
         .map_err(|e| e.to_string())?
@@ -176,7 +183,7 @@ pub fn choose_decks(
         windows.insert(id.clone(), (path.clone(), Arc::new(Mutex::new(deck))));
         drop(windows);
         if picker {
-            let _ = window.set_title(&path.file_stem().unwrap_or_default().to_string_lossy());
+            let _ = window.set_title(&path.file_name().unwrap_or_default().to_string_lossy());
             window
                 .emit_to(window.label(), "deck-opened", &path)
                 .map_err(|e| e.to_string())?;

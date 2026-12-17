@@ -254,7 +254,11 @@ impl Panel {
         panel.set_can_create_directories(can);
 
         unsafe { panel.setCanChooseDirectories(true) };
-        unsafe { panel.setCanChooseFiles(false) };
+        // macOS presents document packages as files, even when backed by folders.
+        if !opt.filters.is_empty() {
+            panel.add_filters(opt);
+        }
+        unsafe { panel.setCanChooseFiles(!opt.filters.is_empty()) };
         unsafe { panel.setAllowsMultipleSelection(true) };
 
         Self::new(Retained::into_super(panel), opt.parent.as_ref())
