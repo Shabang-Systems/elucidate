@@ -115,10 +115,9 @@ pub(super) enum Bullet {
 }
 
 pub(super) fn valid_color(value: &str) -> bool {
-    value == "#00000000"
-        || value.len() == 7
-            && value.starts_with('#')
-            && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
+    matches!(value.len(), 7 | 9)
+        && value.starts_with('#')
+        && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
 }
 
 // Half-open UTF-16 offsets correspond to the browser selection. Omitted
@@ -366,7 +365,7 @@ mod tests {
         let mut history = History::new(Document::new(800.));
         let add = json!({"type":"addObject","id":"a","origin":{"x":10,"y":20},
             "width":240,"height":50,"content":{"kind":"text","text":"Hello"}});
-        let style = json!({"background":"#A0EEC0","fill":"#0D1821","stroke":"#00000000","strokeWidth":2.0,
+        let style = json!({"background":"#A0EEC080","fill":"#0D1821","stroke":"#00000000","strokeWidth":2.0,
             "typography":{"font":"Times New Roman","face":"boldItalic","size":80.0,"lineHeight":110.0,
             "align":"center","vertical":"bottom","casing":"uppercase"}});
         let change = json!({"type":"setStyle","styles":{"a":style}});
@@ -379,7 +378,7 @@ mod tests {
         assert_eq!(styled["content"]["text"], "Hello");
         assert_eq!(styled["height"], 50.0);
         for (path, value) in [
-            ("/background", json!("#12345678")),
+            ("/background", json!("#1234567Z")),
             ("/fill", json!("#zzzzzz")),
             ("/strokeWidth", json!(-1)),
             ("/typography/size", json!(0)),

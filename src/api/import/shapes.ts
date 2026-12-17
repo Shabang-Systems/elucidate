@@ -33,7 +33,7 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
     const ends = { ...style, startCap: cap("headEnd"), endCap: cap("tailEnd") };
     if (paths?.length === 1) {
       const content = readCurve(paths[0], !!h, !!v);
-      if (content) return { ...box, style: ends, content };
+      if (content) return { ...box, style: content.closed ? style : ends, content };
     } else return {...fitPath("line", [{x:x+h*width,y:y+v*height},{x:x+(1-h)*width,y:y+(1-v)*height}],false),
       style:ends};
   }
