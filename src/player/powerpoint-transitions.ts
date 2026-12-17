@@ -27,7 +27,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
     if (route.automatic) pages.set(page, { ...pages.get(page), advance: route });
     const step = deck.animation?.transitions[key];
     const duration = playbackDuration(step);
-    if (!step || !duration) continue;
+    if (!step || (!duration && route.effect?.kind !== "cut")) continue;
     const timing: PageTiming = { duration, black: route.throughBlack };
     if (route.stagedFade || step.morphs.length) {
       const units = new Set(step.morphs.map(m => m.unit));
@@ -50,7 +50,7 @@ const timingNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/mai
 // Office selects the first supported branch. Older viewers still get a
 // timed dissolve and the same advance trigger.
 export function writeTransition(root: Element, timing: PageTiming) {
-  if (timing.duration) {
+  if (timing.duration || timing.effect?.kind === "cut") {
     const xml = root.ownerDocument;
     const alternate = xml.createElementNS(compatibility, "mc:AlternateContent");
     root.insertBefore(alternate, child(root, "timing") ?? child(root, "extLst") ?? null);
@@ -69,6 +69,7 @@ export function writeTransition(root: Element, timing: PageTiming) {
       } else if (timing.effect) {
         const { kind, dir, orient, spokes } = timing.effect;
         presentationNode(transition, kind, {
+          ...(kind === "cut" && timing.black && { thruBlk: 1 }),
           ...(dir && { dir }), ...(orient && { orient }), ...(spokes && { spokes }),
         });
       } else presentationNode(transition, "fade", timing.black ? { thruBlk: 1 } : {});

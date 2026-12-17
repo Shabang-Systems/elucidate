@@ -38,6 +38,11 @@ pub(crate) enum SlideEffectKind {
     Blinds,
     Checker,
     Comb,
+    #[serde(rename = "randomBar")]
+    RandomBar,
+    Dissolve,
+    Random,
+    Cut,
     Wheel,
     Strips,
     Diamond,
@@ -51,6 +56,8 @@ pub(crate) enum SlideEffectKind {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct SlideEffect {
     pub kind: SlideEffectKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<SlideEffectKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dir: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

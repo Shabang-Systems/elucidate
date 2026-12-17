@@ -26,10 +26,12 @@ export type Transition = {
 };
 export const slideEffects = [
   "push", "cover", "pull", "wipe", "split", "blinds", "checker", "comb",
+  "randomBar", "dissolve", "random", "cut",
   "wheel", "strips", "diamond", "plus", "circle", "zoom", "wedge", "newsflash",
 ] as const;
 export type SlideEffect = {
   kind: typeof slideEffects[number];
+  variant?: typeof slideEffects[number];
   dir?: string;
   orient?: string;
   spokes?: number;

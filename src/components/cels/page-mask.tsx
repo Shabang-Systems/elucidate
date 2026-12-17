@@ -1,3 +1,4 @@
+import { ScatterMask } from "./scatter-mask";
 import { useId } from "react";
 import type { SlideEffect } from "../../api/animation";
 import type { Box } from "../../api/scene";
@@ -18,6 +19,9 @@ export function PageMask({ box: { width: w, height: h }, effect }: Props) {
   const id = useId().replace(/:/g, "");
   const { kind, dir, orient, t } = effect;
   const cx = w/2, cy = h/2, radius = Math.hypot(cx,cy);
+  if (kind === "dissolve" || kind === "randomBar") {
+    return <ScatterMask width={w} height={h} kind={kind} vertical={dir === "vert"} t={t} />;
+  }
   if (kind === "zoom") {
     const scale = Math.max(0, (dir === "in" ? -1 : 1)*(2*t-1));
     return <rect x={cx*(1-scale)} y={cy*(1-scale)} width={w*scale} height={h*scale} />;

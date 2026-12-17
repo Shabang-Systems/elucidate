@@ -193,28 +193,36 @@ function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candida
   }
 }
 
-export function connect(data: Animation, from: Page, to: Page) {
+export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   const key = crypto.randomUUID(), target = to.sheet.id;
   const advance = from.transition;
   const morph = first(to.transition,"morph");
   const fade = first(to.transition, "fade");
+  const cut = child(to.transition, "cut");
+  const black = (fade ?? cut)?.getAttribute("thruBlk");
+  const throughBlack = black === "1" || black === "true";
+  // An ordinary cut has no playback interval, even with an Office speed.
   const kind = slideEffects.find(tag => child(to.transition, tag));
+  // Random carries no Office seed. Freeze a repeatable choice in the deck
+  // so a fresh import, scrub and standalone player all use the same effect.
+  const choices = ["wheel", "push", "diamond", "circle", "wipe", "blinds", "dissolve"] as const;
+  const seed = Math.imul(slideIndex, 0x9e3779b1) >>> 0;
+  const variant = kind === "random" && choices[seed % choices.length];
   const node = kind && child(to.transition, kind);
   const dir = node?.getAttribute("dir"), orient = node?.getAttribute("orient");
   const spokes = num(node, "spokes");
-  const black = fade?.getAttribute("thruBlk");
   (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,
-    ...(kind && { effect: { kind, ...(dir && { dir }), ...(orient && { orient }),
+    ...(kind && { effect: { kind, ...(variant && { variant }), ...(dir && { dir }), ...(orient && { orient }),
       ...(Number.isInteger(spokes) && spokes > 0 && spokes <= 0xffffffff && { spokes }) } }),
     ...(morph ? { stagedFade: true } : {}),
-    ...(black === "1" || black === "true" ? { throughBlack: true } : {}),
+    ...(throughBlack ? { throughBlack: true } : {}),
     automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
   const step = entrance(data,key);
   // A missing speed denotes fast, including Morph. New transitions created
   // by the PowerPoint UI may use a different, explicitly stored duration.
   const speed = to.transition?.getAttribute("spd");
   const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
-  step.duration = morph || fade || kind ? duration : 0;
+  step.duration = morph || fade || (kind && (!cut || throughBlack)) ? duration : 0;
   step.ease = morph ? "morph" : step.duration ? "linear" : "cut";
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
   if (!morph) return;

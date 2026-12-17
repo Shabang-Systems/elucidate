@@ -34,7 +34,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
       width:1920,height,x:0,y:0,items,background:palette.paint(first(root,"bgPr"),"#FFFFFF")};
     const page = {sheet,drawing,transition:first(root,"transition")};
     addresses[sheet.id] = { part: key, shape: "", effects: builds(data, page, root) };
-    if (pages.length) connect(data,pages[pages.length-1],page);
+    if (pages.length) connect(data,pages[pages.length-1],page,pages.length);
     pages.push(page);
   }
   const last = pages[pages.length - 1];

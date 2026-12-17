@@ -24,7 +24,12 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
   if (!route.stagedFade && !morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
-    if (route.effect) motion.page = { ...route.effect, t };
+    if (route.effect?.kind === "cut") {
+      motion.dissolve = t >= 1 ? 1 : 0;
+      motion.blackout = route.throughBlack && t >= .5 && t < 1 ? 1 : 0;
+    } else if (route.effect?.kind === "random") {
+      motion.page = { kind: route.effect.variant ?? "wheel", spokes: 1, t };
+    } else if (route.effect) motion.page = { ...route.effect, t };
     else if (route.throughBlack) {
       // Swap pages at the single fully black midpoint.
       motion.blackout = Math.sin(Math.PI * t) ** 2;

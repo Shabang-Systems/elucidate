@@ -189,6 +189,16 @@ test("PowerPoint runs preserve emoji and inline emphasis across source run bound
   expect(pieces.filter(p => p.underline).map(p => p.size)).toEqual([40, 40]);
 });
 
+test("plain cuts ignore Office duration hints", () => {
+  const animation = structuredClone(emptyAnimation);
+  connect(animation, page("a", []), page("b", [], node("transition", {spd:"slow"}, node("cut", {thruBlk:"0"}))));
+  expect(playbackDuration(Object.values(animation.transitions)[0])).toBe(0);
+  const root = node("sld");
+  const { pages } = presentationTimings({ ...emptyScene, order: ["a","b"], animation }, false);
+  expect(writeTransition(root, pages.get(2)!)).toBe(true);
+  expect(root.getElementsByTagNameNS("*","cut")).toHaveLength(2);
+});
+
 test("through-black is retained only for fades that request it", () => {
   for (const thruBlk of ["0", "1", "true", "false"]) {
     const animation = structuredClone(emptyAnimation);
@@ -455,6 +465,8 @@ test("native page effects survive both Office branches and the final build keeps
   for (const kind of slideEffects) {
     const animation = structuredClone(emptyAnimation);
     const attrs: Record<string,string> = {};
+    if (kind === "cut") attrs.thruBlk = "1";
+    if (kind === "randomBar") attrs.dir = "vert";
     if (kind === "wheel") attrs.spokes = "4";
     if (kind === "split") Object.assign(attrs, { dir: "in", orient: "vert" });
     if (kind === "push") attrs.dir = "d";
