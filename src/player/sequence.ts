@@ -38,3 +38,27 @@ export function successors(deck: Scene, current: Cursor): Cue[] {
   const next = deck.order[deck.order.indexOf(owner) + 1];
   return next ? [{ ...beginning(deck), owner: next }] : [];
 }
+
+// Preview can open mid-route. Find the shortest path in slide order, then
+// include the builds along it without playing or scheduling any of them.
+export function previewHistory(deck: Scene, start?: string | null): Cue[] {
+  const first = beginning(deck);
+  if (!start || start === first.owner || !deck.slides[start]) return [first];
+  const previous = new Map<string, string>([[first.owner, first.owner]]);
+  const last = (owner: string) => deck.animation?.sequences[owner]?.length ?? 0;
+  for (const owner of previous.keys()) {
+    if (previous.has(start)) break;
+    for (const cue of successors(deck, { owner, index:last(owner) })) {
+      if (!previous.has(cue.owner)) previous.set(cue.owner, owner);
+    }
+  }
+  const history = [{ ...first, owner:start }];
+  let owner = start;
+  while (owner !== first.owner && previous.has(owner) && history.length < 4096) {
+    owner = previous.get(owner)!;
+    for (let index = last(owner); index >= 0 && history.length < 4096; index--) {
+      history.push({ ...first, owner, index });
+    }
+  }
+  return history.reverse();
+}

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
-import { beginning, cueProgress, successors, type Cue } from "./sequence";
+import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
 
 export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch" | { jump: string };
 export type Monitor = { running: boolean; current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
 
 export function useShow(deck: Scene, exit: () => void, editing = false, start?: string | null) {
-  const [history, visit] = useState(() => [start && deck.slides[start] ? { ...beginning(deck), owner: start } : beginning(deck)]);
+  const [history, visit] = useState(() => previewHistory(deck, start));
   const [branch, choose] = useState(0);
   const [black, blank] = useState(false);
   const [review, hold] = useState(false);
@@ -44,14 +44,21 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
     blank(false);
     seek(1);
     if (command === "next" && running) return;
+    if (command === "previous") {
+      const prior = history[history.length - 2];
+      if (!prior) return;
+      const choices = successors(deck, prior);
+      choose(Math.max(0, choices.findIndex(c => c.owner === current.owner && c.index === current.index)));
+      visit(h => h.slice(0, -1));
+      return;
+    }
     choose(0);
     if (command === "restart") visit([beginning(deck)]);
-    else if (command === "previous") visit(h => h.length > 1 ? h.slice(0, -1) : h);
     else if (next) {
       const now = performance.now();
       advance(next, now, now);
     }
-  }, [deck, exit, next, running, options.length, advance]);
+  }, [deck, exit, next, running, options.length, advance, history, current]);
   useEffect(() => {
     const automatic = !editing && !review && next?.automatic && !black && options.length === 1;
     if (!running && !automatic) return;

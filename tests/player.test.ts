@@ -1,6 +1,6 @@
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
-import { beginning, successors } from "../src/player/sequence";
+import { beginning, previewHistory, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
 const deck = { order: ["a", "b", "c"], slides: { a: {}, b: {}, c: {} }, objects: {}, animation: {
@@ -19,6 +19,14 @@ test("flags, keyframe timing and deterministic branches", () => {
   expect(successors(deck, choices[0])).toEqual([]);
   expect(successors(deck, choices[1])).toEqual([]);
 });
+test("opening Preview on the final slide can step back through the incoming builds", () => {
+  expect(previewHistory(deck, "c").map(c => [c.owner,c.index])).toEqual([["b",0],["b",1],["c",0]]);
+  expect(previewHistory({...deck, animation:undefined}, "c").map(c => c.owner)).toEqual(["a","b","c"]);
+  expect(previewHistory(deck)).toEqual([beginning(deck)]);
+  const isolated = { ...deck, animation:{ ...deck.animation!, ends:["b"] } };
+  expect(previewHistory(isolated,"c").map(c => c.owner)).toEqual(["c"]);
+});
+
 test("unwired decks play in outline order", () => {
   const plain = { ...deck, animation: undefined };
   expect(successors(plain, beginning(plain))[0].owner).toBe("b");

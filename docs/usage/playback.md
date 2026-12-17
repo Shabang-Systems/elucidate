@@ -103,6 +103,8 @@ The list on the left follows deck order. Click a thumbnail to jump to its first 
 
 The dot beside the slide name is red during a delay or transition and green when playback settles. Full screen hides it.
 
+If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. An unconnected slide has no previous cue until you navigate.
+
 Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
 
 ### Presenter notes
