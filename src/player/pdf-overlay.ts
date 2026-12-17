@@ -62,7 +62,7 @@ export function drawOverlay(page: PDFPage, overlay: Overlay, image?: unknown) {
     const opacity = layer.opacity ?? 1;
     const paint = {
       color: ink(fill), opacity: alpha(fill) * opacity,
-      borderColor: ink(stroke), borderWidth: strokeWidth, borderOpacity: alpha(stroke) * opacity,
+      borderColor: ink(stroke), borderWidth: strokeWidth, borderOpacity: strokeWidth ? alpha(stroke) * opacity : 0,
     };
     const x = layer.x, y = height - layer.y - layer.height;
     if (layer.content?.kind === "circle") {

@@ -1,3 +1,5 @@
+import { paintedBounds } from "./painted-bounds";
+import type { Box } from "../api/scene";
 import { fontFiles } from "../api/media/document-fonts";
 import officeFonts from "../carlito.css?inline";
 import { htmlSource } from "../components/media/html";
@@ -7,7 +9,7 @@ const serializer = new XMLSerializer();
 
 // Data URLs preserve canvas readback for SVG foreignObjects in WebKit.
 // Convert the sandboxed frame separately so viewport units stay local.
-async function raster(svg: SVGSVGElement, width: number, height: number) {
+async function raster(svg: SVGSVGElement, width: number, height: number, bounds?: Box) {
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(height));
   const image = new Image();
@@ -16,13 +18,30 @@ async function raster(svg: SVGSVGElement, width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext("2d")!.drawImage(image, 0, 0);
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(image, 0, 0);
+  if (bounds) {
+    const source = ctx.getImageData(0,0,width,height);
+    const area = paintedBounds(source);
+    if (!area) {
+      canvas.width = canvas.height = 0;
+      return "";
+    }
+    const sx = bounds.width/width, sy = bounds.height/height;
+    bounds.x = area.x*sx;
+    bounds.y = area.y*sy;
+    bounds.width = area.width*sx;
+    bounds.height = area.height*sy;
+    canvas.width = area.width;
+    canvas.height = area.height;
+    ctx.putImageData(source,-area.x,area.y+area.height-height);
+  }
   const pixels = canvas.toDataURL("image/png");
   canvas.width = canvas.height = 0;
   return pixels;
 }
 
-export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>) {
+export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>, bounds?: Box) {
   const svg = original.cloneNode(true) as SVGSVGElement;
   const families = new Set<string>();
   const source = original.querySelectorAll<HTMLElement | SVGElement>("*");
@@ -93,5 +112,5 @@ export async function snapshot(original: SVGSVGElement, width: number, height: n
     svg.prepend(fonts);
   }
   svg.removeAttribute("class");
-  return raster(svg, Math.max(1,width), Math.max(1,height));
+  return raster(svg, Math.max(1,width), Math.max(1,height), bounds);
 }

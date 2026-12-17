@@ -39,3 +39,57 @@ test("an added vector forces composition and never returns the unchanged origina
   const copy = await PDFDocument.load(new Uint8Array(mixed).buffer);
   expect(copy.getPageCount()).toBe(1);
 });
+
+import { paintedBounds } from "../src/player/painted-bounds";
+import { pdfBatches, pictureMatrix } from "../src/player/pdf-batches";
+
+test("PDF snapshot trims include faint edge pixels and align downsampled origins", () => {
+  const data = new Uint8ClampedArray(32*64*4);
+  const image = {data,width:32,height:64};
+  expect(paintedBounds(image)).toBeUndefined();
+  data[(18*32+11)*4+3] = 1;
+  data[(28*32+31)*4+3] = 255;
+  expect(paintedBounds(image)).toEqual({x:8,y:32,width:24,height:16});
+});
+
+test("PDF layers retain slide-local stacking and fall back together for clipped artwork", () => {
+  const surface: Item = {kind:"slide",id:"slide",x:400,y:320,width:240,height:160};
+  const label: Item = {...surface,kind:"object",id:"label",content:{kind:"text",text:"Test"}};
+  const shape: Item = {...label,id:"box",content:{kind:"rectangle"}};
+  const image: Item = {...label,id:"image",x:430,y:330,content:{kind:"image",src:"assets/art.png"}};
+  const batches = pdfBatches([surface,label,shape,image,{...shape,show:false},label])!;
+  expect(batches.map(b => b.mode)).toEqual(["snapshot","vector","image","snapshot"]);
+  expect(batches[2].layers[0]).toMatchObject({x:30,y:10});
+  expect(pdfBatches([surface,image,{...label,frame:"frame"}])).toBeUndefined();
+});
+
+test("all eight PDF image orientations preserve the same box and source corners", () => {
+  for (const transpose of [false,true]) for (const mx of [false,true]) for (const my of [false,true]) {
+    const layer: Item = {id:"photo",kind:"object",x:20,y:15,width:80,height:40,
+      content:{kind:"image",src:"assets/photo.jpg",mirror:[mx,my],transpose}};
+    const [a,b,c,d,e,f] = pictureMatrix(layer,100);
+    for (const x of [0,1]) for (const y of [0,1]) {
+      const [u,v] = transpose ? [y,x] : [x,y];
+      expect(a*x+c*(1-y)+e).toBe(20+80*(mx ? 1-u : u));
+      expect(b*x+d*(1-y)+f).toBe(85-40*(my ? 1-v : v));
+    }
+  }
+});
+
+test("two builds share one original 40px PNG stream despite different crops", async () => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAbElEQVR4nO2WMQrAMAwDbdF/tz9316SDOkUuqW4VyYEgIllV0QFarGGxEChlIxbvX/Xxkmey8GJH62SbiGgCFquAzPTA4v2rTv7nosMVVTQOL9eIn5MM6FQzFn9ludaBhXdbPOGqZUCnip+Lb/YMD0cRAJXAAAAAAElFTkSuQmCC";
+  const src = await saveAsset(new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], {type:"image/png"}));
+  const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:200,height:100};
+  const pages = [0,.25].map(left => ({
+    width:200, height:100, batches:pdfBatches([surface,{
+      ...surface, id:"photo",kind:"object",content:{kind:"image",src,crop:[left,0,0,0]},
+    }])!,
+  }));
+  const bytes = await exportPdf(pages);
+  const pdf = await PDFDocument.load(new Uint8Array(bytes).buffer);
+  expect(pdf.getPageCount()).toBe(2);
+  const streams = new TextDecoder().decode(bytes);
+  expect(streams.match(/\/Subtype \/Image\b/g)).toHaveLength(1);
+  expect(streams).toContain("/Width 40");
+  expect(streams).toContain("/Height 40");
+});

@@ -3,11 +3,11 @@ import { labeledShapes } from "./powerpoint-labels";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
-import type { Scene } from "../api/scene";
+import type { Box, Scene } from "../api/scene";
 import { store } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
 import SceneLayer from "../components/scene";
-import type { SourcePage } from "./pdf-overlay";
+import type { Overlay, SourcePage } from "./pdf-overlay";
 import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
@@ -55,22 +55,40 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
             }
           }
         }
-        const overlay = base?.overlay;
-        host.style.height = 1920 * height / width + "px";
-        flushSync(() => root.render(<Provider store={store}>{overlay
-          ? <svg className="size-full" viewBox={`0 0 ${width} ${height}`}><SceneLayer ghost zoom={1} items={overlay.layers}/></svg>
-          : <Stage deck={deck} cue={cue}/>}</Provider>));
-        await document.fonts.ready;
-        const deadline = performance.now() + 30000;
-        do {
-          await new Promise(requestAnimationFrame);
-          if (performance.now() > deadline) throw new Error("asset_timeout");
-        } while (host.querySelector("[data-asset-pending]"));
-        if (host.querySelector("[data-asset-failed]")) throw new Error("asset_missing");
-        const scale = Math.min(1920/width, 1920/height);
-        const data = await snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale));
-        if (base && overlay) yield { ...base, overlay: { ...overlay, layers: [], data } };
-        else yield { width, height, data, notes: slide.notes };
+        const render = async (overlay?: Overlay, bounds?: Box) => {
+          host.style.height = 1920 * height / width + "px";
+          flushSync(() => root.render(<Provider store={store}>{overlay
+            ? <svg className="size-full" viewBox={`0 0 ${width} ${height}`}><SceneLayer ghost zoom={1} items={overlay.layers}/></svg>
+            : <Stage deck={deck} cue={cue}/>}</Provider>));
+          await document.fonts.ready;
+          const deadline = performance.now() + 30000;
+          do {
+            await new Promise(requestAnimationFrame);
+            if (performance.now() > deadline) throw new Error("asset_timeout");
+          } while (host.querySelector("[data-asset-pending]"));
+          if (host.querySelector("[data-asset-failed]")) throw new Error("asset_missing");
+          const scale = Math.min(1920/width, 1920/height);
+          return snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale), undefined, bounds);
+        };
+        if (base?.overlay) {
+          yield { ...base, overlay: { ...base.overlay, layers: [], data: await render(base.overlay) } };
+          continue;
+        }
+        if (vector) {
+          const { pdfBatches } = await import("./pdf-batches");
+          const batches = pdfBatches(playbackPose(deck, cue, owner)());
+          if (batches) {
+            for (const batch of batches) {
+              if (batch.mode === "snapshot") {
+                batch.bounds = {x:0,y:0,width,height};
+                batch.data = await render(batch,batch.bounds);
+              }
+            }
+            yield { width, height, batches };
+            continue;
+          }
+        }
+        yield { width, height, data: await render(), notes: slide.notes };
       }
     }
   } finally {
