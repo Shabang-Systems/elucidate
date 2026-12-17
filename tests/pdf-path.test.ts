@@ -13,7 +13,7 @@ test("a PDF nonzero fill preserves interior contours without drawing a bridge", 
   expect(items).toHaveLength(1);
   const { content } = items[0];
   if (content.kind !== "path") throw new Error("expected a compound path");
-  expect(pathData(content.nodes,content.closed,10,10)).toBe("M0 0L10 0L10 10L0 10L0 0ZM2 2L2 8L8 8L8 2L2 2Z");
+  expect(pathData(content.nodes,content.closed,10,10)).toBe("M0 0L10 0L10 10L0 10ZM2 2L2 8L8 8L8 2Z");
 });
 
 import { clipPolygon, convexClip } from "../src/api/media/pdf-clip";

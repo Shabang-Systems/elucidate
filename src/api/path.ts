@@ -75,7 +75,10 @@ export function pathData(nodes: Knot[], closed: boolean, width = 1, height = 1) 
     for (let i = 1; i < path.length + Number(closed); i++) {
       const a = path[i - 1], b = path[i % path.length];
       const control = incoming(b);
-      d += !b.straight && (a.handle || control) ? `C${point(a, a.handle)} ${point(b, control)} ${point(b)}` : `L${point(b)}`;
+      if (!b.straight && (a.handle || control)) d += `C${point(a, a.handle)} ${point(b, control)} ${point(b)}`;
+      // Z already draws a straight closing edge. An extra L adds a duplicate
+      // anchor to every contour each time exported artwork is opened again.
+      else if (i < path.length) d += `L${point(b)}`;
     }
     if (closed) d += "Z";
   }
