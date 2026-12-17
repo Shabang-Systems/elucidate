@@ -72,6 +72,7 @@ impl Scene {
             | Edit::AddSlide { .. }
             | Edit::MoveSlide { .. }
             | Edit::RenameSlide { .. } => return self.apply(edit),
+            Edit::Paste { fragment } if !fragment.order.is_empty() => return self.apply(edit),
             Edit::Duplicate { copies, .. }
                 if copies.keys().any(|id| self.slides.contains_key(id)) =>
             {

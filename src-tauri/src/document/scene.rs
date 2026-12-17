@@ -9,6 +9,7 @@ mod group;
 mod group_resize;
 mod insert;
 mod membership;
+mod paste;
 mod path;
 mod pivot;
 mod reflow;
@@ -23,10 +24,12 @@ use super::slide::{Point, Slide};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Scene {
+    #[serde(default)]
     library: Arc<templates::Library>,
+    #[serde(default)]
     animation: animation::Animation,
     slides: HashMap<String, Arc<Slide>>,
     order: Vec<String>,
@@ -183,6 +186,9 @@ pub(crate) enum Edit {
         id: String,
         size: Option<[f64; 2]>,
         source: String,
+    },
+    Paste {
+        fragment: Box<Scene>,
     },
     ImportSlides {
         pages: Vec<insert::Sheet>,
@@ -612,6 +618,29 @@ impl Scene {
                 absolute,
                 None,
             ),
+            Edit::Paste { mut fragment } => {
+                fragment.validate_fragment()?;
+                if !self.fragment_ids().is_disjoint(&fragment.fragment_ids()) {
+                    return Err("duplicate_id");
+                }
+                for id in &fragment.object_order {
+                    if let Some(parent) = &fragment.objects[id].parent
+                        && !fragment.slides.contains_key(parent)
+                    {
+                        let slide = self.slides.get_mut(parent).ok_or("unknown_slide")?;
+                        Arc::make_mut(slide).children.push(id.clone());
+                    }
+                }
+                self.order.extend(fragment.order);
+                self.slides.extend(fragment.slides);
+                self.object_order.extend(fragment.object_order);
+                self.objects.extend(fragment.objects);
+                self.animation
+                    .slide_links
+                    .extend(fragment.animation.slide_links.drain());
+                self.animation.extend_tracks(fragment.animation);
+                Ok(Change::Paste)
+            }
             Edit::ImportSlides { pages, animation } if !pages.is_empty() => {
                 for (index, page) in pages.into_iter().enumerate() {
                     let origin = page.origin;

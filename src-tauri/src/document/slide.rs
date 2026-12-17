@@ -18,12 +18,17 @@ pub(super) struct Slide {
     pub origin: Point,
     pub width: f64,
     pub height: f64,
+    #[serde(default = "opaque")]
     pub opacity: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gradient: Option<super::scene::style::Gradient>,
     pub background: Option<String>,
     pub name: Option<String>,
     pub children: Vec<String>,
+}
+
+fn opaque() -> f64 {
+    1.
 }
 
 impl Slide {
@@ -34,7 +39,7 @@ impl Slide {
             origin,
             width: Self::WIDTH,
             name: None,
-            opacity: 1.,
+            opacity: opaque(),
             gradient: None,
             background: None,
             height: 1080.0,

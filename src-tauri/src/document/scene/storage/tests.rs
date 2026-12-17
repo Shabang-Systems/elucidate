@@ -792,6 +792,7 @@ fn nested_groups_preserve_geometry_membership_and_history() {
 
 mod animation;
 mod media;
+mod paste;
 
 #[test]
 fn design_placement_round_trips_without_keyframes() {
