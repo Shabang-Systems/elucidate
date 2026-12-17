@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { seek, setDesk } from "../../api/cels/studio";
+import { playbackDuration } from "../../api/cels/timing";
 import { useCel } from "./use-cel";
 
 // Use one clock per transition. Pausing retains its raw fraction, not eased time.
@@ -18,7 +19,7 @@ export function usePlayback() {
   };
   useEffect(() => {
     if (!playing || !frame) return;
-    const duration = transition?.ease === "cut" ? 0 : (transition?.duration ?? 0) * 1000;
+    const duration = playbackDuration(transition) * 1000;
     const start = performance.now() + (progress ? -progress * duration : frame.delay * 1000);
     let request: number;
     const tick = (time: number) => {

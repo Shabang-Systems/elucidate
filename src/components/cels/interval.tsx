@@ -4,7 +4,7 @@ import { animate, seek } from "../../api/cels/studio";
 import { editPath, setSelection } from "../../api/slides";
 import { sample } from "../../api/cels/preview";
 import { splitCel } from "../../api/cels/author";
-import { eased } from "../../api/cels/timing";
+import { playbackDuration } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
 import { useCel } from "./use-cel";
 
@@ -22,7 +22,7 @@ export function Interval({ at, progress }: { at: number; progress?: number }) {
     const box = e.currentTarget.getBoundingClientRect();
     return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
   };
-  const cut = !transition || transition.ease === "cut";
+  const cut = !playbackDuration(transition);
   return <button type="button" data-interval={at} title={STRINGS.animation.scrubbing}
     aria-label={STRINGS.animation.transition + " " + at} aria-pressed={inspect === at}
     className="group relative grid h-9 w-8 touch-none cursor-pointer items-center active:cursor-ew-resize"
@@ -48,7 +48,7 @@ export function Interval({ at, progress }: { at: number; progress?: number }) {
     onDoubleClick={async e => {
       if (draft || pending) return;
       const p = Math.min(0.99, Math.max(0.01, fraction(e)));
-      const [before, middle] = await Promise.all([sample(base, { owner, index: at - 1 }, 1, positions), sample(base, { owner, index: at }, eased(transition, p), positions)]);
+      const [before, middle] = await Promise.all([sample(base, { owner, index: at - 1 }, 1, positions), sample(base, { owner, index: at }, p, positions)]);
       const next = structuredClone(data);
       splitCel(next, owner, at, p, before, middle);
       dispatch(animate(next));

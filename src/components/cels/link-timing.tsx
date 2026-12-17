@@ -1,0 +1,52 @@
+import { useState } from "react";
+import type { Timing } from "../../api/animation";
+import { linkTiming } from "../../api/cels/timing";
+import { STRINGS } from "../../assets/strings.js";
+import { useCel } from "./use-cel";
+
+const s = STRINGS.animation;
+type Curve = NonNullable<Timing["curve"]>;
+function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) => void }) {
+  const [draft, setDraft] = useState<Curve>();
+  const [x1, y1, x2, y2] = draft ?? curve;
+  return <svg viewBox="-8 -8 236 92" className="w-full touch-none rounded-md bg-control">
+    <path d={`M0 76 L${220*x1} ${76*(1-y1)} M220 0 L${220*x2} ${76*(1-y2)}`} className="stroke-control-muted" />
+    <path d={`M0 76 C${220*x1} ${76*(1-y1)} ${220*x2} ${76*(1-y2)} 220 0`} fill="none" className="stroke-tool-active" strokeWidth="2" />
+    {[[x1,y1],[x2,y2]].map(([x,y], i) => <circle key={i} cx={220*x} cy={76*(1-y)} r={5} className="cursor-grab fill-tray stroke-tool-active" strokeWidth="2"
+      onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+      onPointerMove={e => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse());
+        const next: Curve = [...curve];
+        next[i*2] = Math.max(0, Math.min(1, point.x / 220));
+        next[i*2+1] = Math.max(0, Math.min(1, 1 - point.y / 76));
+        setDraft(next);
+      }}
+      onPointerCancel={() => setDraft(undefined)}
+      onPointerUp={() => { if (draft) update(draft); setDraft(undefined); }} />)}
+  </svg>;
+}
+
+export function LinkTiming({ id }: { id: string }) {
+  const { transition, modify } = useCel();
+  const timing = linkTiming(transition, id);
+  const update = (next: Timing) => modify((_, step) => {
+    (step.changes[id] ??= {}).timing = next;
+    if (next.ease !== "cut" && !step.duration) step.duration = 0.6;
+  });
+  return <>
+    <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <span className="text-control-muted">{s.ease}</span>
+      <select className="control cursor-pointer" value={timing.ease}
+        onChange={event => {
+          const ease = event.target.value;
+          if (ease === "bezier") update({ ease, curve: timing.curve ?? [0.25, 0.1, 0.25, 1] });
+          else update({ ...timing, ease });
+        }}>
+        {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+      </select>
+    </label>
+    {timing.ease === "bezier" && <CurveEditor curve={timing.curve ?? [0.25, 0.1, 0.25, 1]}
+      update={curve => update({ ...timing, curve })} />}
+  </>;
+}

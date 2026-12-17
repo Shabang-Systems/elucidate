@@ -6,7 +6,7 @@ import { emptyScene } from "../src/api/scene";
 import { insertCel, removeCel, showAt, splitCel, toggleParagraph } from "../src/api/cels/author";
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
-import { eased } from "../src/api/cels/timing";
+import { eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
 import { assignField, mergeFields } from "../src/api/cels/values";
 import { unset } from "../src/api/cels/handles";
 import { authorEdit } from "../src/api/cels/edit";
@@ -69,7 +69,7 @@ test("rapid append rebases over the preceding pose and keeps an explicit unpin",
 test("splitting retains duration and click, and deleting a cel preserves introduced artwork", () => {
   const data = structuredClone(emptyAnimation);
   const end = insertCel(data,"s",0);
-  expect(end).toMatchObject({ duration: 0, ease: "cut" });
+  expect(end.duration).toBe(0.6);
   end.ease = "linear";
   end.duration = 0.6;
   end.changes.a = { x: 120 };
@@ -110,7 +110,7 @@ test("sparse handle edits preserve other nodes and all but the unlocked inset", 
 });
 
 test("easing is seekable in both directions and cut holds until the boundary", () => {
-  const t = entrance(structuredClone(emptyAnimation), "key");
+  const t = { ease: "cut" };
   expect(eased(t,0.99)).toBe(0);
   for (const ease of ["linear","spring","ease","ease-in","ease-out","bezier"]) {
     t.ease = ease;
@@ -233,4 +233,33 @@ test("Design drags move the visible keyed group after reopen without moving the 
     expect(visible.objects.a).toMatchObject({ x: 220, y: 340, rotation: -145 });
     expect(visible.objects.b).toMatchObject({ x: 300, y: 370, rotation: -145 });
   }
+});
+
+test("motion, fades and text share one interval with independent easing", () => {
+  const scene = document();
+  scene.objects.b = { ...scene.objects.a, x: 360 };
+  scene.objectOrder.push("b");
+  scene.slides.s.children.push("b");
+  const animation = structuredClone(emptyAnimation);
+  const step = insertCel(animation, "s", 0);
+  step.changes.a = { x: 220 };
+  step.changes.b = { opacity: 0 };
+  const cursor = { owner: "s", index: 1 };
+  const at = (p: number) => previewScene({ ...scene, animation }, cursor, p).objects;
+  expect(linkTiming(step, "a").ease).toBe("ease");
+  expect(linkTiming(step, "b").ease).toBe("cut");
+  expect(at(0.25).a.x).toBeCloseTo(45.83, 1);
+  expect(at(0.25).b.opacity).toBe(1);
+  step.changes.a.timing = { ease: "linear" };
+  step.changes.b.timing = { ease: "bezier", curve: [0.42, 0, 1, 1] };
+  expect(at(0.25).a.x).toBe(70);
+  expect(at(0.5).b.opacity).toBeCloseTo(0.6846, 3);
+  expect(at(0.25).b).not.toHaveProperty("timing");
+  step.changes.a.timing.ease = "cut";
+  expect(playbackDuration(step)).toBe(0.6);
+  step.changes.b.timing.ease = "cut";
+  expect(playbackDuration(step)).toBe(0);
+  expect(at(1).b.opacity).toBe(0);
+  step.changes.a = { content: { text: "Edited" } };
+  expect(linkTiming(step, "a").ease).toBe("ease");
 });

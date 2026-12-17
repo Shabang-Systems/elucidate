@@ -9,14 +9,15 @@ export type Morph = {
   copy?: boolean;
 };
 export type Pose = { opacity?: number; rotation?: number; show?: boolean; paragraphs?: number[] };
-export type Change = Pose & { unlinked?: boolean; appear?: string; disappear?: string; motion?: Point; [key: string]: unknown };
+export type Timing = { ease: string; curve?: [number, number, number, number] };
+export type Change = Pose & { timing?: Timing; unlinked?: boolean; appear?: string; disappear?: string; motion?: Point; [key: string]: unknown };
 export type Connection = { id: string; source: string; target: string; property: string; targetProperty?: string; offset: number };
 export type Pin = Point & { id: string; owner: string; object: string; property: string; start: string };
 export type Keyframe = { id: string; name: string; automatic: boolean; delay: number };
 export type Transition = {
   duration: number;
-  ease: string;
-  curve?: [number, number, number, number];
+  ease?: string;
+  curve?: Timing["curve"];
   changes: Record<string, Change>;
   morphs: Morph[];
   connect: Connection[];
@@ -32,7 +33,7 @@ export const emptyAnimation: Animation = { sequences: {}, transitions: {}, intro
 
 export function entrance(animation: Animation, id: string) {
   return animation.transitions[id] ??= {
-    duration: 0, ease: "cut", changes: {}, morphs: [], connect: [], disconnect: [],
+    duration: 0.6, changes: {}, morphs: [], connect: [], disconnect: [],
   };
 }
 

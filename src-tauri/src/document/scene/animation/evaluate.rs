@@ -27,6 +27,7 @@ impl Scene {
             .map(|(_, id)| id.clone())
     }
 
+    #[cfg(test)]
     pub(crate) fn evaluate(
         &self,
         owner: &str,
@@ -228,6 +229,9 @@ impl Animation {
                 for (id, patch) in &step.changes {
                     if let Some(target) = values.get_mut(id) {
                         merge(target, patch);
+                        if let Some(fields) = target.as_object_mut() {
+                            fields.remove("timing");
+                        }
                     }
                 }
                 for morph in &step.morphs {
@@ -253,6 +257,7 @@ impl Animation {
                         value.clone_from(old);
                         continue;
                     }
+                    let t = transition.map_or(t, |step| step.progress(id, t));
                     let mut sample = mix(old, value, t);
                     super::line::interpolate(old, value, t, &mut sample);
                     if let Some(p) = centers.get(id) {

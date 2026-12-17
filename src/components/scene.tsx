@@ -1,4 +1,4 @@
-import type { Change, Morph, Pose } from "../api/animation";
+import type { Change, Morph, Pose, Timing } from "../api/animation";
 import type { ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
 import { memo, useId, type CSSProperties } from "react";
@@ -11,6 +11,7 @@ export type SceneTransition = {
   before: Item[];
   after: Item[];
   progress: number;
+  timings?: Map<string, Timing>;
   morphs: Morph[];
   changes: Record<string, Change>;
 };

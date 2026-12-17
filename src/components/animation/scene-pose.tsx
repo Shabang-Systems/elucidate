@@ -1,3 +1,4 @@
+import { eased } from "../../api/cels/timing";
 import type { Morph } from "../../api/animation";
 import type { Item, SceneTransition } from "../scene";
 import { SceneObject, type SceneObjectProps } from "../scene-object";
@@ -11,20 +12,21 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
   const { id, x, y, width, height } = item;
   const object = <SceneObject {...props} />;
   if (transition && from && to) {
+    const progress = eased(transition.timings?.get(id), transition.progress);
     if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };
     }
     // A self-link describes how visible text changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {
-      return <ObjectMorph from={from} to={to} progress={transition.progress} morph={morph}
+      return <ObjectMorph from={from} to={to} progress={progress} morph={morph}
         source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;
     }
     if ((from.show === false) !== (to.show === false)) {
       const entering = from.show === false;
       const effect = transition.changes[id]?.[entering ? "appear" : "disappear"];
       return <Appearance item={item} effect={effect}
-        progress={entering ? transition.progress : 1 - transition.progress}>{object}</Appearance>;
+        progress={entering ? progress : 1 - progress}>{object}</Appearance>;
     }
   }
   if (item.show === false) return null;

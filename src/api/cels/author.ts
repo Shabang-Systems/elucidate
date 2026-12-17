@@ -42,7 +42,10 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
     const a = before.objects[id] ?? before.slides[id], b = middle.objects[id] ?? middle.slides[id];
     if (!b || data.introduced[id] === destination.id) continue;
     const delta = changedFields(a, b);
-    if (Object.keys(delta).length) start.changes[id] = delta;
+    if (Object.keys(delta).length) {
+      const timing = end.changes[id]?.timing;
+      start.changes[id] = timing ? { ...delta, timing: { ...timing } } : delta;
+    }
   }
 }
 

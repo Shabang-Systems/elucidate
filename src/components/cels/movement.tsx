@@ -5,6 +5,7 @@ import { previewField } from "../../api/slides";
 import { DragDot } from "../ui/drag-dot";
 import type { Item } from "../scene";
 import type { Point } from "../../api/scene";
+import { LinkTiming } from "./link-timing";
 import { SelectableEdge } from "./edge";
 import { useCel } from "./use-cel";
 
@@ -42,11 +43,12 @@ export function MotionPath({ item, previous, zoom, preview }: { item: Item; prev
   const y = (start.y + end.y)/2 + (draft ?? saved).y;
   const path = `M${start.x} ${start.y} Q${x} ${y} ${end.x} ${end.y}`;
   const edge = (marker?: React.ReactNode) => <SelectableEdge orientMarker path={path} start={start} end={end} zoom={zoom}
-    label={STRINGS.animation.motion}
+    label={STRINGS.animation.motion} fields={<LinkTiming id={item.id} />}
     remove={() => modify((_, step) => {
       const patch = step.changes[item.id] ??= {};
       patch.unlinked = true;
       delete patch.motion;
+      delete patch.timing;
     })}>{marker}</SelectableEdge>;
   if (preview) {
     return edge(<path data-motion={item.id} pointerEvents="none" stroke="currentColor" fill="none"

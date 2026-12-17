@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from "../../api/store";
 import { restoreScene } from "../../api/slides";
 import { selectOwner, selectIndex, selectAnimation } from "../../api/cels/studio";
 import { sample } from "../../api/cels/preview";
-import { eased } from "../../api/cels/timing";
+import { linkTiming } from "../../api/cels/timing";
 import type { Scene } from "../../api/scene";
 import { sceneItems } from "../../views/Editor/layout";
 
@@ -48,7 +48,7 @@ export function useSheets() {
     const tick = async () => {
       if (last !== latest.current) {
         last = latest.current;
-        const fraction = eased(transition, last);
+        const fraction = last;
         try {
           const scene = await sample(base, { owner, index: draft?.owner === owner ? index - 1 : index }, draft ? 1 : fraction, positions);
           if (active) setSampled({ scene, index, fraction });
@@ -63,6 +63,7 @@ export function useSheets() {
     if (!sheets || sheets.owner !== owner || sheets.index !== index) return {};
     const before = sheets.before && sceneItems(sheets.before);
     const current = sceneItems(sheets.current);
+    const timings = new Map(current.map(item => [item.id, linkTiming(transition, item.id)]));
     const changes = { ...transition?.changes };
     const morphs = [...(transition?.morphs ?? [])];
     // Group timelines share the parent clock. Include their rendering instructions.
@@ -77,18 +78,21 @@ export function useSheets() {
         const id = base.animation.sequences[group]?.[index - 1]?.id;
         const step = id && base.animation.transitions[id];
         if (!step) continue;
+        for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
+          timings.set(id, linkTiming(step, id));
+        }
         Object.assign(changes, step.changes);
         morphs.push(...step.morphs);
       }
     }
-    return { before, current, changes, morphs };
+    return { before, current, changes, morphs, timings };
   }, [sheets, owner, index, base, transition]);
   const { before, current, changes, morphs } = stack;
   const motion = progress !== undefined && sampled?.index === index && before && current ? {
-    before, after: current, progress: sampled.fraction, changes, morphs,
+    before, after: current, progress: sampled.fraction, changes, morphs, timings: stack.timings,
   } : undefined;
   const sampleItems = motion && sampled ? sceneItems(sampled.scene) : undefined;
-  return { before, motion, sample: enabled
+  return { before, motion, displayedIndex: sheets?.index, sample: enabled
     ? sampleItems?.filter(item => item.id === slide || item.parent === slide)
     : sampleItems };
 }

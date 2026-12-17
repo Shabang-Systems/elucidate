@@ -74,7 +74,7 @@ fn transitions_round_trip_external_changes_and_undo() {
     assert_eq!(f.0.issue, None);
     assert_eq!(
         f.0.history.current().scene.animation.transitions[&key].duration,
-        0.
+        0.6
     );
 }
 
@@ -148,7 +148,7 @@ fn exposed_handles_bindings_morphs_and_custom_curves_survive_reopening() {
     animation["handles"] = json!([{"id":Uuid::new_v4().to_string(),"owner":owner,"object":from,"property":"x","x":2,"y":5,"start":k}]);
     animation["transitions"][k] = json!({
         "duration":0.6, "ease":"custom", "curve":[0.2,0.7,0.3,0.9],
-        "changes":{(from):{"x":680}},
+        "changes":{(from):{"x":680,"timing":{"ease":"linear"}},(to):{"timing":{"ease":"bezier","curve":[0.25,0.1,0.25,1.0]}}},
         "morphs":[{"from":from,"to":to,"mode":"move","unit":"word","matching":"manual","anchors":[[0,1],[1,0]]}],
         "connect":[{"source":from,"target":to,"property":"x","targetProperty":"y","offset":15,"id":link}]
     });

@@ -274,11 +274,11 @@ fn frame_visibility_and_reflow_follow_the_same_headless_time() {
     let move_frame = scene.animation.transitions.entry(last).or_default();
     move_frame.ease = "ease-in".into();
     move_frame.changes.insert("frame".into(), json!({"x":300.}));
-    let hidden = scene.evaluate_progress("s", 1, 1.).unwrap();
+    let hidden = scene.evaluate("s", 1, 1.).unwrap();
     assert!(!hidden.objects["item"].playback.show);
-    let start = scene.evaluate_progress("s", 2, 1.).unwrap();
-    let mid = scene.evaluate_progress("s", 3, 0.5).unwrap();
-    let end = scene.evaluate_progress("s", 3, 1.).unwrap();
+    let start = scene.evaluate("s", 2, 1.).unwrap();
+    let mid = scene.evaluate("s", 3, 0.5).unwrap();
+    let end = scene.evaluate("s", 3, 1.).unwrap();
     assert_eq!(mid.objects["item"].playback.opacity, 0.5);
     let delta = mid.objects["item"].local.x - start.objects["item"].local.x;
     assert!((delta - 63.07).abs() < 0.1);
@@ -355,8 +355,8 @@ fn draft_needs_a_real_pose_change_to_create_a_keyframe() {
         }
     }
     assert_eq!(scene.animation.sequences["s"][1].id, draft);
-    assert_eq!(scene.animation.transitions[&draft].ease, "cut");
-    assert_eq!(scene.animation.transitions[&draft].duration, 0.);
+    assert!(scene.animation.transitions[&draft].ease.is_empty());
+    assert_eq!(scene.animation.transitions[&draft].duration, 0.6);
     assert_eq!(scene.animation.transitions[&draft].changes["a"]["x"], 160.);
     let mid = scene
         .evaluate_at(
@@ -448,7 +448,7 @@ fn grouped_tick_stays_on_the_rim_through_a_turn() {
         assert_eq!(tick.width, 0.5);
         let x = tick.local.x + tick.width / 2. - ring.local.x - 50.;
         let y = tick.local.y + tick.height / 2. - ring.local.y - 50.;
-        let angle = (-94. * t).to_radians();
+        let angle = ring.playback.rotation.to_radians();
         assert!((x - 50. * angle.sin()).abs() < 1e-8);
         assert!((y + 50. * angle.cos()).abs() < 1e-8);
     }
@@ -465,4 +465,30 @@ fn grouped_tick_stays_on_the_rim_through_a_turn() {
     let mid = scene.evaluate("s", 1, 0.5).unwrap();
     let tick = &mid.objects["tick"];
     assert!((tick.local.x + tick.width / 2. - (150. + 180.25) / 2.).abs() < 1e-8);
+}
+
+#[test]
+fn each_destination_samples_its_own_clock() {
+    let (mut scene, [key, _, _]) = demo();
+    let step = scene.animation.transitions.entry(key.clone()).or_default();
+    step.changes
+        .insert("a".into(), json!({"x":300,"timing":{"ease":"linear"}}));
+    step.changes.insert("b".into(), json!({"x":600}));
+    step.changes.insert("c".into(), json!({"opacity":0.25}));
+    scene.validate_animation().unwrap();
+    let quarter = scene.evaluate("s", 1, 0.25).unwrap();
+    assert_eq!(quarter.objects["a"].local.x, 150.);
+    assert!((425. ..427.).contains(&quarter.objects["b"].local.x));
+    assert_eq!(quarter.objects["c"].playback.opacity, 1.);
+    let step = scene.animation.transitions.get_mut(&key).unwrap();
+    step.changes.get_mut("c").unwrap()["timing"] = json!({"ease":"bezier","curve":[0.42,0.,1.,1.]});
+    let half = scene.evaluate("s", 1, 0.5).unwrap();
+    assert_eq!(half.objects["a"].local.x, 200.);
+    assert!((0.76..0.77).contains(&half.objects["c"].playback.opacity));
+    assert_eq!(
+        scene.evaluate("s", 1, 1.).unwrap().objects["c"]
+            .playback
+            .opacity,
+        0.25
+    );
 }

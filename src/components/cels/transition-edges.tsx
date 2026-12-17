@@ -5,6 +5,7 @@ import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import type { Item } from "../scene";
 import { MotionPath } from "./movement";
+import { LinkTiming } from "./link-timing";
 import { Edge } from "./edge";
 import { MorphFields } from "./morph-fields";
 import { AppearanceFields } from "./pose-fields";
@@ -48,8 +49,8 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
         (Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8)) {
       return <MotionPath key={to.id} item={to} previous={from} zoom={zoom} preview />;
     }
-    if (!link && (!ghosts || !text || patch?.unlinked || !patch ||
-        !Object.keys(patch).some(k => k !== "paragraphs"))) return null;
+    if (!link && (!ghosts || patch?.unlinked || (!patch && (from.show === false) === (to.show === false)))) return null;
+    if (!link && !text && tool === "motion" && selected.includes(to.id)) return null;
     const morph = link ?? objectLink(from, to);
     const end = { x: to.x - 12/zoom, y: to.y - 12/zoom };
     const rect = ink.get(from.id);
@@ -59,32 +60,31 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
       start.x = ((right ? rect.right + 6 : rect.left - 6) - x) / zoom;
       start.y = (rect.top + rect.height / 2 - y) / zoom;
     }
-    if (to.content?.kind === "circle") {
+    if (!text && !link) Object.assign(start, end);
+    else if (to.content?.kind === "circle") {
       const cx = to.x + to.width/2, cy = to.y + to.height/2;
       const angle = Math.atan2(start.y - cy, start.x - cx);
       end.x = cx + Math.cos(angle) * (to.width/2 + 12/zoom);
       end.y = cy + Math.sin(angle) * (to.height/2 + 12/zoom);
     }
-    const title = from.id === to.id ? s.textTransition : s.linkLabel(label(from), label(to));
+    const title = from.id === to.id ? (text ? s.textTransition : s.transition) : s.linkLabel(label(from), label(to));
     return <Edge key={to.id} curved start={ghosts ? start : end} end={end} zoom={zoom} label={title}
       remove={() => modify((_, t) => {
         t.morphs = t.morphs.filter(m => m.to !== to.id);
-        if (text && from.id === to.id) (t.changes[to.id] ??= {}).unlinked = true;
+        const change = t.changes[to.id];
+        if (change) {
+          delete change.timing;
+          if (!Object.keys(change).length) delete t.changes[to.id];
+        }
+        if (from.id === to.id) (t.changes[to.id] ??= {}).unlinked = true;
       })}>
-      <label className="flex items-center justify-between gap-2 text-control-muted">{s.ease}
-        <select className="control" value={transition?.ease ?? "cut"} onChange={event => modify((_, t) => {
-          t.ease = event.target.value;
-          t.duration = t.ease === "cut" ? 0 : t.duration || 0.6;
-        })}>
-          {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-        </select>
-      </label>
+      <LinkTiming id={to.id} />
       {text && <AppearanceFields id={to.id} />}
-      <MorphFields morph={morph} update={patch => modify((_, t) => {
+      {(text || link) && <MorphFields morph={morph} update={patch => modify((_, t) => {
         const current = t.morphs.find(m => m.to === to.id);
         if (current) Object.assign(current, patch);
         else t.morphs.push({ ...morph, ...patch });
-      })} />
+      })} />}
     </Edge>;
   });
 }

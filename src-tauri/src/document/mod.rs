@@ -229,15 +229,10 @@ pub(crate) fn evaluate_animation(
     owner: String,
     index: usize,
     progress: f64,
-    raw: Option<bool>,
     positions: Option<HashMap<String, String>>,
 ) -> Result<Scene, &'static str> {
     let scene = current_scene(&state)?;
-    if raw.unwrap_or(false) {
-        scene.evaluate_progress(&owner, index, progress)
-    } else {
-        scene.evaluate_at(&owner, index, progress, &positions.unwrap_or_default())
-    }
+    scene.evaluate_at(&owner, index, progress, &positions.unwrap_or_default())
 }
 
 #[tauri::command]

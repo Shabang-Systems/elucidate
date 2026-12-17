@@ -37,6 +37,8 @@ pub(crate) use view::View;
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct Transition {
     pub duration: f64,
+    // Previously authored intervals can still supply a fallback.
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub ease: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub curve: Option<[f64; 4]>,
@@ -51,8 +53,8 @@ impl Default for Transition {
     fn default() -> Self {
         Self {
             curve: None,
-            duration: 0.,
-            ease: "cut".into(),
+            duration: 0.6,
+            ease: String::new(),
             changes: HashMap::new(),
             morphs: vec![],
             connect: vec![],

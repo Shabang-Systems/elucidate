@@ -104,6 +104,7 @@ pub(super) fn centers(
             continue;
         }
         for (id, from, _) in members {
+            let t = step.map_or(t, |step| step.progress(id, t));
             let mut p = rotate(from.center(), pivot, turn * t, 1. + (scale - 1.) * t);
             p.x += dx * t;
             p.y += dy * t;

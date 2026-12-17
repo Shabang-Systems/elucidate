@@ -133,9 +133,29 @@ impl Scene {
                 }
             }
             for (id, patch) in &step.changes {
+                if let Some(timing) = patch.get("timing") {
+                    if !matches!(
+                        timing["ease"].as_str(),
+                        Some(
+                            "cut"
+                                | "ease"
+                                | "ease-in"
+                                | "ease-out"
+                                | "linear"
+                                | "spring"
+                                | "bezier"
+                        )
+                    ) || timing
+                        .get("curve")
+                        .is_some_and(|v| serde_json::from_value::<[f64; 4]>(v.clone()).is_err())
+                    {
+                        return Err("invalid_easing");
+                    }
+                }
                 if self.slides.contains_key(id) {
                     if !patch.as_object().is_some_and(|fields| {
                         fields.iter().all(|(key, v)| match key.as_str() {
+                            "timing" => true,
                             "background" => v.as_str().is_some_and(valid_color),
                             "opacity" => v.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
                             _ => false,
