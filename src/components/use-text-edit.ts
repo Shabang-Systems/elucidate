@@ -3,7 +3,7 @@ import type { Typography } from "../api/style";
 import type { TextFormat } from "../api/text-format";
 import { beforeHistory, beforeSelection } from "../api/history";
 import { measureTextSize } from "./text-metrics";
-import { editScene, editText, previewTextSize, setSelection } from "../api/slides";
+import { editScene, editText, previewTextSize } from "../api/slides";
 import { useAppDispatch } from "../api/store";
 import { InlineDraft, readSelection } from "./inline-editor";
 import { listEdit } from "../api/list";
@@ -139,7 +139,6 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
         event.stopPropagation();
         event.preventDefault();
         input.blur();
-        dispatch(setSelection([]));
         return;
       }
       const bullet = type.bullet && type.bullet !== "none";

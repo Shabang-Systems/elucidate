@@ -85,7 +85,7 @@ export default function Editor() {
   const selection = useAppSelector(state => state.slides.viewport.selection);
   const templates = useAppSelector(state => state.workspace.templates);
   const joinable = useAppSelector(state => canJoin(state.slides, state.slides.viewport.selection.ids));
-  const parent = useAppSelector(state => !state.slides.viewport.scope && selection.ids.length === 1 && state.slides.objects[selection.ids[0]]?.frame);
+  const canStepOut = useAppSelector(state => !state.slides.viewport.scope && selection.ids.length === 1 && !!state.slides.objects[selection.ids[0]]);
   const editingPath = useAppSelector(state => state.slides.viewport.editingPath);
   const gesture = useAppSelector(state => state.focus.gesture);
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
@@ -143,7 +143,7 @@ export default function Editor() {
   }, toolOptions);
   useHotkeys(SHORTCUTS.views.editor.math, () => media.choose("math"), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.parentFrame, () => dispatch(selectParentFrame()), {
-    ...options, enabled: !enabled && !!parent && !selection.editing && !editingPath && !gesture && active === "select" && !treeOpen && !minimapOpen,
+    ...options, enabled: !enabled && canStepOut && !selection.editing && !editingPath && !gesture && active === "select" && !treeOpen && !minimapOpen,
     ignoreEventWhen: event => options.ignoreEventWhen(event) || !!document.querySelector(":popover-open"),
   });
   useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => dispatch(setTool("select")), { ...options, enabled: !enabled && tool !== "select" && tool !== "pan" });

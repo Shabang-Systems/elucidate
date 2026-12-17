@@ -95,8 +95,8 @@ const slides = createSlice({
     selectParentFrame(state) {
       const selection = state.viewport.selection;
       const frame = state.objects[selection.ids[0]]?.frame;
-      if (selection.ids.length === 1 && frame) {
-        state.viewport.selection = { ids: [frame], editing: null };
+      if (selection.ids.length === 1) {
+        state.viewport.selection = { ids: frame ? [frame] : [], editing: null };
         state.viewport.hovered = null;
       }
     },
