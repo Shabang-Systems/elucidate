@@ -1,3 +1,4 @@
+import type { Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import type { Pictures } from "./picture";
@@ -6,6 +7,7 @@ import { shapeLayer } from "./shapes";
 import { typeLayer } from "./text";
 
 export class Drawing {
+  readonly spaces = new Map<string, Space>();
   readonly targets = new Map<string,Layer[]>();
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, private palette:Palette,
@@ -63,6 +65,9 @@ export class Drawing {
         for (const art of [shape,text]) {
           if (!art) continue;
           const key = crypto.randomUUID();
+          if (off && ext) this.spaces.set(key, {
+            x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
+          });
           layers.push({...art,id:key,groups:membership,rotation:angle});
           const name = meta.getAttribute("name") ?? "";
           const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;

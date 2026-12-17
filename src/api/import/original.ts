@@ -1,9 +1,11 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Scene } from "../scene";
-import { first, Parts } from "./xml";
+import { writeShape, type Revision } from "./write-shape";
+import { placement, type Space } from "./placement";
+import { Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
-type Address = { part: string; shape: string };
+type Address = { part: string; shape: string; space?: Space };
 export type Addresses = Record<string,Address>;
 type Metadata = { original: Scene; addresses: Addresses };
 const preview = new Map<string,{source:File;metadata:Metadata}>();
@@ -34,6 +36,26 @@ function equivalent(a: unknown, b: unknown): boolean {
     equivalent(Reflect.get(a,k),Reflect.get(b,k)));
 }
 
+type Layer = Scene["objects"][string];
+
+
+function revise(change: Revision, address: Address, before: Layer, after: Layer) {
+  const { x, y, width, height, rotation, content, ...rest } = after;
+  const { x: ox, y: oy, width: ow, height: oh, rotation: angle, content: previous, ...original } = before;
+  if (!equivalent(original, rest)) return false;
+  if (!equivalent(previous, content)) {
+    if (previous.kind !== "text" || content.kind !== "text") return false;
+    change.text = content.text;
+  }
+  if (!address.space) return equivalent([ox, oy, ow, oh, angle], [x, y, width, height, rotation]);
+  const box = placement(address.space, before, after);
+  if (!Object.values(box).every(Number.isSafeInteger) || box.width < 0 || box.height < 0) return false;
+  // A shape and its label may share one xfrm. Both must agree on the edit.
+  if (change.box && !equivalent(change.box, box)) return false;
+  change.box = box;
+  return true;
+}
+
 export async function originalPresentation(scene: Scene) {
   const saved = preview.get(scene.order[0]);
   let metadata = saved?.metadata;
@@ -46,16 +68,32 @@ export async function originalPresentation(scene: Scene) {
   const {original,addresses}=metadata;
   if (!equivalent(original.order,scene.order) || !equivalent(original.slides,scene.slides) ||
       !equivalent(original.objectOrder,scene.objectOrder) || !equivalent(original.animation,scene.animation)) return;
-  const edits = new Map<string,{shape:string;text:string}[]>();
+  const edits = new Map<string, Map<string, Revision>>();
+  const members = new Map<string, string[]>();
   for (const id of scene.objectOrder) {
-    const a = original.objects[id], b = scene.objects[id];
-    if (equivalent(a,b)) continue;
     const address = addresses[id];
-    if (!address || a.content.kind !== "text" || b.content.kind !== "text" ||
-        !equivalent({...a,content:b.content},b)) return;
-    const list = edits.get(address.part) ?? [];
-    list.push({shape:address.shape,text:b.content.text});
-    edits.set(address.part,list);
+    if (!address) {
+      if (!equivalent(original.objects[id], scene.objects[id])) return;
+      continue;
+    }
+    const key = address.part + "#" + address.shape;
+    const ids = members.get(key) ?? [];
+    ids.push(id);
+    members.set(key, ids);
+  }
+  for (const ids of members.values()) {
+    if (ids.every(id => equivalent(original.objects[id], scene.objects[id]))) continue;
+    const { part, shape } = addresses[ids[0]];
+    const change: Revision = {};
+    for (const id of ids) {
+      if (!revise(change, addresses[id], original.objects[id], scene.objects[id])) return;
+    }
+    const space = addresses[ids[0]].space;
+    const initial = original.objects[ids[0]];
+    if (space && equivalent(change.box, placement(space, initial, initial))) delete change.box;
+    const list = edits.get(part) ?? new Map<string, Revision>();
+    list.set(shape, change);
+    edits.set(part, list);
   }
   const bytes = saved ? await saved.source.arrayBuffer() : await invoke<ArrayBuffer>("presentation_source",{metadata:false});
   if (!bytes.byteLength) return;
@@ -64,23 +102,11 @@ export async function originalPresentation(scene: Scene) {
   const parts = new Parts(zip);
   for (const [key,changes] of edits) {
     const doc = await parts.xml(key);
-    for (const change of changes) {
-      const shape = Array.from(doc.getElementsByTagNameNS("*","sp")).find(o=> first(o,"cNvPr")?.getAttribute("id")===change.shape);
-      const body = first(shape,"txBody");
-      if (!body) return;
-      const lines = change.text.split("\n");
-      const paragraphs = Array.from(body.children).filter(p=>p.localName==="p");
-      if (lines.length!==paragraphs.length) return;
-      for (const [i,p] of paragraphs.entries()) {
-        const runs = Array.from(p.getElementsByTagNameNS("*","t"));
-        if (!runs.length && lines[i]) return;
-        let start = 0;
-        for (const [j,run] of runs.entries()) {
-          const end = j===runs.length-1 ? lines[i].length : start+(run.textContent?.length ?? 0);
-          run.textContent = lines[i].slice(start,end);
-          start=end;
-        }
-      }
+    const shapes = new Map(Array.from(doc.getElementsByTagNameNS("*","cNvPr"), meta =>
+      [meta.getAttribute("id"), meta.parentElement?.parentElement]));
+    for (const [id, change] of changes) {
+      const shape = shapes.get(id);
+      if (!shape || !writeShape(shape, change)) return;
     }
     zip.file(key,new XMLSerializer().serializeToString(doc));
   }

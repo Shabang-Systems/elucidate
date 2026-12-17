@@ -71,3 +71,15 @@ test("exit before re-entry keeps the original visible and uses the full fade dur
   expect(first.changes.x.show).toBe(false);
   expect(second.changes.x.show).toBe(true);
 });
+
+import { placement, type Space } from "../src/api/import/placement";
+
+test("group axes convert slide deltas back into local units, retaining shape insets", () => {
+  const space: Space = { x: 80, y: 100, width: 240, height: 120, rotation: 20, axes: [0, 2, -3, 0] };
+  const before = { x: 20, y: 80, width: 460, height: 300, rotation: 110, parent: "slide", content: { kind: "rectangle" as const } };
+  expect(placement(space, before, before)).toEqual({ x: 80, y: 100, width: 240, height: 120, rotation: 1200000 });
+  expect(placement(space, before, { ...before, x: 50, y: 120, rotation: 125 })).toEqual({
+    x: 100, y: 90, width: 240, height: 120, rotation: 2100000,
+  });
+  expect(placement(space, before, { ...before, x: 10, width: 480 })).toMatchObject({ x: 75, y: 100, width: 250 });
+});

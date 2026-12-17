@@ -28,7 +28,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const drawing = new Drawing(await parts.xml(theme),await parts.xml(master),await parts.xml(layout),palette,pictures,links,pages.length+1);
     const items = await drawing.layers(first(root,"spTree")!,new DOMMatrix().scale(scale));
     for (const [shape,layers] of drawing.targets) {
-      for (const layer of layers) addresses[layer.id] ??= {part:key,shape};
+      for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id)};
     }
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
       width:1920,height,x:0,y:0,items,background:palette.paint(first(root,"bgPr"),"#FFFFFF")};
