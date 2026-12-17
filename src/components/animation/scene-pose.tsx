@@ -1,4 +1,3 @@
-import { hasMoveContent } from "../../api/morph/fragments";
 import type { Box } from "../../api/scene";
 import { ParagraphBuild } from "./paragraph-build";
 import { motionOffset } from "../../api/cels/motion";
@@ -37,19 +36,6 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
     const change = transition.changes[id];
     const visibility = (from.show === false) !== (to.show === false);
     const effect = change?.[from.show === false ? "appear" : "disappear"];
-    // Hidden artwork has no visible geometry or paint to interpolate from.
-    const fade = !change?.unlinked && (!effect || effect === "fade") &&
-      (visibility || from.opacity === 0 || to.opacity === 0);
-    if (morph?.mode === "move" || fade) {
-      const left = hasMoveContent(from), right = hasMoveContent(to);
-      if (!left && !right) return null;
-      if (left !== right) {
-        const visible = left ? from : to;
-        return <Appearance item={visible} progress={left ? 1 - progress : progress}>
-          <SceneObject item={visible} zoom={zoom} ghost />
-        </Appearance>;
-      }
-    }
     // A self-link describes how visible content changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {
       const motion = transition.changes[id]?.motion;

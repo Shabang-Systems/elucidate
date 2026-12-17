@@ -33,6 +33,9 @@ test("unwired decks play in outline order", () => {
   expect(successors(plain, {owner:"c",index:0})).toEqual([]);
 });
 
+import { defaultText } from "../src/api/style";
+import { fadePose } from "../src/api/cels/fade";
+import { intervalMotion } from "../src/api/cels/timing";
 import { playbackPose } from "../src/player/pose";
 import { emptyAnimation, entrance } from "../src/api/animation";
 import { emptyScene } from "../src/api/scene";
@@ -226,4 +229,33 @@ test("slide Morph moves matching images once while respecting explicit pairs and
   expect(motion.morphs.map(m=>[m.from,m.to,m.mode])).toEqual([["x","s","crossfade"],["y","r","move"]]);
   expect(motion.timings?.get("r")).toEqual(step.changes.b.timing);
   expect(step.morphs).toHaveLength(1);
+});
+
+test("a new textbox and its first visible paragraph fade with the complete destination style", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.sequences.a = [{id:"key", name:"", automatic:false, delay:0}];
+  const step = entrance(animation, "key");
+  const box = {x:0,y:0,width:900,height:300};
+  const style = {...defaultText, fill:"#B9314F", effect:"shadow" as const, blur:12,
+    typography:{...defaultText.typography!, face:"bold" as const, size:46}};
+  for (const start of ["introduced","empty","transparent","paragraph"]) {
+    animation.introduced = start === "introduced" ? {title:"key"} : {};
+    const scene: Scene = {...emptyScene, order:["a"], slides:{a:{...box,name:"Slide"}},
+      objectOrder:["title"], animation, objects:{title:{...box,parent:"a",style:defaultText,
+        content:{kind:"text",text:start === "empty" ? "" : "Welcome"},
+        opacity:start === "transparent" ? 0 : 1, paragraphs:[start === "paragraph" ? 0 : 1]}}};
+    step.changes.title = {x:420,y:110,opacity:.8,paragraphs:[1],content:{text:"Welcome"},style,
+      timing:{ease:"linear",duration:1}};
+    const [cue] = successors(scene,beginning(scene));
+    const before = playbackPose(scene,beginning(scene),"a")();
+    const after = playbackPose(scene,cue,"a")();
+    const motion = {before,after,...intervalMotion(scene,cue,after)};
+    for (const progress of [0,.25,.5,.75,1]) {
+      const pose = fadePose(before[1],after[1],{...motion,progress});
+      expect(pose).toEqual({...after[1],opacity:.8*progress,show:progress>0});
+      expect(pose?.style).toMatchObject(style);
+    }
+    step.changes.title.appear = "wipe";
+    expect(fadePose(before[1],after[1],{...motion,progress:.5})).toBeUndefined();
+  }
 });

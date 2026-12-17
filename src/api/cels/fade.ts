@@ -1,0 +1,24 @@
+import type { Item, SceneTransition } from "../../components/scene";
+import type { Morph } from "../animation";
+import { hasMoveContent } from "../morph/fragments";
+import { linkProgress } from "./timing";
+
+// Resolve one-sided transitions before the scene paints filters, glass and ink.
+// An empty side contributes no geometry or styling, only zero opacity.
+export function fadePose(from: Item, to: Item, transition: SceneTransition, morph?: Morph): Item | undefined {
+  const change = transition.changes[to.id];
+  const timing = transition.timings?.get(to.id);
+  if (change?.unlinked || timing?.flash || timing?.blinks) return;
+  const visibility = from.show === false || to.show === false || from.opacity === 0 || to.opacity === 0;
+  const text = from.content?.kind === "text" && to.content?.kind === "text" &&
+    (change?.paragraphs || from.content.text !== to.content.text);
+  if (!visibility && !text && morph?.mode !== "move") return;
+  const left = hasMoveContent(from), right = hasMoveContent(to);
+  if (left === right) return;
+  const effect = left ? change?.disappear : change?.appear;
+  if (effect && effect !== "fade") return;
+  const visible = left ? from : to;
+  const progress = Math.max(0, Math.min(1, linkProgress(timing, transition.progress, transition.duration)));
+  const opacity = (visible.opacity ?? 1) * (left ? 1 - progress : progress);
+  return { ...visible, opacity, show: opacity > 0 };
+}

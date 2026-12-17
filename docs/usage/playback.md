@@ -24,7 +24,7 @@ Hover over an object to reveal its visibility controls. They stay available acro
 
 ### Appear and Disappear
 
-Click the object’s animation anchor or motion arrow to set **Appear** and **Disappear**. A fade uses the visible pose’s size, position and styling throughout. A change to visibility alone defaults to **Cut**. Choose an easing with a duration to see the effect unfold. Available presets include the following families.
+Click the object’s animation anchor or motion arrow to set **Appear** and **Disappear**. When a textbox appears from nothing, the first visible frame already has the final words, font, color, position and effects. Only opacity changes. This also applies when the first bullet appears in a fully hidden list. A change to visibility alone defaults to **Cut**. Choose an easing with a duration to see the effect unfold. Available presets include the following families.
 
 | Family | Choices |
 | --- | --- |

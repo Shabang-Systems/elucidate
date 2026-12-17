@@ -1,3 +1,4 @@
+import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
 import { linkProgress } from "../api/cels/timing";
 import { Glass } from "./glass";
@@ -118,6 +119,9 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
+      const from = before.get(morph?.from ?? id), to = after.get(id);
+      const fade = transition && from && to && fadePose(from, to, transition, morph);
+      if (fade) item = fade;
       const group = transition?.flights?.get(id)?.id;
       const timing = transition?.timings?.get(id);
       if (transition && group && timing?.temporaryOpacity !== undefined) {
@@ -142,8 +146,8 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
         <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ArtworkPose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
-          zoom={zoom && item.content?.kind !== "path" ? 1 : zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
+        <ArtworkPose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={from} to={to}
+          zoom={zoom && item.content?.kind !== "path" ? 1 : zoom} interactive={interactive} ghost={ghost} morph={morph} transition={fade ? undefined : transition} />
         </g>
       </g>);
     }
