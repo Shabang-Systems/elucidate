@@ -1,4 +1,5 @@
-import { writeLine, type Lettering } from "./write-text";
+import type { Lettering } from "./write-text";
+import { writeParagraphs } from "./write-paragraphs";
 import { property, writeFill } from "./write-paint";
 import { child } from "./xml";
 import type { placement } from "./placement";
@@ -31,17 +32,13 @@ export function writeShape(shape: Element, change: Revision) {
   // Edited runs already carry their effective point size. PowerPoint would
   // apply the original fitting reduction a second time when reopening.
   if (change.lettering) {
-    const bodyProps = child(body, "bodyPr");
+    const bodyProps = property(body, "bodyPr", []);
+    const { type, previous } = change.lettering;
+    if (type.vertical !== previous.vertical) {
+      bodyProps.setAttribute("anchor", { top: "t", middle: "ctr", bottom: "b" }[type.vertical]);
+    }
     const fit = child(bodyProps, "normAutofit");
     if (fit) fit.replaceWith(body.ownerDocument.createElementNS(fit.namespaceURI, "a:noAutofit"));
   }
-  const lines = change.text.split("\n");
-  const paragraphs = Array.from(body.children).filter(p=>p.localName==="p");
-  if (lines.length!==paragraphs.length) return false;
-  let offset = 0;
-  for (const [i, paragraph] of paragraphs.entries()) {
-    if (!writeLine(paragraph, lines[i], offset, change.lettering)) return false;
-    offset += lines[i].length + 1;
-  }
-  return true;
+  return writeParagraphs(body, change.text, change.lettering);
 }

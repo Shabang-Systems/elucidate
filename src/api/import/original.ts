@@ -45,12 +45,12 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     if (!scale) return false;
     const { fill, stroke, strokeWidth, typography: type } = style;
     if (content.kind === "text" && type && saved.typography) {
-      const { font, face, size, underline, strikethrough, runs } = type;
-      const editable = { ...saved.typography, font, face, size, underline, strikethrough, runs };
+      const { font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing } = type;
+      const editable = { ...saved.typography, font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing };
       if (!equivalent({ ...saved, fill }, { ...style, typography: saved.typography }) ||
-          !equivalent(editable, { ...type, runs, underline, strikethrough })) return false;
+          !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing })) return false;
       change.text = content.text;
-      change.lettering = { fill, type, scale, font: font === saved.typography.font ? undefined : font };
+      change.lettering = { fill, type, scale, previous: saved.typography };
     } else {
       if (!["rectangle", "path", "circle"].includes(content.kind) ||
           !equivalent({ ...saved, fill, stroke, strokeWidth }, style)) return false;

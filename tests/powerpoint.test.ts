@@ -203,3 +203,27 @@ test("moving a slide leaves PowerPoint intact, changing its name or fill patches
   next.slides.a.height = 960;
   expect(slideEdits(original, next, addresses)).toBeUndefined();
 });
+
+import { paragraphSources, writeParagraphs } from "../src/api/import/write-paragraphs";
+import { writeLine } from "../src/api/import/write-text";
+
+test("inserted and deleted lines keep the original suffix's paragraph metadata", () => {
+  const lines = ["Title", "One", "Two", "Three"];
+  expect(paragraphSources(lines, ["Title", "One", "", "Two", "Three"])).toEqual([0, 1, -1, 2, 3]);
+  expect(paragraphSources(lines, ["Title", "Two", "Three"])).toEqual([0, 2, 3]);
+  expect(paragraphSources(lines, ["New", "Title", "One", "Two", "Three"])).toEqual([-1, 0, 1, 2, 3]);
+  expect(paragraphSources(["One"], ["First", "Next"])).toEqual([0, -1]);
+});
+
+test("native edits preserve fields and carry UTF-16 text across original runs", () => {
+  const left = node("t"), right = node("t");
+  left.textContent = "ab";
+  right.textContent = "cd";
+  const paragraph = node("p", {}, node("r", {}, left), node("r", {}, right));
+  expect(writeLine(paragraph, "a🙂c", 0)).toBe(true);
+  expect(left.textContent).toBe("a🙂");
+  expect(right.textContent).toBe("c");
+  const field = node("p", {}, node("fld", { type: "slidenum" }));
+  expect(writeParagraphs(node("txBody", {}, paragraph, field), "first\nsecond")).toBe(false);
+  expect(left.textContent).toBe("a🙂");
+});

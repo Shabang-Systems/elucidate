@@ -4,7 +4,7 @@ import { textParts } from "../text-runs";
 import { child } from "./xml";
 import { property, writeFill } from "./write-paint";
 
-export type Lettering = { scale: number; type: Typography; fill: string; font?: string };
+export type Lettering = { scale: number; type: Typography; fill: string; previous: Typography };
 
 // Preserve paragraph offsets in UTF-16, but never break an inserted
 // supplementary character across two XML nodes.
@@ -18,7 +18,21 @@ export function runEnd(line: string, start: number, length: number) {
 // hyperlink and proofing properties on each piece of the original run.
 export function writeLine(paragraph: Element, line: string, offset: number, format?: Lettering) {
   const runs = Array.from(paragraph.children).filter(n => n.localName === "r");
-  if (child(paragraph, "fld") || child(paragraph, "br") || (!runs.length && line)) return false;
+  if (child(paragraph, "fld") || child(paragraph, "br")) return false;
+  if (!runs.length && line) {
+    const run = property(paragraph, "r", ["pPr"]);
+    property(run, "t", []);
+    runs.push(run);
+  }
+  if (format && format.type.align !== format.previous.align) {
+    const align = { left: "l", center: "ctr", right: "r" };
+    property(paragraph, "pPr", []).setAttribute("algn", align[format.type.align]);
+  }
+  if (format && format.type.lineHeight !== format.previous.lineHeight) {
+    const spacing = property(property(paragraph, "pPr", []), "lnSpc", []);
+    child(spacing, "spcPts")?.remove();
+    property(spacing, "spcPct", []).setAttribute("val", String(Math.round(format.type.lineHeight * 100000 / 120)));
+  }
   let start = 0;
   for (const [index, run] of runs.entries()) {
     const text = child(run, "t");
@@ -37,8 +51,11 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         props.setAttribute("strike", (part.strikethrough ?? type.strikethrough) ? "sngStrike" : "noStrike");
         props.setAttribute("sz", String(Math.round((part.size ?? type.size) / (127 * scale))));
         writeFill(props, part.fill ?? format.fill);
-        if (format.font) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
-          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", format.font);
+        if (type.letterSpacing !== format.previous.letterSpacing) {
+          props.setAttribute("spc", String(Math.round((type.letterSpacing ?? 0) / (127 * scale))));
+        }
+        if (type.font !== format.previous.font) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
+          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", type.font);
         run.before(piece);
       }
       run.remove();
