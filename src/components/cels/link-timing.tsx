@@ -54,6 +54,12 @@ export function LinkTiming({ id }: { id: string }) {
         {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
+    {Object.values(transition?.changes ?? {}).some(c => c.timing?.offset !== undefined) &&
+      <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+        <span className="text-control-muted">{s.offset}</span>
+        <NumberField label={s.offset} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}
+          onChange={(offset, preview) => { if (!preview) update({ ...timing, offset }); }} />
+      </div>}
     {timing.ease !== "cut" && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.duration}</span>
       <NumberField label={s.duration} unit={s.seconds} min={0} max={86400} value={draft ?? timing.duration ?? 0.6}

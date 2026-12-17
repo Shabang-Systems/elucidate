@@ -25,11 +25,24 @@ impl Transition {
         timing["duration"].as_f64().unwrap_or(self.duration)
     }
 
+    pub(super) fn link_offset(&self, id: &str) -> f64 {
+        self.changes
+            .get(id)
+            .and_then(|patch| {
+                if patch["unlinked"] == true {
+                    None
+                } else {
+                    patch["timing"]["offset"].as_f64()
+                }
+            })
+            .unwrap_or_default()
+    }
+
     pub(super) fn span(&self) -> f64 {
         self.changes
             .keys()
             .chain(self.morphs.iter().map(|m| &m.to))
-            .map(|id| self.link_duration(id))
+            .map(|id| self.link_offset(id) + self.link_duration(id))
             .fold(0., f64::max)
     }
 
@@ -46,11 +59,15 @@ impl Transition {
             return 0.;
         }
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);
+        let local = t * span - self.link_offset(id);
+        if local < 0. {
+            return 0.;
+        }
         let duration = self.link_duration(id);
         if duration == 0. {
             return if span > 0. { end } else { 0. };
         }
-        let elapsed = t * span / duration;
+        let elapsed = local / duration;
         if elapsed >= 1. {
             return end;
         }

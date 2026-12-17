@@ -284,7 +284,9 @@ impl Animation {
                 for (id, value) in values.iter_mut() {
                     let Some(old) = prev.get(id) else { continue };
                     let change = transition.and_then(|step| step.changes.get(id));
-                    if change.is_some_and(|patch| patch["unlinked"] == true) {
+                    if change.is_some_and(|patch| patch["unlinked"] == true)
+                        || transition.is_some_and(|step| t * span < step.link_offset(id))
+                    {
                         value.clone_from(old);
                         continue;
                     }

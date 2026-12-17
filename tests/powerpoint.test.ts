@@ -946,3 +946,37 @@ test("changing cycle controls updates native timing in place without rewriting a
   expect(track.rotation).toBe(90);
   expect(root.getElementsByTagNameNS("*","animRot")[0].getElementsByTagNameNS("*","cTn")[0].getAttribute("dur")).toBe("250");
 });
+
+test("one click can start the first listed effect later than its siblings", () => {
+  const original = structuredClone(emptyAnimation);
+  const slide = page("s",["2","3"]);
+  const root = node("sld");
+  const steps = [{automatic:false,delay:200,effects:[
+    {target:"2",show:true,filter:"fade",period:400,offset:.6},
+    {target:"3",show:true,filter:"fade",period:1000},
+  ]}];
+  writeBuilds(root,steps,new Map([["2",2],["3",3]]));
+  const effects = builds(original,slide,root);
+  expect(original.sequences.s).toHaveLength(1);
+  const frame = original.sequences.s[0];
+  expect(frame.delay).toBe(.2);
+  const step = original.transitions[frame.id];
+  expect(playbackDuration(step)).toBe(1);
+  const timing = linkTiming(step,"2");
+  expect(linkProgress(timing,.5,1)).toBe(0);
+  expect(linkProgress(timing,.8,1)).toBeCloseTo(.5);
+  expect(nativeBuilds(original,"s")).toEqual(steps);
+  const next = structuredClone(original);
+  next.sequences.s[0].delay = .3;
+  next.transitions[frame.id].changes["2"].timing!.offset = .4;
+  const edits = timingEdits(original,next,{s:{part:"slide",shape:"",effects}})!;
+  expect(writeTiming(root,edits.get("slide")!)).toBe(true);
+  const copy = structuredClone(emptyAnimation);
+  builds(copy,slide,root);
+  const reopened = copy.sequences.s[0];
+  expect(reopened.delay).toBe(.3);
+  expect(linkTiming(copy.transitions[reopened.id],"2").offset).toBe(.4);
+  step.changes["2"].timing = {ease:"cut",duration:0,offset:1.5};
+  expect(playbackDuration(step)).toBe(1.5);
+  expect(linkProgress(linkTiming(step,"2"),.9,1.5)).toBe(0);
+});

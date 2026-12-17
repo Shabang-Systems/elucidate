@@ -743,3 +743,23 @@ fn reversed_absolute_path_stays_at_the_first_knot_after_playback() {
         assert_eq!(pose.objects["a"].local.x, x);
     }
 }
+
+#[test]
+fn staggered_links_hold_the_previous_pose_until_their_start() {
+    let (mut scene, [key, _, _]) = demo();
+    let step = scene.animation.transitions.entry(key).or_default();
+    step.changes.insert(
+        "a".into(),
+        json!({"x":300,"timing":{"ease":"linear","duration":0.5,"offset":0.5}}),
+    );
+    step.changes.insert(
+        "b".into(),
+        json!({"x":600,"timing":{"ease":"cut","duration":0,"offset":0.65}}),
+    );
+    let before = scene.evaluate("s", 1, 0.4).unwrap();
+    assert_eq!(before.objects["a"].local.x, 100.);
+    assert_eq!(before.objects["b"].local.x, 400.);
+    let after = scene.evaluate("s", 1, 0.75).unwrap();
+    assert_eq!(after.objects["a"].local.x, 200.);
+    assert_eq!(after.objects["b"].local.x, 600.);
+}

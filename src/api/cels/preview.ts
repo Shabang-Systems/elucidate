@@ -40,6 +40,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
     const span = key === target ? duration ?? playbackDuration(t) : playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
     for (const [id, { timing: _timing, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
+      if (_timing?.offset && raw < 1 && raw * span < _timing.offset) continue;
       const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
       if (_timing?.autoReverse && !motion && p === 0) continue;
       if (unlinked && p !== 1) continue;

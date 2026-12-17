@@ -7,7 +7,7 @@ import type { Cursor } from "./studio";
 export function linkTiming(step: Transition | undefined, id: string): Timing {
   const patch = step?.changes[id];
   const duration = patch?.timing?.duration ?? step?.duration ?? 0.6;
-  if (patch?.unlinked || duration === 0) return { ease: "cut", duration: 0 };
+  if (patch?.unlinked || (duration === 0 && !patch?.timing?.offset)) return { ease: "cut", duration: 0 };
   if (patch?.timing) return { duration, ...patch.timing };
   if (step?.ease) return { duration, ease: step.ease, curve: step.curve };
   const visibility = !patch || Object.keys(patch).every(k => ["opacity", "show", "paragraphs"].includes(k));
@@ -21,10 +21,12 @@ export function setLinkTiming(step: Transition, id: string, timing: Timing, slid
   // Keep synchronized tracks together until the user enters the group.
   const change = step.changes[id];
   const original = change?.timing;
-  if (original && members && (original.blinks !== undefined || change.stretch || original.spin || change.motion)) {
+  if (original && members && (original.blinks !== undefined || change.stretch || original.spin || change.motion ||
+      (original.offset !== timing.offset && (change.appear || change.disappear)))) {
     for (const key of members) {
       const sibling = step.changes[key];
       if (sibling && !!change.stretch === !!sibling.stretch && !!change.motion === !!sibling.motion &&
+          sibling.appear === change.appear && sibling.disappear === change.disappear &&
           equivalent(sibling.timing, original)) sibling.timing = { ...timing };
     }
   }
@@ -41,7 +43,7 @@ export function playbackDuration(step?: Transition) {
   let span = 0;
   for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
     const timing = linkTiming(step, id);
-    if (timing.ease !== "cut") span = Math.max(span, timing.duration ?? 0.6);
+    span = Math.max(span, (timing.offset ?? 0) + (timing.ease === "cut" ? 0 : timing.duration ?? 0.6));
   }
   return span;
 }
@@ -66,8 +68,10 @@ export function linkProgress(timing: Timing | undefined, fraction: number, span:
   if (fraction <= 0) return 0;
   const end = timing?.autoReverse ? 0 : 1;
   if (fraction >= 1) return end;
+  const local = fraction * span - (timing?.offset ?? 0);
+  if (local < 0) return 0;
   if (!timing || timing.ease === "cut" || timing.duration === 0) return span > 0 ? end : 0;
-  const elapsed = fraction * span / (timing.duration ?? 0.6);
+  const elapsed = local / (timing.duration ?? 0.6);
   if (elapsed >= 1) return end;
   const phase = elapsed * (timing.cycles ?? 1) % 1;
   return eased(timing, timing.autoReverse ? 2 * Math.min(phase, 1-phase) : phase);

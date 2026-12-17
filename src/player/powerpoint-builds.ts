@@ -12,7 +12,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = Pick<Timing, "cycles" | "autoReverse"> & { target: string; grow?: Growth; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = Pick<Timing, "offset" | "cycles" | "autoReverse"> & { target: string; grow?: Growth; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
@@ -101,6 +101,10 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       } else return;
     }
     if (!effects.length) return;
+    for (const effect of effects) {
+      const offset = step.changes[effect.target].timing?.offset;
+      if (offset) effect.offset = offset;
+    }
     builds.push({ delay: Math.round(frame.delay * 1000), automatic: frame.automatic, effects });
   }
   return builds;
@@ -177,7 +181,7 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       if (group) animated.add(group);
       const id = ids.get(group ?? effect.target);
       if (!id) throw new Error("missing_animation_target");
-      const clock = parallel(effects, next++, build.delay);
+      const clock = parallel(effects, next++, build.delay + Math.round((effect.offset ?? 0) * 1000));
       clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
       writeCycles(clock, effect);
       if (effect.ramp) {

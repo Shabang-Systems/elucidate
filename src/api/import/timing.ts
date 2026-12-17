@@ -21,9 +21,11 @@ export function builds(data: Animation, page: Page, root: Element) {
   const sizes = new Map<string, Scalable>();
   const angles = new Map<string, number>();
   const offsets = new Map<string, { x: number; y: number }>();
-  for (const node of root.getElementsByTagNameNS("*","cTn")) {
-    const type = node.getAttribute("nodeType");
-    if (!type?.endsWith("Effect")) continue;
+  const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
+    .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
+    .map(node => ({node, type:node.getAttribute("nodeType"), wait:num(first(child(node,"stCondLst"),"cond"),"delay")}));
+  let earliest = 0;
+  for (const [index, {node, type, wait}] of tracks.entries()) {
     const target = first(node,"spTgt");
     const targets = page.drawing.targets.get(target?.getAttribute("spid") ?? "");
     const range = first(target,"pRg");
@@ -33,8 +35,10 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (targets?.length && !layers?.length) continue;
     if (!layers?.length) throw new Error("missing_animation_target");
     if (!frame || type !== "withEffect") {
-      frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",
-        delay:num(first(child(node,"stCondLst"),"cond"),"delay")/1000};
+      // PowerPoint counts every sibling's delay from the same click.
+      earliest = wait;
+      for (let i=index+1; tracks[i]?.type === "withEffect"; i++) earliest = Math.min(earliest, tracks[i].wait);
+      frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:earliest/1000};
       (data.sequences[owner] ??= []).push(frame);
     }
     const source = node.getAttribute("id");
@@ -52,6 +56,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     const a = num(node, "accel") / 100000, b = num(node, "decel") / 100000;
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
+    if (wait > earliest) travel.offset = (wait-earliest)/1000;
     if (transform && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
     if (reverse) travel.autoReverse = true;
     const by = child(first(node, "animScale"), "by");
@@ -102,11 +107,11 @@ export function builds(data: Animation, page: Page, root: Element) {
       : undefined;
     for (const {id,content} of layers) {
       if (kind === "emph" && preset === 35) {
-        step.changes[id] = {timing:{ease:"linear",duration,blinks:repeat}};
+        step.changes[id] = {timing:{...travel,ease:"linear",blinks:repeat}};
         continue;
       }
       const show = kind !== "exit";
-      const timing = duration <= .001 ? { ease: "cut", duration } : travel;
+      const timing = duration <= .001 ? { ...travel, ease: "cut" } : travel;
       const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
       const effect = zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (range) {

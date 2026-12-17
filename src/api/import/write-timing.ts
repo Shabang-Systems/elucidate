@@ -59,8 +59,18 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       if (!update || !step || !target) return;
       for (const { node, targets } of addresses[owner]?.effects?.[frame.id] ?? []) {
         const patch: EffectEdit = {};
-        if (frame.delay !== update.delay) patch.delay = update.delay;
+        const source = step.changes[targets[0]];
         const timing = target.changes[targets[0]]?.timing;
+        const delay = update.delay + (timing?.offset ?? 0);
+        if (delay !== frame.delay + (source?.timing?.offset ?? 0)) patch.delay = delay;
+        if (source?.timing && timing && source.timing.offset !== timing.offset) {
+          for (const key of targets) {
+            const change = step.changes[key];
+            if (!change?.timing || target.changes[key]?.timing?.offset !== timing.offset) return;
+            change.timing = { ...change.timing, offset: timing.offset };
+            if (timing.offset === undefined) delete change.timing.offset;
+          }
+        }
         if (timing?.blinks && timing.duration && !equivalent(timing, step.changes[targets[0]]?.timing)) {
           if (timing.ease !== "linear" || timing.curve || !Number.isInteger(timing.blinks)) return;
           for (const key of targets) {
@@ -69,7 +79,6 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
           }
           patch.timing = timing;
         }
-        const source = step.changes[targets[0]];
         if (timing?.duration && (source?.stretch || source?.motion || source?.timing?.spin) &&
             !equivalent(timing, source.timing)) {
           if (timing.ease !== "linear" && timing.ease !== "smooth") return;
