@@ -5,8 +5,8 @@ import { property, writeFill } from "./write-paint";
 import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
-type Insertion = { item: Scene["objects"][string]; before?: string };
-type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[] };
+type Insertion = { key?: string; item: Scene["objects"][string]; before?: string };
+export type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[] };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
 // in slide coordinates, so moving a page never moves the shapes in its XML.
@@ -46,7 +46,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
   return edits;
 }
 
-export function writeSlide(doc: Element, slide: SlidePatch, scale = 1) {
+export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, ids?: Map<string, number>) {
   const surface = child(doc, "cSld");
   if (!surface) return false;
   if (slide.name === null) surface.removeAttribute("name");
@@ -72,6 +72,7 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1) {
     for (const addition of slide.insertions) {
       const before = addition.before ? nodes.get(addition.before) : undefined;
       if (addition.before && !before) return false;
+      if (addition.key) ids?.set(addition.key, next);
       if (!insertShape(tree, addition.item, next++, scale, before)) return false;
     }
   }

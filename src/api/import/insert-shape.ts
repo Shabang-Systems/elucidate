@@ -7,8 +7,9 @@ import { child } from "./xml";
 
 type Layer = Scene["objects"][string];
 
-export function presentationNode(parent: Element, tag: string) {
+export function presentationNode(parent: Element, tag: string, attributes: Record<string, string | number> = {}) {
   const node = parent.ownerDocument.createElementNS(parent.namespaceURI, "p:" + tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
   parent.append(node);
   return node;
 }

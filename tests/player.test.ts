@@ -81,3 +81,23 @@ test("automatic transitions keep their clock across late frames, delays and cuts
   expect(cueProgress({ ...cue, duration: 0 }, 2300, 2299)).toBe(0);
   expect(cueProgress({ ...cue, duration: 0 }, 2300, 2300)).toBe(1);
 });
+
+import { editableSlide } from "../src/player/editable-slide";
+import { visibilityBuilds } from "../src/player/powerpoint-builds";
+
+test("editable slide export keeps exiting objects and offsets layers from the canvas", () => {
+  const slide = { id: "s", kind: "slide" as const, x: 2400, y: 120, width: 1920, height: 1080 };
+  const circle = { id: "c", kind: "object" as const, x: 2460, y: 170, width: 100, height: 100,
+    content: {kind:"circle" as const}, show: false };
+  const data = structuredClone(emptyAnimation);
+  data.sequences.s = [{id:"k", name:"", automatic:false, delay:0}];
+  const step = entrance(data, "k");
+  step.changes.c = { show: false };
+  const builds = visibilityBuilds(data, "s");
+  const page = editableSlide([slide, circle], slide, builds);
+  expect(page?.patch.insertions?.[0].item).toMatchObject({ x:60, y:50 });
+  expect(editableSlide([slide, circle], slide)?.patch.insertions).toHaveLength(0);
+  expect(editableSlide([slide], slide, builds)).toBeUndefined();
+  step.changes.c.x = 16;
+  expect(visibilityBuilds(data, "s")).toBeUndefined();
+});

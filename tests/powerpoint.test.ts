@@ -8,6 +8,13 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
   return {
     localName, children,
     getAttribute: (key: string) => attrs[key] ?? null,
+    setAttribute: (key: string, value: string) => { attrs[key] = value; },
+    append: (element: Element) => children.push(element),
+    insertBefore: (element: Element, before: Element | null) => {
+      if (children.includes(element)) children.splice(children.indexOf(element), 1);
+      children.splice(before ? children.indexOf(before) : children.length, 0, element);
+    },
+    ownerDocument: { createElementNS: (_: string, tag: string) => node(tag.split(":").pop()!) },
     hasAttribute: (key: string) => key in attrs,
     getElementsByTagNameNS: (_: string, name: string) => children.flatMap(child => [
       ...(child.localName === name ? [child] : []), ...child.getElementsByTagNameNS("*", name),
@@ -282,4 +289,24 @@ test("quadratics convert to cubic tangents without changing the curve", () => {
   expect(curve.nodes[0].handle).toEqual({ x: 1/3, y: 2/3 });
   expect(curve.nodes[1].incoming).toEqual({ x: -1/3, y: 2/3 });
   expect(readCurve(node("path", {w:"10",h:"10"}, node("arcTo")))).toBeUndefined();
+});
+
+import { writeBuilds, visibilityBuilds } from "../src/player/powerpoint-builds";
+
+test("PowerPoint reads back a shared entrance click, repeated blink and exit", () => {
+  const xml = node("sld");
+  const steps = [
+    { delay: 100, automatic: false, effects: [{ target: "a", show: true, period: 1 }, { target: "b", show: true, period: 1 }] },
+    { delay: 0, automatic: false, effects: [{ target: "a", blinks: 5, period: 200 }] },
+    { delay: 0, automatic: false, effects: [{ target: "b", show: false, period: 1 }] },
+  ];
+  writeBuilds(xml, steps, new Map([["a", 5], ["b", 12]]));
+  const imported = structuredClone(emptyAnimation);
+  builds(imported, page("slide", ["5", "12"]), xml);
+  const result = visibilityBuilds(imported, "slide")!;
+  expect(result.map(step => step.delay)).toEqual([100, 0, 0]);
+  expect(result[0].effects.map(effect => effect.target)).toEqual(["5", "12"]);
+  expect(result[1].effects).toEqual([{ target: "5", blinks: 5, period: 200 }]);
+  expect(result[2].effects).toEqual([{ target: "12", show: false, period: 1 }]);
+  expect(() => writeBuilds(node("sld"), steps, new Map())).toThrow("missing_animation_target");
 });

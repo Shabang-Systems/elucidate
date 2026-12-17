@@ -9,6 +9,8 @@ import { pageTransform } from "../api/media/pdf-layout";
 import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
+import { visibilityBuilds, writeBuilds } from "./powerpoint-builds";
+import { editableSlide, type EditableSlide } from "./editable-slide";
 import { Stage } from "./stage";
 
 async function* pages(deck: Scene, builds: boolean, vector: boolean) {
@@ -23,6 +25,15 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         const cue = { ...beginning(deck), owner, index };
         const slide = deck.slides[owner];
         const { x, y, width, height } = slide;
+        if (!vector) {
+          const layers = playbackPose(deck, cue, owner)();
+          const effects = !builds && last && deck.animation ? visibilityBuilds(deck.animation, owner) : undefined;
+          const editable = editableSlide(layers, deck.slides[deck.order[0]], effects);
+          if (editable) {
+            yield { editable };
+            continue;
+          }
+        }
         // A source page with its original members and placement can travel
         // through PDF export without flattening glyphs, profiles or vectors.
         if (vector && !slide.background && !slide.gradient && deck.objects[slide.children[0]]?.pdf) {
@@ -93,18 +104,40 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
     const source = await originalPresentation(deck);
     if (source) return source;
   }
-  const { default: Presentation } = await import("../../vendor/export/pptxgen.mjs");
+  const { default: Presentation, JSZip } = await import("../../vendor/export/pptxgen.mjs");
   const doc = new Presentation();
   doc.author = STRINGS.files.name;
   const first = deck.slides[deck.order[0]];
   const width = 40/3, height = width*first.height/first.width;
   doc.defineLayout({name:"deck",width,height});
   doc.layout = "deck";
+  const patches = new Map<number, EditableSlide>();
+  let index = 0;
   for await (const page of pages(deck, builds, false)) {
+    const slide = doc.addSlide();
+    index++;
+    if (page.editable) {
+      patches.set(index, page.editable);
+      continue;
+    }
     if (!page.data) throw new Error("empty_page");
     const scale = Math.min(width/page.width,height/page.height);
     const w = page.width*scale, h = page.height*scale;
-    doc.addSlide().addImage({ data: page.data, x: (width-w)/2, y: (height-h)/2, w, h });
+    slide.addImage({ data: page.data, x: (width-w)/2, y: (height-h)/2, w, h });
   }
-  return new Uint8Array(await doc.write({ outputType: "arraybuffer" }));
+  const bytes = await doc.write({ outputType: "arraybuffer" });
+  if (!patches.size) return new Uint8Array(bytes);
+  const { Parts } = await import("../api/import/xml");
+  const { writeSlide } = await import("../api/import/write-slide");
+  const zip = await JSZip.loadAsync(bytes);
+  const parts = new Parts(zip);
+  for (const [number, { patch, scale, builds }] of patches) {
+    const key = `ppt/slides/slide${number}.xml`;
+    const root = await parts.xml(key);
+    const ids = new Map<string, number>();
+    if (!writeSlide(root, patch, scale, ids)) throw new Error("invalid_slide");
+    if (builds?.length) writeBuilds(root, builds, ids);
+    zip.file(key, new XMLSerializer().serializeToString(root));
+  }
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
