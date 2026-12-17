@@ -262,10 +262,13 @@ impl Scene {
                                 | "spring"
                                 | "bezier"
                         )
-                    ) || timing.get("blinks").is_some_and(|v| !v.as_f64().is_some_and(|n| (0.0..=1000.0).contains(&n)))
-                    || timing
-                        .get("duration")
-                        .is_some_and(|v| !v.as_f64().is_some_and(|d| (0.0..=86400.).contains(&d)))
+                    ) || timing.get("spin").is_some_and(|v| !v.is_boolean())
+                        || timing.get("blinks").is_some_and(|v| {
+                            !v.as_f64().is_some_and(|n| (0.0..=1000.0).contains(&n))
+                        })
+                        || timing.get("duration").is_some_and(|v| {
+                            !v.as_f64().is_some_and(|d| (0.0..=86400.).contains(&d))
+                        })
                         || timing
                             .get("curve")
                             .is_some_and(|v| serde_json::from_value::<[f64; 4]>(v.clone()).is_err())

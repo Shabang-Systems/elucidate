@@ -468,3 +468,19 @@ test("relative path segments close in slide space and reject incomplete commands
   expect(readMotionPath("M 0 0 C 1 2 3 E", size)).toBeUndefined();
   expect(readMotionPath("M 0 0 L 0 0 E", size)).toBeUndefined();
 });
+
+test("signed PowerPoint spins accumulate without an entrance or a shortest-turn reversal", () => {
+  const xml = node("sld");
+  const steps = [360, -540].map(angle => ({
+    automatic: false, delay: 0, effects: [{target:"9", period:1000, spin:angle*60000}],
+  }));
+  writeBuilds(xml, steps, new Map([["9", 9]]));
+  expect(Array.from(xml.getElementsByTagNameNS("*", "attrName"), n => n.textContent)).toEqual(["r", "r"]);
+  const data = structuredClone(emptyAnimation), slide = page("s", ["9"]);
+  slide.sheet.items[0].rotation = 30;
+  builds(data, slide, xml);
+  expect(data.transitions.s?.changes["9"]?.show).toBeUndefined();
+  expect(data.sequences.s.map(f => data.transitions[f.id].changes["9"].rotation)).toEqual([390, -150]);
+  const box = {x:0,y:0,width:100,height:100};
+  expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9",rotation:30}])).toEqual(steps);
+});

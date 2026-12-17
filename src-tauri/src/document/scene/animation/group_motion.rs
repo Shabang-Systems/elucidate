@@ -86,7 +86,17 @@ pub(super) fn centers(
             continue;
         };
         let (_, a, b) = &members[0];
-        let turn = mix_angle(a.rotation, b.rotation, 1.) - a.rotation;
+        let travel = |id: &String, a: f64, b: f64| {
+            if step
+                .and_then(|s| s.changes.get(id))
+                .is_some_and(|p| p["timing"]["spin"] == true)
+            {
+                b - a
+            } else {
+                mix_angle(a, b, 1.) - a
+            }
+        };
+        let turn = travel(ids[0], a.rotation, b.rotation);
         if turn.abs() < 1e-8 {
             continue;
         }
@@ -95,12 +105,12 @@ pub(super) fn centers(
         let target = rotate(a.center(), pivot, turn, scale);
         let dx = b.center().x - target.x;
         let dy = b.center().y - target.y;
-        if !members.iter().all(|(_, from, to)| {
+        if !members.iter().all(|(id, from, to)| {
             let p = rotate(from.center(), pivot, turn, scale);
             (p.x + dx - to.center().x).hypot(p.y + dy - to.center().y) < 1e-5
                 && (from.width * scale - to.width).abs() < 1e-5
                 && (from.height * scale - to.height).abs() < 1e-5
-                && (mix_angle(from.rotation, to.rotation, 1.) - from.rotation - turn).abs() < 1e-5
+                && (travel(id, from.rotation, to.rotation) - turn).abs() < 1e-5
         }) {
             continue;
         }

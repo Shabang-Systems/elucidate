@@ -14,6 +14,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   let frame: Keyframe | undefined;
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
+  const angles = new Map<string, number>();
   const offsets = new Map<string, { x: number; y: number }>();
   for (const node of root.getElementsByTagNameNS("*","cTn")) {
     const type = node.getAttribute("nodeType");
@@ -37,6 +38,16 @@ export function builds(data: Animation, page: Page, root: Element) {
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
     const duration = num(node, "dur", span) * repeat / 1000;
     const preset = num(node,"presetID");
+    const spin = first(node, "animRot");
+    if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
+      for (const layer of layers) {
+        const id = layer.id, start = angles.get(id) ?? layer.rotation ?? 0;
+        const rotation = spin.hasAttribute("by") ? start + repeat * num(spin, "by") / 60000 : num(spin, "to") / 60000;
+        angles.set(id, rotation);
+        step.changes[id] = { ...step.changes[id], rotation, timing: { ease: "linear", duration, spin: true } };
+      }
+      continue;
+    }
     if (kind === "path") {
       const path = first(node, "animMotion")?.getAttribute("path");
       const nodes = path && readMotionPath(path, page.sheet);

@@ -50,6 +50,10 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
         const end = { ...start, ...mergeFields(properties(start), change) };
         Object.assign(item, interpolateLine(start, end, p));
       }
+      if (_timing?.spin && change.rotation !== undefined) {
+        const from = start.rotation ?? 0;
+        item.rotation = from + (change.rotation - from) * p;
+      }
       const center = centers.get(id);
       if (center) {
         item.x = center.x - item.width / 2;

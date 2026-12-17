@@ -34,7 +34,7 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
       const from = start[id], change = step.changes[id];
       const to = { ...from, ...change };
       const angle = from.rotation ?? 0;
-      const turn = shortestTurn(angle, to.rotation ?? 0);
+      const turn = change?.timing?.spin ? (to.rotation ?? 0) - angle : shortestTurn(angle, to.rotation ?? 0);
       return { id, from, to, turn, change };
     });
     const { from, to, turn } = members[0];

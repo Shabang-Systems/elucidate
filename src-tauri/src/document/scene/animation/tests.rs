@@ -626,3 +626,24 @@ fn imported_motion_paces_the_curve_without_changing_the_endpoints() {
     path["nodes"][0]["pace"] = json!([0, 0.6, 0.2, 1]);
     assert!(!super::motion::valid(&path["nodes"]));
 }
+
+#[test]
+fn explicit_spin_preserves_signed_turns_across_clicks() {
+    let (mut scene, [first, second, _]) = demo();
+    for (key, degrees) in [(first, 360), (second, -180)] {
+        scene
+            .animation
+            .transitions
+            .entry(key)
+            .or_default()
+            .changes
+            .insert(
+                "a".into(),
+                json!({"rotation":degrees,"timing":{"ease":"linear","duration":1,"spin":true}}),
+            );
+    }
+    for (index, degrees) in [(1, 180.), (2, 90.)] {
+        let sample = scene.evaluate("s", index, 0.5).unwrap();
+        assert_eq!(sample.objects["a"].playback.rotation, degrees);
+    }
+}

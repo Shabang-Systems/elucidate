@@ -5,13 +5,14 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; path?: string; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 // If any interval cannot be represented, let the caller render the final pose.
-export function nativeBuilds(animation: Animation, owner: string, initial: (Box & { id: string })[] = []) {
+export function nativeBuilds(animation: Animation, owner: string, initial: (Box & { id: string; rotation?: number })[] = []) {
   const [slide, ...objects] = initial;
   const bases = new Map(objects.map(item => [item.id, item]));
+  const angles = new Map<string, number>();
   const offsets = new Map<string, Point>();
   const builds: Build[] = [];
   const rows = new Map<string, number[]>();
@@ -21,6 +22,14 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
     const effects: Effect[] = [];
     for (const [target, change] of Object.entries(step.changes)) {
       const timing = linkTiming(step, target);
+      if (timing.spin && change.rotation !== undefined) {
+        const base = bases.get(target);
+        if (!base || timing.ease !== "linear" || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
+        const spin = Math.round(60000 * (change.rotation - (angles.get(target) ?? base.rotation ?? 0)));
+        effects.push({ target, spin, period: Math.max(1, Math.round(1000 * (timing.duration ?? .6))) });
+        angles.set(target, change.rotation);
+        continue;
+      }
       if (change.motion || change.x !== undefined || change.y !== undefined) {
         const base = bases.get(target);
         if (!base || timing.ease !== "linear" || timing.blinks ||
@@ -86,20 +95,22 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay);
       clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
-      clock.setAttribute("presetClass", effect.path ? "path" : effect.blinks ? "emph" : effect.show ? "entr" : "exit");
-      clock.setAttribute("presetID", effect.path ? "0" : effect.blinks ? "35" : "1");
+      const spin = effect.spin !== undefined;
+      clock.setAttribute("presetClass", effect.path ? "path" : spin || effect.blinks ? "emph" : effect.show ? "entr" : "exit");
+      clock.setAttribute("presetID", effect.path ? "0" : spin ? "8" : effect.blinks ? "35" : "1");
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
       const command = effect.path
         ? add(commands, "animMotion", { origin: "layout", path: effect.path, pathEditMode: "relative" })
+        : spin ? add(commands, "animRot", { by: effect.spin! })
         : effect.blinks ? add(commands, "anim", { calcmode: "discrete", valueType: "str" }) : add(commands, "set");
       const behavior = add(command, "cBhvr");
       const duration = add(behavior, "cTn", { id: next++, dur: effect.period, fill: "hold" });
       const target = add(add(behavior, "tgtEl"), "spTgt", { spid: id });
-      if (effect.path) {
-        behavior.setAttribute("additive", "base");
+      if (spin || effect.path) {
+        if (effect.path) behavior.setAttribute("additive", "base");
         const attributes = add(behavior, "attrNameLst");
-        for (const axis of ["ppt_x", "ppt_y"]) add(attributes, "attrName").textContent = axis;
+        for (const axis of spin ? ["r"] : ["ppt_x", "ppt_y"]) add(attributes, "attrName").textContent = axis;
         continue;
       }
       if (effect.paragraph !== undefined) {

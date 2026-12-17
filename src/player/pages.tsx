@@ -29,7 +29,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         if (!vector) {
           const initial = !builds && last ? playbackPose(deck, { owner, index: 0 }, owner)() : undefined;
           const effects = initial && deck.animation ? nativeBuilds(deck.animation, owner, initial) : undefined;
-          const layers = initial && effects?.some(build => build.effects.some(e => e.path))
+          const layers = initial && effects?.some(build => build.effects.some(e => e.path || e.spin !== undefined))
             ? initial : playbackPose(deck, cue, owner)();
           const editable = editableSlide(layers, deck.slides[deck.order[0]], effects);
           if (editable) {

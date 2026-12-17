@@ -287,6 +287,12 @@ impl Animation {
                     if widgets.contains(id) && t > 0. {
                         sample["locks"] = value["locks"].clone();
                     }
+                    if change.is_some_and(|p| p["timing"]["spin"] == true)
+                        && let (Some(a), Some(b)) =
+                            (old["rotation"].as_f64(), value["rotation"].as_f64())
+                    {
+                        sample["rotation"] = json!(a + t * (b - a));
+                    }
                     super::line::interpolate(old, value, t, &mut sample);
                     if let Some(p) = centers.get(id) {
                         sample["x"] = json!(p.x - sample["width"].as_f64().unwrap() / 2.);
