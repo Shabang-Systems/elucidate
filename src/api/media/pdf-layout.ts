@@ -72,7 +72,11 @@ export function pageTransform(layout: Layout, members: Item[]) {
         return;
     }
     if (item.content.kind === "image" && ref.content.kind === "image") {
-      if (ref.content.src && ref.content.src !== item.content.src) return;
+      const image = item.content, source = ref.content;
+      if (source.src && source.src !== image.src) return;
+      if (!!image.transpose !== !!source.transpose ||
+          !!image.mirror?.[0] !== !!source.mirror?.[0] || !!image.mirror?.[1] !== !!source.mirror?.[1] ||
+          (image.crop ?? [0, 0, 0, 0]).some((value, side) => value !== (source.crop?.[side] ?? 0))) return;
       if (style && (style.strokeWidth || style.fill !== "#00000000")) return;
     }
     if (item.content.kind === "path" && ref.content.kind === "path") {
@@ -86,7 +90,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
         return;
       for (const [j, n] of item.content.nodes.entries()) {
         const p = path.nodes[j];
-        if (!near(n.x, p.x) || !near(n.y, p.y) || !!n.straight !== !!p.straight) return;
+        if (!near(n.x, p.x) || !near(n.y, p.y) || !!n.straight !== !!p.straight || !!n.move !== !!p.move) return;
         for (const k of ["incoming", "handle"] as const)
           if (!near(n[k]?.x ?? 0, p[k]?.x ?? 0) || !near(n[k]?.y ?? 0, p[k]?.y ?? 0)) return;
       }

@@ -16,6 +16,7 @@ export function usePdfLayers(
 ) {
   const editing = useAppSelector((state) => state.slides.viewport.selection.editing);
   const preview = useAppSelector((state) => state.slides.viewport.stylePreview);
+  const crops = useAppSelector((state) => state.slides.viewport.cropPreview);
   const resizing = useAppSelector((state) => state.slides.viewport.resize?.id);
   const scope = useAppSelector((state) => state.slides.viewport.scope);
   // A repeated page shares the highest detail needed by any visible copy.
@@ -49,6 +50,7 @@ export function usePdfLayers(
           excluded?.has(o.id) ||
           editing === o.id ||
           preview?.[o.id] ||
+          crops?.[o.id] ||
           resizing === o.id ||
           moving?.has(o.id) !== moving?.has(first.id),
       )

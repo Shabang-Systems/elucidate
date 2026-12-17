@@ -58,6 +58,18 @@ export function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, o
     strokeWidth: stroke ? Math.min(100, (state.width || 1) * scale) : 0,
   };
   const opacity = fill ? state.alpha : state.strokeAlpha;
+  // Nonzero fills compute winding across the entire paint operation. Splitting
+  // the contours paints over counters in outlined type when a PDF is edited.
+  if (paths.length > 1 && (op === OPS.fill || op === OPS.fillStroke || op === OPS.closeFillStroke)) {
+    const nodes: Knot[] = [];
+    for (const part of paths) {
+      if (part.nodes.length < 2) continue;
+      for (const point of part.nodes) {
+        nodes.push(nodes.length && point === part.nodes[0] ? { ...point, move: true } : point);
+      }
+    }
+    paths = [{ nodes, closed: true }];
+  }
   for (const { nodes, closed, rectangle } of paths) {
     if (nodes.length < 2) continue;
     const close = closed || fill || op === OPS.closeStroke;
