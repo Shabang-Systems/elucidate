@@ -6,12 +6,13 @@ import { animate, selectAnimation, selectOwner, selectIndex } from "../../api/ce
 import type { Modify, SetChange } from "../../api/cels/author";
 import { mergeFields } from "../../api/cels/values";
 
-export function useCel(at?: number) {
+export function useCel(at?: number, routeId?: string) {
   const dispatch = useAppDispatch();
   const data = useAppSelector(selectAnimation);
   const owner = useAppSelector(selectOwner);
   const current = useAppSelector(selectIndex);
-  const { link, endpoint } = useAppSelector(state => state.studio);
+  const { link: activeLink, endpoint } = useAppSelector(state => state.studio);
+  const link = routeId ?? activeLink;
   const route = link && data.slideLinks?.[link];
   const index = at ?? (link ? endpoint ?? 1 : current);
   const frames = useMemo(() => route && link

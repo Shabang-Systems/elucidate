@@ -30,8 +30,8 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
   </svg>;
 }
 
-export function LinkTiming({ id }: { id: string }) {
-  const { transition, modify } = useCel();
+export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
+  const { transition, modify } = useCel(undefined, routeId);
   const groups = useAppSelector(selectGroups);
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
