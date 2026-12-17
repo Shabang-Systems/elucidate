@@ -52,6 +52,7 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   const route = { from: "a", to: "b", automatic: false, delay: 0 };
   const step = entrance(structuredClone(emptyAnimation), "link");
   step.ease = "linear";
+  step.changes.b = { timing: { ease: "linear", duration: 0.6 } };
   const page = { kind: "slide" as const, id: "b", x: 0, y: 0, width: 400, height: 300 };
   const from = [page, { ...page, kind: "object" as const, id: "x" }];
   const to = [page, { ...page, kind: "object" as const, id: "y" }];
