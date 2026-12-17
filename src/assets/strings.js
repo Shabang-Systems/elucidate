@@ -9,7 +9,7 @@ export const STRINGS = {
     blend: "Blend", effect: "Effect", radius: "Radius", depth: "Refraction", blur: "Blur",
     "normal": "Normal", "multiply": "Multiply", "screen": "Screen", "overlay": "Overlay", "darken": "Darken", "lighten": "Lighten", "color-dodge": "Color dodge", "color-burn": "Color burn", "hard-light": "Hard light", "soft-light": "Soft light", "difference": "Difference", "exclusion": "Exclusion", "hue": "Hue", "saturation": "Saturation", "color": "Color", "luminosity": "Luminosity", "none": "None", "glass": "Glass", "shadow": "Shadow", "glow": "Glow",
   },
-  gradient: { title: "Gradient", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },
+  gradient: { title: "Gradient", linear: "Custom", angle: "Angle", stop: "Color stop", position: "Stop position", add: "Add stop", remove: "Remove stop", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },
   templates: { title: "Templates", search: "Find or create a template", remove: "Delete template" },
   files: {
     import: "Import…", importError: "Couldn’t import this presentation.", name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },

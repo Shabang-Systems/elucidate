@@ -2,10 +2,23 @@ use super::{Content, Object};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields, try_from = "GradientInput")]
+#[serde(deny_unknown_fields)]
+struct ColorStop {
+    offset: f64,
+    color: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(try_from = "GradientInput")]
 pub(crate) struct Gradient {
     kind: String,
     color: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    angle: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scaled: Option<bool>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    stops: Vec<ColorStop>,
 }
 
 #[derive(Deserialize)]
@@ -13,6 +26,10 @@ pub(crate) struct Gradient {
 struct GradientInput {
     kind: String,
     color: String,
+    angle: Option<f64>,
+    scaled: Option<bool>,
+    #[serde(default)]
+    stops: Vec<ColorStop>,
 }
 
 impl TryFrom<GradientInput> for Gradient {
@@ -20,17 +37,20 @@ impl TryFrom<GradientInput> for Gradient {
     fn try_from(input: GradientInput) -> Result<Self, Self::Error> {
         if !matches!(
             input.kind.as_str(),
-            "none" | "horizontal" | "vertical" | "diagonal" | "radial"
-        ) || !(valid_color(&input.color)
-            || (input.color.len() == 9
-                && input.color.starts_with('#')
-                && input.color[1..].bytes().all(|b| b.is_ascii_hexdigit())))
+            "none" | "horizontal" | "vertical" | "diagonal" | "linear" | "radial"
+        ) || !valid_color(&input.color)
+            || input.angle.is_some_and(|a| !a.is_finite())
+            || input.stops.iter().any(|s| !(0.0..=1.0).contains(&s.offset) || !valid_color(&s.color))
+            || input.stops.windows(2).any(|s| s[0].offset > s[1].offset)
         {
             return Err("invalid_gradient");
         }
         Ok(Self {
             kind: input.kind,
             color: input.color,
+            angle: input.angle,
+            scaled: input.scaled,
+            stops: input.stops,
         })
     }
 }

@@ -640,6 +640,7 @@ impl Scene {
                             height: page.height,
                             name: page.name,
                             background: page.background,
+                            gradient: page.gradient,
                             ..Slide::new(origin)
                         }),
                     );

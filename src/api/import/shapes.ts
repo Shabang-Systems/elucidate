@@ -49,14 +49,9 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
   const line = child(props,"ln"), ref = first(node,"lnRef");
   const stroke = palette.paint(line,num(ref,"idx") ? palette.paint(ref,transparent) : transparent);
   const fillRef = first(node,"fillRef");
-  const fill = palette.paint(props,num(fillRef,"idx") ? palette.paint(fillRef,transparent) : transparent);
+  const surface = palette.surface(props,num(fillRef,"idx") ? palette.paint(fillRef,transparent) : transparent);
   const strokeWidth = stroke === transparent ? 0 : Math.min(100,num(line,"w",12700)*scale);
-  const style = { ...defaultCircle, fill, stroke, strokeWidth };
-  if (child(props,"gradFill")) {
-    const colors = Array.from(props!.getElementsByTagNameNS("*","gs")).map(c => palette.paint(c,transparent));
-    style.fill = colors[0] ?? fill;
-    style.gradient = {kind:"vertical",color:colors[colors.length-1] ?? fill};
-  }
+  const style = { ...defaultCircle, ...surface, stroke, strokeWidth };
   const {x,y,width,height} = box;
   const paths = child(child(props, "custGeom"), "pathLst")?.children;
   const xfrm = child(props,"xfrm");
@@ -86,14 +81,17 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
         paint.gradient = undefined;
       } else if (fill !== "norm") {
         paint.fill = shade(paint.fill,fill);
-        if (paint.gradient) paint.gradient = {...paint.gradient,color:shade(paint.gradient.color,fill)};
+        if (paint.gradient) {
+          paint.gradient = { ...paint.gradient, color: shade(paint.gradient.color,fill) };
+          if (paint.gradient.stops) paint.gradient.stops = paint.gradient.stops.map(s => ({ ...s, color: shade(s.color,fill) }));
+        }
       }
       return { ...bounds, style: paint, content };
     });
     return [{...fitPath("line", [{x:h?x+width:x,y:v?y+height:y},{x:h?x:x+width,y:v?y:y+height}],false),
       style:ends}];
   }
-  if (fill === transparent && !strokeWidth && !style.gradient) return [];
+  if (style.fill === transparent && !strokeWidth && !style.gradient) return [];
   if (preset === "ellipse") {
     if (width === height) return [{...box,style,content:{kind:"circle"}}];
     const nodes = [0,1,2,3].map(i => {

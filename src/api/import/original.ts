@@ -69,13 +69,16 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
       change.lettering = { fill, type, scale, previous: saved.typography };
     } else {
       if (!["rectangle", "path", "circle"].includes(content.kind)) return false;
-      const expected = { ...saved, fill, stroke, strokeWidth };
+      const expected = { ...saved, fill, stroke, strokeWidth, gradient: style.gradient };
       if (content.kind === "path" && !content.closed) {
-        const prior = splitEnds(expected), current = splitEnds(style);
+        const prior = splitEnds(expected), current = splitEnds({ ...style, gradient: style.gradient });
         if (!equivalent(prior.paint, current.paint)) return false;
         if (!equivalent(prior.ends, current.ends)) change.ends = current.ends;
-      } else if (!equivalent(expected, style)) return false;
-      if (saved.fill !== fill) change.fill = fill;
+      } else if (!equivalent(expected, { ...style, gradient: style.gradient })) return false;
+      if (saved.fill !== fill || !equivalent(saved.gradient, style.gradient)) {
+        change.fill = fill;
+        change.gradient = style.gradient;
+      }
       if (saved.stroke !== stroke || (!saved.strokeWidth && strokeWidth)) change.stroke = stroke;
       if (saved.strokeWidth !== strokeWidth) change.weight = Math.round(strokeWidth / scale);
     }

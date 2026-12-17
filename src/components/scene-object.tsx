@@ -30,7 +30,7 @@ export function SceneObject(props: SceneObjectProps) {
   const gradient = style?.gradient;
   const field = item.content?.kind === "text" ? "background" : "fill";
   const body = style && gradient && gradient.kind !== "none" ? <>
-    <GradientPaint id={paint} gradient={gradient} start={style[field] ?? transparent}/>
+    <GradientPaint box={source} id={paint} gradient={gradient} start={style[field] ?? transparent}/>
     <Artwork {...props} item={source} style={{ ...style, [field]: `url(#${paint})` }}/>
   </> : <Artwork {...props} item={source} style={style}/>;
   return scaled ? <g transform={`translate(${item.x} ${item.y}) scale(${sx} ${sy}) translate(${-item.x} ${-item.y})`}>

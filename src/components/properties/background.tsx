@@ -24,7 +24,7 @@ export function BackgroundField({ id }: { id: string }) {
         dispatch(previewStyle(live ? { [id]: { ...defaultFrame, fill } } : null));
         if (!live) dispatch(editScene({ type: "setBackground", id, color: fill }));
       }} />
-    <GradientField value={viewport.stylePreview?.[id]?.gradient ?? slide.gradient} colors={colors}
+    <GradientField start={color} value={viewport.stylePreview?.[id]?.gradient ?? slide.gradient} colors={colors}
       cancel={() => dispatch(previewStyle(null))} change={(gradient, live) => {
         dispatch(previewStyle(live ? { [id]: { ...defaultFrame, fill: color, gradient } } : null));
         if (!live) dispatch(editScene({ type: "setGradient", id, gradient }));

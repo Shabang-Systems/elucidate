@@ -27,7 +27,7 @@ function HexField({ mixed, label: hex, value, onChange }: ColorProps) {
         const color = event.target.value.trim().replace(/^#/, "").toUpperCase();
         setDraft(null);
         if (color === transparent.slice(1) || color === s.transparent.toUpperCase()) onChange(transparent);
-        else if (/^([0-9A-F]{3}|[0-9A-F]{6})$/.test(color)) {
+        else if (/^([0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$/.test(color)) {
           onChange("#" + (color.length === 3 ? color.replace(/./g, "$&$&") : color));
         }
       }} />

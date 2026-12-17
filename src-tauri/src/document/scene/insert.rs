@@ -18,6 +18,7 @@ pub(crate) struct Sheet {
     pub height: f64,
     pub name: Option<String>,
     pub background: Option<String>,
+    pub gradient: Option<super::style::Gradient>,
     pub pdf: Option<String>,
     pub items: Vec<Item>,
 }

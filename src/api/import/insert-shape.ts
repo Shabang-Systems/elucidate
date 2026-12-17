@@ -25,7 +25,7 @@ export function shapePlan(item: Layer, scale: number) {
   const style = item.style ?? (content.kind === "text" ? defaultText : content.kind === "path" ? defaultPath : defaultCircle);
   if (item.frame || item.pdf || item.show === false || item.paragraphs?.length ||
       (style.effect && style.effect !== "none") || (style.blend && style.blend !== "normal") ||
-      (style.gradient && style.gradient.kind !== "none")) return;
+      (style.gradient && style.gradient.kind !== "none" && (content.kind === "image" || content.kind === "math"))) return;
   const color = (value: string) => {
     if (item.opacity == null || item.opacity === 1) return value;
     const alpha = Math.round(parseInt(value.slice(7) || "ff", 16) * item.opacity);
@@ -38,6 +38,10 @@ export function shapePlan(item: Layer, scale: number) {
   const emu = (n: number) => Math.round(n / scale);
   const box = { x: emu(item.x), y: emu(item.y), width: emu(item.width), height: emu(item.height), rotation: Math.round(rotation * 60000) };
   const change: Revision = { box, fill: color(style.fill), stroke: style.strokeWidth ? color(style.stroke) : transparent, weight: emu(style.strokeWidth * sx) };
+  if (style.gradient && style.gradient.kind !== "none" && (content.kind !== "path" || content.closed)) {
+    change.gradient = { ...style.gradient, color: color(style.gradient.color),
+      stops: style.gradient.stops?.map(stop => ({ ...stop, color: color(stop.color) })) };
+  }
   if (content.kind === "image") {
     if (!supportedPicture.test(content.src)) return;
     change.fill = color(item.style?.fill ?? transparent);

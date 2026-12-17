@@ -1,3 +1,5 @@
+import type { Gradient } from "../style";
+import { gradientAngle, gradientStops } from "../gradient";
 import { child } from "./xml";
 
 // DrawingML properties have a schema order. Insert missing properties before
@@ -13,16 +15,42 @@ export function property(parent: Element, name: string, preceding: string[]) {
   return value;
 }
 
-export function writeFill(parent: Element, color: string) {
+export function writeFill(parent: Element, color: string, gradient?: Gradient) {
   for (const node of Array.from(parent.children)) {
     if (["noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"].includes(node.localName)) node.remove();
   }
   const before = parent.localName === "spPr" ? ["xfrm", "prstGeom", "custGeom"] : ["ln"];
+  if (gradient && gradient.kind !== "none") {
+    const fill = property(parent, "gradFill", before);
+    const stops = property(fill, "gsLst", []);
+    for (const stop of gradientStops(color, gradient)) {
+      const node = stops.ownerDocument.createElementNS(stops.namespaceURI, "a:gs");
+      node.setAttribute("pos", String(Math.round(stop.offset * 100000)));
+      writeColor(node, stop.color);
+      stops.append(node);
+    }
+    if (gradient.kind === "radial") {
+      const path = property(fill, "path", ["gsLst"]);
+      path.setAttribute("path", "circle");
+      const center = property(path, "fillToRect", []);
+      for (const edge of ["l", "t", "r", "b"]) center.setAttribute(edge, "50000");
+    } else {
+      const line = property(fill, "lin", ["gsLst"]);
+      const angle = Math.round(gradientAngle(gradient) * 60000);
+      line.setAttribute("ang", String((angle % 21600000 + 21600000) % 21600000));
+      line.setAttribute("scaled", gradient.scaled === false ? "0" : "1");
+    }
+    return;
+  }
   if (color.endsWith("00") && color.length === 9) {
     property(parent, "noFill", before);
     return;
   }
   const fill = property(parent, "solidFill", before);
+  writeColor(fill, color);
+}
+
+function writeColor(fill: Element, color: string) {
   const rgb = property(fill, "srgbClr", []);
   rgb.setAttribute("val", color.slice(1, 7));
   if (color.length === 9) {

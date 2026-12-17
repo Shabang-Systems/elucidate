@@ -26,7 +26,7 @@ export function writeEnds(line: Element, ends: LineEnds) {
   }
 }
 
-export type Revision = { ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   const props = child(shape, "spPr");
@@ -37,7 +37,7 @@ export function writeShape(shape: Element, change: Revision) {
     setPictureOpacity(image, change.pictureOpacity);
   }
   if (change.curve) writeCurve(props, change.curve);
-  if (change.fill) writeFill(props, change.fill);
+  if (change.fill) writeFill(props, change.fill, change.gradient);
   if (change.ends || change.stroke || change.weight !== undefined) {
     const line = property(props, "ln", ["xfrm", "prstGeom", "custGeom", "solidFill", "gradFill", "noFill", "pattFill", "blipFill", "grpFill"]);
     if (change.stroke) writeFill(line, change.stroke);

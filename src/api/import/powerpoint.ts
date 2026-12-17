@@ -1,7 +1,7 @@
 import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import type { Animation } from "../animation";
-import { Parts, first, num } from "./xml";
+import { Parts, child, first, num } from "./xml";
 import { Drawing } from "./drawing";
 import { Palette } from "./paint";
 import { Pictures } from "./picture";
@@ -24,14 +24,17 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const layout = [...links.values()].find(k => k.includes("/slideLayouts/"))!;
     const master = [...(await parts.relations(layout)).values()].find(k => k.includes("/slideMasters/"))!;
     const theme = [...(await parts.relations(master)).values()].find(k => k.includes("/theme/"))!;
-    const palette = new Palette(await parts.xml(theme),await parts.xml(master));
-    const drawing = new Drawing(await parts.xml(theme),await parts.xml(master),await parts.xml(layout),palette,pictures,links,pages.length+1);
+    const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
+    const palette = new Palette(themeRoot, masterRoot);
+    const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1);
     const items = await drawing.layers(first(root,"spTree")!,new DOMMatrix().scale(scale));
     for (const [shape,layers] of drawing.targets) {
       for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id)};
     }
+    const bg = first(root, "bg") ?? first(layoutRoot, "bg") ?? first(masterRoot, "bg");
+    const { fill: background, gradient } = palette.surface(child(bg, "bgPr") ?? child(bg, "bgRef"), "#FFFFFF");
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
-      width:1920,height,x:0,y:0,items,background:palette.paint(first(root,"bgPr"),"#FFFFFF")};
+      width:1920,height,x:0,y:0,items,background, ...(gradient && { gradient })};
     const page = {sheet,drawing,transition:first(root,"transition")};
     addresses[sheet.id] = { part: key, shape: "", effects: builds(data, page, root) };
     if (pages.length) connect(data,pages[pages.length-1],page,pages.length);

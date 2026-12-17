@@ -151,14 +151,17 @@ fn imported_sheets_round_trip_as_one_edit() {
     let mut f = Fixture::new();
     let id = Uuid::new_v4().to_string();
     let object = Uuid::new_v4().to_string();
+    let gradient = json!({"kind":"linear","angle":23.5,"scaled":false,"color":"#3E7CB1",
+        "stops":[{"offset":0.25,"color":"#B9314F60"},{"offset":0.7,"color":"#A0EEC0"}]});
     let edit = json!({"type":"importSlides","animation":{"sequences":{},"transitions":{},"introduced":{}},
-        "pages":[{"id":id,"x":100,"y":100,"width":612,"height":792,"pdf":"assets/file.pdf",
+        "pages":[{"id":id,"x":100,"y":100,"width":612,"height":792,"pdf":"assets/file.pdf","gradient":gradient,
         "items":[{"id":object,"x":12,"y":30,"width":25,"height":40,"content":{"kind":"rectangle"}}]}]});
     f.edit(edit);
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
     let scene = &loaded.history.current().scene;
     assert_eq!(scene.slides[&id].height, 792.);
+    assert_eq!(json!(scene.slides[&id].gradient), gradient);
     assert_eq!(scene.objects[&object].local.x, 12.);
     assert_eq!(scene.objects[&object].pdf_page, Some(1));
     f.0.history.undo();
@@ -183,7 +186,7 @@ fn local_import_fixture() {
     for (id, object) in &source.objects {
         if matches!(
             object.content,
-            Content::Text { .. } | Content::Path { .. } | Content::Image { .. }
+            Content::Text { .. } | Content::Path { .. } | Content::Image { .. } | Content::Rectangle { .. }
         ) {
             assert_eq!(&scene.objects[id], object, "imported object {id}");
         }

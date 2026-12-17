@@ -4,7 +4,7 @@ import type { Artwork } from "../media/pdf";
 import type { Box, Scene } from "../scene";
 
 export type Layer = Artwork & { id: string; groups?: string[] };
-export type Sheet = Box & { id: string; name: string | null; pdf?: string; background?: string; items: Layer[] };
+export type Sheet = Box & { id: string; name: string | null; pdf?: string; background?: string; gradient?: Scene["slides"][string]["gradient"]; items: Layer[] };
 export type SlideImport = { type: "importSlides"; pages: Sheet[]; animation: Animation };
 
 export async function decodeDeck(file: File, scene: Scene, addresses: Addresses = {}): Promise<SlideImport> {

@@ -1,9 +1,14 @@
+import { gradientAxis, gradientStops } from "../api/gradient";
 import type { Gradient } from "../api/style";
+import type { Box } from "../api/scene";
 
-export function GradientPaint({ id, start, gradient }: { id: string; start: string; gradient: Gradient }) {
-  const stops = <><stop stopColor={start}/><stop offset="1" stopColor={gradient.color}/></>;
+type Props = { id: string; start: string; gradient: Gradient; box: Pick<Box, "width" | "height"> };
+
+export function GradientPaint({ id, start, gradient, box }: Props) {
+  const stops = gradientStops(start, gradient).map(({ offset, color }, i) =>
+    <stop key={i} offset={offset} stopColor={color} />);
   return <defs>{gradient.kind === "radial"
     ? <radialGradient id={id}>{stops}</radialGradient>
-    : <linearGradient id={id} x2={gradient.kind === "vertical" ? 0 : 1} y2={gradient.kind === "horizontal" ? 0 : 1}>{stops}</linearGradient>}
+    : <linearGradient id={id} {...gradientAxis(gradient, box.width, box.height)}>{stops}</linearGradient>}
   </defs>;
 }

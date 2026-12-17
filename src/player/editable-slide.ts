@@ -11,7 +11,6 @@ export type EditableSlide = { patch: SlidePatch; scale: number; builds?: Build[]
 export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height">, builds?: Build[]): EditableSlide | undefined {
   const [page, ...objects] = layers;
   if (!page || page.kind !== "slide" || (page.opacity ?? 1) !== 1 ||
-      (page.gradient && page.gradient.kind !== "none") ||
       Math.abs(page.width / page.height - first.width / first.height) > 1e-6) return;
   const scale = page.width / 12192000;
   const targets = new Set<string>();
@@ -50,5 +49,5 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
     insertions.push({ key: layer.id, item });
   }
   if (targets.size) return;
-  return { scale, builds, patch: { name: page.name, background: page.background ?? undefined, insertions } };
+  return { scale, builds, patch: { name: page.name, background: page.background ?? (page.gradient ? "#FFFFFF" : undefined), gradient: page.gradient, insertions } };
 }

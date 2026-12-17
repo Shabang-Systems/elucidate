@@ -139,7 +139,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     return (
       <g key={id} style={{ transform }}>
         {zoom && !ghost && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
-        {paint && gradient && <GradientPaint id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
+        {paint && gradient && <GradientPaint box={box} id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
         <rect id={prefix+"-art-"+id} {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
           className={zoom ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
         {zoom && !ghost && (
