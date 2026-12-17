@@ -165,34 +165,25 @@ fn imported_sheets_round_trip_as_one_edit() {
 }
 
 #[test]
+#[ignore = "requires ELUCIDATE_IMPORT_FIXTURE from the browser decoder"]
 fn local_import_fixture() {
-    let Ok(file) = std::env::var("ELUCIDATE_IMPORT_FIXTURE") else {
-        return;
-    };
+    let file = std::env::var("ELUCIDATE_IMPORT_FIXTURE").unwrap();
     let mut f = Fixture::new();
-    f.edit(serde_json::from_slice(&fs::read(file).unwrap()).unwrap());
+    let edit: serde_json::Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+    let expected: crate::document::scene::animation::Animation =
+        serde_json::from_value(edit["animation"].clone()).unwrap();
+    f.edit(edit);
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
     let scene = &loaded.history.current().scene;
     let source = &f.0.history.current().scene;
     assert_eq!(scene.order, source.order);
-    assert_eq!(scene.object_order.len(), source.object_order.len());
-    assert_eq!(
-        scene.animation.sequences.len(),
-        source.animation.sequences.len()
-    );
-    assert_eq!(
-        scene.animation.slide_links.len(),
-        source.animation.slide_links.len()
-    );
-    for (id, step) in &source.animation.transitions {
-        assert_eq!(
-            scene.animation.transitions[id].morphs.len(),
-            step.morphs.len()
-        );
-        assert_eq!(
-            scene.animation.transitions[id].changes.len(),
-            step.changes.len()
-        );
+    assert_eq!(scene.object_order, source.object_order);
+    for actual in [&source.animation, &scene.animation] {
+        assert_eq!(actual.sequences, expected.sequences);
+        assert_eq!(actual.slide_links, expected.slide_links);
+        for (id, step) in &expected.transitions {
+            assert_eq!(&actual.transitions[id], step, "transition {id}");
+        }
     }
 }
