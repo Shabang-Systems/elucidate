@@ -28,7 +28,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
       original = ref.style?.typography;
     if (
       item.pdfIndex !== i ||
-      item.show === false ||
+      item.show === false || item.paragraphs?.some(value => value !== 1) ||
       style?.radius || (style?.effect && style.effect !== "none") || (style?.blend && style.blend !== "normal") ||
       (style?.gradient && style.gradient.kind !== "none") ||
       item.frame ||
@@ -64,13 +64,17 @@ export function pageTransform(layout: Layout, members: Item[]) {
         type.align !== original.align ||
         type.vertical !== original.vertical ||
         type.lineHeight !== original.lineHeight ||
+        type.letterSpacing !== original.letterSpacing ||
         type.casing !== original.casing ||
         (type.bullet && type.bullet !== "none") ||
         (style?.background && style.background !== "#00000000")
       )
         return;
     }
-    if (item.content.kind === "image" && style && (style.strokeWidth || style.fill !== "#00000000")) return;
+    if (item.content.kind === "image" && ref.content.kind === "image") {
+      if (ref.content.src && ref.content.src !== item.content.src) return;
+      if (style && (style.strokeWidth || style.fill !== "#00000000")) return;
+    }
     if (item.content.kind === "path" && ref.content.kind === "path") {
       const path = ref.content;
       if (

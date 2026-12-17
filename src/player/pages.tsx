@@ -4,7 +4,6 @@ import { Provider } from "react-redux";
 import type { Scene } from "../api/scene";
 import { store } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
-import { readAsset } from "../api/media/assets";
 import { pageTransform } from "../api/media/pdf-layout";
 import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
@@ -37,16 +36,18 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         }
         // A source page with its original members and placement can travel
         // through PDF export without flattening glyphs, profiles or vectors.
-        if (vector && !slide.background && !slide.gradient && deck.objects[slide.children[0]]?.pdf) {
-          const layers = playbackPose(deck, cue, owner)().slice(1);
+        if (vector && deck.objects[slide.children[0]]?.pdf) {
+          const [surface, ...layers] = playbackPose(deck, cue, owner)();
           const { pdf, pdfPage = 1 } = layers[0] ?? {};
-          if (pdf && layers.every(o => o.pdf === pdf && (o.pdfPage ?? 1) === pdfPage)) {
-            const { pdfSource } = await import("../api/media/pdf");
-            const { layout } = await pdfSource(pdf, pdfPage);
+          if (pdf && surface && !surface.background && (!surface.gradient || surface.gradient.kind === "none") &&
+              (surface.opacity ?? 1) === 1 && surface.show !== false && layers.every(o => o.pdf === pdf && (o.pdfPage ?? 1) === pdfPage)) {
+            const { pdfPages } = await import("../api/media/pdf");
+            const document = await pdfPages(pdf);
+            const { layout } = document[pdfPage - 1];
             const m = pageTransform(layout, layers);
             if (m && Math.abs(m.a-1)+Math.abs(m.b)+Math.abs(m.e-x)+Math.abs(m.f-y)+
                 Math.abs(width-layout.width)+Math.abs(height-layout.height) < .001) {
-              yield { pdf, pdfPage };
+              yield { pdf, pdfPage, pageCount: document.length };
               continue;
             }
           }
@@ -72,33 +73,8 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
 
 export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: boolean) {
   if (format === "pdf") {
-    const { PDFDocument } = await import("../../vendor/export/pdf-lib.mjs");
-    const doc = await PDFDocument.create();
-    // Copy each source in a single batch so shared fonts and images stay
-    // shared. Insert in final page order after streaming the raster pages.
-    const sources = new Map<string, { index: number; at: number }[]>();
-    let at = 0;
-    for await (const page of pages(deck, builds, true)) {
-      if (page.pdf) {
-        const batch = sources.get(page.pdf) ?? [];
-        batch.push({ index: page.pdfPage - 1, at: at++ });
-        sources.set(page.pdf, batch);
-        continue;
-      }
-      at++;
-      if (!page.data) throw new Error("empty_page");
-      const art = await doc.embedPng(page.data);
-      const {width,height} = page;
-      doc.addPage([width,height]).drawImage(art, {width,height});
-    }
-    const originals = [];
-    for (const [path, batch] of sources) {
-      const original = await PDFDocument.load(await (await readAsset(path)).arrayBuffer());
-      const copies = await doc.copyPages(original, batch.map(page => page.index));
-      for (const [i, copy] of copies.entries()) originals.push({ at: batch[i].at, copy });
-    }
-    for (const { at, copy } of originals.sort((a, b) => a.at - b.at)) doc.insertPage(at, copy);
-    return doc.save();
+    const { exportPdf } = await import("./pdf-pages");
+    return exportPdf(pages(deck, builds, true));
   }
   if (!builds) {
     const { originalPresentation } = await import("../api/import/original");
