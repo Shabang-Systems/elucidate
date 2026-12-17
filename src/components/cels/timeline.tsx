@@ -39,7 +39,7 @@ export function Timeline() {
     if (create && draft) return;
     dispatch(editPath(null));
     dispatch(setSelection([]));
-    dispatch(seek({ owner, index: to, focused: true, draft: create ? crypto.randomUUID() : undefined }));
+    dispatch(seek({ owner, index: to, focused: true, turnSheet: true, draft: create ? crypto.randomUUID() : undefined }));
     hapticTick();
   };
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };

@@ -1,5 +1,6 @@
 import { entrance, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
+import { linkTiming, playbackDuration } from "./timing";
 import { changedFields } from "./values";
 
 export function insertCel(data: Animation, owner: string, index: number, automatic = false, id: string = crypto.randomUUID()) {
@@ -34,8 +35,9 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
   frame.delay = destination.delay;
   destination.delay = 0;
   destination.automatic = true;
+  const split = playbackDuration(end) * p;
   start.duration = end.duration * p;
-  end.duration -= start.duration;
+  const remaining = end.duration - start.duration;
   start.ease = end.ease;
   start.curve = end.curve;
   for (const id of [...before.order, ...before.objectOrder]) {
@@ -43,10 +45,13 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
     if (!b || data.introduced[id] === destination.id) continue;
     const delta = changedFields(a, b);
     if (Object.keys(delta).length) {
-      const timing = end.changes[id]?.timing;
-      start.changes[id] = timing ? { ...delta, timing: { ...timing } } : delta;
+      const timing = linkTiming(end, id);
+      const duration = timing.duration ?? 0;
+      start.changes[id] = { ...delta, timing: { ...timing, duration: Math.min(split, duration) } };
+      if (end.changes[id]) end.changes[id].timing = { ...timing, duration: Math.max(0, duration - split) };
     }
   }
+  end.duration = remaining;
 }
 
 export function showAt(data: Animation, owner: string, index: number, id: string, show: boolean, introduce = false) {

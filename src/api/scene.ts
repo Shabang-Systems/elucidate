@@ -11,7 +11,7 @@ import { arrangedOrigins, type Arrangement } from "./arrange";
 import { reorder, type StackAction } from "./stack";
 import { mirrorText, transformObjects, type Transform } from "./transform";
 import type { joinPaths } from "./join";
-import type { ObjectStyle } from "./style";
+import { defaultText, type ObjectStyle, type TextRun } from "./style";
 import { reflectedContent, resizeGeometry, type ResizeEdit } from "./selection";
 import type { Alignment } from "./alignment";
 import type { PayloadAction } from "@reduxjs/toolkit";
@@ -44,7 +44,7 @@ export type SceneEdit = SelectionTransform | GroupResize | GroupEdit | LayoutEdi
   | { type: "arrange"; ids: string[]; action: Arrangement }
   | { type: "deleteItems"; ids: string[] }
   | ResizeEdit
-  | { type: "setText"; id: string; text: string; size?: [number, number] } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
+  | { type: "setText"; id: string; text: string; runs?: TextRun[]; size?: [number, number] } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
   | { type: "addSlide" | "moveSlide" }
   | { type: "addObject"; width: number; height: number; content: Content; absolute?: boolean; pointer?: Point }
   | { type: "moveObject"; absolute?: boolean; pointer: Point }
@@ -178,6 +178,10 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     const object = state.objects[id];
     if (object?.content.kind !== "text") return;
     object.content.text = payload.text;
+    if (payload.runs) {
+      const style = object.style ?? defaultText;
+      if (style.typography) object.style = { ...style, typography: { ...style.typography, runs: payload.runs } };
+    }
     if (object.content.autoSize && !object.frame && payload.size) {
       [object.width, object.height] = payload.size;
       state.alignment = undefined;

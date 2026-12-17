@@ -14,6 +14,7 @@ export type Desk = {
   tool?: AnimationTool;
   ghosts: boolean;
   playing: boolean;
+  turnSheet?: boolean;
   progress?: number;
   inspect?: number;
   focused: boolean;
@@ -51,7 +52,7 @@ const studio = createSlice({
     setDesk(state, { payload }: PayloadAction<Partial<Omit<Desk, "base">>>) {
       Object.assign(state, payload);
     },
-    seek(state, { payload }: PayloadAction<Cursor & { draft?: string; progress?: number; playing?: boolean; focused?: boolean; inspect?: boolean }>) {
+    seek(state, { payload }: PayloadAction<Cursor & { draft?: string; turnSheet?: boolean; progress?: number; playing?: boolean; focused?: boolean; inspect?: boolean }>) {
       const { owner, index, draft } = payload;
       const slot = state.draft?.owner === owner ? state.draft.index : undefined;
       const at = slot && index > slot ? index - 1 : index;
@@ -65,6 +66,7 @@ const studio = createSlice({
         state.draft = undefined;
       }
       state.inspect = payload.inspect ? at : undefined;
+      state.turnSheet = !!payload.turnSheet;
       state.progress = payload.progress;
       state.playing = !!payload.playing;
       state.focused = !!payload.focused;

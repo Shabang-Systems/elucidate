@@ -100,7 +100,7 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                 result.insert(control.into(), mix(&vector(a), &vector(b), t));
             }
             for (k, v) in b {
-                if matches!(k.as_str(), "text" | "handle" | "incoming") {
+                if matches!(k.as_str(), "text" | "runs" | "handle" | "incoming") {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
@@ -168,7 +168,9 @@ pub(super) fn changes(base: &Value, edited: &Value) -> Option<Value> {
     if let (Some(from), Some(to)) = (base.as_object(), edited.as_object()) {
         let mut patch = serde_json::Map::new();
         for (field, value) in to {
-            if let Some(diff) = changes(&base[field], value) {
+            if field == "runs" && base[field] != *value {
+                patch.insert(field.clone(), value.clone());
+            } else if let Some(diff) = changes(&base[field], value) {
                 patch.insert(field.clone(), diff);
             }
         }

@@ -146,8 +146,11 @@ impl Scene {
                                 | "bezier"
                         )
                     ) || timing
-                        .get("curve")
-                        .is_some_and(|v| serde_json::from_value::<[f64; 4]>(v.clone()).is_err())
+                        .get("duration")
+                        .is_some_and(|v| !v.as_f64().is_some_and(|d| (0.0..=86400.).contains(&d)))
+                        || timing
+                            .get("curve")
+                            .is_some_and(|v| serde_json::from_value::<[f64; 4]>(v.clone()).is_err())
                     {
                         return Err("invalid_easing");
                     }

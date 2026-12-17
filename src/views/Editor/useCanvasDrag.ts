@@ -3,7 +3,7 @@ import type { Handler } from "@use-gesture/react";
 import { preview } from "../../api/history";
 import { beginBend } from "../../api/bend";
 import { fitPath, lineTip, worldKnots } from "../../api/path";
-import { directions, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
+import { directions, dragPoint, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
 import { selectGroups } from "../../api/groups";
 import { enterGroup, editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
 import { subtree } from "../../api/frame";
@@ -161,8 +161,9 @@ export function useCanvasDrag(pan: boolean) {
       } else if (!dx && !dy) {
         cancel();
       } else {
-        const raw = { x: item.x + movement.x, y: item.y + movement.y };
-        const pointer = world(...xy);
+        const constrain = event[SHORTCUTS.components.canvas.constrainMove];
+        const raw = dragPoint(item, movement, constrain);
+        const pointer = dragPoint(world(left, top), movement, constrain);
         mode.copying ||= !store.getState().studio.enabled && event[SHORTCUTS.components.canvas.duplicate];
         const { snap: { origin }, absolute } = align(item, raw, pointer, event[SHORTCUTS.components.canvas.bypassDragSnap], drop, mode.copying);
         if (!drop) return mode;

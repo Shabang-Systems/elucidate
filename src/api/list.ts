@@ -13,7 +13,7 @@ export function listRows(text: string, bullet: Bullet) {
   });
 }
 
-// Offsets refer to the native textarea's UTF-16 selection. A selection ending
+// Offsets refer to the editable field’s UTF-16 selection. A selection ending
 // immediately after a newline leaves the next item untouched.
 export function listEdit(text: string, start: number, end: number, action: "indent" | "outdent" | "enter") {
   const from = text.slice(0, start).lastIndexOf("\n") + 1;

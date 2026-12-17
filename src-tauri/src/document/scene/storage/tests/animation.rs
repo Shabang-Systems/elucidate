@@ -254,3 +254,41 @@ fn design_edits_follow_each_visible_slide_across_history_and_reopen() {
         Some("#A0EEC0")
     );
 }
+
+#[test]
+fn inline_text_ranges_round_trip_and_undo_as_one_edit() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Slide\n** Text\nBefore\n** Keyframe\n");
+    let base = f.0.history.current().scene.clone();
+    let id = &base.object_order[0];
+    let runs = json!([{"start":2,"end":6,"bold":true,"italic":true,"underline":true}]);
+    f.edit(json!({"type":"setText","id":id,"text":"😀word","runs":runs}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert_eq!(
+        json!(restored.history.current().scene.objects[id])["style"]["typography"]["runs"],
+        runs
+    );
+    let slide = &base.order[0];
+    f.0.remember(HashMap::from([(
+        slide.clone(),
+        base.animation.sequences[slide][0].id.clone(),
+    )]))
+    .unwrap();
+    f.edit(json!({"type":"setText","id":id,"text":"😀word","runs":[{"start":2,"end":4,"strikethrough":true}]}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let scene = &restored.history.current().scene;
+    let mid = scene.evaluate_at("", 0, 1., &restored.positions).unwrap();
+    assert_eq!(
+        json!(mid.objects[id])["style"]["typography"]["runs"][0]["end"],
+        4
+    );
+    f.0.history.undo();
+    assert_eq!(
+        json!(f.0.history.current().scene.objects[id])["style"]["typography"]["runs"],
+        runs
+    );
+    f.0.history.undo();
+    assert_eq!(f.0.history.current().scene.objects, base.objects);
+}

@@ -71,10 +71,10 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.joinPaths, joinSelection, {
     ...options, enabled: !enabled && joinable && !selection.editing && !editingPath && !gesture,
   });
-  const historyOptions = { ...options, enableOnFormTags: true,
+  const historyOptions = { ...options, enableOnContentEditable: true, enableOnFormTags: true,
     ignoreEventWhen: (event: KeyboardEvent) => options.ignoreEventWhen(event) ||
-      (event.target instanceof HTMLElement && event.target.matches("input, textarea") &&
-        !event.target.closest("[data-properties], [data-rename], textarea[data-object]")),
+      (event.target instanceof HTMLElement && (event.target.matches("input, textarea") || event.target.isContentEditable) &&
+        !event.target.closest("[data-properties], [data-rename], [contenteditable][data-object]")),
   };
   useHotkeys(SHORTCUTS.views.editor.undo, () => dispatch(navigate("undo")), historyOptions);
   useHotkeys(SHORTCUTS.views.editor.redo, () => dispatch(navigate("redo")), historyOptions);

@@ -17,7 +17,8 @@ Design shows each slide at its saved keyframe. Dragging an object or group whose
 | Left or Right | Move one cel. A fresh Right at the end appends one. |
 | Shift+Right or + | Insert a cel after the current one. |
 | Click a numbered keyframe | Show that pose and close transition settings. |
-| Click a connecting line | Edit the destination's name, trigger, delay, duration, and easing. |
+| Click a connecting line | Choose On click or Automatic and set the start delay. |
+| Click a link on the canvas | Set that link’s easing and duration. |
 | Drag along a line | Scrub through the transition. Escape returns to the authored pose. |
 | Double-click a line | Insert a pose sampled there. The first part keeps the original trigger and delay. The second advances automatically. |
 | Delete a selected cel | Remove its changes. Keep objects it introduced on the preceding cel. |
@@ -25,11 +26,17 @@ Design shows each slide at its saved keyframe. Dragging an object or group whose
 | Double-click a group | Open its timeline. Escape returns to its parent. |
 | Shift+Tab | Change modes and keep your place. |
 
-A new cel remains provisional until its first edit. New transitions default to **Cut**. Choose an easing or set a duration to see motion during playback.
+A new cel remains provisional until its first edit. Motion defaults to **Ease** and visibility changes to **Cut**. Text edits use **Move** by word. A dot above a cel means playback waits for input.
 
-All changes in a transition share one clock. Use successive automatic cels to stagger changes. A dot above a cel means playback waits for input before entering that cel. A dotted line is a cut. The onion skin button shows or hides the previous cel. Cel 0 has no ghost.
+After the trigger and delay, all links start together. Cuts take effect immediately. Each link holds its final pose when it finishes. Automatic playback waits for the longest link, including nested groups. Use successive automatic cels to stagger starts.
+
+**Show shadows** shows changed marks from the previous two cels at 20% and 2%. Manual navigation turns a snapshot of the sheet. Play, scrubbing and reduced motion skip the turn.
 
 ## Editing a pose
+
+Hold Shift while dragging to constrain movement to one axis in either mode. In Design, hold Option (Alt on Windows) with Shift to duplicate along that axis.
+
+While editing text, use Command on macOS or Ctrl on Windows with B, I, U or Shift+X to toggle bold, italic, underline or strikethrough. Select text to format a range, or use the shortcut at the caret to format new typing. Shift+L, Shift+E and Shift+R with the same modifier align the box left, center and right.
 
 Use **Select** to edit the object's position, size, rotation, appearance, text, and anchors. Double-click a path to edit individual knots. A filled diamond marks a property set here. Click it to resume inheritance. An explicit change on a later cel still wins.
 

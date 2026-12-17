@@ -1,9 +1,19 @@
 import { expect, test } from "bun:test";
-import { handles, marqueeIds, resizeGeometry } from "../src/api/selection";
+import { dragPoint, handles, marqueeIds, resizeGeometry } from "../src/api/selection";
 import { editScene, emptyScene, type Scene } from "../src/api/scene";
 
 const resizeBox = (...args: Parameters<typeof resizeGeometry>) => resizeGeometry(...args).box;
 const box = { x: 20, y: 40, width: 100, height: 100 };
+
+test("constrained movement projects the grab point and origin along the same dominant axis", () => {
+  const grab = { x: 80, y: 88 };
+  const horizontal = { x: -91, y: 35 };
+  expect(dragPoint(box, horizontal, true)).toEqual({ x: -71, y: 40 });
+  expect(dragPoint(grab, horizontal, true)).toEqual({ x: -11, y: 88 });
+  expect(dragPoint(box, { x: 15, y: -80 }, true)).toEqual({ x: 20, y: -40 });
+  expect(dragPoint(box, { x: 35, y: 35 }, true)).toEqual({ x: 55, y: 40 });
+  expect(dragPoint(box, horizontal, false)).toEqual({ x: -71, y: 75 });
+});
 
 test("corner and side handles preserve circle proportions and the opposite anchor", () => {
   expect(handles.circle).toHaveLength(8);

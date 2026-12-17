@@ -22,6 +22,8 @@ Follow the `layout` link on a slide or object heading with `C-c C-o` to jump to 
 
 Path knots use relative offsets for control points. An omitted `:incoming` reflects the outgoing `:handle`. A knot with `:straight t` connects to its predecessor with a straight segment.
 
+Text stays in Org. The layout typography can override emphasis for ranges, for example `:runs ((:start 0 :end 4 :bold t))`. Offsets count UTF-16 units and exclude the end. A missing mark inherits the box style.
+
 An Org list becomes one text box. Use `- ` or `1. ` for items, indent nested items, and escape literal markers with a comma (`,- example`). Each box has one list style. The editor writes two spaces per unordered level or three per numbered level. Text typography stores the glyph in `:bullet` and optional horizontal spacing in `:bullet-gap` (pixels). Open path styles store independent `:start-cap` and `:end-cap` values in drawing order.
 
 Each top-level heading names a slide. Each paragraph immediately below the heading becomes a separate box. Use `** Text` subheadings as shown above for multiline boxes. In a text box, prefix a literal heading with a comma, as in `,* Introduction`.
@@ -104,11 +106,11 @@ Here is an example entry for the Rotate heading above, inside the version 1 `:tr
 
 ```lisp
 ("45da0055-e571-423a-bbe0-0d9976acd82f"
-  (:duration 0.6 :ease "linear"
-   :changes (("15af51dc-7096-4235-8c59-8d82dd26d549" (:rotation 90)))))
+  (:changes (("15af51dc-7096-4235-8c59-8d82dd26d549"
+              (:rotation 90 :timing (:duration 0.6 :ease "linear"))))))
 ```
 
-All changes in one transition share duration and easing. Each change stores absolute destination values. Omitted fields inherit their prior values until a later change overrides them. Use `t` and `nil` for booleans. Inside a change, `null` clears an optional field, `empty-map` is an empty property map, and `()` is an empty list.
+All links start together after the keyframe trigger and delay. Each destination can override duration and easing in `:timing`. Transition-level duration and easing supply defaults when present. Each change stores absolute destination values. Omitted fields inherit their prior values until a later change overrides them. Use `t` and `nil` for booleans. Inside a change, `null` clears an optional field, `empty-map` is an empty property map, and `()` is an empty list.
 
 A transition's optional `:morphs` list pairs source and destination object UUIDs. For example, use `:mode "move" :unit "word" :matching "content"` with `:from` and `:to` to match words between two text boxes. The optional `:connect` list activates property relationships. `:disconnect` lists relationship UUIDs to release. The top-level `:handles` list stores exposed properties, their positions and their starting keyframes.
 

@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from "../../api/store";
 import { restoreScene } from "../../api/slides";
 import { selectOwner, selectIndex, selectAnimation } from "../../api/cels/studio";
 import { sample } from "../../api/cels/preview";
-import { linkTiming } from "../../api/cels/timing";
+import { intervalSteps, linkTiming, playbackDuration } from "../../api/cels/timing";
 import type { Scene } from "../../api/scene";
 import { sceneItems } from "../../views/Editor/layout";
 
@@ -31,11 +31,17 @@ export function useSheets() {
     Promise.all([at(index), index ? at(index - 1) : undefined])
       .then(([current, before]) => {
         if (!active) return;
-        dispatch(restoreScene({ ...current, alignment: undefined }));
         setSheets({ before, current, index, owner });
       }).catch(error => { if (active) console.error(error); });
     return () => { active = false; };
   }, [dispatch, base, owner, index, enabled, draft, positions, pending]);
+
+  // A destination pose becomes editable only after playback finishes.
+  useLayoutEffect(() => {
+    if (!sampling && !pending && sheets?.index === index && sheets.owner === owner) {
+      dispatch(restoreScene({ ...sheets.current, alignment: undefined }));
+    }
+  }, [dispatch, sheets, index, owner, pending, sampling]);
 
   // The older shadow is visual only. Never hold up edits or playback for it.
   useEffect(() => {
@@ -78,33 +84,26 @@ export function useSheets() {
     const timings = new Map(current.map(item => [item.id, linkTiming(transition, item.id)]));
     const changes = { ...transition?.changes };
     const morphs = [...(transition?.morphs ?? [])];
-    // Group timelines share the parent clock. Include their rendering instructions.
-    if (index && base.animation) {
-      const nested = new Set<string>();
-      for (const object of Object.values(base.objects)) {
-        const path = object.groups ?? [];
-        if (object.parent !== owner && !path.includes(owner)) continue;
-        for (const group of path.slice(path.indexOf(owner) + 1)) nested.add(group);
+    const steps = intervalSteps(base, { owner, index });
+    const duration = Math.max(0, ...steps.map(playbackDuration));
+    for (const step of steps) {
+      if (step === transition) continue;
+      for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
+        timings.set(id, linkTiming(step, id));
       }
-      for (const group of nested) {
-        const id = base.animation.sequences[group]?.[index - 1]?.id;
-        const step = id && base.animation.transitions[id];
-        if (!step) continue;
-        for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
-          timings.set(id, linkTiming(step, id));
-        }
-        Object.assign(changes, step.changes);
-        morphs.push(...step.morphs);
-      }
+      Object.assign(changes, step.changes);
+      morphs.push(...step.morphs);
     }
-    return { before, current, changes, morphs, timings };
+    return { before, current, changes, morphs, timings, duration };
   }, [sheets, owner, index, base, transition]);
   const { before, current, changes, morphs } = stack;
   const motion = progress !== undefined && sampled?.index === index && before && current ? {
-    before, after: current, progress: sampled.fraction, changes, morphs, timings: stack.timings,
+    before, after: current, progress: sampled.fraction, changes, morphs, timings: stack.timings, duration: stack.duration ?? 0,
   } : undefined;
-  const sampleItems = motion && sampled ? sceneItems(sampled.scene) : undefined;
-  return { before, earlier: before && earlier, motion, displayedIndex: sheets?.index, sample: enabled
+  // The destination can arrive before the first fractional IPC reply.
+  // Hold the source pose until the renderer has a sample for this interval.
+  const sampleItems = motion && sampled ? sceneItems(sampled.scene) : sampling ? before : undefined;
+  return { before, current, earlier: before && earlier, motion, displayedIndex: sheets?.index, sample: enabled
     ? sampleItems?.filter(item => item.id === slide || item.parent === slide)
     : sampleItems };
 }

@@ -3,6 +3,7 @@ import type { Morph } from "../../api/animation";
 import { mix } from "../../api/morph/contour";
 import { matchFragments, movingRun, type Run } from "../../api/morph/fragments";
 import { paint } from "../../api/morph/vector";
+import { runType } from "../../api/text-runs";
 import { defaultType } from "../../api/style";
 import type { Item } from "../scene";
 import { displayText } from "../../api/references";
@@ -16,7 +17,8 @@ type Props = { leftText: string; rightText: string; from: Item; to: Item; morph:
 function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: number }) {
   const style = paint(item);
   // Match the settled HTML text's line box and pixel rounding at fractional zoom.
-  const type = style.typography ?? defaultType;
+  const base = style.typography ?? defaultType;
+  const type = runType(base, base.runs?.find(r => r.start === run.offset) ?? {});
   return <foreignObject x={run.marker ? run.x - run.width : run.x} y={run.y}
     width={run.width} height={run.height} overflow="visible">
     <div className="whitespace-pre" style={{ ...textLayout(type), ...textPaint(style, opacity * run.opacity),

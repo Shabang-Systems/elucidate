@@ -15,6 +15,15 @@ export type Selection = { ids: string[]; editing: string | null; draftSize?: [nu
 export type ResizeEdit = { type: "resizeObject"; id: string; handle: Handle; delta: Point; fit?: [boolean, boolean] };
 export type ResizePreview = { edit: GroupResize | SelectionTransform; id?: never } | { id: string; box: Box; content: Content; flip?: [boolean, boolean]; edit: ResizeEdit | Extract<SceneEdit, { type: "setPath" }> };
 
+// Project both the object and its grab point so frame hit tests follow the constrained drag.
+export function dragPoint(start: Point, movement: Point, constrain: boolean): Point {
+  const horizontal = Math.abs(movement.x) >= Math.abs(movement.y);
+  return {
+    x: constrain && !horizontal ? start.x : start.x + movement.x,
+    y: constrain && horizontal ? start.y : start.y + movement.y,
+  };
+}
+
 // The same calculation runs for the live preview and optimistic commit.
 // Rust applies the handle delta to its own parent-relative bounds.
 export function resizeGeometry(box: Box, kind: Content["kind"], handle: Handle, delta: Point) {

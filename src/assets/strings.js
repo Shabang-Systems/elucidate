@@ -64,6 +64,7 @@ export const STRINGS = {
     title: "Properties", typography: "Typography", font: "Font", face: "Style",
     searchFonts: "Search fonts", noFonts: "No matching fonts", fontError: "Unable to read installed fonts",
     browserFonts: ["Arial", "Arial Black", "Avenir Next", "Baskerville", "Calibri", "Cambria", "Courier New", "Georgia", "Helvetica Neue", "Impact", "Menlo", "Palatino", "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana"],
+    underline: "Underline", strikethrough: "Strikethrough",
     faces: { regular: "Regular", italic: "Italic", bold: "Bold", boldItalic: "Bold Italic" },
     size: "Font size", lineHeight: "Line height", degrees: "°", percent: "%", pixels: "px",
     horizontal: "Horizontal alignment", left: "Align left", center: "Align center", right: "Align right",

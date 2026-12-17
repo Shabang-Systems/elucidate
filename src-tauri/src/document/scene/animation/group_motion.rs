@@ -37,6 +37,7 @@ pub(super) fn centers(
     end: &HashMap<String, Value>,
     step: Option<&Transition>,
     t: f64,
+    span: f64,
 ) -> HashMap<String, Point> {
     let mut result = HashMap::new();
     if t == 0.
@@ -104,7 +105,7 @@ pub(super) fn centers(
             continue;
         }
         for (id, from, _) in members {
-            let t = step.map_or(t, |step| step.progress(id, t));
+            let t = step.map_or(t, |step| step.progress(id, t, span));
             let mut p = rotate(from.center(), pivot, turn * t, 1. + (scale - 1.) * t);
             p.x += dx * t;
             p.y += dy * t;

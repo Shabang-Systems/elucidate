@@ -3,7 +3,7 @@ import { segments, type Fragment } from "../../api/morph/fragments";
 import { paint } from "../../api/morph/vector";
 import { listRows } from "../../api/list";
 import { defaultType } from "../../api/style";
-import { measureTextHeight, textLayout, textStyle } from "../text-metrics";
+import { measureTextHeight, renderRuns, textLayout, textStyle } from "../text-metrics";
 import type { Item } from "../scene";
 
 // A native layout probe resolves soft wrapping and alignment once at each end.
@@ -18,16 +18,23 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   Object.assign(probe.style, textLayout(type), { width: item.width + "px" });
   // WKWebView can include the preceding newline in a range's first glyph.
   // Separate blocks keep each hard break outside the measured text node.
-  const nodes = text.split(/\r?\n/).map(line => {
+  let offset = 0;
+  const nodes = text.split("\n").flatMap(line => {
     const block = document.createElement("div");
-    const node = document.createTextNode(line || "\u200b");
-    block.append(node);
     probe.append(block);
-    return node;
+    const spans = renderRuns(block, line || "\u200b", type, offset);
+    const pieces = spans.map(span => {
+      const node = span.firstChild as Text;
+      const start = offset;
+      offset += node.length;
+      return { node, start };
+    });
+    if (line) offset++;
+    return pieces;
   });
   document.body.append(probe);
   const range = new Range();
-  range.setStart(nodes[0], 0);
+  range.setStart(nodes[0].node, 0);
   range.collapse(true);
   const inset = range.getBoundingClientRect().top;
   const lineHeight = type.size * type.lineHeight / 100;
@@ -35,19 +42,19 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   const words = unit === "word" || unit === "custom";
   const tokens = words ? segments(text, "word") : [];
   const rows = type.bullet && type.bullet !== "none" ? listRows(text, type.bullet) : [];
-  let paragraph = 0, start = 0, word = 0, marked = -1;
+  let paragraph = 0, piece = 0, word = 0, marked = -1;
   try {
     for (const { segment, index } of segments(text, "grapheme")) {
       if (segment.includes("\n")) {
         paragraph++;
-        start = index + segment.length;
         continue;
       }
       while (tokens[word + 1]?.index <= index) word++;
       if (/^\s+$/u.test(segment)) continue;
-      const node = nodes[paragraph];
+      while (nodes[piece + 1]?.start <= index) piece++;
+      const { node, start } = nodes[piece];
       range.setStart(node, index - start);
-      range.setEnd(node, index - start + segment.length);
+      range.setEnd(node, Math.min(node.length, index - start + segment.length));
       const rect = range.getBoundingClientRect();
       const key = unit === "textbox" ? 0 : unit === "line" ? rect.y : unit === "paragraph" ? paragraph : words ? word : index;
       const part: Fragment = fragments.get(key) ?? { text: "", runs: [], markers: [] };
@@ -59,13 +66,13 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
         part.markers.push({ x: x - (type.bulletGap ?? type.size / 2), y, width: type.size, height: lineHeight,
           text: rows[paragraph].marker, marker: true, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
-      if (last && last.y === y && Math.abs(last.x + last.width - x) < 1.5) {
+      if (last && last.offset === start && last.y === y && Math.abs(last.x + last.width - x) < 1.5) {
         last.text += segment;
         last.width = x + rect.width - last.x;
       } else {
-        part.runs.push({ x, y, width: rect.width, height: lineHeight, text: segment, opacity: item.paragraphs?.[paragraph] ?? 1 });
+        part.runs.push({ x, y, offset: start, width: rect.width, height: lineHeight, text: segment, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
-      if (last && last !== part.runs[part.runs.length - 1]) part.text += " ";
+      if (last && /\s/.test(text[index - 1])) part.text += " ";
       part.text += segment;
       fragments.set(key, part);
     }

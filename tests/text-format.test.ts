@@ -1,0 +1,49 @@
+import { expect, test } from "bun:test";
+import { styleChanges } from "../src/api/selection-style";
+import { defaultText, defaultType } from "../src/api/style";
+import { clearOverrides, hasFormat, toggleFormat } from "../src/api/text-format";
+import { textDecorationLine } from "../src/components/text-metrics";
+
+test("bold and italic preserve each other across every combination", () => {
+  for (const face of ["regular", "italic", "bold", "boldItalic"] as const) {
+    const type = { ...defaultType, face };
+    for (const format of ["bold", "italic"] as const) {
+      const other = format === "bold" ? "italic" : "bold";
+      const on = !hasFormat(type, format);
+      const next = { ...type, ...toggleFormat(type, format, on) };
+      expect(hasFormat(next, format)).toBe(on);
+      expect(hasFormat(next, other)).toBe(hasFormat(type, other));
+      expect(toggleFormat(next, format, !on).face).toBe(face);
+    }
+  }
+});
+
+test("decoration toggles are independent and both render", () => {
+  const underline = { ...defaultType, ...toggleFormat(defaultType, "underline", true) };
+  const both = { ...underline, ...toggleFormat(underline, "strikethrough", true) };
+  expect(textDecorationLine(defaultType)).toBe("none");
+  expect(textDecorationLine(underline)).toBe("underline");
+  expect(textDecorationLine(both)).toBe("underline line-through");
+  expect(textDecorationLine({ ...both, ...toggleFormat(both, "underline", false) })).toBe("line-through");
+});
+
+test("marquee formatting applies to each face and clears only matching overrides", () => {
+  const box = { parent: null, x: 0, y: 0, width: 100, height: 100 };
+  const text = { ...box, content: { kind: "text" as const, text: "Hello" } };
+  const typography = { ...defaultType, face: "italic" as const, runs: [
+    { start: 0, end: 1, bold: true },
+    { start: 2, end: 5, bold: false, italic: false, underline: true },
+  ] };
+  const objects = { a: text, b: { ...text, style: { ...defaultText, typography } },
+    c: { ...box, content: { kind: "circle" as const } } };
+  const changes = styleChanges(objects, Object.keys(objects), { typography: type => ({
+    ...toggleFormat(type, "bold", true), ...clearOverrides(type, "bold"),
+  }) });
+  expect(changes.a.typography?.face).toBe("bold");
+  expect(changes.b.typography?.face).toBe("boldItalic");
+  expect(changes.b.typography?.runs).toEqual([{ start: 2, end: 5, italic: false, underline: true }]);
+  expect(changes.c).toBeUndefined();
+  const reset = styleChanges(objects, ["b"], { typography: { face: "regular" } });
+  expect(reset.b.typography?.runs).toEqual([{ start: 2, end: 5, underline: true }]);
+  expect(typography.runs[1].bold).toBe(false);
+});

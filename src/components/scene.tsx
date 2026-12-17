@@ -11,6 +11,7 @@ export type SceneTransition = {
   before: Item[];
   after: Item[];
   progress: number;
+  duration: number;
   timings?: Map<string, Timing>;
   morphs: Morph[];
   changes: Record<string, Change>;

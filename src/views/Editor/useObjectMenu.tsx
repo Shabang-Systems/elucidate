@@ -2,13 +2,12 @@ import { useEffect, useRef, type MouseEvent } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Group, Ungroup, Trash2 } from "lucide-react";
 import { STRINGS } from "../../assets/strings.js";
-import { SHORTCUTS } from "../../shotcuts.js";
+import { shortcutLabel, SHORTCUTS } from "../../shotcuts.js";
 import { groupCommands, selectGroups } from "../../api/groups";
 import { editScene, enterGroup, leaveGroup, setSelection } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 
 const keys = SHORTCUTS.views.editor;
-const mac = navigator.platform.startsWith("Mac");
 
 export function useObjectMenu(enabled: boolean) {
   const menu = useRef<HTMLDivElement>(null);
@@ -57,7 +56,7 @@ export function useObjectMenu(enabled: boolean) {
 
   const open = (event: MouseEvent) => {
     const target = event.target;
-    if (!enabled || blocked || !(target instanceof Element) || target.closest("input, textarea")) return;
+    if (!enabled || blocked || !(target instanceof Element) || target.closest("input, textarea, [contenteditable]")) return;
     const id = target.closest("[data-object]")?.getAttribute("data-object");
     event.preventDefault();
     if (!id && !ids.length) return;
@@ -93,8 +92,7 @@ export function useObjectMenu(enabled: boolean) {
       return <button type="button" role="menuitem" key={key} disabled={!enabled} onClick={() => run(key)}
         className="flex h-8 w-full items-center gap-2 rounded px-2 enabled:hover:bg-tool-hover focus-visible:bg-tool-hover focus-visible:outline-none disabled:opacity-40">
         <Icon size={15} aria-hidden />{STRINGS.tree[key]}
-        <kbd aria-hidden className="ml-auto font-sans font-medium text-control-muted">{binding.toUpperCase()
-          .replace("MOD+", mac ? "⌘" : "Ctrl+").replace("SHIFT+", mac ? "⇧" : "Shift+").replace("DELETE", "⌫")}</kbd>
+        <kbd aria-hidden className="ml-auto font-sans font-medium text-control-muted">{shortcutLabel(binding)}</kbd>
       </button>;
     })}
   </div> };

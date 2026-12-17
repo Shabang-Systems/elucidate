@@ -541,11 +541,13 @@ fn list_indentation_and_independent_path_caps_round_trip() {
             .try_into()
             .unwrap();
     let type_style = json!({"fill":"#0D1821","stroke":"#0D1821","strokeWidth":0,"typography":{
-        "font":"Arial","face":"regular","size":48,"lineHeight":125,"align":"left","vertical":"top","casing":"normal","bullet":"disc","bulletGap":32}});
+        "font":"Arial","face":"boldItalic","underline":true,"strikethrough":true,
+        "size":48,"lineHeight":125,"align":"left","vertical":"top","casing":"normal","bullet":"disc","bulletGap":32}});
     let caps = json!({"fill":"#0D1821","stroke":"#3E7CB1","strokeWidth":5,"startCap":"dot","endCap":"triangle"});
     f.edit(json!({"type":"setStyle","styles":{(text.clone()):type_style,(line.clone()):caps}}));
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("- First\n  - Nested\n- Last"));
+    assert!(files.lisp.contains(":underline t") && files.lisp.contains(":strikethrough t"));
     assert!(
         files.lisp.contains(":bullet \"disc\"") && files.lisp.contains(":end-cap \"triangle\"")
     );

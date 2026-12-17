@@ -1,4 +1,4 @@
-import { eased } from "../../api/cels/timing";
+import { linkProgress } from "../../api/cels/timing";
 import type { Morph } from "../../api/animation";
 import type { Item, SceneTransition } from "../scene";
 import { SceneObject, type SceneObjectProps } from "../scene-object";
@@ -12,7 +12,7 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
   const { id, x, y, width, height } = item;
   const object = <SceneObject {...props} />;
   if (transition && from && to) {
-    const progress = eased(transition.timings?.get(id), transition.progress);
+    const progress = linkProgress(transition.timings?.get(id), transition.progress, transition.duration);
     if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };

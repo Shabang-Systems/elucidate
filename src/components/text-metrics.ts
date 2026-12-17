@@ -1,9 +1,10 @@
+import { runType, textParts } from "../api/text-runs";
 import type { CSSProperties } from "react";
 import { initialTextSize } from "../api/scene";
 import type { ObjectStyle, Typography } from "../api/style";
 
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
-let probe: HTMLTextAreaElement | undefined;
+let probe: HTMLDivElement | undefined;
 
 export function fontFace(t: Pick<Typography, "font" | "face">): CSSProperties {
   return {
@@ -21,10 +22,15 @@ export function textPaint(style: ObjectStyle, opacity = 1): CSSProperties {
   return { color: ink(style.fill), WebkitTextStroke: `${style.strokeWidth}px ${ink(style.stroke)}` };
 }
 
+export function textDecorationLine(t: Pick<Typography, "underline" | "strikethrough">) {
+  return [t.underline && "underline", t.strikethrough && "line-through"].filter(Boolean).join(" ") || "none";
+}
+
 export function textLayout(t: Typography): CSSProperties {
   const gutter = t.bullet && t.bullet !== "none" ? t.size + (t.bulletGap ?? t.size / 2) : 0;
   return {
     ...fontFace(t),
+    textDecorationLine: textDecorationLine(t),
     fontKerning: "normal",
     // Keep the same slight Arial tracking in the editor, markers and sizing probes.
     letterSpacing: t.font === "Arial" ? "0.0125em" : "normal",
@@ -38,13 +44,28 @@ export function textLayout(t: Typography): CSSProperties {
   };
 }
 
+// Use text nodes for user content throughout editing, measurement and playback.
+export function renderRuns(parent: HTMLElement, text: string, type: Typography, offset = 0) {
+  const nodes = textParts(type.runs, offset, offset + text.length).map(part => {
+    const span = document.createElement("span");
+    const face = runType(type, part);
+    Object.assign(span.style, fontFace(face), { textDecorationLine: textDecorationLine(face) });
+    span.textContent = text.slice(part.start - offset, part.end - offset);
+    return span;
+  });
+  parent.style.textDecorationLine = "none";
+  parent.replaceChildren(...nodes);
+  if (!text || text.endsWith("\n")) parent.append(document.createElement("br"));
+  return nodes;
+}
+
 // The browser has the actual system font and fallback glyphs. Preserve trailing
 // spaces and the empty line after a final newline when measuring the draft.
 export function measureTextSize(text: string, type: Typography): [number, number] {
   const span = document.createElement("span");
   span.className = "invisible pointer-events-none fixed top-0 left-0 w-max whitespace-pre";
   Object.assign(span.style, textLayout(type));
-  span.textContent = text + "\u200b";
+  renderRuns(span, text + "\u200b", type);
   document.body.append(span);
   const { width, height } = span.getBoundingClientRect();
   span.remove();
@@ -56,14 +77,14 @@ export function measureTextSize(text: string, type: Typography): [number, number
 // Measure in world coordinates with the same line breaking as the editable field.
 export function measureTextHeight(text: string, width: number, type: Typography) {
   if (!probe) {
-    probe = document.createElement("textarea");
+    probe = document.createElement("div");
     probe.className = `${textStyle} invisible pointer-events-none fixed top-0 left-0 h-0 resize-none overflow-hidden p-0`;
     probe.setAttribute("aria-hidden", "true");
     probe.tabIndex = -1;
   }
   Object.assign(probe.style, textLayout(type));
   probe.style.width = `${width}px`;
-  probe.value = text;
+  renderRuns(probe, text, type);
   document.body.append(probe);
   const height = probe.scrollHeight;
   probe.remove();

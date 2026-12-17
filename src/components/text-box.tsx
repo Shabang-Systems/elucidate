@@ -1,13 +1,13 @@
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
 import { selectGroups } from "../api/groups";
-import { listEdit } from "../api/list";
+import { runType, textParts } from "../api/text-runs";
 import { ListMarkers } from "./list-markers";
 import { displayText } from "../api/references";
 import { SHORTCUTS } from "../shotcuts.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Box } from "../api/scene";
-import { measureTextHeight, textLayout, textPaint, textStyle } from "./text-metrics";
+import { measureTextHeight, textDecorationLine, fontFace, textLayout, textPaint, textStyle } from "./text-metrics";
 import { defaultType, type ObjectStyle } from "../api/style";
 import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
@@ -20,12 +20,11 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   const editing = useAppSelector(state => !ghost && state.slides.viewport.selection.editing === id);
   const paused = useAppSelector(state => !!state.slides.storageIssue);
   const visible = useAppSelector(state => editing ? text : displayText(text, state.slides));
-  const field = useRef<HTMLTextAreaElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const autoSize = useAppSelector(state => {
     const item = state.slides.objects[id];
     return !item?.frame && item?.content.kind === "text" && item.content.autoSize;
   });
-  const edit = useTextEdit(id, text, field, editing, autoSize ? type : undefined);
   const caret = useRef(0);
   const bullet = type.bullet !== "none" && type.bullet;
   const controlZoom = useAppSelector(state => {
@@ -40,19 +39,16 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   // The drawing surface can extend past the frame. Never feed the measured
   // line height back into selection bounds, alignment or document geometry.
   const [measured, setMeasured] = useState(0);
+  const edit = useTextEdit(id, text, field, editing, type, !!autoSize, caret, (value, typography) => {
+    setDraft(value);
+    setMeasured(measureTextHeight(value, box.width, typography));
+  });
 
   useLayoutEffect(() => {
-    const value = field.current?.value ?? visible;
+    const value = field.current?.textContent ?? visible;
     if (editing) setDraft(value);
     setMeasured(measureTextHeight(value, box.width, type));
   }, [visible, box.width, editing, type]);
-
-  useLayoutEffect(() => {
-    const input = field.current;
-    if (!input) return;
-    input.focus({ preventScroll: true });
-    input.setSelectionRange(caret.current, caret.current);
-  }, [editing]);
 
   useLayoutEffect(() => {
     const input = field.current;
@@ -68,6 +64,7 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   const space = Math.max(0, box.height - measured);
   const style = {
     ...textLayout(type),
+    textDecorationLine: "none",
     gridArea: "1 / 1",
     ...textPaint(appearance),
     paddingTop: type.vertical === "bottom" ? space : type.vertical === "middle" ? space / 2 : 0,
@@ -77,43 +74,22 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
     <foreignObject x={box.x} y={box.y} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
       <div ref={grid} className="grid size-full grid-cols-1 grid-rows-1">
         {bullet && <ListMarkers appearance={appearance} paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
+        {editing && !draft && (
+          <div aria-hidden="true" style={{ ...style, color: "var(--color-text-placeholder)", WebkitTextStroke: "none" }} className="pointer-events-none select-none" data-placeholder="">
+            {STRINGS.editor.text}
+          </div>
+        )}
         {editing ? (
-          <textarea readOnly={paused} data-object={id} {...edit} style={style} ref={field} defaultValue={text} aria-label={STRINGS.editor.textBox}
-            placeholder={STRINGS.editor.text} spellCheck={false}
-            className="pointer-events-auto block size-full appearance-none resize-none overflow-hidden bg-transparent p-0 leading-[inherit] wrap-anywhere whitespace-pre-wrap outline-none select-text placeholder:text-text-placeholder"
-            onInput={event => {
-              edit.onInput(event);
-              if (bullet) setDraft(event.currentTarget.value);
-              setMeasured(measureTextHeight(event.currentTarget.value, box.width, type));
-            }}
+          <div key="editing" contentEditable={!paused} role="textbox" aria-multiline="true" data-object={id}
+            {...edit} style={style} ref={field} aria-label={STRINGS.editor.textBox} spellCheck={false}
+            className="pointer-events-auto size-full overflow-hidden bg-transparent p-0 wrap-anywhere whitespace-pre-wrap outline-none select-text"
             onPointerDownCapture={event => {
               if (event[SHORTCUTS.components.canvas.duplicate]) event.preventDefault();
               else event.stopPropagation();
             }}
-            onKeyDown={event => {
-              if (event.nativeEvent.isComposing) return;
-              const keys = SHORTCUTS.components.textBox;
-              if (bullet && !paused && !event.ctrlKey && !event.metaKey && !event.altKey &&
-                  (event.key === keys.indent || event.key === keys.nextItem)) {
-                event.preventDefault();
-                const input = event.currentTarget;
-                const action = event.key === keys.nextItem ? "enter" : event[keys.outdent] ? "outdent" : "indent";
-                const change = listEdit(input.value, input.selectionStart, input.selectionEnd, action);
-                const direction = input.selectionDirection;
-                input.setRangeText(change.insert, change.from, change.to);
-                input.setSelectionRange(change.start, change.end, direction);
-                input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
-                return;
-              }
-              if (event.key === "Escape") {
-                event.currentTarget.value = text;
-                event.preventDefault();
-                event.currentTarget.blur();
-              }
-            }}
           />
         ) : (
-          <div style={style} data-object={id}
+          <div key="display" style={style} data-object={id}
             className={`size-full cursor-text bg-transparent overflow-hidden wrap-anywhere whitespace-pre-wrap select-none ${interactive ? "pointer-events-auto" : ""} ${text ? "" : "text-text-placeholder"}`}
             onPointerDown={({ clientX, clientY, currentTarget }) => {
               // Measure the visible line before the gesture starts. Only a tap mounts the editor.
@@ -129,9 +105,15 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
                 caret.current = prefix.toString().length;
               }
             }}>
-            {paragraphs?.length && visible ? visible.split("\n").map((line, index) =>
-              <span key={index} style={textPaint(appearance, paragraphs[index])}>{index > 0 && "\n"}{line}</span>)
-              : visible || STRINGS.editor.text}
+            {visible ? textParts(type.runs, 0, visible.length).map(part => {
+              const face = runType(type, part);
+              const value = visible.slice(part.start, part.end);
+              const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
+              return <span key={part.start} style={{ ...fontFace(face), textDecorationLine: textDecorationLine(face) }}>
+                {paragraphs?.length ? value.split("\n").map((line, index) =>
+                  <span key={index} style={textPaint(appearance, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
+              </span>;
+            }) : STRINGS.editor.text}
           </div>
         )}
       </div>

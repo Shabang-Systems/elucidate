@@ -1,10 +1,22 @@
 export type Bullet = "number" | "none" | "disc" | "ring" | "square" | "dash" | "diamond";
 export type Cap = "flat" | "round" | "square" | "arrow" | "triangle" | "dot" | "diamond";
 
+export type TextRun = {
+  start: number;
+  end: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strikethrough?: boolean;
+};
+
 export type Typography = {
+  runs?: TextRun[];
   bullet?: Bullet;
   bulletGap?: number;
   transpose?: boolean;
+  underline?: boolean;
+  strikethrough?: boolean;
   mirror?: [boolean, boolean];
   font: string;
   face: "regular" | "italic" | "bold" | "boldItalic";
@@ -28,7 +40,7 @@ export type ObjectStyle = {
 };
 
 export const defaultType: Typography = {
-  font: "Arial", face: "regular", size: 48, lineHeight: 125,
+  font: "Arial", face: "regular", underline: false, strikethrough: false, size: 48, lineHeight: 125,
   align: "left", vertical: "middle", casing: "normal",
 };
 

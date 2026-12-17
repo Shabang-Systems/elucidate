@@ -13,7 +13,7 @@ import { Select } from "../ui/select";
 
 const s = STRINGS.properties;
 
-type Props = { mixed: ReadonlySet<keyof Typography>; clearPreview: () => void; value: Typography; update: (patch: Partial<Typography>, preview?: boolean) => void };
+type Props = { children: ReactNode; mixed: ReadonlySet<keyof Typography>; clearPreview: () => void; value: Typography; update: (patch: Partial<Typography>, preview?: boolean) => void };
 
 function TypeField({ field, children }: { field: keyof Typography; children: ReactNode }) {
   return <div className="grid min-w-0 grid-flow-col grid-cols-1 items-center gap-1">
@@ -22,7 +22,7 @@ function TypeField({ field, children }: { field: keyof Typography; children: Rea
   </div>;
 }
 
-export function TypographyFields({ mixed, value, update, clearPreview }: Props) {
+export function TypographyFields({ children, mixed, value, update, clearPreview }: Props) {
   return <section aria-label={s.typography} className="grid grid-cols-1 gap-2">
     <h2 className="font-semibold">{s.typography}</h2>
     <TypeField field="font">
@@ -53,6 +53,7 @@ export function TypographyFields({ mixed, value, update, clearPreview }: Props) 
         }} />
       </TypeField>
     </div>
+    {children}
     <div className="grid grid-cols-[auto_1fr] items-center gap-2">
       <span className="flex items-center justify-between gap-1 font-medium">{s.bulletStyle}<Diamond path="style.typography.bullet" /></span>
       <Select<Bullet> plainOption="none" label={s.bulletStyle} mixed={mixed.has("bullet")} value={value.bullet ?? "none"}

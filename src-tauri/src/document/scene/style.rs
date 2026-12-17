@@ -19,6 +19,8 @@ pub(crate) struct Style {
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Typography {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) runs: Vec<TextRun>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) bullet: Option<Bullet>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -27,6 +29,10 @@ pub(super) struct Typography {
     pub(super) mirror: Option<[bool; 2]>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) transpose: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    underline: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    strikethrough: bool,
     font: String,
     face: String,
     pub(super) size: f64,
@@ -67,6 +73,23 @@ pub(super) fn valid_color(value: &str) -> bool {
             && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
 }
 
+// Half-open UTF-16 offsets correspond to the browser selection. Omitted
+// attributes inherit the box typography even after the base face changes.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TextRun {
+    pub(super) start: usize,
+    pub(super) end: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bold: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    italic: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    underline: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    strikethrough: Option<bool>,
+}
+
 impl Object {
     pub(super) fn set_style(&mut self, style: Style) -> Result<(), &'static str> {
         if (style.start_cap.is_some() || style.end_cap.is_some())
@@ -84,7 +107,9 @@ impl Object {
         }
         match (&self.content, &style.typography) {
             (Content::Text { .. }, Some(t))
-                if !t.font.trim().is_empty()
+                if t.runs.iter().all(|r| r.start < r.end)
+                    && t.runs.windows(2).all(|w| w[0].end <= w[1].start)
+                    && !t.font.trim().is_empty()
                     && t.font.len() <= 1024
                     && !t.font.chars().any(char::is_control)
                     && matches!(
@@ -135,10 +160,13 @@ impl From<&Content> for Style {
             stroke: "#0D1821".into(),
             stroke_width: if path { 5. } else { 0. },
             typography: text.then(|| Typography {
+                runs: Vec::new(),
                 bullet: None,
                 bullet_gap: None,
                 mirror: None,
                 transpose: false,
+                underline: false,
+                strikethrough: false,
                 font: "Arial".into(),
                 face: "regular".into(),
                 size: 48.,

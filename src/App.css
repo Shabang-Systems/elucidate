@@ -21,3 +21,8 @@
   --font-presentation: Arial, sans-serif;
   --font-sans: "Switzer", system-ui, sans-serif;
 }
+
+/* Keep animation handles on the desk while the sheet is turning. */
+svg:has([data-film]) [data-cel-control] {
+  visibility: hidden;
+}

@@ -1,18 +1,47 @@
 import type { Timing, Transition } from "../animation";
+import type { Scene } from "../scene";
+import type { Cursor } from "./studio";
 
 export function linkTiming(step: Transition | undefined, id: string): Timing {
   const patch = step?.changes[id];
-  if (patch?.unlinked) return { ease: "cut" };
-  if (patch?.timing) return patch.timing;
-  if (step?.ease) return { ease: step.ease, curve: step.curve };
+  const duration = patch?.timing?.duration ?? step?.duration ?? 0.6;
+  if (patch?.unlinked || duration === 0) return { ease: "cut", duration: 0 };
+  if (patch?.timing) return { duration, ...patch.timing };
+  if (step?.ease) return { duration, ease: step.ease, curve: step.curve };
   const visibility = !patch || Object.keys(patch).every(k => ["opacity", "show", "paragraphs"].includes(k));
-  return { ease: visibility && !step?.morphs.some(m => m.to === id) ? "cut" : "ease" };
+  return { duration, ease: visibility && !step?.morphs.some(m => m.to === id) ? "cut" : "ease" };
 }
 
 export function playbackDuration(step?: Transition) {
   if (!step) return 0;
-  const ids = new Set([...Object.keys(step.changes), ...step.morphs.map(m => m.to)]);
-  return !ids.size || [...ids].some(id => linkTiming(step, id).ease !== "cut") ? step.duration : 0;
+  let span = 0;
+  for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
+    const timing = linkTiming(step, id);
+    if (timing.ease !== "cut") span = Math.max(span, timing.duration ?? 0.6);
+  }
+  return span;
+}
+
+export function intervalSteps(scene: Scene, { owner, index }: Cursor) {
+  const scopes = new Set([owner]);
+  for (const object of Object.values(scene.objects)) {
+    const path = object.groups ?? [];
+    if (object.parent !== owner && !path.includes(owner)) continue;
+    for (const group of path.slice(path.indexOf(owner) + 1)) scopes.add(group);
+  }
+  const steps: Transition[] = [];
+  for (const scope of scopes) {
+    const key = scene.animation?.sequences[scope]?.[index - 1]?.id;
+    const step = key && scene.animation?.transitions[key];
+    if (step) steps.push(step);
+  }
+  return steps;
+}
+
+export function linkProgress(timing: Timing | undefined, fraction: number, span: number) {
+  if (fraction <= 0 || fraction >= 1) return fraction <= 0 ? 0 : 1;
+  if (!timing || timing.ease === "cut" || timing.duration === 0) return span > 0 ? 1 : 0;
+  return eased(timing, fraction * span / (timing.duration ?? 0.6));
 }
 
 export function eased(t: Timing | undefined, progress: number) {

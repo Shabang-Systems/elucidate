@@ -41,7 +41,7 @@ if (isTauri()) {
           accelerator: accelerator(typeof binding === "string" ? binding : binding[0]),
           action: () => {
             const focus = document.activeElement;
-            if (focus instanceof HTMLElement && !focus.closest("[data-properties], [data-rename], textarea[data-object]") && (focus.isContentEditable || focus.matches("input, textarea"))) {
+            if (focus instanceof HTMLElement && !focus.closest("[data-properties], [data-rename], [contenteditable][data-object]") && (focus.isContentEditable || focus.matches("input, textarea"))) {
               document.execCommand(command);
             } else {
               store.dispatch(navigate(command));

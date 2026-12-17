@@ -1,23 +1,27 @@
 import { expect, test } from "bun:test";
-import { onionLayer, projectFilm } from "../src/api/cels/acetate";
+import { projectFilm } from "../src/api/cels/film";
+import { onionLayer } from "../src/api/cels/acetate";
 import type { Item } from "../src/components/scene";
 
 const box = { x: -440, y: 85, width: 1920, height: 1080 };
 
-test("acetate starts registered, remains hinged and reverses direction symmetrically", () => {
-  for (const c of projectFilm(box, 0, 1)) {
+test("the sheet registers, curls back on itself and clears the slide", () => {
+  for (const c of projectFilm(box, 0)) {
     expect(c.x).toBeCloseTo(c.source);
-    expect(c.y).toBe(box.y);
-    expect(c.scale).toBe(1);
+    expect(c.y).toBeCloseTo(box.y);
+    expect(c.scale).toBeCloseTo(1);
   }
-  const a = projectFilm(box, 1, 1), b = projectFilm(box, 1, -1);
-  expect(a[0].x).toBe(box.x);
-  expect(b[0].x).toBe(box.x + box.width);
-  for (let i = 1; i < a.length; i++) {
-    expect(a[i].x + b[i].x).toBeCloseTo(2 * box.x + box.width);
-    expect(a[i].x).toBeGreaterThan(a[i - 1].x);
-    expect(a[i].scale).toBeGreaterThan(a[i - 1].scale);
+  const half = projectFilm(box, 0.5);
+  expect(half[0].x).toBeCloseTo(box.x);
+  expect(half.at(-1)!.x).toBeLessThan(Math.max(...half.map(c => c.x)));
+  expect(half.at(-1)!.scale).toBeGreaterThan(1);
+  let edge = box.x + box.width;
+  for (let i = 1; i <= 100; i++) {
+    const next = Math.min(box.x + box.width, Math.max(...projectFilm(box, i / 100).map(c => c.x)));
+    expect(next).toBeLessThanOrEqual(edge + 0.001);
+    edge = next;
   }
+  expect(edge).toBeLessThanOrEqual(box.x);
 });
 
 test("onion skin only includes changed, visible marks on the focused slide", () => {

@@ -1,4 +1,4 @@
-import { eased, linkTiming } from "./timing";
+import { linkProgress, linkTiming } from "./timing";
 import type { Transition } from "../animation";
 import { rotationPivot } from "../pivot";
 import { shortestTurn } from "../morph/contour";
@@ -18,7 +18,7 @@ function rotate(item: Box, pivot: Point, degrees: number, scale: number) {
 }
 
 // Match Rust's shared turn only when every member reaches its authored end pose.
-export function groupCenters(start: Scene["objects"], step: Transition, raw: number) {
+export function groupCenters(start: Scene["objects"], step: Transition, raw: number, span: number) {
   const result = new Map<string, Point>();
   if (raw === 0 || raw === 1 || !Object.values(step.changes).some(c => c.rotation !== undefined)) return result;
   const groups = new Map<string, string[]>();
@@ -51,7 +51,7 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
         Math.abs(m.from.height * scale - m.to.height) < 1e-5 && Math.abs(m.turn - turn) < 1e-5;
     })) continue;
     for (const member of members) {
-      const t = eased(linkTiming(step, member.id), raw);
+      const t = linkProgress(linkTiming(step, member.id), raw, span);
       const p = rotate(member.from, pivot, turn * t, 1 + (scale - 1) * t);
       result.set(member.id, { x: p.x + dx * t, y: p.y + dy * t });
     }

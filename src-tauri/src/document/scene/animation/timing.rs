@@ -7,8 +7,34 @@ fn cubic(a: f64, b: f64, u: f64) -> f64 {
 }
 
 impl Transition {
+    fn link_duration(&self, id: &str) -> f64 {
+        let patch = self.changes.get(id).unwrap_or(&Value::Null);
+        let timing = &patch["timing"];
+        let ease = timing["ease"].as_str().unwrap_or(&self.ease);
+        let visibility = patch.as_object().is_none_or(|fields| {
+            fields
+                .keys()
+                .all(|key| matches!(key.as_str(), "show" | "opacity" | "paragraphs" | "timing"))
+        });
+        if patch["unlinked"] == true
+            || ease == "cut"
+            || (ease.is_empty() && visibility && !self.morphs.iter().any(|m| m.to == id))
+        {
+            return 0.;
+        }
+        timing["duration"].as_f64().unwrap_or(self.duration)
+    }
+
+    pub(super) fn span(&self) -> f64 {
+        self.changes
+            .keys()
+            .chain(self.morphs.iter().map(|m| &m.to))
+            .map(|id| self.link_duration(id))
+            .fold(0., f64::max)
+    }
+
     // Keep the cubic inversion and spring in sync with the interactive scrubber.
-    pub(super) fn progress(&self, id: &str, t: f64) -> f64 {
+    pub(super) fn progress(&self, id: &str, t: f64, span: f64) -> f64 {
         if t >= 1. {
             return 1.;
         }
@@ -18,13 +44,15 @@ impl Transition {
         let patch = self.changes.get(id).unwrap_or(&Value::Null);
         let timing = &patch["timing"];
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);
-        let visibility = patch.as_object().is_some_and(|fields| {
-            fields
-                .keys()
-                .all(|key| matches!(key.as_str(), "show" | "opacity" | "paragraphs" | "timing"))
-        });
+        let duration = self.link_duration(id);
+        if duration == 0. {
+            return if span > 0. { 1. } else { 0. };
+        }
+        let t = t * span / duration;
+        if t >= 1. {
+            return 1.;
+        }
         let [x1, y1, x2, y2] = match ease {
-            "" if visibility && !self.morphs.iter().any(|m| m.to == id) => return 0.,
             "" | "ease" if t == 0.5 => return t,
             "cut" => return 0.,
             "linear" => return t,

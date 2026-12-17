@@ -14,6 +14,14 @@ impl Object {
         }
         if let Content::Text { .. } = self.content {
             let typography = &mut value["style"]["typography"];
+            for key in ["underline", "strikethrough"] {
+                if typography[key].is_null() {
+                    typography[key] = json!(false);
+                }
+            }
+            if typography["runs"].is_null() {
+                typography["runs"] = json!([]);
+            }
             if typography["bulletGap"].is_null() {
                 typography["bulletGap"] = json!(typography["size"].as_f64().unwrap_or(48.) / 2.);
             }

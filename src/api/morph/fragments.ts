@@ -2,7 +2,7 @@
 import type { Morph } from "../animation";
 import type { Box } from "../scene";
 
-export type Run = Box & { text: string; opacity: number; marker?: boolean };
+export type Run = Box & { text: string; opacity: number; marker?: boolean; offset?: number };
 export type Fragment = { text: string; runs: Run[]; markers: Run[] };
 
 // Inserted and removed runs keep their local position while the textbox moves.

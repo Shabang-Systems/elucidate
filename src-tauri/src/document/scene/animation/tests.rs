@@ -479,7 +479,7 @@ fn each_destination_samples_its_own_clock() {
     let quarter = scene.evaluate("s", 1, 0.25).unwrap();
     assert_eq!(quarter.objects["a"].local.x, 150.);
     assert!((425. ..427.).contains(&quarter.objects["b"].local.x));
-    assert_eq!(quarter.objects["c"].playback.opacity, 1.);
+    assert_eq!(quarter.objects["c"].playback.opacity, 0.25);
     let step = scene.animation.transitions.get_mut(&key).unwrap();
     step.changes.get_mut("c").unwrap()["timing"] = json!({"ease":"bezier","curve":[0.42,0.,1.,1.]});
     let half = scene.evaluate("s", 1, 0.5).unwrap();
@@ -491,4 +491,24 @@ fn each_destination_samples_its_own_clock() {
             .opacity,
         0.25
     );
+}
+
+#[test]
+fn shorter_links_finish_while_the_longest_keeps_moving() {
+    let (mut scene, [key, _, _]) = demo();
+    let step = scene.animation.transitions.entry(key).or_default();
+    step.changes.insert(
+        "a".into(),
+        json!({"x":300,"timing":{"ease":"linear","duration":0.2}}),
+    );
+    step.changes.insert(
+        "b".into(),
+        json!({"x":600,"timing":{"ease":"linear","duration":0.8}}),
+    );
+    let early = scene.evaluate("s", 1, 0.125).unwrap();
+    assert_eq!(early.objects["a"].local.x, 200.);
+    assert_eq!(early.objects["b"].local.x, 425.);
+    let mid = scene.evaluate("s", 1, 0.5).unwrap();
+    assert_eq!(mid.objects["a"].local.x, 300.);
+    assert_eq!(mid.objects["b"].local.x, 500.);
 }

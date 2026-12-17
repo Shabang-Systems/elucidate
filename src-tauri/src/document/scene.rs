@@ -188,6 +188,7 @@ pub(crate) enum Edit {
     },
     SetText {
         id: String,
+        runs: Option<Vec<style::TextRun>>,
         text: String,
         size: Option<[f64; 2]>,
     },
@@ -389,7 +390,12 @@ impl Scene {
                 }
                 Ok(Change::SetStyle)
             }
-            Edit::SetText { id, text, size } => {
+            Edit::SetText {
+                id,
+                text,
+                size,
+                runs,
+            } => {
                 let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
                 let object = Arc::make_mut(object);
                 let Content::Text {
@@ -410,6 +416,20 @@ impl Scene {
                     object.height = height;
                 }
                 *value = text;
+                if let Some(runs) = runs {
+                    if runs
+                        .last()
+                        .is_some_and(|run| run.end > value.encode_utf16().count())
+                    {
+                        return Err("invalid_text_range");
+                    }
+                    let mut style = object
+                        .style
+                        .clone()
+                        .unwrap_or_else(|| style::Style::from(&object.content));
+                    style.typography.as_mut().ok_or("not_text")?.runs = runs;
+                    object.set_style(style)?;
+                }
                 Ok(Change::EditText)
             }
             Edit::AddObject {
@@ -708,6 +728,7 @@ mod content_tests {
         let edit = Edit::SetText {
             id: "b".into(),
             text: "invalid".into(),
+            runs: None,
             size: None,
         };
         assert!(Command::Edit { edit }.apply(&mut history).is_err());

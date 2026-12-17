@@ -1,5 +1,4 @@
 import type { Item } from "../../components/scene";
-import type { Box } from "../scene";
 
 export function onionLayer(items: Item[] | undefined, current: Map<string, Item>, slide: string, nearer?: Map<string, Item>) {
   if (!items) return [];
@@ -23,30 +22,4 @@ export function onionLayer(items: Item[] | undefined, current: Map<string, Item>
   }
   return items.filter(m => visible.has(m.id) || parents.has(m.id))
     .map(m => visible.has(m.id) ? m : { ...m, show: false });
-}
-
-// A flexible sheet is hinged along one vertical edge. Integrate a progressively
-// steeper tangent without stretching the film, then project through a pinhole.
-export function projectFilm(box: Box, progress: number, direction: number) {
-  const { width, height, x, y } = box;
-  const slices = 20, step = width / slices;
-  const hinge = direction > 0 ? x : x + width;
-  const center = x + width / 2;
-  const lens = width * 3.5;
-  const columns = [];
-  let surface = hinge, depth = 0;
-  for (let i = 0; i <= slices; i++) {
-    const scale = lens / (lens - depth);
-    columns.push({
-      source: hinge + direction * step * i,
-      x: center + (surface - center) * scale,
-      y: y - height * (scale - 1) / 2,
-      scale,
-    });
-    const u = (i + 0.5) / slices;
-    const theta = progress * (0.11 + 0.82 * u ** 3);
-    surface += direction * step * Math.cos(theta);
-    depth += step * Math.sin(theta);
-  }
-  return columns;
 }

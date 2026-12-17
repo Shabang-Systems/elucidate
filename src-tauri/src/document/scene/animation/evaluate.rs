@@ -108,6 +108,17 @@ impl Scene {
                 values.insert(id.clone(), o.properties());
             }
         }
+        // The parent and active child groups start together on one elapsed clock.
+        let span = scopes
+            .iter()
+            .filter(|(_, (at, selected))| *selected && *at == index)
+            .filter_map(|((_, scope), _)| {
+                self.animation
+                    .transitions
+                    .get(self.animation.key(scope, index).ok()?)
+            })
+            .map(|step| step.span())
+            .fold(0., f64::max);
         for ((depth, scope), (at, selected)) in scopes {
             let t = if selected && at == index {
                 progress
@@ -115,7 +126,7 @@ impl Scene {
                 1.
             };
             if depth == 0 || scope == owner {
-                self.animation.sample(scope, at, t, &mut values)?;
+                self.animation.sample(scope, at, t, span, &mut values)?;
                 continue;
             }
             // Nested coordinates are authored in slide space. Carry the parent's
@@ -130,7 +141,7 @@ impl Scene {
                         .then(|| (id.clone(), object.properties()))
                 })
                 .collect();
-            self.animation.sample(scope, at, t, &mut local)?;
+            self.animation.sample(scope, at, t, span, &mut local)?;
             for (id, value) in local {
                 let object = &self.objects[&id];
                 if let Some(mut patch) = super::interpolate::changes(&object.properties(), &value) {
@@ -201,6 +212,7 @@ impl Animation {
         owner: &str,
         index: usize,
         t: f64,
+        span: f64,
         values: &mut HashMap<String, Value>,
     ) -> Result<(), &'static str> {
         let mut links = vec![];
@@ -249,7 +261,7 @@ impl Animation {
             }
             Connection::solve(&links, values)?;
             if let Some(prev) = prev {
-                let centers = super::group_motion::centers(&prev, values, transition, t);
+                let centers = super::group_motion::centers(&prev, values, transition, t, span);
                 for (id, value) in values.iter_mut() {
                     let old = &prev[id];
                     let change = transition.and_then(|step| step.changes.get(id));
@@ -257,7 +269,7 @@ impl Animation {
                         value.clone_from(old);
                         continue;
                     }
-                    let t = transition.map_or(t, |step| step.progress(id, t));
+                    let t = transition.map_or(t, |step| step.progress(id, t, span));
                     let mut sample = mix(old, value, t);
                     super::line::interpolate(old, value, t, &mut sample);
                     if let Some(p) = centers.get(id) {

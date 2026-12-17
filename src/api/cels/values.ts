@@ -23,7 +23,7 @@ export function properties(item: Scene["objects"][string]) {
   const saved = savedStyle(item);
   const style = { ...saved };
   if (saved.typography) {
-    style.typography = { bullet: "none", bulletGap: saved.typography.size / 2, ...saved.typography };
+    style.typography = { underline: false, strikethrough: false, bullet: "none", bulletGap: saved.typography.size / 2, ...saved.typography };
     style.background ??= "#00000000";
   }
   if (content.kind === "path" && !content.closed) {
@@ -51,6 +51,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
   for (const [k, v] of Object.entries(b)) {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
     const prior = a[k] ?? (k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
+    if (k === "runs" && p !== 1) continue;
     if (typeof v === "number" && typeof prior === "number") {
       if (k === "rotation") next[k] = mixAngle(prior, v, p);
       else if (k === "start" && "sweep" in a && p !== 1) next[k] = (mixAngle(prior, v, p) % 360 + 360) % 360;

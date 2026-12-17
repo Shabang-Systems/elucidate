@@ -30,9 +30,13 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
     bottom: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },
     properties: {},
+    textFormat: {
+      bold: "mod+b", italic: "mod+i", underline: "mod+u", strikethrough: "mod+shift+x",
+      left: "mod+shift+l", center: "mod+shift+e", right: "mod+shift+r",
+    },
     objectMenu: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },
     numberField: { fine: "shiftKey" },
-    textBox: { indent: "Tab", outdent: "shiftKey", nextItem: "Enter" },
+    textBox: { cancel: "Escape", indent: "Tab", outdent: "shiftKey", nextItem: "Enter" },
     minimap: { close: "escape" },
     canvas: {
       panHorizontal: "shiftKey",
@@ -40,6 +44,7 @@ export const SHORTCUTS = /** @type {const} */ ({
       cancelPath: "escape",
       finishPath: "enter",
       constrainLine: "shiftKey", constrainRectangle: "shiftKey",
+      constrainMove: "shiftKey",
       toggleSelection: "shiftKey",
       resizeFromCenter: "altKey",
       duplicate: "altKey",
@@ -55,3 +60,12 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
   },
 });
+
+/** @param {string} binding */
+export function shortcutLabel(binding) {
+  const mac = navigator.platform.startsWith("Mac");
+  return binding.toUpperCase()
+    .replace("MOD+", mac ? "⌘" : "Ctrl+")
+    .replace("SHIFT+", mac ? "⇧" : "Shift+")
+    .replace("DELETE", "⌫");
+}

@@ -1,9 +1,10 @@
+import { clearOverrides } from "./text-format";
 import { shallowEqual } from "react-redux";
 import type { Scene } from "./scene";
 import { defaultFrame, defaultCircle, defaultText, defaultPath, type ObjectStyle, type Typography } from "./style";
 
 export type Paint = Omit<ObjectStyle, "typography">;
-export type StylePatch = Partial<Paint> & { typography?: Partial<Typography> };
+export type StylePatch = Partial<Paint> & { typography?: Partial<Typography> | ((type: Typography) => Partial<Typography>) };
 
 export function hasCaps(object: Scene["objects"][string]) {
   return object.content.kind === "path" && !object.content.closed;
@@ -40,7 +41,10 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
     if (patch.typography) {
       const type = saved.typography;
       if (!type) continue;
-      const typography = { ...type, ...patch.typography };
+      const change = typeof patch.typography === "function" ? patch.typography(type) : {
+        ...patch.typography, ...(patch.typography.face ? clearOverrides(type, "bold", "italic") : {}),
+      };
+      const typography = { ...type, ...change };
       if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };
     } else {
       const next = { ...saved, ...patch, typography: saved.typography };

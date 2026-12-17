@@ -1,0 +1,111 @@
+import { hasFormat, type TextFormat } from "../api/text-format";
+import { replaceRuns, runType, selectionType, textParts, type Marks } from "../api/text-runs";
+import type { TextRun, Typography } from "../api/style";
+import { renderRuns } from "./text-metrics";
+
+export function formatSelection(id: string, format: TextFormat) {
+  const field = document.querySelector<HTMLElement>(`[contenteditable=true][data-object="${CSS.escape(id)}"]`);
+  return !!field && !field.dispatchEvent(new CustomEvent("elucidate:format", { detail: format, cancelable: true }));
+}
+
+export function readSelection(field: HTMLElement) {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount) return;
+  const range = selection.getRangeAt(0);
+  if (!field.contains(range.commonAncestorContainer)) return;
+  const prefix = document.createRange();
+  prefix.selectNodeContents(field);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  const start = prefix.toString().length;
+  return { start, end: start + range.toString().length };
+}
+
+export function writeSelection(field: HTMLElement, start: number, end = start) {
+  const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  range.selectNodeContents(field);
+  range.collapse(false);
+  let offset = 0, found = false;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const next = offset + node.textContent!.length;
+    if (!found && start <= next) {
+      range.setStart(node, start - offset);
+      found = true;
+    }
+    if (end <= next) {
+      range.setEnd(node, end - offset);
+      break;
+    }
+    offset = next;
+  }
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+
+export class InlineDraft {
+  private typing?: { offset: number; marks: Marks };
+  constructor(public text: string, public runs: TextRun[]) {}
+
+  private marks(offset: number): Marks {
+    if (this.typing?.offset === offset) return this.typing.marks;
+    const pos = Math.max(0, offset - 1);
+    return this.runs.find(run => run.start <= pos && pos < run.end) ?? {};
+  }
+
+  announce(field: HTMLElement, type: Typography) {
+    const range = readSelection(field);
+    if (!range) return;
+    const { start, end } = range;
+    if (start !== end || start !== this.typing?.offset) this.typing = undefined;
+    const detail = start === end ? runType(type, this.marks(start)) : selectionType(type, this.runs, start, end);
+    document.dispatchEvent(new CustomEvent("elucidate:text-format", { detail }));
+  }
+
+  toggle(field: HTMLElement, type: Typography, key: TextFormat) {
+    const range = readSelection(field);
+    if (!range) return false;
+    const { start, end } = range;
+    if (start === end) {
+      const marks = this.marks(start);
+      this.typing = { offset: start, marks: { ...marks, [key]: !hasFormat(runType(type, marks), key) } };
+    } else {
+      const on = !hasFormat(selectionType(type, this.runs, start, end), key);
+      const parts = textParts(this.runs, start, end).map(part => {
+        if (hasFormat(type, key) === on) delete part[key];
+        else part[key] = on;
+        return part;
+      });
+      this.runs = replaceRuns(this.runs, start, end, end - start, parts);
+      this.paint(field, type, start, end);
+    }
+    this.announce(field, type);
+    return start !== end;
+  }
+
+  replace(from: number, to: number, insert: string) {
+    const marks = to > from ? this.marks(from + 1) : this.marks(from);
+    const end = from + insert.length;
+    this.runs = replaceRuns(this.runs, from, to, insert.length, [{ ...marks, start: from, end }]);
+    this.typing = { offset: end, marks };
+    this.text = this.text.slice(0, from) + insert + this.text.slice(to);
+  }
+
+  // Work from the post-input caret so repeated letters keep the correct formatting.
+  reconcile(field: HTMLElement, type: Typography) {
+    const value = field.textContent ?? "";
+    const caret = readSelection(field)?.end ?? value.length;
+    let start = 0;
+    while (start < caret && this.text[start] === value[start]) start++;
+    let suffix = 0;
+    while (suffix < value.length - caret && suffix < this.text.length - start &&
+      value[value.length - 1 - suffix] === this.text[this.text.length - 1 - suffix]) suffix++;
+    this.replace(start, this.text.length - suffix, value.slice(start, value.length - suffix));
+    this.paint(field, type, caret);
+  }
+
+  paint(field: HTMLElement, type: Typography, start: number, end = start) {
+    renderRuns(field, this.text, { ...type, runs: this.runs });
+    writeSelection(field, start, end);
+  }
+}

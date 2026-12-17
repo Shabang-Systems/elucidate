@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Timing } from "../../api/animation";
 import { linkTiming } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
+import { NumberField } from "../ui/number-field";
 import { useCel } from "./use-cel";
 
 const s = STRINGS.animation;
@@ -29,10 +30,11 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
 
 export function LinkTiming({ id }: { id: string }) {
   const { transition, modify } = useCel();
+  const [draft, setDraft] = useState<number>();
   const timing = linkTiming(transition, id);
   const update = (next: Timing) => modify((_, step) => {
-    (step.changes[id] ??= {}).timing = next;
-    if (next.ease !== "cut" && !step.duration) step.duration = 0.6;
+    (step.changes[id] ??= {}).timing = next.ease !== "cut" && !next.duration
+      ? { ...next, duration: 0.6 } : next;
   });
   return <>
     <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
@@ -40,12 +42,20 @@ export function LinkTiming({ id }: { id: string }) {
       <select className="control cursor-pointer" value={timing.ease}
         onChange={event => {
           const ease = event.target.value;
-          if (ease === "bezier") update({ ease, curve: timing.curve ?? [0.25, 0.1, 0.25, 1] });
+          if (ease === "bezier") update({ ...timing, ease, curve: timing.curve ?? [0.25, 0.1, 0.25, 1] });
           else update({ ...timing, ease });
         }}>
         {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
+    {timing.ease !== "cut" && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <span className="text-control-muted">{s.duration}</span>
+      <NumberField label={s.duration} unit={s.seconds} min={0} max={86400} value={draft ?? timing.duration ?? 0.6}
+        onChange={(value, preview) => {
+          setDraft(preview ? value : undefined);
+          if (!preview) update({ ...timing, duration: value, ease: value ? timing.ease : "cut" });
+        }} />
+    </div>}
     {timing.ease === "bezier" && <CurveEditor curve={timing.curve ?? [0.25, 0.1, 0.25, 1]}
       update={curve => update({ ...timing, curve })} />}
   </>;

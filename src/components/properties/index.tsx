@@ -8,10 +8,12 @@ import { useEffect, useMemo } from "react";
 import { editScene, previewLayout, previewStyle } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { hasCaps, hasFill, mixedKeys, savedStyle, styleChanges, type StylePatch } from "../../api/selection-style";
+import { selectionType } from "../../api/text-runs";
 import { STRINGS } from "../../assets/strings.js";
 import { useShortcutScope } from "../../api/useShortcutScope";
 import { AlignmentFields } from "./alignment";
 import { PaintFields } from "./paint";
+import { TextFormatFields } from "./text-format";
 import { TypographyFields } from "./typography";
 
 export default function Properties({ ids }: { ids: string[] }) {
@@ -33,6 +35,12 @@ export default function Properties({ ids }: { ids: string[] }) {
   const paths = values.filter((_, i) => hasCaps(objects[ids[i]]));
   const fills = values.filter((_, i) => hasFill(objects[ids[i]]));
   const types = values.flatMap(({ typography }) => typography ? [{ ...typography, bulletGap: typography.bulletGap ?? typography.size / 2, bullet: typography.bullet ?? "none" as const }] : []);
+  const emphasis = saved.flatMap(({ typography }, i) => {
+    const content = objects[ids[i]].content;
+    if (!typography || content.kind !== "text") return [];
+    return typography.runs?.length && content.text.length
+      ? [selectionType(typography, typography.runs, 0, content.text.length)] : [typography];
+  });
   const type = saved.find(style => style.typography)?.typography;
   const clearPreview = () => dispatch(previewStyle(null));
   const update = (patch: StylePatch, live = false) => {
@@ -50,7 +58,9 @@ export default function Properties({ ids }: { ids: string[] }) {
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
     {type && <>
       <TypographyFields value={{ ...types[0], font: type.font, face: type.face, bullet: type.bullet ?? "none" }} mixed={mixedKeys(types)}
-        clearPreview={clearPreview} update={(typography, live) => update({ typography }, live)} />
+        clearPreview={clearPreview} update={(typography, live) => update({ typography }, live)}>
+        <TextFormatFields types={emphasis} update={update} />
+      </TypographyFields>
       <hr className="border-control-edge" />
     </>}
     {paths.length > 0 && <CapFields paths={paths} update={update} clearPreview={clearPreview} />}
