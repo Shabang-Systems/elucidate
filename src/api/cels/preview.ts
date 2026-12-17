@@ -11,7 +11,7 @@ import { interpolateLine } from "./line";
 import type { Cursor } from "./studio";
 
 // The browser-only canvas has no Tauri solver. Mirror the cel deltas locally.
-export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1, positions: Record<string, string> = {}): Scene {
+export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1, positions: Record<string, string> = {}, duration?: number): Scene {
   const data = base.animation;
   if (!data) return base;
   const slides = { ...base.slides }, objects = { ...base.objects };
@@ -37,7 +37,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
     }
     if (!t) continue;
     const raw = key === target ? progress : 1;
-    const span = playbackDuration(t);
+    const span = key === target ? duration ?? playbackDuration(t) : playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
     for (const [id, { timing: _timing, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
       const p = linkProgress(linkTiming(t, id), raw, span);

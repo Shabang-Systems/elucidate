@@ -34,9 +34,14 @@ export function Player({ deck, onExit }: { deck: Scene; onExit?: () => void }) {
   }, []);
   useEffect(() => {
     if (!popup) return;
+    const closed = () => setPopup(null);
+    popup.addEventListener("pagehide", closed);
     const close = () => popup.close();
     window.addEventListener("pagehide", close);
-    return () => window.removeEventListener("pagehide", close);
+    return () => {
+      popup.removeEventListener("pagehide", closed);
+      window.removeEventListener("pagehide", close);
+    };
   }, [popup]);
   const openPresenter = () => {
     const view = window.open("", "_blank", "popup,width=760,height=560");

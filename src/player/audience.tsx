@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
@@ -15,6 +15,13 @@ type Props = { deck: Scene; popup: Window | null; exit: () => void };
 
 export function Audience({ deck, popup, exit }: Props) {
   const { monitor, send, progress } = useShow(deck, exit);
+  const [full, fullscreen] = useState(!!document.fullscreenElement);
+  useEffect(() => {
+    const changed = () => fullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", changed);
+    changed();
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
   usePlayerKeys(send);
   usePlayerKeys(send, popup);
   const live = useRef({ monitor, send });
@@ -42,9 +49,9 @@ export function Audience({ deck, popup, exit }: Props) {
       <div className={monitor.black ? "invisible size-full" : "size-full"}>
         <Stage deck={deck} cue={monitor.current} progress={progress}/>
       </div>
-      {!isTauri() && <button title={STRINGS.player.fullscreen}
-        className="absolute right-3 bottom-3 rounded bg-black/60 p-2 text-white opacity-0 hover:opacity-100 focus:opacity-100"
-        onClick={e => { e.stopPropagation(); void document.documentElement.requestFullscreen(); }}><Maximize size={18}/></button>}
+      {!isTauri() && !full && document.fullscreenEnabled && <button title={STRINGS.player.fullscreen}
+        className="absolute right-3 bottom-3 rounded bg-black/60 p-2 text-white opacity-60 hover:opacity-100 focus:opacity-100"
+        onClick={e => { e.stopPropagation(); void document.documentElement.requestFullscreen().catch(console.error); }}><Maximize size={18}/></button>}
     </main>
     {popup && !popup.closed && createPortal(<Presenter deck={deck} monitor={monitor} send={send}/>, popup.document.body)}
   </>;

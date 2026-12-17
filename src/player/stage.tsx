@@ -1,8 +1,8 @@
 import { memo, useMemo } from "react";
 import { intervalMotion } from "../api/cels/timing";
-import { previewScene } from "../api/cels/preview";
+import { playbackPose } from "./pose";
 import type { Scene as Deck } from "../api/scene";
-import { slidePose, slideTransition } from "../components/cels/slide-transition";
+import { slideTransition } from "../components/cels/slide-transition";
 import Scene from "../components/scene";
 import type { Cue } from "./sequence";
 
@@ -14,17 +14,17 @@ export const Stage = memo(function Stage({ deck, cue, progress = 1 }: Props) {
   const pose = useMemo(() => {
     const route = link && deck.animation?.slideLinks?.[link];
     const step = link && deck.animation?.transitions[link];
-    const current = previewScene(deck, cue);
-    const after = slidePose(current, owner, owner);
+    const at = playbackPose(deck, cue, owner);
+    const after = at();
     if (route && step) {
       const source = { owner: route.from, index: deck.animation?.sequences[route.from]?.length ?? 0 };
-      const before = slidePose(previewScene(deck, source), route.from, owner);
+      const before = playbackPose(deck, source, owner)();
       return { after, sample: (t: number) => slideTransition(route, step, before, after, t) };
     }
-    const before = index ? slidePose(previewScene(deck, { owner, index: index - 1 }), owner, owner) : [];
+    const before = index ? playbackPose(deck, { owner, index: index - 1 }, owner)() : [];
     const timing = intervalMotion(deck, cue, after);
     return { after, sample: (t: number) => ({
-      sample: slidePose(previewScene(deck, cue, t), owner, owner),
+      sample: at(t),
       motion: { before, after, ...timing, progress: t },
     }) };
   }, [deck, cue, owner, index, link]);

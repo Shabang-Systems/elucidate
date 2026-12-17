@@ -23,3 +23,25 @@ test("unwired decks play in outline order", () => {
   expect(successors(plain, beginning(plain))[0].owner).toBe("b");
   expect(successors(plain, {owner:"c",index:0})).toEqual([]);
 });
+
+import { playbackPose } from "../src/player/pose";
+import { emptyAnimation, entrance } from "../src/api/animation";
+import { emptyScene } from "../src/api/scene";
+
+test("nested tracks use the parent clock, carry translation and inherit visibility", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.sequences.a = [{id:"a1", name:"", automatic:false, delay:0}];
+  animation.sequences.g = [{id:"g1", name:"", automatic:false, delay:0}];
+  entrance(animation, "a1").changes.x = { x: 110, timing: { ease: "linear", duration: 2 } };
+  entrance(animation, "g1").changes.x = { x: 30, timing: { ease: "linear", duration: 1 } };
+  const box = {x:0, y:0, width:100, height:100};
+  const scene: Scene = { ...emptyScene, animation, slides:{a:{...box,name:null,children:["f","x"]}},order:["a"],
+    objectOrder:["f","x"], objects:{
+      f:{...box,parent:"a",opacity:0.5,content:{kind:"rectangle"}},
+      x:{...box,x:10,parent:"a",groups:["g"],frame:"f",content:{kind:"circle"}}
+    } };
+  const at = playbackPose(scene,{owner:"a",index:1},"a");
+  expect(at(0.5)[2]).toMatchObject({x:80, opacity:0.5});
+  expect(at(1)[2]).toMatchObject({x:130, opacity:0.5});
+  expect(scene.objects.x.x).toBe(10);
+});

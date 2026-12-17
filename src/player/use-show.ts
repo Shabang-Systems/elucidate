@@ -17,6 +17,7 @@ export function useShow(deck: Scene, exit: () => void) {
   const send = useCallback((command: Action) => {
     if (command === "exit") return exit();
     if (command === "blackout") return blank(value => !value);
+    if (command === "branch" && running) return;
     if (command === "branch") return choose(i => (i + 1) % Math.max(1, options.length));
     blank(false);
     seek(1);
@@ -44,7 +45,7 @@ export function useShow(deck: Scene, exit: () => void) {
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [current, running, next, send, black, options.length]);
+  }, [current, running, next, send, running ? false : black, options.length]);
   const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
     [current, next, options, black, history.length]);
   return { monitor, progress, send };
