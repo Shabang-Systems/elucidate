@@ -141,7 +141,7 @@ export const STRINGS = {
     modes: { move: "Move", morph: "Morph", crossfade: "Crossfade", typewriter: "Typewriter" },
     units: { textbox: "Textbox", paragraph: "Paragraph", line: "Line", word: "Word", character: "Character", glyph: "Glyph", custom: "Custom" },
     matches: { content: "Content", position: "Position", manual: "Manual" },
-    effects: { typewriter: "Typewriter", fade: "Fade", draw: "Draw", scale: "Scale", wipe: "Wipe", instant: "Instant" },
+    effects: { typewriter: "Typewriter", fade: "Fade", draw: "Draw", scale: "Scale", wipe: "Wipe from left", wipeRight: "Wipe from right", wipeTop: "Wipe from top", wipeBottom: "Wipe from bottom", instant: "Instant" },
     appear: "Appear", disappear: "Disappear", copy: "Keep source", matching: "Match", mode: "Method", unit: "Unit",
     removePair: "Remove pair", pairHint: "Count from 1 in drawing or reading order",
     anchors: "Anchor pairs", pair: "Add pair", from: "From", to: "To", unlink: "Disconnect", split: "Split transition",

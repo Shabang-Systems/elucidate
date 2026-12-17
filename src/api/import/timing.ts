@@ -1,6 +1,7 @@
 import { entrance, type Animation, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
+import { appearanceFilters } from "./filters";
 import { motionTravel, readMotionPath } from "./motion";
 import { child, first, num } from "./xml";
 
@@ -71,7 +72,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         continue;
       }
       const show = kind !== "exit";
-      const timing = {ease:duration <= .001 ? "cut" : "linear",duration};
+      const timing = duration <= .001 ? { ease: "cut", duration } : travel;
       if (range) {
         if (content.kind !== "text") continue;
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
@@ -88,7 +89,9 @@ export function builds(data: Animation, page: Page, root: Element) {
       } else {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
-        const effect = preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade";
+        const filter = first(node, "animEffect")?.getAttribute("filter");
+        const mapped = Object.entries(appearanceFilters(show)).find(([, value]) => value === filter);
+        const effect = mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
         step.changes[id]={...step.changes[id],show,timing,[show?"appear":"disappear"]:effect};
       }
     }

@@ -26,7 +26,27 @@ export function Appearance({ item, progress, effect, children, unit }: Props) {
     children = <path transform={`translate(${path.x} ${path.y})`} d={path.d} pathLength={1} strokeDasharray={`${t} 1`}
       stroke={temporary ? style.fill : style.stroke} strokeWidth={temporary ? 2 * (1 - fill) : style.strokeWidth}
       strokeLinejoin="round" fill={style.fill} fillRule="evenodd" fillOpacity={fill} pointerEvents="none" />;
-  } else if (effect === "wipe" || effect === "draw" || effect === "typewriter") {
+  } else if (effect?.startsWith("wipe")) {
+    // The soft edge travels fully outside the object at either endpoint.
+    const vertical = effect === "wipeTop" || effect === "wipeBottom";
+    const reverse = effect === "wipeBottom" || effect === "wipeRight";
+    const feather = .14, edge = (1 + feather) * t;
+    const start = reverse ? 1 - edge + feather : edge - feather;
+    const end = reverse ? 1 - edge : edge;
+    children = <>
+      <defs>
+        <linearGradient id={mask + "edge"} x1={vertical ? 0 : start} x2={vertical ? 0 : end}
+          y1={vertical ? start : 0} y2={vertical ? end : 0}>
+          <stop offset={0} stopColor="white" />
+          <stop offset={1} stopColor="white" stopOpacity={0} />
+        </linearGradient>
+        <mask id={mask} maskUnits="userSpaceOnUse" x={x} y={y} width={width} height={height}>
+          <rect x={x} y={y} width={width} height={height} fill={`url(#${mask}edge)`} />
+        </mask>
+      </defs>
+      <g mask={`url(#${mask})`}>{children}</g>
+    </>;
+  } else if (effect === "draw" || effect === "typewriter") {
     const fraction = effect === "typewriter" ? Math.floor(t * 16) / 16 : t;
     children = <>
       <defs><clipPath id={mask}><rect x={x} y={y} width={width * fraction} height={height} /></clipPath></defs>

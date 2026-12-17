@@ -1,3 +1,4 @@
+import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
 import type { Box, Point } from "../api/scene";
 import type { Animation } from "../api/animation";
@@ -5,7 +6,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 // If any interval cannot be represented, let the caller render the final pose.
@@ -61,6 +62,11 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
         effects.push({ target, period, blinks: timing.blinks });
       } else if (show !== undefined && (timing.ease === "cut" || change[show ? "appear" : "disappear"] === "instant")) {
         effects.push({ target, show, period: 1 });
+      } else if (show !== undefined && (timing.ease === "linear" || ramp)) {
+        const name = change[show ? "appear" : "disappear"] ?? "fade";
+        const filter = appearanceFilters(show)[name];
+        if (typeof filter !== "string") return;
+        effects.push({ target, show, filter, period, ramp });
       } else return;
     }
     if (!effects.length) return;
@@ -75,8 +81,24 @@ function parallel(parent: Element, id: number, delay: number | string) {
   return time;
 }
 
+function behaviorFor(command: Element, id: number, spid: number, dur: number, fill: "hold" | "remove") {
+  const behavior = add(command, "cBhvr");
+  const duration = add(behavior, "cTn", { id, dur, fill });
+  const target = add(add(behavior, "tgtEl"), "spTgt", { spid });
+  return { behavior, duration, target };
+}
+
 function visibility(parent: Element, show: boolean) {
   add(parent, "strVal", { val: show ? "visible" : "hidden" });
+}
+
+function setVisibility(commands: Element, id: number, spid: number, show: boolean, delay: number) {
+  const set = add(commands, "set");
+  const { behavior, duration, target } = behaviorFor(set, id, spid, 1, "hold");
+  add(add(duration, "stCondLst"), "cond", { delay });
+  add(add(behavior, "attrNameLst"), "attrName").textContent = "style.visibility";
+  visibility(add(set, "to"), show);
+  return target;
 }
 
 export function writeBuilds(root: Element, builds: Build[], ids: Map<string, number>) {
@@ -106,33 +128,39 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       clock.setAttribute("presetID", effect.path ? "0" : spin ? "8" : effect.blinks ? "35" : "1");
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
-      const command = effect.path
-        ? add(commands, "animMotion", { origin: "layout", path: effect.path, pathEditMode: "relative" })
-        : spin ? add(commands, "animRot", { by: effect.spin! })
-        : effect.blinks ? add(commands, "anim", { calcmode: "discrete", valueType: "str" }) : add(commands, "set");
-      const behavior = add(command, "cBhvr");
-      const duration = add(behavior, "cTn", { id: next++, dur: effect.period, fill: "hold" });
-      const target = add(add(behavior, "tgtEl"), "spTgt", { spid: id });
+      if (effect.filter) {
+        clock.setAttribute("presetID", effect.filter === "fade" ? "10" : "22");
+        setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period);
+        const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
+        // Holding the filter masks subsequent builds on the same object.
+        behaviorFor(animation, next++, id, effect.period, "remove");
+        continue;
+      }
       if (spin || effect.path) {
+        const command = effect.path
+          ? add(commands, "animMotion", { origin: "layout", path: effect.path, pathEditMode: "relative" })
+          : add(commands, "animRot", { by: effect.spin! });
+        const { behavior } = behaviorFor(command, next++, id, effect.period, "hold");
         if (effect.path) behavior.setAttribute("additive", "base");
         const attributes = add(behavior, "attrNameLst");
         for (const axis of spin ? ["r"] : ["ppt_x", "ppt_y"]) add(attributes, "attrName").textContent = axis;
         continue;
       }
-      if (effect.paragraph !== undefined) {
-        text.add(id);
-        clock.setAttribute("grpId", "0");
-        add(add(target, "txEl"), "pRg", { st: effect.paragraph, end: effect.paragraph });
-      }
-      add(add(behavior, "attrNameLst"), "attrName").textContent = "style.visibility";
       if (effect.blinks) {
+        const command = add(commands, "anim", { calcmode: "discrete", valueType: "str" });
+        const { behavior } = behaviorFor(command, next++, id, effect.period, "hold");
+        add(add(behavior, "attrNameLst"), "attrName").textContent = "style.visibility";
         clock.setAttribute("repeatCount", String(effect.blinks * 1000));
         const values = add(command, "tavLst");
         visibility(add(add(values, "tav", { tm: 0 }), "val"), false);
         visibility(add(add(values, "tav", { tm: 50000 }), "val"), true);
-      } else {
-        add(add(duration, "stCondLst"), "cond", { delay: 0 });
-        visibility(add(command, "to"), !!effect.show);
+        continue;
+      }
+      const target = setVisibility(commands, next++, id, !!effect.show, 0);
+      if (effect.paragraph !== undefined) {
+        text.add(id);
+        clock.setAttribute("grpId", "0");
+        add(add(target, "txEl"), "pRg", { st: effect.paragraph, end: effect.paragraph });
       }
     }
   }

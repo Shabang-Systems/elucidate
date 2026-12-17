@@ -500,3 +500,19 @@ test("smooth PowerPoint starts and stops retain asymmetric rates when rebuilt", 
   const box = {x:0,y:0,width:100,height:100};
   expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9"}])).toEqual(steps);
 });
+
+test("wipes and fades release their masks before the next click on the same object", () => {
+  const xml = node("sld");
+  const steps = ["wipe(up)", "wipe(right)", "fade"].map((filter, i) => ({
+    automatic:false, delay:0, effects:[{target:"9", period:1000, show:i !== 1, filter}],
+  }));
+  writeBuilds(xml, steps, new Map([["9", 9]]));
+  for (const effect of xml.getElementsByTagNameNS("*","animEffect")) {
+    expect(effect.getElementsByTagNameNS("*","cTn")[0].getAttribute("fill")).toBe("remove");
+  }
+  const data = structuredClone(emptyAnimation);
+  builds(data, page("s", ["9"]), xml);
+  const [a,b,c] = data.sequences.s.map(f => data.transitions[f.id].changes["9"]);
+  expect([a.appear,b.disappear,c.appear]).toEqual(["wipeTop","wipe","fade"]);
+  expect(nativeBuilds(data, "s")).toEqual(steps);
+});
