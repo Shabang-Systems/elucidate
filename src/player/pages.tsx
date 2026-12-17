@@ -1,3 +1,4 @@
+import { pageInsertion } from "../api/import/page-field";
 import { labeledShapes } from "./powerpoint-labels";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -126,7 +127,9 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
     if (editable) {
       const { patch, scale, builds } = editable;
       for (const addition of patch.insertions ?? []) {
-        if (addition.key) addition.name = timing.names.get(addition.key);
+        if (!addition.key) continue;
+        addition.name = timing.names.get(addition.key);
+        Object.assign(addition, pageInsertion(deck, addition.key, addition.item, number));
       }
       if (builds && patch.insertions) patch.insertions = labeledShapes(patch.insertions, builds);
       const ids = new Map<string, number>();

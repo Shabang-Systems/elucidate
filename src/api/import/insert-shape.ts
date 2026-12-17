@@ -7,6 +7,7 @@ import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
 import { writeEnds, writeShape, type Revision } from "./write-shape";
 import { imageRelationship, setPictureOpacity, supportedPicture } from "./write-pictures";
+import { writePageField } from "./page-field";
 import { child } from "./xml";
 
 type Layer = Scene["objects"][string];
@@ -85,7 +86,7 @@ export function shapePlan(item: Layer, scale: number) {
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 
-export function insertShape(tree: Element, { item, name, caption }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
+export function insertShape(tree: Element, { item, name, caption, pageNumber }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
   const plan = shapePlan(item, scale);
   if (!plan) return false;
   const picture = item.content.kind === "image";
@@ -150,6 +151,7 @@ export function insertShape(tree: Element, { item, name, caption }: Insertion, i
     property(body, "p", ["bodyPr"]);
   }
   if (!writeShape(shape, plan.change)) return false;
+  if (pageNumber && !writePageField(child(child(shape, "txBody"), "p"))) return false;
   if (plan.flipH) child(props, "xfrm")!.setAttribute("flipH", "1");
   if (plan.flipV) child(props, "xfrm")!.setAttribute("flipV", "1");
   if (item.content.kind === "path" && !item.content.closed) {

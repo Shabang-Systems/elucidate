@@ -508,3 +508,19 @@ fn slide_template_restores_the_timeline_after_the_source_is_deleted() {
     );
     assert_ne!(scene.objects[&children[0]].local.x, 444.);
 }
+
+#[test]
+fn page_field_survives_org_and_keeps_its_text_formatting() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Page\n** Text\nBefore\n");
+    let id = f.0.history.current().scene.object_order[0].clone();
+    let runs = json!([{"start":0,"end":10,"bold":true,"fill":"#B9314F"}]);
+    f.edit(json!({"type":"setText","id":id,"text":"{{{page}}}","runs":runs}));
+    let files = Files::read(&f.0.root).unwrap();
+    assert!(files.org.contains("{{{page}}}"));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let object = json!(restored.history.current().scene.objects[&id]);
+    assert_eq!(object["content"]["text"], "{{{page}}}");
+    assert_eq!(object["style"]["typography"]["runs"], runs);
+}

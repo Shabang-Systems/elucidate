@@ -1,3 +1,5 @@
+import { pageField } from "../page-number";
+import { writePageField } from "./page-field";
 import { writeBullet } from "./list";
 import { child, num } from "./xml";
 import { property } from "./write-paint";
@@ -18,6 +20,16 @@ export function paragraphSources(before: string[], after: string[]) {
 export function writeParagraphs(body: Element, text: string, format?: Lettering) {
   const lines = text.split("\n");
   const nodes = Array.from(body.children).filter(p => p.localName === "p");
+  const field = nodes.length === 1 && child(nodes[0], "fld");
+  if (field && field.getAttribute("type") === "slidenum" && !child(nodes[0], "r") &&
+      nodes[0].getElementsByTagNameNS("*", "fld").length === 1) {
+    const run = body.ownerDocument.createElementNS(field.namespaceURI, "a:r");
+    const cached = child(field, "t")?.textContent || "1";
+    run.append(...Array.from(field.children));
+    field.replaceWith(run);
+    if (text === pageField) return writeLine(nodes[0], cached, 0, format) && writePageField(nodes[0], field);
+  }
+  if (text.includes(pageField)) return false;
   if (!nodes.length || nodes.some(p => child(p, "fld") || child(p, "br"))) return false;
   const before = nodes.map(p => Array.from(p.children).map(run => child(run, "t")?.textContent ?? "").join(""));
   const list = format?.type.bullet && format.type.bullet !== "none";

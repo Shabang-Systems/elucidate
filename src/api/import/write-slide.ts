@@ -1,3 +1,4 @@
+import { pageInsertion } from "./page-field";
 import type { Scene } from "../scene";
 import type { Addresses } from "./original";
 import { equivalent } from "../equivalent";
@@ -7,7 +8,7 @@ import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
 type Caption = { key: string; group: string; item: Scene["objects"][string] };
-export type Insertion = { caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
+export type Insertion = { pageNumber?: boolean; caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
 export type SlidePatch = { name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
@@ -16,7 +17,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
   const edits = new Map<string, SlidePatch>();
   if (!equivalent(original.order, scene.order)) return;
   const existingGroups = new Set(original.objectOrder.flatMap(id => original.objects[id].groups ?? []));
-  for (const id of scene.order) {
+  for (const [index, id] of scene.order.entries()) {
     const before = original.slides[id], after = scene.slides[id];
     if (!before || !after || !addresses[id]) return;
     const { x, y, name, background, gradient } = after;
@@ -34,7 +35,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
         } else {
           const item = scene.objects[key];
           if (!item || item.parent !== id || item.groups?.some(group => existingGroups.has(group))) return;
-          insertions.push({ item, before: anchor });
+          insertions.push({ ...pageInsertion(scene, key, item, index + 1), before: anchor });
         }
       }
       patch.insertions = insertions.reverse();

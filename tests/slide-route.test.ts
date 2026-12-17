@@ -1,3 +1,4 @@
+import { pageInsertion } from "../src/api/import/page-field";
 import { pageNumbers, pageField } from "../src/api/page-number";
 import { playbackPose } from "../src/player/pose";
 import { expect, test } from "bun:test";
@@ -63,4 +64,18 @@ test("a page field on a transition source keeps its own number and editable sour
   const pose = playbackPose(deck, {owner:"c",index:0}, "b")();
   expect(pose[1].content).toEqual({kind:"text",text:"2"});
   expect(deck.objects.n.content.text).toBe(pageField);
+});
+
+test("PPTX numbers stay live only when physical page order matches the route", () => {
+  const item = { x: 0, y: 0, width: 120, height: 72, parent: "c", content: { kind: "text" as const, text: pageField } };
+  const deck = { ...emptyScene, order, animation: routes("ab", "bc"), objects: { n: item } };
+  const visible = { ...item, content: { ...item.content, text: "3" } };
+  expect(pageInsertion(deck, "n", item, 3)).toEqual({ item: visible, pageNumber: true });
+  expect(pageInsertion(deck, "n", visible, 3)).toEqual({ item: visible, pageNumber: true });
+  expect(pageInsertion(deck, "n", visible, 4)).toEqual({ item: visible, pageNumber: false });
+  const changed = { ...deck, animation: routes("ac") };
+  expect(pageInsertion(changed, "n", item, 3)).toEqual({
+    item: { ...item, content: { kind: "text", text: "2" } }, pageNumber: false,
+  });
+  expect(pageInsertion(changed, "n", visible, 3)).toEqual({ item: visible });
 });
