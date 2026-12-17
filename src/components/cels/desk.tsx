@@ -1,5 +1,5 @@
 import { Asterisk, Crosshair, Ruler, Link2, Spline } from "lucide-react";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { visibleSlide } from "../../api/visible-slide";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
@@ -76,25 +76,12 @@ export function useDesk() {
   const toggle = async () => {
     const { slides, focus } = store.getState();
     if (focus.gesture) return;
-    const { x, y, zoom, scope } = slides.viewport;
+    const { scope } = slides.viewport;
     let owner = slide;
     if (!enabled) {
       const parent = scope && Object.values(slides.objects).find(o => o.groups?.includes(scope))?.parent;
       const target = slideUnderPointer() ?? parent;
-      if (target) owner = target;
-      else if (isTauri()) owner = await invoke<string | null>("animation_scope", {
-        viewport: { x, y, zoom }, width: innerWidth, height: innerHeight,
-      }) ?? "";
-      else {
-        let best = 0;
-        owner = "";
-        for (const id of slides.order) {
-          const box = slides.slides[id];
-          const w = Math.min(innerWidth, x + (box.x + box.width) * zoom) - Math.max(0, x + box.x * zoom);
-          const h = Math.min(innerHeight, y + (box.y + box.height) * zoom) - Math.max(0, y + box.y * zoom);
-          if (w > 0 && h > 0 && w * h >= best) { owner = id; best = w * h; }
-        }
-      }
+      owner = target || await visibleSlide(slides, innerWidth, innerHeight) || "";
       if (!owner) { setNotice(true); return; }
       if (scope && owner !== parent) dispatch(enterGroup(undefined));
     }

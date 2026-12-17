@@ -1,3 +1,4 @@
+import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, Maximize, Share, SkipBack, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -25,7 +26,7 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
   const [full, setFull] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const exit = useCallback(() => full ? setFull(false) : onExit(), [full, onExit]);
-  const { monitor, progress, send } = useShow(deck, exit, editing, start);
+  const { monitor, progress, send, jump } = useShow(deck, exit, editing, start);
   const { current, next, options, canBack, black } = monitor;
   const id = current.owner;
   const slide = deck.slides[id];
@@ -74,45 +75,48 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
   return <main aria-label={s.preview} className="h-dvh bg-canvas text-tray-icon">
     <Preload deck={deck} owner={id} next={next?.owner}/>
     {full ? <div className="fixed inset-0 z-50 bg-black">{stage}</div> :
-      <div className="mx-auto grid h-full w-[90%] grid-rows-[minmax(0,1fr)_auto_auto] gap-3 pb-5 pt-12">
-        <div className="grid min-h-0 place-items-center [container-type:size]">
-          <div className="bg-tray shadow-tray ring-1 ring-tray-edge" style={{
-            aspectRatio: slide.width / slide.height, width: `min(100cqw, ${100*slide.width/slide.height}cqh)`,
-          }}>{stage}</div>
-        </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
-          <span className="truncate text-control-muted">{slide.name || STRINGS.editor.slide}</span>
-          <div className="flex items-center gap-1">
-            <button className={control} title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
-            <button className={control} title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
-            <span className="px-2 tabular-nums">{deck.order.indexOf(id)+1} / {deck.order.length}</span>
-            <button className={control} title={s.next} disabled={!next && progress === 1} onClick={() => send("next")}><ArrowRight/></button>
-            {options.length > 1 && <button className={control} title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
-            <button className={control} title={s.fullscreen} onClick={() => {
-              if (!isTauri() && document.fullscreenEnabled) void document.documentElement.requestFullscreen().catch(() => {});
-              setFull(true);
-            }}><Maximize/></button>
+      <div className="flex h-full">
+        <SlideList deck={deck} current={id} jump={jump}/>
+        <div className="grid h-full min-w-0 flex-1 px-[4%] grid-rows-[minmax(0,1fr)_auto_auto] gap-3 pb-5 pt-12">
+          <div className="grid min-h-0 place-items-center [container-type:size]">
+            <div className="bg-tray shadow-tray ring-1 ring-tray-edge" style={{
+              aspectRatio: slide.width / slide.height, width: `min(100cqw, ${100*slide.width/slide.height}cqh)`,
+            }}>{stage}</div>
           </div>
-          <div className="relative flex justify-end gap-1">
-            <button className={control} title={s.export} onClick={e => {
-              const box = e.currentTarget.getBoundingClientRect();
-              if (!menu.current) return;
-              menu.current.style.bottom = innerHeight - box.top + 4 + "px";
-              menu.current.style.right = innerWidth - box.right + "px";
-              menu.current.togglePopover();
-            }}><Share/></button>
-            <div popover="auto" ref={menu} className="m-0 left-auto top-auto w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-              {(["html","pdf","pptx"] as const).map(format => <button key={format} className="block w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-tool-hover"
-                onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>{s[format]}</button>)}
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
+            <span className="truncate text-control-muted">{slide.name || STRINGS.editor.slide}</span>
+            <div className="flex items-center gap-1">
+              <button className={control} title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
+              <button className={control} title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
+              <span className="px-2 tabular-nums">{deck.order.indexOf(id)+1} / {deck.order.length}</span>
+              <button className={control} title={s.next} disabled={!next && progress === 1} onClick={() => send("next")}><ArrowRight/></button>
+              {options.length > 1 && <button className={control} title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
+              <button className={control} title={s.fullscreen} onClick={() => {
+                if (!isTauri() && document.fullscreenEnabled) void document.documentElement.requestFullscreen().catch(() => {});
+                setFull(true);
+              }}><Maximize/></button>
             </div>
-            <button className={control} title={s.exit} onClick={onExit}><X/></button>
+            <div className="relative flex justify-end gap-1">
+              <button className={control} title={s.export} onClick={e => {
+                const box = e.currentTarget.getBoundingClientRect();
+                if (!menu.current) return;
+                menu.current.style.bottom = innerHeight - box.top + 4 + "px";
+                menu.current.style.right = innerWidth - box.right + "px";
+                menu.current.togglePopover();
+              }}><Share/></button>
+              <div popover="auto" ref={menu} className="m-0 left-auto top-auto w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
+                {(["html","pdf","pptx"] as const).map(format => <button key={format} className="block w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-tool-hover"
+                  onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>{s[format]}</button>)}
+              </div>
+              <button className={control} title={s.exit} onClick={onExit}><X/></button>
+            </div>
           </div>
+          <textarea key={id} ref={field} aria-label={s.notes} placeholder={s.notes} defaultValue={slide.notes}
+            className="h-[clamp(50px,12dvh,140px)] w-full resize-none border-t border-tray-edge bg-transparent py-3 text-sm leading-relaxed outline-none focus:border-tool-active"
+            onFocus={() => setEditing(true)} onBlur={() => { save(); setEditing(false); }}
+            onKeyDown={e => { if (e.key === "Escape") e.currentTarget.blur(); }}
+            onChange={() => { window.clearTimeout(timer.current); timer.current = window.setTimeout(save, 400); }}/>
         </div>
-        <textarea key={id} ref={field} aria-label={s.notes} placeholder={s.notes} defaultValue={slide.notes}
-          className="h-[clamp(50px,12dvh,140px)] w-full resize-none border-t border-tray-edge bg-transparent py-3 text-sm leading-relaxed outline-none focus:border-tool-active"
-          onFocus={() => setEditing(true)} onBlur={() => { save(); setEditing(false); }}
-          onKeyDown={e => { if (e.key === "Escape") e.currentTarget.blur(); }}
-          onChange={() => { window.clearTimeout(timer.current); timer.current = window.setTimeout(save, 400); }}/>
       </div>}
   </main>;
 }

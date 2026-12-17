@@ -1,3 +1,4 @@
+import { visibleSlide } from "./visible-slide";
 import { beforeHistory, finishGesture, settled } from "./history";
 import { beginning } from "../player/sequence";
 import { store } from "./store";
@@ -11,16 +12,19 @@ export function chooseExport(format: Format) {
   else void runPresentation(format);
 }
 
-export async function runPresentation(command: "present" | Format, builds = false, start?: string | null) {
+export async function runPresentation(command: "present" | Format, builds = false) {
   const { workspace, slides } = store.getState();
   if (!slides.order.length || (workspace.presenting && command === "present") || workspace.exporting === "busy" || document.querySelector("dialog[open]")) return;
   window.dispatchEvent(new Event(beforeHistory));
   store.dispatch(finishGesture());
   store.dispatch(setDesk({ playing: false, progress: undefined }));
   await store.dispatch(settled());
-  const { studio } = store.getState();
+  const { studio, slides: current } = store.getState();
   if (!studio.base.order.length) return;
-  if (command === "present") return store.dispatch(present(start && studio.base.slides[start] ? start : beginning(studio.base).owner));
+  if (command === "present") {
+    const start = studio.enabled ? studio.slide : await visibleSlide(current, innerWidth, innerHeight);
+    return store.dispatch(present(start && studio.base.slides[start] ? start : beginning(studio.base).owner));
+  }
   store.dispatch(exporting("busy"));
   try {
     await exportDeck(studio.base, command, builds, workspace.path ? deckName(workspace.path) : undefined);

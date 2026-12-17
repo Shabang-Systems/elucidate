@@ -97,18 +97,18 @@ export default function Editor() {
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const active = heldKey ? "pan" : tool;
 
-  useHotkeys(SHORTCUTS.views.editor.present, () => void runPresentation("present", false, slideUnderPointer()), options);
+  useHotkeys(SHORTCUTS.views.editor.present, () => void runPresentation("present"), options);
   useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
   useEffect(() => {
     const run = (event: Event) => {
       const action = (event as CustomEvent).detail;
       if (action === "animation") toggle();
-      else if (action === "present") void runPresentation(action, false, slideUnderPointer());
+      else if (action === "present") void runPresentation(action);
       else if (!enabled) media.choose(action);
     };
     window.addEventListener(editorCommand, run);
     return () => window.removeEventListener(editorCommand, run);
-  }, [media, toggle, enabled, slideUnderPointer]);
+  }, [media, toggle, enabled]);
   useHotkeys(SHORTCUTS.views.editor.templates, event => {
     const target = selection.ids[0] ?? slideUnderPointer(true);
     if (!target) return;

@@ -21,6 +21,17 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
     visit(h => [...h.slice(-4095), cue]);
     seek(cueProgress(cue, deadline.current, time));
   }, []);
+  const jump = useCallback((owner: string) => {
+    hold(true);
+    blank(false);
+    choose(0);
+    seek(1);
+    visit(h => {
+      const last = h[h.length - 1];
+      if (last.owner === owner && !last.index && !last.link) return h;
+      return [...h.slice(-4095), { ...beginning(deck), owner }];
+    });
+  }, [deck]);
   const send = useCallback((command: Action) => {
     if (command === "exit") return exit();
     if (command === "blackout") return blank(value => !value);
@@ -63,5 +74,5 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
   }, [current, running, review, black, options.length, endDelay, exit, editing]);
   const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
     [current, next, options, black, history.length]);
-  return { monitor, progress, send };
+  return { monitor, progress, send, jump };
 }

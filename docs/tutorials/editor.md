@@ -55,7 +55,7 @@ The triangle by **Send** marks the start. The square by **Receive** marks the en
 
 ## 5. Rehearse and share
 
-Point at **Send** and press <kbd>F5</kbd> to preview from that slide. Even if the editor showed the circle on the right, the audience starts with it on the left.
+Zoom in until **Send** fills most of the viewport and press <kbd>F5</kbd> to preview from that slide. Even if the editor showed the circle on the right, the audience starts with it on the left.
 
 | When | Audience sees |
 | --- | --- |
