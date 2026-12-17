@@ -1,6 +1,6 @@
 import { projectFilm } from "../../api/cels/film";
 
-// Project the same captured pixels on both sides of the fold. Round shared
+// Skew the ink with the centerline of each strip. Round shared
 // strip boundaries once in device pixels to avoid seams through the ink.
 export function drawFilm(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement, previous: HTMLCanvasElement,
   lift: number, paper: string, tint: string) {
@@ -20,26 +20,23 @@ export function drawFilm(ctx: CanvasRenderingContext2D, sheet: HTMLCanvasElement
   ctx.globalAlpha = 1;
   columns.slice(1).forEach((next, i) => {
     const c = columns[i], x = Math.round(c.x), dx = Math.round(next.x) - x;
-    if (!dx || Math.max(c.x, next.x) <= 0) return;
-    const angle = (c.angle + next.angle) / 2;
-    const h = height * (next.scale + c.scale) / 2, y = pad + (height - h) / 2;
+    if (dx <= 0) return;
+    const curl = (c.curl + next.curl) / 2;
+    const h = height * (next.scale + c.scale) / 2;
+    const slope = (next.y - c.y + height * (next.scale - c.scale) / 2) / dx;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(Math.sign(dx), 1);
-    const w = Math.abs(dx);
-    if (dx < 0) {
-      ctx.fillStyle = paper;
-      ctx.globalAlpha = 0.42;
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 0.8;
-    }
-    ctx.drawImage(sheet, c.source, 0, next.source - c.source, height, 0, 0, w, h);
-    ctx.fillStyle = tint;
-    ctx.globalAlpha = 0.24 * Math.sin(angle) ** 2;
-    ctx.fillRect(0, 0, w, h);
+    ctx.transform(1, slope, 0, 1, x, c.y + (height * c.scale - h) / 2);
     ctx.fillStyle = paper;
-    ctx.globalAlpha = 0.46 * Math.max(0, Math.cos(angle - 1.9)) ** 32;
-    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 0.05 * curl;
+    ctx.fillRect(0, 0, dx, h);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(sheet, c.source, 0, next.source - c.source, height, 0, 0, dx, h);
+    ctx.fillStyle = tint;
+    ctx.globalAlpha = 0.18 * curl ** 3;
+    ctx.fillRect(0, 0, dx, h);
+    ctx.fillStyle = paper;
+    ctx.globalAlpha = 0.26 * Math.exp(-75 * (curl - 0.65) ** 2);
+    ctx.fillRect(0, 0, dx, h);
     ctx.restore();
   });
 }

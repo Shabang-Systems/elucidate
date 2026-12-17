@@ -9,48 +9,72 @@ type Props = {
 };
 
 export function Film({ box, zoom, direction, items, underneath, children }: Props) {
-  const surface = useRef<HTMLCanvasElement>(null);
+  const surface = useRef<SVGGElement>(null);
   const page = useRef<SVGGElement>(null);
   const desk = useRef<SVGGElement>(null);
   const [phase, setPhase] = useState<"capture" | "turn" | "done">("capture");
   const landing = direction > 0;
-  const [width] = useState(() => Math.max(1, Math.min(1440, Math.round(box.width * zoom * devicePixelRatio))));
+  const [width] = useState(() => Math.max(1, Math.min(1024, Math.round(box.width * zoom * devicePixelRatio))));
   const height = Math.max(1, Math.round(width * box.height / box.width));
   const pad = Math.ceil(height * 0.07);
   useLayoutEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setPhase("done"); return; }
+    const start = performance.now();
     let active = true, frame = 0;
-    const canvas = surface.current!;
+    // WKWebView can leave a canvas inside foreignObject completely unpainted.
+    // Composite beside the SVG, keeping its coordinate system for pan and zoom.
+    const layer = surface.current!;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height + pad * 2;
+    canvas.className = "pointer-events-none absolute left-0 top-0 origin-top-left";
+    canvas.setAttribute("aria-hidden", "true");
+    layer.ownerSVGElement!.after(canvas);
     const ctx = canvas.getContext("2d")!;
     const style = getComputedStyle(canvas);
     const paper = style.getPropertyValue("--color-slide");
     const tint = style.getPropertyValue("--color-slide-label");
-    const layers = [page, desk].map(ref => snapshot(ref.current!, box, width, height));
-    Promise.all(layers).then(([sheet, previous]) => {
+    const finish = () => {
       if (!active) return;
-      setPhase("turn");
-      const start = performance.now();
-      const tick = (now: number) => {
-        const t = Math.max(0, Math.min(1, (now - start) / 460));
-        const lift = (1 + (landing ? 1 : -1) * Math.cos(t * Math.PI)) / 2;
-        drawFilm(ctx, sheet, previous, lift, paper, tint);
-        if (t < 1) frame = requestAnimationFrame(tick);
-        else setPhase("done");
-      };
-      tick(start);
-    }).catch(() => { if (active) setPhase("done"); });
-    return () => { active = false; cancelAnimationFrame(frame); };
+      active = false;
+      cancelAnimationFrame(frame);
+      canvas.remove();
+      setPhase("done");
+    };
+    const timeout = window.setTimeout(finish, 300);
+    // Text boxes measure their wrapped height in a layout effect. Give React
+    // one commit to apply the final line positions before freezing either side.
+    Promise.resolve().then(() => {
+      if (!active) return;
+      return Promise.all([page, desk].map(ref => snapshot(ref.current!, box, width, height)));
+    })
+      .then(layers => {
+        if (!active || !layers) return;
+        const [sheet, previous] = layers;
+        setPhase("turn");
+        const tick = (now: number) => {
+          const t = Math.max(0, Math.min(1, (now - start) / 220));
+          const lift = (1 + (landing ? 1 : -1) * Math.cos(t * Math.PI)) / 2;
+          const matrix = layer.getCTM()?.translate(box.x, box.y).scale(box.width / width).translate(0, -pad);
+          if (matrix) {
+            const { a, b, c, d, e, f } = matrix;
+            canvas.style.transform = `matrix(${a},${b},${c},${d},${e},${f})`;
+          }
+          drawFilm(ctx, sheet, previous, lift, paper, tint);
+          if (t < 1) frame = requestAnimationFrame(tick);
+          else finish();
+        };
+        tick(performance.now());
+      }).catch(finish);
+    return () => { window.clearTimeout(timeout); active = false; cancelAnimationFrame(frame); canvas.remove(); };
   }, [items, underneath, width, height, landing]);
   return <>
     <g opacity={phase === "done" ? 1 : 0}>{children}</g>
-    {phase !== "done" && <g pointerEvents="none" aria-hidden="true" data-film={landing ? "cover" : "lift"}>
+    {phase !== "done" && <g ref={surface} pointerEvents="none" aria-hidden="true" data-film={landing ? "cover" : "lift"}>
       {phase === "capture" && <>
         <g opacity={landing ? 0 : 1}><g ref={page}><Scene items={items} zoom={zoom} ghost /></g></g>
         <g opacity={landing ? 1 : 0}><g ref={desk}><Scene items={underneath} zoom={zoom} ghost /></g></g>
       </>}
-      <foreignObject x={box.x} y={box.y - pad * box.height / height} width={box.width} height={box.height * (1 + 2 * pad / height)}>
-        <canvas ref={surface} width={width} height={height + pad * 2} className="block size-full" />
-      </foreignObject>
     </g>}
   </>;
 }

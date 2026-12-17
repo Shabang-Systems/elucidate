@@ -5,7 +5,7 @@ import type { Item } from "../src/components/scene";
 
 const box = { x: -440, y: 85, width: 1920, height: 1080 };
 
-test("the sheet registers, curls back on itself and clears the slide", () => {
+test("the sheet stays registered at the spine, skews at the tip and clears the slide", () => {
   for (const c of projectFilm(box, 0)) {
     expect(c.x).toBeCloseTo(c.source);
     expect(c.y).toBeCloseTo(box.y);
@@ -13,7 +13,9 @@ test("the sheet registers, curls back on itself and clears the slide", () => {
   }
   const half = projectFilm(box, 0.5);
   expect(half[0].x).toBeCloseTo(box.x);
-  expect(half.at(-1)!.x).toBeLessThan(Math.max(...half.map(c => c.x)));
+  expect(half.at(-1)!.x).toBeCloseTo(box.x + box.width / 2);
+  expect(half.at(-1)!.y).toBeLessThan(box.y);
+  expect(half[1].x - half[0].x).toBeGreaterThan(half.at(-1)!.x - half.at(-2)!.x);
   expect(half.at(-1)!.scale).toBeGreaterThan(1);
   let edge = box.x + box.width;
   for (let i = 1; i <= 100; i++) {
