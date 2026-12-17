@@ -6,13 +6,13 @@ import type { Item, SceneTransition } from "../scene";
 
 // Both poses come from one evaluation with the source at its last keyframe
 // and the destination at zero. Only the display coordinates are shared.
-export function slidePose(scene: Scene, id: string, destination: string): Item[] {
+export function slidePose(scene: Scene, id: string, destination: string, deck = scene): Item[] {
   const surface = scene.slides[destination];
   if (!surface || !scene.slides[id]) return [];
   return sceneItems({
     ...scene, order: [id], objectOrder: scene.objectOrder.filter(key => scene.objects[key].parent === id),
     slides: { [id]: { ...scene.slides[id], x: surface.x, y: surface.y } },
-  }).map(item => item.kind === "slide" ? { ...item, id: destination } : { ...item, parent: destination });
+  }, deck).map(item => item.kind === "slide" ? { ...item, id: destination } : { ...item, parent: destination });
 }
 
 export function slideTransition(route: SlideLink, step: Transition, before: Item[], after: Item[], progress: number) {

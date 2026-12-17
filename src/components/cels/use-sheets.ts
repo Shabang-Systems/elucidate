@@ -58,7 +58,7 @@ export function useSheets() {
     if (link || !enabled || !ghosts || pending || sampling || index < 2 || !owner) return;
     let active = true;
     sample(base, { owner, index: index - 2 }, 1, positions)
-      .then(scene => { if (active) setEarlier(sceneItems(scene)); })
+      .then(scene => { if (active) setEarlier(sceneItems(scene, base)); })
       .catch(error => { if (active) console.error(error); });
     return () => { active = false; };
   }, [enabled, ghosts, pending, sampling, index, owner, base, positions, link]);
@@ -88,16 +88,16 @@ export function useSheets() {
   }, [base, index, owner, sampling, transition, positions, draft, pending, link]);
   const stack = useMemo<Partial<ReturnType<typeof intervalMotion> & { current: ReturnType<typeof sceneItems>; before?: ReturnType<typeof sceneItems> }>>(() => {
     if (link || !sheets || sheets.link || sheets.owner !== owner || sheets.index !== index) return {};
-    const before = sheets.before && sceneItems(sheets.before);
-    const current = sceneItems(sheets.current);
+    const before = sheets.before && sceneItems(sheets.before, base);
+    const current = sceneItems(sheets.current, base);
     return { before, current, ...intervalMotion(base, { owner, index }, current) };
   }, [sheets, owner, index, base, transition, link]);
   const pair = useMemo(() => {
     if (!route || !sheets || sheets.link !== link || sheets.owner !== owner) return;
-    const from = slidePose(sheets.current, route.from, route.to);
-    const to = slidePose(sheets.current, route.to, route.to);
+    const from = slidePose(sheets.current, route.from, route.to, base);
+    const to = slidePose(sheets.current, route.to, route.to, base);
     if (from.length && to.length) return { from, to };
-  }, [route, sheets, owner, link]);
+  }, [route, sheets, owner, link, base]);
   if (link && route) {
     const displayedIndex = endpoint ?? 1;
     const current = (displayedIndex ? pair?.to : pair?.from) ?? [];
@@ -115,7 +115,7 @@ export function useSheets() {
   } : undefined;
   // The destination can arrive before the first fractional IPC reply.
   // Hold the source pose until the renderer has a sample for this interval.
-  const sampleItems = motion && pose ? sceneItems(pose.scene) : sampling ? before : undefined;
+  const sampleItems = motion && pose ? sceneItems(pose.scene, base) : sampling ? before : undefined;
   return { before, current, earlier: before && earlier, motion, displayedIndex: sheets?.index, sample: enabled
     ? sampleItems?.filter(item => item.id === slide || item.parent === slide)
     : sampleItems };

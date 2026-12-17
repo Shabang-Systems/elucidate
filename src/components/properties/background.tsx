@@ -1,3 +1,4 @@
+import { pageField } from "../../api/page-number";
 import { GradientField } from "./gradient";
 import { pageColors } from "../../api/page-colors";
 import { editScene, previewStyle } from "../../api/slides";
@@ -12,6 +13,10 @@ export function BackgroundField({ id }: { id: string }) {
   const { objects, slides, viewport } = useAppSelector(state => state.slides);
   const animate = useAppSelector(state => state.studio.enabled);
   const slide = slides[id];
+  const numbers = slide.children.filter(key => {
+    const content = objects[key]?.content;
+    return content?.kind === "text" && content.text.trim() === pageField;
+  });
   const color = slide.background ?? defaultFrame.fill;
   const colors = [...new Set([color, ...pageColors(objects, slide.children, id)])];
   const label = STRINGS.layout.background;
@@ -32,5 +37,15 @@ export function BackgroundField({ id }: { id: string }) {
     <span className="text-control-muted">{STRINGS.animation.opacity}</span>
     <Property id={id} path="opacity" commit={animate ? undefined : value =>
       dispatch(editScene({ type: "setPlacement", id, field: "opacity", value }))} />
+    {!animate && <label className="col-span-2 flex cursor-pointer items-center justify-between text-control-muted">
+      {STRINGS.layout.pageNumber}
+      <input type="checkbox" className="accent-tool-active" checked={!!numbers.length} onChange={() => {
+        if (numbers.length) return dispatch(editScene({ type: "deleteItems", ids: numbers }));
+        const width = 120, height = 72;
+        const origin = { x: slide.x + slide.width - width - 36, y: slide.y + slide.height - height - 24 };
+        dispatch(editScene({ type: "addObject", id: crypto.randomUUID(), absolute: true, origin, width, height,
+          content: { kind: "text", text: pageField } }));
+      }}/>
+    </label>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { pageField } from "../api/page-number";
 import { displayGlyphs, pdfBaseline } from "../api/media/pdf-glyphs";
 import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/media/document-fonts";
 import { useCel } from "./cels/use-cel";
@@ -20,6 +21,11 @@ type TextBoxProps = { pdf?: string; pdfPage?: number; pdfIndex?: number; ghost?:
 export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, appearance, id, box, text, interactive }: TextBoxProps) {
   const type = appearance.typography ?? defaultType;
   const editing = useAppSelector(state => !ghost && state.slides.viewport.selection.editing === id);
+  const fieldSource = useAppSelector(state => {
+    const content = editing && state.slides.objects[id]?.content;
+    return content && content.kind === "text" && content.text.includes(pageField) ? content.text : undefined;
+  });
+  text = fieldSource ?? text;
   const paused = useAppSelector(state => !!state.slides.storageIssue);
   const visible = useAppSelector(state => editing ? text : displayText(text, state.slides));
   const fonts = useDocumentFonts();

@@ -76,6 +76,7 @@ export const STRINGS = {
     loading: "Loading history…",
   },
   layout: {
+    pageNumber: "Page number",
     equalWidths: "Equal widths", equalHeights: "Equal heights",
     parent: "Parent frame", title: "Frame", sizing: "Sizing", background: "Background", direction: "Direction", row: "Horizontal", column: "Vertical",
     align: "Align", justify: "Justify", start: "Start", center: "Center", end: "End", stretch: "Stretch",

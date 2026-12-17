@@ -1,3 +1,5 @@
+import { pageNumbers, pageField } from "../src/api/page-number";
+import { playbackPose } from "../src/player/pose";
 import { expect, test } from "bun:test";
 import { emptyAnimation, type Animation, type SlideLink } from "../src/api/animation";
 import { routeMarkers, toggleMarker } from "../src/api/slide-route";
@@ -42,4 +44,23 @@ test("the player stops at the automatic square even when a route loops", () => {
   const [second] = successors(deck, beginning(deck));
   expect(second.owner).toBe("b");
   expect(successors(deck, second)).toEqual([]);
+});
+
+test("page numbers follow shortest paths, including loops, branches and a pinned start", () => {
+  const deck = { ...emptyScene, order, animation: routes("ac","ab","bd","cd","da","ad") };
+  expect([...pageNumbers(deck)]).toEqual([["a",1],["c",2],["b",2],["d",2]]);
+  expect([...pageNumbers({ ...deck, animation: { ...deck.animation, start:"b" } })])
+    .toEqual([["b",1],["d",2],["a",3],["c",4]]);
+  expect([...pageNumbers({ ...deck, animation: { ...emptyAnimation, start:"c" } })])
+    .toEqual([["c",1],["d",2],["e",3]]);
+});
+
+test("a page field on a transition source keeps its own number and editable source", () => {
+  const box = { x: 0, y: 0, width: 100, height: 100 };
+  const deck = { ...emptyScene, order, animation: routes("ac","cb"), objectOrder:["n"],
+    slides: Object.fromEntries(order.map(id => [id, { ...box, children: id === "c" ? ["n"] : [], name:null }])),
+    objects: { n: { ...box, parent:"c", content: { kind:"text" as const, text:pageField } } } };
+  const pose = playbackPose(deck, {owner:"c",index:0}, "b")();
+  expect(pose[1].content).toEqual({kind:"text",text:"2"});
+  expect(deck.objects.n.content.text).toBe(pageField);
 });

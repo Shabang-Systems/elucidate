@@ -1,3 +1,4 @@
+import { pageField } from "../page-number";
 import { officeTextBox } from "./text-placement";
 import type { MathLabel } from "./math-label";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
@@ -110,7 +111,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
     for (const run of paragraph.children) {
       if (run.localName === "br") text += "\n";
       const start = text.length;
-      text += run.getAttribute("type") === "slidenum" ? String(slide) : child(run,"t")?.textContent ?? "";
+      text += run.getAttribute("type") === "slidenum" ? pageField : child(run,"t")?.textContent ?? "";
       if (text.length === start) continue;
       const props = child(run,"rPr");
       const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
@@ -123,6 +124,6 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   if (marks.length) type.runs = marks;
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
-  const bounds = officeTextBox(area, type, text, scale, wrap === "none" ? "none" : fixed ? "fixed" : "auto");
+  const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale, wrap === "none" ? "none" : fixed ? "fixed" : "auto");
   return {...bounds,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};
 }

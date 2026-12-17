@@ -46,6 +46,6 @@ export function playbackPose(deck: Scene, cursor: Cursor, destination: string) {
           opacity: (frame.opacity ?? 1) * (item.opacity ?? 1) };
       }
     }
-    return slidePose({ ...pose, slides: { ...pose.slides, [destination]: pose.slides[destination] ?? deck.slides[destination] } }, owner, destination);
+    return slidePose({ ...pose, slides: { ...pose.slides, [destination]: pose.slides[destination] ?? deck.slides[destination] } }, owner, destination, deck);
   };
 }
