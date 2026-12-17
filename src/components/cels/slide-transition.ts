@@ -35,7 +35,7 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   // Only unmatched objects use this envelope. Linked pairs take their
   // individual clocks from motion.timings and the original endpoint poses.
   const outgoing = route.stagedFade ? Math.max(0, 1 - 3*t) : 1-t;
-  const incoming = route.stagedFade ? Math.max(0, 2*t - 1) : t;
+  const incoming = route.stagedFade ? Math.max(0, 3*t - 2) : t;
   const sample = [
     { ...b, background, opacity: (a.opacity ?? 1)*(1-t) + (b.opacity ?? 1)*t },
     ...before.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*outgoing })),

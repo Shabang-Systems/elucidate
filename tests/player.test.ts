@@ -87,6 +87,22 @@ test("PowerPoint Morph starts behind the original foreground and lands in the ne
   }
 });
 
+test("unpaired Morph shapes fade in the outer thirds of eased travel", () => {
+  const route = { from:"a", to:"b", stagedFade:true, automatic:false, delay:0 };
+  const step = entrance(structuredClone(emptyAnimation), "link");
+  step.duration = 1;
+  step.ease = "linear";
+  step.changes.b = { timing: {ease:"linear", duration:1} };
+  const page = {kind:"slide" as const, id:"b", x:0, y:0, width:400, height:300};
+  const from = [page, {...page, kind:"object" as const, id:"old", opacity:.6}];
+  const to = [page, {...page, kind:"object" as const, id:"new", opacity:.8}];
+  for (const [t, oldAlpha, newAlpha] of [[1/6,.3,0],[.6,0,0],[5/6,0,.4],[1,0,.8]]) {
+    const {sample} = slideTransition(route, step, from, to, t);
+    expect(sample[1].opacity).toBeCloseTo(oldAlpha);
+    expect(sample[2].opacity).toBeCloseTo(newAlpha);
+  }
+});
+
 import { cueProgress } from "../src/player/sequence";
 
 test("automatic transitions keep their clock across late frames, delays and cuts", () => {
