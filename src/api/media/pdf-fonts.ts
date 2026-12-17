@@ -1,3 +1,4 @@
+import { missingFamily } from "./document-fonts";
 import missing from "../../../vendor/pdfjs/ElucidateMissing.ttf?url";
 import { unicodeFont, type Embedded } from "./pdf-font-map";
 
@@ -43,7 +44,7 @@ export function embeddedFamily(font: Embedded) {
       .then(async () => {
         const bytes = unicodeFont(font);
         if (!bytes) return;
-        fallback ??= new FontFace("ElucidateMissing", `url("${missing}")`).load();
+        fallback ??= new FontFace(missingFamily, `url("${missing}")`).load();
         const family = "ElucidatePDF_" + font.loadedName;
         const face = await new FontFace(family, bytes).load();
         document.fonts.add(await fallback);

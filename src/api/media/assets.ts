@@ -1,8 +1,25 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import type { Scene } from "../scene";
 
 // The browser preview has no deck directory. Keep its assets for this tab only.
 export const embeddedAssets = new Map<string, string>();
 const preview = new Map<string, Blob>();
+
+export function imageSources({ objects, animation }: Pick<Scene, "objects" | "animation">) {
+  const sources = new Set<string>();
+  for (const { content } of Object.values(objects)) {
+    if (content.kind === "image") sources.add(content.src);
+  }
+  // A sparse keyframe can replace the image without restating its kind.
+  for (const step of Object.values(animation?.transitions ?? {})) {
+    for (const [id, change] of Object.entries(step.changes)) {
+      if (objects[id]?.content.kind !== "image") continue;
+      const content = change.content as { src?: string } | undefined;
+      if (typeof content?.src === "string") sources.add(content.src);
+    }
+  }
+  return sources;
+}
 
 export async function saveAsset(blob: Blob) {
   if (!blob.size || blob.size > 64 * 1024 * 1024) throw new Error("asset_size");

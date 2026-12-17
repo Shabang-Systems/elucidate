@@ -6,6 +6,7 @@ type Source = { pdf?: string; pdfPage?: number; pdfIndex?: number };
 type DocumentFonts = Map<string, ReadonlySet<string>>;
 type Runs = Map<string, Map<number, GlyphRun>[]>;
 const reference = /^pdf:(assets\/[\p{L}\p{N}_. -]+\.pdf)#(.+)$/iu;
+export const missingFamily = "ElucidateMissing";
 const utf8 = new TextEncoder();
 const listeners = new Set<() => void>();
 let families: DocumentFonts = new Map();
@@ -85,7 +86,7 @@ export function fontStack(font: string, preferred?: string) {
   if (subsets) {
     const names = new Set(subsets);
     if (preferred) names.delete(preferred);
-    return [...(preferred ? [preferred] : []), ...names, "ElucidateMissing"].join(", ");
+    return [...(preferred ? [preferred] : []), ...names, missingFamily].join(", ");
   }
   return `${JSON.stringify(fontName(font))}, Arial, sans-serif`;
 }

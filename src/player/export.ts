@@ -1,15 +1,15 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { fontSources } from "../api/media/document-fonts";
-import { dataUrl, readAsset } from "../api/media/assets";
+import { dataUrl, imageSources, readAsset } from "../api/media/assets";
 import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 
 async function playerHtml(scene: Scene) {
   const { library, alignment, ...deck } = scene;
-  const sources = new Set(fontSources(deck.objects, deck.animation));
+  const sources = imageSources(deck);
+  for (const src of fontSources(deck.objects, deck.animation)) sources.add(src);
   const previews = new Set<string>();
   for (const { content } of Object.values(deck.objects)) {
-    if (content.kind === "image") sources.add(content.src);
     if (content.kind === "math" && content.artwork) previews.add(content.artwork.src);
   }
   const assets: Record<string, string> = {};

@@ -1,3 +1,4 @@
+import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
 import { beginning, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
@@ -180,4 +181,20 @@ test("shared transparency keeps an inset caption editable without merging indepe
   expect(labeledShapes([shape,{...label,name:"!!caption"}],[transparency])).toHaveLength(2);
   expect(labeledShapes([shape,{...label,item:{...label.item,x:100}}],[transparency])).toHaveLength(2);
   expect(labeledShapes([shape,{...shape,key:"c"},label],[transparency])).toHaveLength(3);
+});
+
+test("offline playback includes images introduced by sparse and repeated keyframe changes", () => {
+  const animation = structuredClone(emptyAnimation);
+  const objects: Scene["objects"] = {
+    picture: { parent: null, x: 0, y: 0, width: 90, height: 60, content: { kind: "image", src: "assets/first.png" } },
+    label: { parent: null, x: 0, y: 0, width: 90, height: 60, content: { kind: "text", text: "Before" } },
+  };
+  expect([...imageSources({ objects })]).toEqual(["assets/first.png"]);
+  entrance(animation, "one").changes = {
+    picture: { content: { src: "assets/second.png" } },
+    label: { content: { text: "After" } },
+  };
+  entrance(animation, "two").changes.picture = { content: { crop: [.25, 0, 0, 0] } };
+  entrance(animation, "three").changes.picture = { content: { src: "assets/first.png" } };
+  expect([...imageSources({ objects, animation })]).toEqual(["assets/first.png", "assets/second.png"]);
 });

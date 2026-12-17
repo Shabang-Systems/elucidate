@@ -3,6 +3,7 @@ import { isTauri, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PanelsTopLeft, Presentation } from "lucide-react";
 import { useDeckFonts } from "../api/media/use-deck-fonts";
+import { missingFamily, useDocumentFonts } from "../api/media/document-fonts";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
 import { Audience } from "./audience";
@@ -13,6 +14,17 @@ export function Player({ deck, onExit }: { deck: Scene; onExit?: () => void }) {
   const [playing, start] = useState(isTauri());
   const [popup, setPopup] = useState<Window | null>(null);
   useDeckFonts();
+  const families = useDocumentFonts();
+  useEffect(() => {
+    if (!popup || popup.closed || !families.size) return;
+    // Stylesheet cloning misses faces registered from PDF bytes. Fonts can
+    // finish loading before or after the presenter window opens.
+    const names = new Set([missingFamily]);
+    for (const subsets of families.values()) for (const name of subsets) names.add(name);
+    document.fonts.forEach(face => {
+      if (names.has(face.family)) popup.document.fonts.add(face);
+    });
+  }, [popup, families]);
   const exit = useCallback(() => {
     start(false);
     if (popup && !popup.closed) popup.close();
