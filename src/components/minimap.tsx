@@ -12,6 +12,7 @@ import Scene, { type Item, type Translation } from "./scene";
 
 type MinimapProps = {
   camera: Camera;
+  size: { width: number; height: number };
   home: { width: number; height: number };
   items: Item[];
   copying?: boolean;
@@ -31,19 +32,12 @@ function measureExtent(home: number, items: Box[], axis: "x" | "y") {
   return { min, length: max - min };
 }
 
-export default function Minimap({ camera, home, items, movingIds, copying, translation }: MinimapProps) {
+export default function Minimap({ camera, size, home, items, movingIds, copying, translation }: MinimapProps) {
   const dispatch = useAppDispatch();
   const focus = useShortcutScope("minimap", { activate: "hover" });
   const map = useRef<SVGSVGElement>(null);
   const panel = usePanelDismiss<HTMLButtonElement>("minimap", showMinimap);
-  const [size, setSize] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const [dragBox, setDragBox] = useState<string | null>(null);
-
-  useEffect(() => {
-    const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, []);
 
   // A shortcut can dismiss the panel before pointer release.
   useEffect(() => {

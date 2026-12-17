@@ -26,7 +26,10 @@ export type SceneTransition = {
   changes: Record<string, Change>;
 };
 
+const ArtworkPose = memo(ScenePose);
+
 type SceneProps = {
+  peripheral?: ReadonlySet<string>;
   ghost?: boolean;
   transition?: SceneTransition;
   items: Item[];
@@ -67,7 +70,7 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
   </>;
 });
 
-function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+function SceneLayer({ items, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
   const before = new Map(transition?.before.map(item => [item.id, item]));
   const after = new Map(transition?.after.map(item => [item.id, item]));
   const morphs = new Map(transition?.morphs.filter(m => before.has(m.from) && after.has(m.to)).map(m => [m.to, m]));
@@ -85,7 +88,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     }
     return node;
   };
-  const pdf = usePdfLayers(items,zoom,movingIds,interactive,new Set([...morphs.keys(),...consumed]));
+  const pdf = usePdfLayers(items,zoom,movingIds,interactive,new Set([...morphs.keys(),...consumed]), peripheral);
   // A label and backing imported from one shape share a single alpha mask.
   // Keep nonadjacent runs separate so unrelated layers retain their z-order.
   const composites: { group: string; start: number; end: number; opacity: number }[] = [];
@@ -126,7 +129,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
         <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ScenePose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
+        <ArtworkPose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
           zoom={zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
         </g>
       </g>);
@@ -141,7 +144,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
         {zoom && !ghost && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
         {paint && gradient && <GradientPaint box={box} id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
         <rect id={prefix+"-art-"+id} {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
-          className={zoom ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
+          className={zoom && !(zoom < .2 && peripheral?.has(id)) ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
         {zoom && !ghost && (
           <rect {...box} data-slide={id} fill="none" stroke="transparent" strokeWidth={5}
             vectorEffect="non-scaling-stroke" pointerEvents={interactive ? "stroke" : "none"} className="peer cursor-grab active:cursor-grabbing" />

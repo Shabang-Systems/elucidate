@@ -12,8 +12,8 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
   // The overview needs thumbnails. Bound aggregate memory on large decks.
   const resolution = zoom === undefined ? .125 : Math.min(4, Math.max(.25, Math.ceil(zoom * devicePixelRatio * 2)/2));
   useEffect(() => {
-    const names: string[] = JSON.parse(sources);
-    const retained = new Set(names);
+    const names: [string, boolean][] = JSON.parse(sources);
+    const retained = new Set(names.map(([key]) => key));
     setPages((previous) =>
       Array.from(previous.keys()).every((key) => retained.has(key))
         ? previous
@@ -21,15 +21,16 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
     );
     if (!names.length) return;
     let active = true;
-    const release = names.map((key) => {
+    const release = names.map(([key, focused]) => {
       const [src, number] = JSON.parse(key);
-      const id = key + resolution;
+      const detail = focused ? resolution : resolution / 2;
+      const id = key + detail;
       let entry = cache.get(id);
       if (!entry) {
         const ready = import("../../api/media/pdf").then(async ({ pdfSource }) => {
           const { page, layout } = await pdfSource(src, number);
           const scale = Math.min(
-            resolution * Math.min(1920 / layout.width, 1920 / layout.height),
+            detail * Math.min(1920 / layout.width, 1920 / layout.height),
             6144 / Math.max(layout.width, layout.height),
             Math.sqrt(16_777_216 / (layout.width * layout.height)),
           );

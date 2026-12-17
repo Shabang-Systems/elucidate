@@ -15,6 +15,7 @@ import { PathPreview } from "../../components/path-preview";
 import SelectionBox from "../../components/selection-box";
 import AlignmentGuides from "../../components/alignment-guides";
 import Scene, { type Translation } from "../../components/scene";
+import { indexArtwork, visibleArtwork } from "./visibility";
 import { selectItems, selectItemMap } from "./layout";
 import { useGesture } from "@use-gesture/react";
 import { activate, release } from "../../api/focus";
@@ -36,6 +37,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const { x, y, zoom, spacingHint, marquee, tool, selection, hovered, editingPath } = useAppSelector(state => state.slides.viewport);
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
   const [home] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  const [size, setSize] = useState(home);
+  useEffect(() => {
+    const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
   const committed = useAppSelector(selectItems);
   const { enabled, link, slide, ghosts, progress, tool: animationTool } = useAppSelector(state => state.studio);
   const index = useAppSelector(selectIndex);
@@ -46,17 +53,15 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const forecast = useForecast(placement);
   const solved=useSolved(committed,placement);
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
-  // Retain whole PDF groups for the page compositor, even at the viewport edge.
-  const tileX = Math.floor(-x/512), tileY = Math.floor(-y/512);
-  const visible = useMemo(() => {
-    if (enabled || items.length < 200 || placement) return items;
-    const left = (tileX-1)*512, top = (tileY-1)*512;
-    const right = left + innerWidth + 1536, bottom = top + innerHeight + 1536;
-    const pages = new Set(items.filter(o => o.pdf && o.parent).map(o => o.parent));
-    for (const o of items) if (o.kind === "slide" && pages.has(o.id) &&
-        ((o.x+o.width)*zoom < left || (o.y+o.height)*zoom < top || o.x*zoom > right || o.y*zoom > bottom)) pages.delete(o.id);
-    return items.filter(item => !item.pdf || !item.parent || pages.has(item.parent) || selection.ids.includes(item.id));
-  }, [enabled, items, placement, zoom, tileX, tileY, selection.ids]);
+  // The overscan absorbs small pans without reconciling the scene on every tick.
+  const tile = 128;
+  const left = Math.round(-x / tile) * tile, top = Math.round(-y / tile) * tile;
+  const artwork = useMemo(() => enabled ? null : indexArtwork(items), [items, enabled]);
+  const moving = placement?.moving;
+  const { items: visible, peripheral } = useMemo(() => artwork ? visibleArtwork(artwork, {
+    x: left / zoom, y: top / zoom,
+    width: size.width / zoom, height: size.height / zoom,
+  }, selection.ids, moving, 1.5 * tile / zoom) : { items, peripheral: undefined }, [artwork, items, left, top, size, zoom, selection.ids, moving]);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
@@ -192,10 +197,10 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={visible} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene items={visible} peripheral={peripheral} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
-            {!pan && tool === "pen" && !drawing.draft.length && items.map(({ id, content, x, y, width, height }) => {
+            {!pan && tool === "pen" && !drawing.draft.length && visible.map(({ id, content, x, y, width, height }) => {
               if (content?.kind !== "path" || content.closed) return null;
               return [content.nodes[0], content.nodes[content.nodes.length - 1]].map((node, i) =>
                 <g key={id + i} transform={`translate(${x + node.x * width} ${y + node.y * height}) scale(${1 / zoom})`}>
@@ -250,7 +255,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
         interactive={!placing && !pan && !editingPath && !dragging && !marquee && tool === "select"} />}
       {showControls && hint && <div className="pointer-events-none absolute top-10 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
-      {!enabled && minimapOpen && <Minimap home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
+      {!enabled && minimapOpen && <Minimap size={size} home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
     </>
   );
 }
