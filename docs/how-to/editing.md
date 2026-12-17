@@ -1,0 +1,33 @@
+# Edit a slide on the canvas
+
+<span class="tray"><span class="tool active">Design</span><span class="tool">Animate</span></span>
+
+## Place and select
+
+1. Press <kbd>S</kbd> to pick up a slide. Move its footprint into place and click to drop it. Click the name above the slide to rename it.
+2. Press <kbd>T</kbd>, click inside the slide and type a title. Press <kbd>Esc</kbd> once to finish typing and keep the box selected. The box grows as you type until you resize it.
+3. Press <kbd>R</kbd> and drag out a rectangle. Return to **Select** with <kbd>V</kbd>. Hold <kbd>Shift</kbd> and click to add to the selection, or drag a marquee across the objects.
+4. Click a slide **border** to select the slide itself. Change its background, gradient or opacity in the upper right. Enable **Page number** to place an editable number near the lower right.
+
+An object dragged onto a slide travels with that slide. Deleting a slide also deletes its contents. To keep an object, move it outside the slide first.
+
+## Adjust a layout
+
+| To do this | Use |
+| --- | --- |
+| Pan without changing tools | Hold <kbd>Space</kbd> and drag in Design. |
+| Duplicate in place and move the copy | Hold Option on Mac or Alt on Windows while dragging. Add Shift to constrain the direction. |
+| Edit a number | Drag horizontally over the field. Hold Shift for tenths, or click to type. |
+| Resize a group without scaling text and strokes | Drag a selection handle with **Select**. Hold Shift to keep the aspect ratio. |
+| Scale a group including text and strokes | Press <kbd>K</kbd> and drag a handle. |
+| Reopen a tool family | Right-click the tool with the small corner triangle, or drag from it and release over a choice. |
+
+**Group** objects when their relative positions should stay together. Select them and press <kbd>⌘</kbd>+<kbd>G</kbd> or <kbd>Ctrl</kbd>+<kbd>G</kbd>. Double-click to work inside the group. Press <kbd>Esc</kbd> to step out. Add Shift to the group shortcut to ungroup.
+
+**Frame** objects when the container should arrange them. Press <kbd>F</kbd>, draw a frame and drop items inside. Choose a row or column in its properties. Use **Fill** to share available space, **Hug** to follow the contents, or **Fixed** for a specific dimension. Watch the footprint before releasing a drop to check which container will receive it.
+
+## Reuse a design
+
+Select an object or slide border and press <kbd>Tab</kbd>. Type a new name and press <kbd>Enter</kbd> to save a template in this deck. Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.
+
+For a second version of a layout, undo to the branching point and make the new edit. Open **Undo Tree** to switch between versions. See the [shortcut reference](../usage/shortcuts.md) for keyboard navigation.

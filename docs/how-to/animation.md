@@ -1,0 +1,28 @@
+# Animate a change
+
+<span class="tray animate"><span class="tool">Design</span><span class="tool active">Animate</span></span>
+
+## Move once, then reveal a label
+
+1. In Design, draw a circle and a text label. Hover over the slide and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The timeline starts at **0** on a new slide. On a slide you have animated before, click **0** to return to its initial state.
+2. Click the label’s visibility dot to hide it. The faint outline lets you find the label while editing.
+3. Press <kbd>→</kbd> at the end of the timeline to add a keyframe. Drag the circle to its destination. Turn on **Show shadows** to compare with the previous pose.
+4. Click the movement line on the canvas. Set **Duration** to 0.6 seconds and **Easing** to **Ease**. The duration belongs to this movement.
+5. Press <kbd>→</kbd> again and click the label’s dot to show it. Click the short line between **1** and **2** on the timeline. Choose **Automatic** and a delay of 0 for a reveal after the move, or **On click** to wait for the presenter.
+6. Return to **0** and press <kbd>Space</kbd> to preview. Drag along a timeline interval to inspect intermediate positions. Double-click an interval to split it at the position you clicked.
+
+Edits carry forward until another keyframe changes the same property. A new, untouched keyframe disappears when you leave it. To stagger two changes, put the second on a later keyframe. To change how long each takes, edit its own link.
+
+## Turn one object into another
+
+Create the source on the earlier keyframe. Advance, switch to Design with Shift+Tab and draw the destination. Switch back to Animate, enable **Show shadows** and choose **Connect** (<kbd>C</kbd>). Drag from the previous object’s shadow to the current object. Release when the destination snaps into focus.
+
+Click the link symbol midway along the line to edit the transition. For text, try **Move** with **Word** and **Content** to keep repeated words recognizable. **Morph** interpolates shapes. **Crossfade** dissolves between appearances. To break a link, select it and press Delete.
+
+To call attention to an existing object, advance past frame 0, choose **Emphasis** (<kbd>E</kbd>) and click the object. Click its marker to configure the effect. It plays at the start of that keyframe without adding a timeline step.
+
+## Connect two slides
+
+In Design, hover over the first slide’s edge. Drag from its connection point to the next slide. Click the resulting arrow to edit timing and easing in place. The sparkle button opens the two endpoint poses for object-level transitions. **Disconnect slides** removes the route.
+
+The triangle marks the start and the square marks the end. By default, the first slide starts the presentation and the longest route determines the end. Click a marker to pin that endpoint, then click it again to release it. A slide’s page number counts the shortest route from the start, with the start numbered 1. Slides without a route from the start have a blank number.
