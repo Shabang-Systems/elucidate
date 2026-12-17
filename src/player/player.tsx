@@ -1,3 +1,4 @@
+import { Preload } from "./preload";
 import { useCallback, useEffect, useState } from "react";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -76,6 +77,7 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
     </button>}
   </>;
   return <main className="grid h-dvh place-items-center bg-canvas">
+    <Preload deck={deck} owner={deck.animation?.start ?? deck.order[0]}/>
     <section className="grid w-80 max-w-[90vw] gap-6 text-tray-icon">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{name}</h1>

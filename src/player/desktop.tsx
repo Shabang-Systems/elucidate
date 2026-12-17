@@ -1,3 +1,4 @@
+import { Preload } from "./preload";
 import { useCallback, useEffect, useState } from "react";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -20,5 +21,8 @@ export function DesktopPresenter() {
     return () => { void stop.then(dispose => dispose()); };
   }, [owner]);
   return monitor && deck.slides[monitor.current.owner] && (!monitor.next || deck.slides[monitor.next.owner])
-    ? <Presenter deck={deck} monitor={monitor} send={send}/> : null;
+    ? <>
+      <Preload deck={deck} owner={monitor.current.owner} next={monitor.next?.owner}/>
+      <Presenter deck={deck} monitor={monitor} send={send}/>
+    </> : null;
 }
