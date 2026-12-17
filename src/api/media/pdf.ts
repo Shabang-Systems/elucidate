@@ -2,7 +2,8 @@ import { readAsset, saveAsset } from "./assets";
 import { CMapReaderFactory, StandardFontDataFactory } from "./pdf-fonts";
 import { getDocument, GlobalWorkerOptions, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import worker from "../../../vendor/pdfjs/pdf.worker.min.mjs?url";
-import type { Box, Content, Point } from "../scene";
+import { convexClip, type PdfClip } from "./pdf-clip";
+import type { Box, Content } from "../scene";
 import type { ObjectStyle } from "../style";
 import { defaultFrame, transparent } from "../style";
 import { appendPath, paintPath } from "./pdf-path";
@@ -13,7 +14,7 @@ GlobalWorkerOptions.workerSrc = worker;
 export type Artwork = Box & { content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
-  clips?: Point[][];
+  clips?: PdfClip[];
   width: number;
   fill: string;
   stroke: string;
@@ -41,6 +42,7 @@ async function decodePage(page: Page, persist: boolean) {
     strokeAlpha: 1,
   };
   const stack: Graphics[] = [];
+  let clipping = false;
   const paths: Parameters<typeof appendPath>[0] = [];
   for (const [i, op] of fnArray.entries()) {
     const args = argsArray[i] ?? [];
@@ -63,12 +65,16 @@ async function decodePage(page: Page, persist: boolean) {
       }
     } else if (op === OPS.constructPath)
       appendPath(paths, state.transform, args[0] as number[], args[1] as number[]);
-    else if (op === OPS.clip || op === OPS.eoClip) {
-      const rect = paths[0];
-      if (paths.length === 1 && rect.rectangle && rect.nodes.length === 4)
-        state.clips = [...(state.clips ?? []), rect.nodes];
-    } else if (op >= OPS.stroke && op <= OPS.endPath) {
+    else if (op === OPS.clip || op === OPS.eoClip) clipping = true;
+    else if (op >= OPS.stroke && op <= OPS.endPath) {
       if (op !== OPS.endPath) paintPath(items, paths, state, op);
+      // A clip takes effect after the current path has been painted.
+      if (clipping && paths.length === 1) {
+        const { nodes, rectangle } = paths[0];
+        const clip = convexClip(nodes, !!rectangle);
+        if (clip) state.clips = [...(state.clips ?? []), clip];
+      }
+      clipping = false;
       paths.length = 0;
     } else if (op >= OPS.beginText && op <= OPS.showText) await textOperator(page, items, state, op, args);
     else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);

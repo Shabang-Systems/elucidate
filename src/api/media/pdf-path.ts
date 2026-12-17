@@ -1,4 +1,5 @@
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
+import { clipPolygon } from "./pdf-clip";
 import { fitPath, type Knot } from "../path";
 import { defaultPath, transparent } from "../style";
 import type { Artwork, Graphics } from "./pdf";
@@ -58,6 +59,14 @@ export function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, o
     strokeWidth: stroke ? Math.min(100, (state.width || 1) * scale) : 0,
   };
   const opacity = fill ? state.alpha : state.strokeAlpha;
+  if (fill && !stroke && state.clips) {
+    for (const clip of state.clips) {
+      paths = paths.map(part => {
+        const nodes = clipPolygon(part.nodes, clip);
+        return nodes === part.nodes ? part : { nodes, closed: true };
+      });
+    }
+  }
   // Nonzero fills compute winding across the entire paint operation. Splitting
   // the contours paints over counters in outlined type when a PDF is edited.
   if (paths.length > 1 && (op === OPS.fill || op === OPS.fillStroke || op === OPS.closeFillStroke)) {
