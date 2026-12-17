@@ -4,7 +4,7 @@ import { dataUrl, imageSources, readAsset } from "../api/media/assets";
 import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 
-async function playerHtml(scene: Scene) {
+async function playerHtml(scene: Scene, file?: string) {
   const { library, alignment, ...deck } = scene;
   const sources = imageSources(deck);
   for (const src of fontSources(deck.objects, deck.animation)) sources.add(src);
@@ -22,7 +22,7 @@ async function playerHtml(scene: Scene) {
     if (blob) assets[src] = await dataUrl(blob);
   }
   const { js, css } = await import("virtual:player");
-  const json = JSON.stringify({ deck, assets }).replace(/</g, "\\u003c");
+  const json = JSON.stringify({ deck, assets, file }).replace(/</g, "\\u003c");
   const html = `<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${STRINGS.files.name}</title><style>${css}</style><div id="root"></div>
 <script type="application/json" id="deck">${json}</script><script>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
@@ -30,13 +30,13 @@ async function playerHtml(scene: Scene) {
 }
 
 export type Format = "html" | "pdf" | "pptx";
-export async function exportDeck(scene: Scene, format: Format, builds = false) {
+export async function exportDeck(scene: Scene, format: Format, builds = false, file?: string) {
   if (isTauri()) {
     const choice = await invoke<boolean | null>("choose_export", { format, builds, label: STRINGS.player.builds });
     if (choice === null) return;
     builds = choice;
   }
-  const bytes = format === "html" ? await playerHtml(scene) : await (await import("./pages")).staticExport(scene, format, builds);
+  const bytes = format === "html" ? await playerHtml(scene, file) : await (await import("./pages")).staticExport(scene, format, builds);
   if (isTauri()) return invoke("write_export", bytes);
   const a = document.createElement("a");
   a.download = STRINGS.files.name + "." + format;

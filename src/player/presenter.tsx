@@ -6,7 +6,8 @@ import { Stage } from "./stage";
 import type { Action, Monitor } from "./use-show";
 
 const s = STRINGS.player;
-type Controls = { send: (action: Action) => void; deck: Scene; monitor: Monitor };
+export type PresenterLayout = "next" | "current" | "both";
+type Controls = { layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
 
 function Timer() {
   const [paused, pause] = useState(false);
@@ -30,7 +31,7 @@ function Timer() {
   </div>;
 }
 
-export function Presenter({ send, deck, monitor }: Controls) {
+export function Presenter({ send, deck, monitor, layout = "next", progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   return <main className="grid h-dvh grid-rows-[auto_1fr_auto] gap-4 bg-canvas p-5 pt-10 text-tray-icon select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
     <div className="flex items-center justify-between"><Timer/>
@@ -40,16 +41,24 @@ export function Presenter({ send, deck, monitor }: Controls) {
         <button title={s.exit} onClick={() => send("exit")}><X/></button>
       </div>
     </div>
-    <div className="grid min-h-0 grid-rows-[auto_1fr] gap-2">
-      <div className="flex items-center gap-1 text-sm font-medium">
-        {s.next} · {next ? deck.slides[next.owner].name || STRINGS.editor.slide : s.end}
-        {options.length > 1 && <button title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
-      </div>
-      <div className="min-h-0">{next && <Stage deck={deck} cue={next}/>}</div>
+    <div className={layout === "both" ? "grid min-h-0 grid-cols-2 gap-4" : "grid min-h-0"}>
+      {(["current","next"] as const).map(which => {
+        if (layout !== "both" && layout !== which) return null;
+        const cue = which === "current" ? current : next;
+        const name = cue && deck.slides[cue.owner].name;
+        return <section key={which} className="grid min-h-0 min-w-0 grid-rows-[2rem_1fr] gap-2">
+          <div className="flex items-center gap-3 text-sm font-medium">
+            {cue ? s[which] : s.end}
+            {name && name !== STRINGS.editor.slide && <span className="truncate text-control-muted">{name}</span>}
+          </div>
+          {cue && <div className="min-h-0"><Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/></div>}
+        </section>;
+      })}
     </div>
     <div className="flex items-center justify-between">
-      <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length} · {deck.slides[current.owner].name || STRINGS.editor.slide}</span>
+      <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length}</span>
       <div className="flex gap-3">
+        {options.length > 1 && <button title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
         <button title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
         <button title={s.next} disabled={!next} onClick={() => send("next")}><ArrowRight/></button>
       </div>

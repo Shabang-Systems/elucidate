@@ -1,7 +1,7 @@
 import { beforeHistory, finishGesture, settled } from "./history";
 import { store } from "./store";
 import { setDesk } from "./cels/studio";
-import { present, exporting } from "./workspace";
+import { deckName, present, exporting } from "./workspace";
 import { exportDeck, type Format } from "../player/export";
 
 export async function runPresentation(command: "present" | Format, builds = false) {
@@ -16,7 +16,7 @@ export async function runPresentation(command: "present" | Format, builds = fals
   if (command === "present") return store.dispatch(present(true));
   store.dispatch(exporting("busy"));
   try {
-    await exportDeck(studio.base, command, builds);
+    await exportDeck(studio.base, command, builds, workspace.path ? deckName(workspace.path) : undefined);
     store.dispatch(exporting("idle"));
   } catch (error) {
     console.error(error);
