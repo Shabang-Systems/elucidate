@@ -39,7 +39,14 @@ function Wire({ a, b, active, open }: { a: Point; b: Point; active: boolean; ope
   </g>;
 }
 
-export function SlideConnections({ items, camera: { x,y,zoom }, interactive }: { items: Item[]; camera: Camera; interactive: boolean }) {
+type ConnectionProps = {
+  items: Item[];
+  camera: Camera;
+  interactive: boolean;
+  moving?: { id: string; origin: Point };
+};
+
+export function SlideConnections({ items, camera: { x,y,zoom }, interactive, moving }: ConnectionProps) {
   const dispatch = useAppDispatch();
   const data = useAppSelector(selectAnimation);
   // A lone mark hugs the title. Hover reveals the other choice farther out.
@@ -55,9 +62,13 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive }: {
   const all = useAppSelector(state => state.studio.showLinks);
   const [hover, setHover] = useState<string>();
   const [drag, setDrag] = useState<Drag>();
-  const slides = useMemo(() => new Map(items.filter(s => s.kind === "slide").map(s => [s.id, {
-    ...s, x: x+s.x*zoom, y: y+s.y*zoom, width: s.width*zoom, height: s.height*zoom,
-  }])), [items,x,y,zoom]);
+  const slides = useMemo(() => new Map(items.filter(s => s.kind === "slide").map(s => {
+    // Overlay controls live in screen space, outside the artwork's drag transform.
+    const origin = moving?.id === s.id ? moving.origin : s;
+    return [s.id, {
+      ...s, x: x+origin.x*zoom, y: y+origin.y*zoom, width: s.width*zoom, height: s.height*zoom,
+    }];
+  })), [items,x,y,zoom,moving]);
   const links = Object.entries(data.slideLinks ?? {});
   useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => setDrag(undefined), { enabled: !!drag });
   useEffect(() => {
@@ -113,11 +124,11 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive }: {
       if (flag >= 0) mark(drag.from.id,flag);
       else if (target) connect(drag.from.id,target.id);
     }} onLostPointerCapture={() => setDrag(undefined)} onPointerCancel={() => setDrag(undefined)}>
-    {interactive && links.map(([id,link]) => {
+    {(interactive || moving) && links.map(([id,link]) => {
       const from = slides.get(link.from), to = slides.get(link.to);
       if (!from || !to) return null;
       return <Wire key={id} a={nearest(from,center(to))} b={nearest(to,center(from))}
-        active={!!all || hover === from.id || hover === to.id} open={() => open(id,to.id)} />;
+        active={!!all || hover === from.id || hover === to.id} open={interactive ? () => open(id,to.id) : undefined} />;
     })}
     {active && <g data-port="">
       {!drag && ports(active).map((p,i) => <g key={i} transform={`translate(${p.x} ${p.y})`}
