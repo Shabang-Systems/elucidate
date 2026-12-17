@@ -29,3 +29,15 @@ test("onion skin only includes changed, visible marks on the focused slide", () 
   expect(onionLayer(items, current, "s")).toEqual([object]);
   expect(onionLayer(undefined, current, "s")).toEqual([]);
 });
+
+test("the oldest sheet never doubles a mark already on either newer sheet", () => {
+  const mark: Item = { ...box, id: "a", kind: "object", parent: "s" };
+  const current = new Map([["a", { ...mark, x: 120 }]]);
+  const previous = new Map([["a", { ...mark, x: 60 }]]);
+  expect(onionLayer([mark], current, "s", previous)).toEqual([mark]);
+  for (const x of [60, 120]) {
+    expect(onionLayer([{ ...mark, x }], current, "s", previous)).toEqual([]);
+  }
+  previous.set("a", { ...mark, show: false });
+  expect(onionLayer([mark], current, "s", previous)).toEqual([mark]);
+});

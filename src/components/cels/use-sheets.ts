@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { restoreScene } from "../../api/slides";
 import { selectOwner, selectIndex, selectAnimation } from "../../api/cels/studio";
@@ -12,8 +12,9 @@ export function useSheets() {
   const dispatch = useAppDispatch();
   const owner = useAppSelector(selectOwner);
   const index = useAppSelector(selectIndex);
-  const { base, progress, enabled, positions, draft, pending, slide } = useAppSelector(state => state.studio);
+  const { base, progress, enabled, ghosts, positions, draft, pending, slide } = useAppSelector(state => state.studio);
   const [sheets, setSheets] = useState<Sheets>();
+  const [earlier, setEarlier] = useState<ReturnType<typeof sceneItems>>();
   const [sampled, setSampled] = useState<{ scene: Scene; fraction: number; index: number }>();
   const latest = useRef(0);
   const sampling = progress !== undefined;
@@ -35,6 +36,17 @@ export function useSheets() {
       }).catch(error => { if (active) console.error(error); });
     return () => { active = false; };
   }, [dispatch, base, owner, index, enabled, draft, positions, pending]);
+
+  // The older shadow is visual only. Never hold up edits or playback for it.
+  useEffect(() => {
+    setEarlier(undefined);
+    if (!enabled || !ghosts || pending || sampling || index < 2 || !owner) return;
+    let active = true;
+    sample(base, { owner, index: index - 2 }, 1, positions)
+      .then(scene => { if (active) setEarlier(sceneItems(scene)); })
+      .catch(error => { if (active) console.error(error); });
+    return () => { active = false; };
+  }, [enabled, ghosts, pending, sampling, index, owner, base, positions]);
 
   useLayoutEffect(() => {
     latest.current = progress ?? 0;
@@ -92,7 +104,7 @@ export function useSheets() {
     before, after: current, progress: sampled.fraction, changes, morphs, timings: stack.timings,
   } : undefined;
   const sampleItems = motion && sampled ? sceneItems(sampled.scene) : undefined;
-  return { before, motion, displayedIndex: sheets?.index, sample: enabled
+  return { before, earlier: before && earlier, motion, displayedIndex: sheets?.index, sample: enabled
     ? sampleItems?.filter(item => item.id === slide || item.parent === slide)
     : sampleItems };
 }

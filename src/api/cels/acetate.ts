@@ -1,17 +1,18 @@
 import type { Item } from "../../components/scene";
 import type { Box } from "../scene";
 
-export function onionLayer(items: Item[] | undefined, current: Map<string, Item>, slide: string) {
+export function onionLayer(items: Item[] | undefined, current: Map<string, Item>, slide: string, nearer?: Map<string, Item>) {
   if (!items) return [];
   const marks = items.filter(item => {
     if (item.parent !== slide || item.show === false || item.opacity === 0) return false;
-    const other = current.get(item.id);
-    if (!other || other.show === false) return true;
-    return item.x !== other.x || item.y !== other.y || item.width !== other.width || item.height !== other.height
-      || (item.rotation ?? 0) !== (other.rotation ?? 0) || (item.opacity ?? 1) !== (other.opacity ?? 1)
-      || JSON.stringify(item.content) !== JSON.stringify(other.content)
-      || JSON.stringify(item.style) !== JSON.stringify(other.style)
-      || JSON.stringify(item.paragraphs) !== JSON.stringify(other.paragraphs);
+    return [current.get(item.id), nearer?.get(item.id)].every(other => {
+      if (!other || other.show === false) return true;
+      return item.x !== other.x || item.y !== other.y || item.width !== other.width || item.height !== other.height
+        || (item.rotation ?? 0) !== (other.rotation ?? 0) || (item.opacity ?? 1) !== (other.opacity ?? 1)
+        || JSON.stringify(item.content) !== JSON.stringify(other.content)
+        || JSON.stringify(item.style) !== JSON.stringify(other.style)
+        || JSON.stringify(item.paragraphs) !== JSON.stringify(other.paragraphs);
+    });
   });
   if (!marks.some(m => m.frame)) return marks;
   // Preserve clipping geometry without painting a second copy of the frame.

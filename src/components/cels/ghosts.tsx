@@ -3,14 +3,14 @@ import { onionLayer, projectFilm } from "../../api/cels/acetate";
 import Scene, { type Item } from "../scene";
 
 type Props = {
-  items: Item[]; before?: Item[]; children: React.ReactNode;
+  items: Item[]; before?: Item[]; earlier?: Item[]; children: React.ReactNode;
   zoom: number; index: number; slide: string; ghosts: boolean;
 };
 
-function Onion({ items, zoom }: { items: Item[]; zoom: number }) {
+function Onion({ items, zoom, depth }: { items: Item[]; zoom: number; depth: "before" | "earlier" }) {
   const id = useId().replace(/:/g, "");
   if (!items.length) return null;
-  return <g opacity={0.2} filter={`url(#${id})`} data-onion="before">
+  return <g opacity={depth === "before" ? 0.14 : 0.06} filter={`url(#${id})`} data-onion={depth}>
     <defs><filter id={id} colorInterpolationFilters="sRGB">
       <feFlood floodColor="var(--color-slide-label)" />
       <feComposite in2="SourceAlpha" operator="in" />
@@ -67,7 +67,7 @@ function Film({ box, zoom, direction, items, children }: { box: Item; zoom: numb
   </>;
 }
 
-export function Ghosts({ items, before, zoom, slide, index, ghosts, children }: Props) {
+export function Ghosts({ items, before, earlier, zoom, slide, index, ghosts, children }: Props) {
   const previous = useRef({ slide, index, items });
   const [turn, setTurn] = useState<{ direction: number; items: Item[] }>();
   useLayoutEffect(() => {
@@ -81,10 +81,12 @@ export function Ghosts({ items, before, zoom, slide, index, ghosts, children }: 
     previous.current = { slide, index, items };
   }, [slide, index, items]);
   const current = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  const nearer = useMemo(() => new Map(before?.map(item => [item.id, item])), [before]);
   const box = current.get(slide);
   return <>
     {ghosts && <g pointerEvents="none" aria-hidden="true">
-      <Onion items={onionLayer(before, current, slide)} zoom={zoom} />
+      <Onion depth="earlier" items={onionLayer(earlier, current, slide, nearer)} zoom={zoom} />
+      <Onion depth="before" items={onionLayer(before, current, slide)} zoom={zoom} />
     </g>}
     {box && turn ? <Film key={index} box={box} zoom={zoom} {...turn}>{children}</Film> : children}
   </>;

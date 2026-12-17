@@ -4,13 +4,12 @@ import { animate, seek } from "../../api/cels/studio";
 import { editPath, setSelection } from "../../api/slides";
 import { sample } from "../../api/cels/preview";
 import { splitCel } from "../../api/cels/author";
-import { playbackDuration } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
 import { useCel } from "./use-cel";
 
 export function Interval({ at, progress }: { at: number; progress?: number }) {
   const dispatch = useAppDispatch();
-  const { owner, data, transition } = useCel(at);
+  const { owner, data } = useCel(at);
   const { base, inspect, draft, positions, pending } = useAppSelector(state => state.studio);
   const drag = useRef<{ start: number; moved: boolean } | null>(null);
   const select = (progress?: number) => {
@@ -22,7 +21,6 @@ export function Interval({ at, progress }: { at: number; progress?: number }) {
     const box = e.currentTarget.getBoundingClientRect();
     return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
   };
-  const cut = !playbackDuration(transition);
   return <button type="button" data-interval={at} title={STRINGS.animation.scrubbing}
     aria-label={STRINGS.animation.transition + " " + at} aria-pressed={inspect === at}
     className="group relative grid h-9 w-8 touch-none cursor-pointer items-center active:cursor-ew-resize"
@@ -54,7 +52,7 @@ export function Interval({ at, progress }: { at: number; progress?: number }) {
       dispatch(animate(next));
       dispatch(seek({ owner, index: at, focused: true }));
     }}>
-    <span className={`border-t-2 border-tray-edge group-hover:border-tool-active group-aria-pressed:border-tool-active ${cut ? "border-dotted" : ""}`} />
+    <span className="border-t-2 border-tray-edge group-hover:border-tool-active group-aria-pressed:border-tool-active" />
     {progress === undefined && <span aria-hidden className="pointer-events-none absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full border border-tool-active/60 bg-tray group-hover:border-tool-active group-aria-pressed:border-tool-active group-aria-pressed:bg-tool-active" />}
     {progress !== undefined && <span className="absolute h-5 w-0.5 bg-tool-active" style={{ left: progress * 100 + "%" }} />}
   </button>;

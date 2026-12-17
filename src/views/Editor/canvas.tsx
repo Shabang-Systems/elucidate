@@ -172,7 +172,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
             {enabled && !previewing ? <>
               <Scene items={items.filter(item => item.kind === "slide")} zoom={zoom} />
-              <Ghosts items={items} before={sheets.before} slide={slide} zoom={zoom} ghosts={ghosts}
+              <Ghosts items={items} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts}
                 index={sheets.displayedIndex ?? index}>
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
