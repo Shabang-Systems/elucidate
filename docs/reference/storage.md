@@ -88,3 +88,14 @@ Keywords are lowercased before hyphen conversion. String values retain case, inc
 - **PowerPoint** imports into an empty deck can include `assets/<first-slide-uuid>.pptx` and a JSON index for export. Preserve both. The editable outline, layout and animation files drive playback. Preserving the source may also preserve notes or hidden slides in an export. Structural changes can require flattened output.
 
 See [Data exchange](api.md) for complete embedded records and clipboard fragments.
+
+## File errors
+
+If an edit pauses the canvas, the alert identifies the file. A location such as
+`layout.lisp:2:3` means line 2, column 3. Both start at 1. The underline
+marks the offending text or the position of a missing delimiter.
+
+For example, a file starting with `:version 1` needs an opening `(` before
+`:version` and a matching `)` after its last field. Correct the file and save
+it to resume editing. If the error appeared while opening a deck, reopen it
+after saving the correction.

@@ -23,7 +23,7 @@ if (isTauri()) {
   };
   const subscriptions = Promise.all([
     window.listen("document-changed", reload),
-    window.listen("deck-open-failed", () => { store.dispatch(failed()); }),
+    window.listen<string>("deck-open-failed", event => { store.dispatch(failed(event.payload)); }),
     window.listen<string>("deck-opened", event => ready(event.payload)),
   ]);
   void subscriptions.then(() => invoke<string | null>("deck_path")).then(ready);

@@ -1,3 +1,4 @@
+import { StorageAlert } from "../../components/storage-alert";
 import { useClipboard } from "./useClipboard";
 import { editorCommand } from "../../api/tool-menu";
 import { runPresentation } from "../../api/presentation";
@@ -188,12 +189,7 @@ export default function Editor() {
         event.dataTransfer.dropEffect = enabled ? "none" : "copy";
       }
     }} data-animation={enabled} className="relative h-dvh overflow-hidden bg-canvas">
-      {issue && <div role="alert" className="absolute inset-0 z-50 flex items-start justify-center pt-4">
-        <div className="max-w-full rounded-md border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray">
-          {STRINGS.storagePaused}
-          <div className="text-ink wrap-anywhere">{issue}</div>
-        </div>
-      </div>}
+      {issue && <StorageAlert issue={issue} />}
       {templateTarget && <Templates id={templateTarget} />}
       <Canvas pan={active === "pan"} editSource={media.open} />
       <input hidden ref={media.input} type="file" multiple aria-label={STRINGS.media.title}

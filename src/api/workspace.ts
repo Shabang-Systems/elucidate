@@ -3,7 +3,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 const workspace = createSlice({
   name: "workspace",
-  initialState: { importing: "idle" as "busy" | "idle" | "failed", format: null as "pdf" | "pptx" | null, path: isTauri() ? undefined : "", failed: false, busy: false, templateTarget: null as string | null, presenting: false, exporting: "idle" as "busy" | "idle" | "failed" },
+  initialState: { importing: "idle" as "busy" | "idle" | "failed", format: null as "pdf" | "pptx" | null, path: isTauri() ? undefined : "", failed: null as string | null, busy: false, templateTarget: null as string | null, presenting: false, exporting: "idle" as "busy" | "idle" | "failed" },
   reducers: {
     exportOptions(state, action: PayloadAction<"pdf" | "pptx" | null>) { state.format = action.payload; },
     present(state, action: PayloadAction<boolean>) { state.presenting = action.payload; },
@@ -15,11 +15,11 @@ const workspace = createSlice({
     },
     choosing(state, action: PayloadAction<boolean>) {
       state.busy = action.payload;
-      state.failed = false;
+      state.failed = null;
     },
-    failed(state) {
+    failed(state, action: PayloadAction<string>) {
       state.busy = false;
-      state.failed = true;
+      state.failed = action.payload;
     },
   },
 });
@@ -38,7 +38,7 @@ export function chooseDecks(create: boolean, recent?: string) {
       dispatch(choosing(false));
     } catch (error) {
       console.error(error);
-      dispatch(failed());
+      dispatch(failed(String(error)));
     }
   };
 }

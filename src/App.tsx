@@ -1,3 +1,4 @@
+import { StorageAlert } from "./components/storage-alert";
 import { useCallback } from "react";
 import { ExportOptions } from "./components/export-options";
 import { Player } from "./player/player";
@@ -39,7 +40,7 @@ function App() {
       {load === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(importing("idle"))}>{STRINGS.files.importError}</button>}
       {status === "busy" && <progress aria-label={STRINGS.player.export} className="fixed inset-x-0 top-0 z-50 h-1 w-full accent-ocean"/>}
       {status === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(exporting("idle"))}>{STRINGS.player.failed}</button>}
-      {failed && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(choosing(false))}>{STRINGS.files.error}</button>}
+      {failed && <StorageAlert issue={failed} dismiss={() => dispatch(choosing(false))}/>}
     </HashRouter>
   );
 }
