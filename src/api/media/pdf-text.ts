@@ -44,9 +44,9 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     state.line = new DOMMatrix(op === OPS.beginText ? undefined : (args as number[]));
     state.advance = 0;
   } else if (op === OPS.setFont) {
-    state.font = await new Promise((resolve) =>
-      page.commonObjs.get(String(x), (font) => resolve((font ?? {}) as Font)),
-    );
+    // PDF.js can return an error string when a font fails to load.
+    const font = await new Promise<unknown>(resolve => page.commonObjs.get(String(x), resolve));
+    state.font = font && typeof font === "object" ? font as Font : {};
     state.size = y;
   } else if (op === OPS.setLeading) state.leading = x;
   else if (op === OPS.setTextRise) state.rise = x;
@@ -66,6 +66,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     const alphabet = alphabets.get(state.font) ?? new Map();
     alphabets.set(state.font, alphabet);
     let complete = true;
+    let metricsOnly = true;
     const outline = (char: string, x: number, y: number) => {
       const key = state.font.loadedName + "_path_" + char;
       const d = page.commonObjs.has(key) && page.commonObjs.get(key);
@@ -81,6 +82,10 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         if (glyph.unicode.trim() && state.size) {
           const position = advance / state.size;
           const program = glyph.operatorListId && state.font.charProcOperatorList?.[glyph.operatorListId];
+          // Some PDFs draw the letters as paths and add a searchable Type 3
+          // layer whose glyphs carry widths only. Substituting ink doubles it.
+          if (!program || program.fnArray.some(op => op !== OPS.setCharWidth && op !== OPS.setCharWidthAndBounds))
+            metricsOnly = false;
           const d = program && glyphProgram(program, state.font.fontMatrix);
           if (d) paths.push({ d, x: position, y: 0 });
           else if (!program || d === undefined) outline(glyph.fontChar, position, 0);
@@ -96,7 +101,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
       }
     }
     state.advance += advance * state.scale;
-    if (!text.trim() || state.mode % 4 === 3 || !state.size) return;
+    if (metricsOnly || !text.trim() || state.mode % 4 === 3 || !state.size) return;
     const name = state.font.name ?? "";
     const bold = state.font.bold || /bold|black/i.test(name),
       italic = state.font.italic || /italic|oblique/i.test(name);

@@ -176,8 +176,11 @@ fn local_import_fixture() {
     let file = std::env::var("ELUCIDATE_IMPORT_FIXTURE").unwrap();
     let mut f = Fixture::new();
     let edit: serde_json::Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
-    let expected: crate::document::scene::animation::Animation =
-        serde_json::from_value(edit["animation"].clone()).unwrap();
+    let expected: crate::document::scene::animation::Animation = if edit["type"] == "importPdf" {
+        Default::default()
+    } else {
+        serde_json::from_value(edit["animation"].clone()).unwrap()
+    };
     f.edit(edit.clone());
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
@@ -187,7 +190,13 @@ fn local_import_fixture() {
     assert_eq!(scene.object_order, source.object_order);
     for page in edit["pages"].as_array().unwrap() {
         let id = page["id"].as_str().unwrap();
-        assert_eq!(scene.slides[id].notes.as_deref(), page["notes"].as_str());
+        if edit["type"] == "importPdf" {
+            for item in page["items"].as_array().unwrap() {
+                assert!(scene.objects.contains_key(item["id"].as_str().unwrap()));
+            }
+        } else {
+            assert_eq!(scene.slides[id].notes.as_deref(), page["notes"].as_str());
+        }
     }
     for (id, object) in &source.objects {
         if matches!(
