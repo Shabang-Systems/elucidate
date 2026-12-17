@@ -20,12 +20,12 @@ export function usePdfLayers(
   const sources = JSON.stringify([...new Set(items.filter((i) => i.pdf && i.pdfIndex === 0).map(pageKey))].sort());
   const pages = usePdfPages(sources, zoom);
   const paint = new Map<string, React.ReactNode>();
-  if (!pages.size) return paint;
+  if (!pages.size && sources === "[]") return paint;
   for (let i = 0; i < items.length; i++) {
     const first = items[i];
     if (!first.pdf || first.pdfIndex !== 0) continue;
     const page = pages.get(pageKey(first));
-    if (!page) continue;
+    if (!page) { paint.set(first.id, <g data-asset-pending=""><ScenePose item={first} zoom={zoom} interactive={interactive} /></g>); continue; }
     const { layout, url } = page;
     const members = items.slice(i, i + layout.items.length);
     const group = first.groups?.[first.groups.length - 1];

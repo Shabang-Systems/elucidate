@@ -1,6 +1,7 @@
 #[cfg(target_os = "macos")]
 mod color_panel;
 mod document;
+mod export;
 mod fonts;
 mod haptics;
 mod momento;
@@ -12,6 +13,7 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(export::Exports::default())
         .manage(workspace::Workspace::default())
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
@@ -21,6 +23,7 @@ pub fn run() {
                 {
                     let _ = view.destroy();
                 }
+                window.state::<export::Exports>().take(window.label());
                 window.state::<workspace::Workspace>().close(window.label());
             }
         })
@@ -31,7 +34,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(target_os = "macos")]
             color_panel::color_panel,
-            player::export_player,
+            export::choose_export,
+            export::write_export,
             player::presenter_window,
             workspace::new_window,
             workspace::deck_path,

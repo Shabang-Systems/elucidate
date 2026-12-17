@@ -1,7 +1,7 @@
 import { groupItem, viewCommands, insertMenu } from "./tool-menu";
 import { runPresentation } from "./presentation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { chooseDecks, showTemplates } from "./workspace";
+import { chooseDecks, exportOptions, showTemplates } from "./workspace";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { setDesk } from "./cels/studio";
 import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
@@ -122,8 +122,16 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       file = await Submenu.new({ text: STRINGS.files.file });
       await menu.insert(file, navigator.platform.startsWith("Mac") ? 1 : 0);
     }
-    await file.prepend({ text: STRINGS.player.export, accelerator: accelerator(SHORTCUTS.views.files.export),
-      action: () => void runPresentation("export") });
+    await file.prepend(await Submenu.new({ text: STRINGS.player.export,
+      items: (["html", "pdf", "pptx"] as const).map(format => ({
+        text: STRINGS.player[format],
+        accelerator: format === "html" ? accelerator(SHORTCUTS.views.files.export) : undefined,
+        action: () => {
+          if (format !== "html" && !navigator.platform.startsWith("Mac")) store.dispatch(exportOptions(format));
+          else void runPresentation(format);
+        },
+      })),
+    }));
     for (const key of ["open", "window", "create"] as const) {
       await file.prepend({
         text: STRINGS.files[key], accelerator: accelerator(SHORTCUTS.views.files[key]),

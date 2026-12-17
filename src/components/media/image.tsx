@@ -20,8 +20,8 @@ export function ImageObject({ src, width, height }: { src: string; width: number
       if (link) URL.revokeObjectURL(link);
     };
   }, [src]);
-  if (url === null) return <ImageOff x={width / 2 - 12} y={height / 2 - 12} className="text-control-muted" />;
+  if (url === null) return <ImageOff data-asset-failed="" x={width / 2 - 12} y={height / 2 - 12} className="text-control-muted" />;
   return url ? (
     <image href={url} width={width} height={height} preserveAspectRatio="none" onError={() => setUrl(null)} />
-  ) : null;
+  ) : <g data-asset-pending=""/>;
 }

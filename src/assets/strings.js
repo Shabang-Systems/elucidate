@@ -1,9 +1,9 @@
 export const STRINGS = {
   player: {
-    present: "Present", export: "Export HTML Player…", presenter: "Presenter", fullscreen: "Full screen",
+    present: "Present", export: "Export", html: "HTML…", pdf: "PDF…", pptx: "PPTX…", builds: "Export each keyframe", presenter: "Presenter", fullscreen: "Full screen",
     next: "Next", previous: "Previous", restart: "Restart", end: "End", exit: "Exit presentation",
     pause: "Pause timer", resume: "Resume timer", reset: "Reset timer", blackout: "Blackout", branch: "Change route",
-    failed: "Couldn’t export the player. Check the deck assets and destination.",
+    failed: "Couldn’t export the deck. Check the deck assets and destination.",
   },
   gradient: { title: "Gradient", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },
   templates: { title: "Templates", search: "Find or create a template", remove: "Delete template" },

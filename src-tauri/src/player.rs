@@ -43,32 +43,3 @@ pub fn presenter_window(window: WebviewWindow, open: bool, title: String) -> Res
     view.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())
 }
-
-#[tauri::command(async)]
-pub fn export_player(
-    window: WebviewWindow,
-    request: tauri::ipc::Request<'_>,
-) -> Result<(), String> {
-    let path = crate::workspace::deck_path(window).ok_or("no_document")?;
-    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
-        return Err("invalid_player".into());
-    };
-    let name = path.file_stem().unwrap_or_default().to_string_lossy();
-    let Some(mut target) = rfd::FileDialog::new()
-        .set_file_name(format!("{name}.html"))
-        .add_filter("HTML", &["html"])
-        .save_file()
-    else {
-        return Ok(());
-    };
-    if !target
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("html"))
-    {
-        target.as_mut_os_string().push(".html");
-        if target.exists() {
-            return Err("already_exists".into());
-        }
-    }
-    std::fs::write(target, bytes).map_err(|e| e.to_string())
-}

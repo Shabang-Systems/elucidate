@@ -95,7 +95,7 @@ export default function Editor() {
   const active = heldKey ? "pan" : tool;
 
   useHotkeys(SHORTCUTS.views.editor.present, () => void runPresentation("present"), options);
-  useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("export"), { ...options, enabled: !isTauri() });
+  useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
   useEffect(() => {
     const run = (event: Event) => {
       const action = (event as CustomEvent).detail;

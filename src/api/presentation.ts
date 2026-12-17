@@ -2,9 +2,9 @@ import { beforeHistory, finishGesture, settled } from "./history";
 import { store } from "./store";
 import { setDesk } from "./cels/studio";
 import { present, exporting } from "./workspace";
-import { exportPlayer } from "../player/export";
+import { exportDeck, type Format } from "../player/export";
 
-export async function runPresentation(command: "present" | "export") {
+export async function runPresentation(command: "present" | Format, builds = false) {
   const { workspace, slides } = store.getState();
   if (!slides.order.length || workspace.presenting || workspace.exporting === "busy" || document.querySelector("dialog[open]")) return;
   window.dispatchEvent(new Event(beforeHistory));
@@ -16,7 +16,7 @@ export async function runPresentation(command: "present" | "export") {
   if (command === "present") return store.dispatch(present(true));
   store.dispatch(exporting("busy"));
   try {
-    await exportPlayer(studio.base);
+    await exportDeck(studio.base, command, builds);
     store.dispatch(exporting("idle"));
   } catch (error) {
     console.error(error);

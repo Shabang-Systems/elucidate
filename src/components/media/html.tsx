@@ -10,6 +10,7 @@ const head = `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <style>html,body{margin:0;height:100%;overflow:hidden}body{font-family:Arial,sans-serif}</style>`;
 
+export const htmlSource = new WeakMap<HTMLIFrameElement, string>();
 export type HtmlProps = { source: string; width: number; height: number };
 
 // Animate needs synchronous access for both motion and the static keyframes
@@ -20,6 +21,7 @@ export function HtmlFrame({ source, onReady }: { source: string; onReady?: (doc:
   const page = useMemo(() => head + sanitizeHtml(source), [source]);
   const frame = useRef<HTMLIFrameElement>(null);
   useLayoutEffect(() => {
+    if (frame.current) htmlSource.set(frame.current, page.slice(head.length));
     if (!synchronous) return;
     // srcDoc navigation can paint about:blank during the first motion tick.
     // Populate the sandbox synchronously before measuring either endpoint.

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { ExportOptions } from "./components/export-options";
 import { Player } from "./player/player";
 import { DesktopPresenter } from "./player/desktop";
 import { isTauri } from "@tauri-apps/api/core";
@@ -11,7 +12,7 @@ import Editor from "./views/Editor";
 import "./App.css";
 
 function App() {
-  const { path, failed, presenting, exporting: status } = useAppSelector(state => state.workspace);
+  const { path, failed, format, presenting, exporting: status } = useAppSelector(state => state.workspace);
   const dispatch = useAppDispatch();
   const deck = useAppSelector(state => presenting ? state.studio.base : undefined);
   const exit = useCallback(() => { dispatch(present(false)); }, [dispatch]);
@@ -24,6 +25,7 @@ function App() {
         <Route path="/presenter" element={<DesktopPresenter />} />
         <Route path="/welcome" element={<Welcome />} />
       </Routes>
+      {format && <ExportOptions format={format}/>}
       {status === "busy" && <progress aria-label={STRINGS.player.export} className="fixed inset-x-0 top-0 z-50 h-1 w-full accent-ocean"/>}
       {status === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(exporting("idle"))}>{STRINGS.player.failed}</button>}
       {failed && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(choosing(false))}>{STRINGS.files.error}</button>}
