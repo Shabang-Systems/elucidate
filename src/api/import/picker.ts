@@ -23,11 +23,17 @@ export function chooseImport() {
       }
       dispatch(finishGesture());
       await dispatch(settled());
-      const edit = await decodeDeck(file, getState().studio.base);
+      const base = getState().studio.base;
+      const addresses = {};
+      const edit = await decodeDeck(file, base, addresses);
       dispatch(editScene(edit));
       await dispatch(settled());
       const first = getState().slides.slides[edit.pages[0].id];
       if (!first) throw new Error("import_rejected");
+      if (!base.order.length && !base.objectOrder.length && /\.pptx$/i.test(file.name)) {
+        const { archive } = await import("./original");
+        await archive(file,getState().studio.base,addresses);
+      }
       dispatch(setSelection([]));
       dispatch(restoreCamera(fitSlide(first, innerWidth, innerHeight)));
     } catch (error) {

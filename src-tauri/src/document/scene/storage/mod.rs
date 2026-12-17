@@ -1,4 +1,5 @@
 pub(crate) mod assets;
+pub(crate) mod powerpoint;
 pub(crate) use assets::valid_asset;
 mod constraints;
 use constraints::Constraints;

@@ -81,6 +81,11 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
     }
     return doc.save();
   }
+  if (!builds) {
+    const { originalPresentation } = await import("../api/import/original");
+    const source = await originalPresentation(deck);
+    if (source) return source;
+  }
   const { default: Presentation } = await import("../../vendor/export/pptxgen.mjs");
   const doc = new Presentation();
   doc.author = STRINGS.files.name;

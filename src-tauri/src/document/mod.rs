@@ -1,6 +1,6 @@
 mod scene;
 pub(crate) use scene::storage::Session;
-pub(crate) use scene::storage::assets;
+pub(crate) use scene::storage::{assets, powerpoint};
 mod slide;
 mod viewport;
 

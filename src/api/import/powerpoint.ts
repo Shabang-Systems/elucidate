@@ -1,3 +1,4 @@
+import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import type { Animation } from "../animation";
 import { Parts, first, num } from "./xml";
@@ -6,7 +7,7 @@ import { Palette } from "./paint";
 import { Pictures } from "./picture";
 import { builds, connect, type Page } from "./timing";
 
-export async function decodePowerPoint(file: File, data: Animation) {
+export async function decodePowerPoint(file: File, data: Animation, addresses: Addresses) {
   if (file.size > 256*1024*1024) throw new Error("deck_size");
   const parts = new Parts(await JSZip.loadAsync(await file.arrayBuffer()));
   await Promise.all([document.fonts.load("16px Carlito"),document.fonts.load("bold 16px Carlito")]);
@@ -26,6 +27,9 @@ export async function decodePowerPoint(file: File, data: Animation) {
     const palette = new Palette(await parts.xml(theme),await parts.xml(master));
     const drawing = new Drawing(await parts.xml(theme),await parts.xml(master),await parts.xml(layout),palette,pictures,links,pages.length+1);
     const items = await drawing.layers(first(root,"spTree")!,new DOMMatrix().scale(scale));
+    for (const [shape,layers] of drawing.targets) {
+      for (const layer of layers) addresses[layer.id] ??= {part:key,shape};
+    }
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
       width:1920,height,x:0,y:0,items,background:palette.paint(first(root,"bgPr"),"#FFFFFF")};
     const page = {sheet,drawing,transition:first(root,"transition")};

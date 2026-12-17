@@ -40,7 +40,7 @@ fn extension(bytes: &[u8]) -> Result<&'static str, &'static str> {
 }
 
 impl Session {
-    fn assets_dir(&self) -> Result<PathBuf, &'static str> {
+    pub(super) fn assets_dir(&self) -> Result<PathBuf, &'static str> {
         let dir = self.root.join("assets");
         if dir.is_symlink() {
             return Err("invalid_asset_directory");
