@@ -83,8 +83,8 @@ export default function Bottom<T extends string>({ animation, toggle, label, too
       })}
       </div>
       {!animation && <div className={trayClass}><button disabled={!hasSlides}
-        className={buttonClass + " disabled:opacity-30"} aria-label={STRINGS.player.present} data-tooltip-id={tooltipId}
-        data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", STRINGS.player.present).replace("{key}", SHORTCUTS.views.editor.present[0].replace("mod+", navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+").replace("enter", "Enter"))}
+        className={buttonClass + " disabled:opacity-30"} aria-label={STRINGS.player.practice} data-tooltip-id={tooltipId}
+        data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", STRINGS.player.practice).replace("{key}", SHORTCUTS.views.editor.present[0].replace("mod+", navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+").replace("enter", "Enter"))}
         onClick={() => window.dispatchEvent(new CustomEvent(editorCommand, { detail: "present" }))}><Presentation size={20}/></button></div>}
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}
     </div>

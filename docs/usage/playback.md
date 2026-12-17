@@ -12,7 +12,7 @@ The short timeline segment leading to a keyframe controls **On click**, **Automa
 
 ### Play and pause
 
-Space previews the next interval. Automatic intervals follow until a click is required. Play on the last pose restarts from the first interval. Pause preserves the current fraction. **Present** opens a preview in the editor window.
+Space previews the next interval. Automatic intervals follow until a click is required. Play on the last pose restarts from the first interval. Pause preserves the current fraction. The toolbar button labeled **Practice** opens a preview in the editor window.
 
 ### Show shadows
 
