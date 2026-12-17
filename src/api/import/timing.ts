@@ -1,4 +1,4 @@
-import { entrance, type Animation, type Keyframe } from "../animation";
+import { entrance, type Animation, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { motionTravel, readMotionPath } from "./motion";
@@ -38,13 +38,16 @@ export function builds(data: Animation, page: Page, root: Element) {
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
     const duration = num(node, "dur", span) * repeat / 1000;
     const preset = num(node,"presetID");
+    const a = num(node, "accel") / 100000, b = num(node, "decel") / 100000;
+    const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
+      ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
     const spin = first(node, "animRot");
     if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
       for (const layer of layers) {
         const id = layer.id, start = angles.get(id) ?? layer.rotation ?? 0;
         const rotation = spin.hasAttribute("by") ? start + repeat * num(spin, "by") / 60000 : num(spin, "to") / 60000;
         angles.set(id, rotation);
-        step.changes[id] = { ...step.changes[id], rotation, timing: { ease: "linear", duration, spin: true } };
+        step.changes[id] = { ...step.changes[id], rotation, timing: { ...travel, spin: true } };
       }
       continue;
     }
@@ -57,7 +60,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const previous = offsets.get(id) ?? { x: 0, y: 0 };
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
-        step.changes[id] = { ...step.changes[id], x: x + end.x, y: y + end.y, motion, timing: { ease: "linear", duration } };
+        step.changes[id] = { ...step.changes[id], x: x + end.x, y: y + end.y, motion, timing: travel };
         offsets.set(id, end);
       }
       continue;

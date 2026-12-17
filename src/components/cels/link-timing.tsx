@@ -61,6 +61,19 @@ export function LinkTiming({ id }: { id: string }) {
           if (!preview) update({ ...timing, duration: value, ease: value ? timing.ease : "cut" });
         }} />
     </div>}
+    {timing.ease === "smooth" && [s.smoothStart, s.smoothEnd].map((label, index) => {
+      const ramp: [number, number] = [...(timing.ramp ?? [.5, .5])];
+      return <div key={label} className="grid grid-cols-2 items-center gap-2">
+        <span className="text-control-muted">{label}</span>
+        <NumberField label={label} unit={STRINGS.properties.percent} min={0}
+          max={100 * (1 - ramp[1-index])} value={100 * ramp[index]}
+          onChange={(value, preview) => {
+            if (preview) return;
+            ramp[index] = Math.min(value / 100, 1 - ramp[1-index]);
+            update({ ...timing, ramp });
+          }} />
+      </div>;
+    })}
     {timing.blinks !== undefined && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.blinks}</span>
       <NumberField label={s.blinks} min={0} max={1000} value={timing.blinks}

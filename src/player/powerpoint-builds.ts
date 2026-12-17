@@ -5,7 +5,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 // If any interval cannot be represented, let the caller render the final pose.
@@ -22,17 +22,19 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
     const effects: Effect[] = [];
     for (const [target, change] of Object.entries(step.changes)) {
       const timing = linkTiming(step, target);
+      const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
+      const period = Math.max(1, Math.round(1000 * (timing.duration ?? .6)));
       if (timing.spin && change.rotation !== undefined) {
         const base = bases.get(target);
-        if (!base || timing.ease !== "linear" || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
+        if (!base || (!ramp && timing.ease !== "linear") || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
         const spin = Math.round(60000 * (change.rotation - (angles.get(target) ?? base.rotation ?? 0)));
-        effects.push({ target, spin, period: Math.max(1, Math.round(1000 * (timing.duration ?? .6))) });
+        effects.push({ target, spin, period, ramp });
         angles.set(target, change.rotation);
         continue;
       }
       if (change.motion || change.x !== undefined || change.y !== undefined) {
         const base = bases.get(target);
-        if (!base || timing.ease !== "linear" || timing.blinks ||
+        if (!base || (!ramp && timing.ease !== "linear") || timing.blinks ||
             Object.keys(change).some(k => !["x", "y", "motion", "timing"].includes(k))) return;
         const start = offsets.get(target) ?? { x: 0, y: 0 };
         const end = {
@@ -40,7 +42,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
           y: typeof change.y === "number" ? change.y - (base.y - slide.y) : start.y,
         };
         const path = writeMotionPath(start, end, slide, change.motion);
-        effects.push({ target, path, period: Math.max(1, Math.round(1000 * (timing.duration ?? .6))) });
+        effects.push({ target, path, period, ramp });
         offsets.set(target, end);
         continue;
       }
@@ -95,6 +97,10 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay);
       clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
+      if (effect.ramp) {
+        clock.setAttribute("accel", String(Math.round(effect.ramp[0] * 100000)));
+        clock.setAttribute("decel", String(Math.round(effect.ramp[1] * 100000)));
+      }
       const spin = effect.spin !== undefined;
       clock.setAttribute("presetClass", effect.path ? "path" : spin || effect.blinks ? "emph" : effect.show ? "entr" : "exit");
       clock.setAttribute("presetID", effect.path ? "0" : spin ? "8" : effect.blinks ? "35" : "1");

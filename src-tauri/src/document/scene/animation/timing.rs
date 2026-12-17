@@ -56,6 +56,23 @@ impl Transition {
             "" | "ease" if t == 0.5 => return t,
             "cut" => return 0.,
             "linear" => return t,
+            "smooth" => {
+                // Integrate smoothstep velocity, normalizing the total travel to one.
+                let a = timing["ramp"][0].as_f64().unwrap_or(0.5);
+                let b = timing["ramp"][1].as_f64().unwrap_or(0.5);
+                let span = 1. - (a + b) / 2.;
+                let travel = |dt: f64, ramp: f64| {
+                    let u = dt / ramp;
+                    dt * u * u * (1. - u / 2.) / span
+                };
+                return if t < a {
+                    travel(t, a)
+                } else if 1. - t < b {
+                    1. - travel(1. - t, b)
+                } else {
+                    (t - a / 2.) / span
+                };
+            }
             "spring" => return 1. - (-7. * t).exp() * (11. * t).cos(),
             "ease-in" => [0.42, 0., 1., 1.],
             "ease-out" => [0., 0., 0.58, 1.],

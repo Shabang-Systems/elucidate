@@ -259,10 +259,15 @@ impl Scene {
                                 | "ease-in"
                                 | "ease-out"
                                 | "linear"
+                                | "smooth"
                                 | "spring"
                                 | "bezier"
                         )
                     ) || timing.get("spin").is_some_and(|v| !v.is_boolean())
+                        || timing.get("ramp").is_some_and(|r| {
+                            !matches!(serde_json::from_value::<[f64; 2]>(r.clone()),
+                                Ok([a,b]) if a >= 0. && b >= 0. && a + b <= 1.)
+                        })
                         || timing.get("blinks").is_some_and(|v| {
                             !v.as_f64().is_some_and(|n| (0.0..=1000.0).contains(&n))
                         })

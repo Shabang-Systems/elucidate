@@ -647,3 +647,16 @@ fn explicit_spin_preserves_signed_turns_across_clicks() {
         assert_eq!(sample.objects["a"].playback.rotation, degrees);
     }
 }
+
+#[test]
+fn smooth_timing_preserves_constant_velocity_between_ramps() {
+    let (mut scene, [key, _, _]) = demo();
+    scene.animation.transitions.entry(key).or_default().changes.insert(
+        "a".into(),
+        json!({"rotation":360,"timing":{"ease":"smooth","duration":1,"spin":true,"ramp":[0.3,0.1]}}),
+    );
+    for (time, angle) in [(0.1, 25. / 6.), (0.3, 67.5), (0.5, 157.5), (0.9, 337.5)] {
+        let sample = scene.evaluate("s", 1, time).unwrap();
+        assert!((sample.objects["a"].playback.rotation - angle).abs() < 1e-8);
+    }
+}

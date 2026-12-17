@@ -72,6 +72,17 @@ export function eased(t: Timing | undefined, progress: number) {
   if (!t || t.ease === "cut" || progress <= 0) return 0;
   if (t.ease === "ease" && progress === 0.5) return progress;
   if (t.ease === "linear") return progress;
+  if (t.ease === "smooth") {
+    const [a, b] = t.ramp ?? [.5, .5];
+    const span = 1 - (a + b) / 2;
+    const travel = (dt: number, ramp: number) => {
+      const u = dt / ramp;
+      return dt * u * u * (1 - u / 2) / span;
+    };
+    if (progress < a) return travel(progress, a);
+    if (1 - progress < b) return 1 - travel(1 - progress, b);
+    return (progress - a / 2) / span;
+  }
   if (t.ease === "spring") return 1 - Math.exp(-7 * progress) * Math.cos(11 * progress);
   const [x1, y1, x2, y2] = t.ease === "bezier" ? t.curve ?? [0.25, 0.1, 0.25, 1] :
     t.ease === "ease-in" ? [0.42, 0, 1, 1] : t.ease === "ease-out" ? [0, 0, 0.58, 1] : [0.42, 0, 0.58, 1];

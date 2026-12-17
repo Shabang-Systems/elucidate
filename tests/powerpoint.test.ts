@@ -484,3 +484,19 @@ test("signed PowerPoint spins accumulate without an entrance or a shortest-turn 
   const box = {x:0,y:0,width:100,height:100};
   expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9",rotation:30}])).toEqual(steps);
 });
+
+test("smooth PowerPoint starts and stops retain asymmetric rates when rebuilt", () => {
+  const xml = node("sld");
+  const steps = [{ automatic:false, delay:0, effects:[{
+    target:"9", period:1000, spin:21600000, ramp:[.3,.1] as [number, number],
+  }] }];
+  writeBuilds(xml, steps, new Map([["9", 9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, page("s", ["9"]), xml);
+  const timing = linkTiming(data.transitions[data.sequences.s[0].id], "9");
+  for (const [time, angle] of [[.1,25/6],[.3,67.5],[.5,157.5],[.9,337.5]]) {
+    expect(360 * linkProgress(timing, time, 1)).toBeCloseTo(angle);
+  }
+  const box = {x:0,y:0,width:100,height:100};
+  expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9"}])).toEqual(steps);
+});
