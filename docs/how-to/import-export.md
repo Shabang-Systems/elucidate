@@ -10,6 +10,8 @@
 
 **PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts.
 
+Double-click an imported table to edit its labels, cell backgrounds and borders. A shared border is one line. Move the whole group to keep the table intact on PPTX export. Moving individual cells can turn it into grouped shapes. Check theme-only table styles and patterned borders against the original.
+
 **Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML + CSS** to edit a responsive object with a live preview. Double-click it to return to its source.
 
 ## Rehearse and add notes

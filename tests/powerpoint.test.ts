@@ -707,7 +707,8 @@ test("editable fractions, scripts and colored terms round-trip through native Of
 });
 
 import { shapeLayers } from "../src/api/import/shapes";
-import { writeEnds } from "../src/api/import/write-shape";
+import { tableCells } from "../src/api/import/table-grid";
+import { writeEnds, writeShape } from "../src/api/import/write-shape";
 
 test("PowerPoint markers retain independent dimensions and clear an existing end", () => {
   const palette = new Palette(node("theme"), node("master"));
@@ -1339,4 +1340,43 @@ test("picture flips and quarter turns write native axes around the original cent
   const [offset, size] = transforms[1].children;
   expect([offset.getAttribute("x"), offset.getAttribute("y"), size.getAttribute("cx"), size.getAttribute("cy")])
     .toEqual(["150", "30", "100", "200"]);
+});
+
+test("merged RTL cells segment shared borders and retain physical slots on export", () => {
+  const continuation = node("tc", { hMerge:"true" });
+  const table = node("tbl", {}, node("tblPr", { rtl:"1" }),
+    node("tblGrid", {}, node("gridCol", {w:"1"}), node("gridCol", {w:"3"})),
+    node("tr", {h:"2"}, node("tc", { gridSpan:"2" }), continuation),
+    node("tr", {h:"2"}, node("tc"), node("tc")));
+  const cells = [...tableCells(table)];
+  expect(cells.map(c => [c.x,c.y,c.width])).toEqual([[0,0,1],[.75,.5,.25],[0,.5,.75]]);
+  const bottom = cells[0].edges.filter(e => e.part === "lnB");
+  expect(bottom.map(e => [e.x,e.length])).toEqual([[.75,.25],[0,.75]]);
+  expect(bottom[1].slot).toBe(continuation);
+  const change = {stroke:"#123456", weight:6350};
+  expect(writeShape(node("graphicFrame", {}, table), {cells:[
+    {row:0,column:1,part:"lnB",change}, {row:1,column:1,part:"lnT",change},
+    {row:1,column:1,part:"fill",change:{fill:"#B9314F"}},
+  ]})).toBe(true);
+  expect(continuation.firstElementChild?.firstElementChild?.getAttribute("w")).toBe("6350");
+  expect(Array.from(cells[2].cell.firstElementChild!.children).map(n => n.localName)).toEqual(["lnT","solidFill"]);
+});
+
+import { Table } from "../src/api/import/table";
+
+test("one editable border retains both adjacent cell addresses and the stronger paint", () => {
+  const theme = node("theme");
+  const table = node("tbl", {}, node("tblGrid", {}, node("gridCol", {w:"1"}), node("gridCol", {w:"1"})),
+    node("tr", {h:"1"},
+      node("tc", {}, node("tcPr", {}, node("lnR", {w:"1"}, node("solidFill", {}, node("srgbClr",{val:"AAAAAA"}))))),
+      node("tc", {}, node("tcPr", {}, node("lnL", {w:"2"}, node("solidFill", {}, node("srgbClr",{val:"123456"})))))));
+  const matrix = { a:1,b:0,c:0,d:1,transformPoint:(p:DOMPointInit) => p } as DOMMatrix;
+  const drawing = new Table(matrix, [], new Palette(theme,node("master")));
+  const layers = drawing.layers(table,theme,undefined,1,200,60);
+  expect(layers).toHaveLength(3);
+  expect(new Set(layers.map(l => l.groups?.[0])).size).toBe(1);
+  expect(layers[2].style?.stroke).toBe("#123456");
+  expect(drawing.addresses.get(layers[2].id)).toEqual({
+    row:0,column:1,part:"lnL",opposite:{row:0,column:0,part:"lnR"},
+  });
 });

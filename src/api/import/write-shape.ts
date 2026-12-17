@@ -1,3 +1,4 @@
+import { writeCells, type CellEdit } from "./write-table";
 import { writeEquation, type Formula } from "./write-equation";
 import type { ObjectStyle } from "../style";
 import type { PathContent } from "../path";
@@ -26,9 +27,18 @@ export function writeEnds(line: Element, ends: LineEnds) {
   }
 }
 
-export type Revision = { pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
+  if (change.cells) {
+    if (change.box) {
+      const offset = child(child(shape,"xfrm"),"off");
+      if (!offset) return false;
+      offset.setAttribute("x", String(change.box.x));
+      offset.setAttribute("y", String(change.box.y));
+    }
+    return writeCells(shape, change.cells);
+  }
   const props = child(shape, "spPr");
   if (!props) return false;
   if (change.pictureOpacity !== undefined) {

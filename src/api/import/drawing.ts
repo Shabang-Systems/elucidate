@@ -1,3 +1,5 @@
+import { Table } from "./table";
+import type { CellAddress } from "./table-grid";
 import { placeholderChain } from "./placeholder";
 import { artworkBox, artworkStamp } from "../media/math-artwork";
 import type { Space } from "./placement";
@@ -9,6 +11,7 @@ import { shapeLayers } from "./shapes";
 import { typeLayer } from "./text";
 
 export class Drawing {
+  readonly cells = new Map<string, CellAddress>();
   readonly spaces = new Map<string, Space>();
   readonly targets = new Map<string,Layer[]>();
   // Preserve the association for Morph even though the backing and label
@@ -16,7 +19,7 @@ export class Drawing {
   readonly labels = new Map<string, string>();
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
-    private pictures:Pictures, private links: Map<string,string>, private slide:number) {}
+    private pictures:Pictures, private links: Map<string,string>, private slide:number, private tableStyles?: Element) {}
 
   async layers(tree: Element, matrix: DOMMatrix, groups: string[] = []): Promise<Layer[]> {
     const items:Layer[] = [];
@@ -26,17 +29,32 @@ export class Drawing {
         if (choice) items.push(...await this.layers(choice,matrix,groups));
         continue;
       }
-      if (!["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
+      const grid = node.localName === "graphicFrame" ? first(node, "tbl") : undefined;
+      if (!grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
       const meta = first(node,"cNvPr")!;
       if (num(meta,"hidden")) continue;
       const id = meta.getAttribute("id")!;
       const chain = placeholderChain(node, this.layout, this.master);
-      const xfrm = chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
+      const xfrm = grid ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
       const off = child(xfrm,"off"), ext = child(xfrm,"ext");
       const x = num(off,"x"), y = num(off,"y"), w = num(ext,"cx"), h = num(ext,"cy");
       const rotation = num(xfrm,"rot")/60000;
       let layers:Layer[];
-      if (node.localName === "grpSp") {
+      if (grid) {
+        const local = matrix.translate(x+w/2, y+h/2).rotate(rotation).translate(-w/2,-h/2);
+        const table = new Table(local, groups, this.palette);
+        const props = child(grid, "tblPr");
+        const styleID = child(props,"tableStyleId")?.textContent?.trim() || this.tableStyles?.getAttribute("def");
+        const style = child(props,"tableStyle") ?? Array.from(this.tableStyles?.children ?? []).find(s => s.getAttribute("styleId") === styleID);
+        layers = table.layers(grid, this.theme, style, this.slide, w, h);
+        for (const layer of layers) {
+          const cell = table.addresses.get(layer.id)!;
+          this.cells.set(layer.id, cell);
+          this.spaces.set(layer.id, { x, y, width:w, height:h, rotation, axes:[matrix.a,matrix.b,matrix.c,matrix.d] });
+          const identity = first(meta,"creationId")?.getAttribute("id") ?? meta.getAttribute("name");
+          if (identity) this.identities.set(layer.id, [identity,cell.row,cell.column,cell.part].join(":"));
+        }
+      } else if (node.localName === "grpSp") {
         const base = child(xfrm,"chOff"), size = child(xfrm,"chExt");
         const group = crypto.randomUUID();
         const local = matrix.translate(x+w/2,y+h/2).rotate(rotation)

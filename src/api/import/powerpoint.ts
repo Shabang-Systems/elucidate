@@ -18,6 +18,8 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
   const size = first(presentation,"sldSz");
   const scale = 1920/num(size,"cx",12192000);
   const height = num(size,"cy",6858000)*scale;
+  const stylePart = (await parts.relations(path, "tableStyles")).values().next().value;
+  const tableStyles = stylePart && await parts.xml(stylePart);
   const pages: Page[] = [];
   for (const ref of first(presentation,"sldIdLst")?.children ?? []) {
     const key = rels.get(ref.getAttribute("r:id")!)!;
@@ -27,10 +29,10 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const theme = [...(await parts.relations(master)).values()].find(k => k.includes("/theme/"))!;
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
     const palette = new Palette(themeRoot, masterRoot);
-    const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1);
+    const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,tableStyles || undefined);
     const items = await drawing.layers(first(root,"spTree")!,new DOMMatrix().scale(scale));
     for (const [shape,layers] of drawing.targets) {
-      for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id)};
+      for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id),cell:drawing.cells.get(layer.id)};
     }
     const bg = first(root, "bg") ?? first(layoutRoot, "bg") ?? first(masterRoot, "bg");
     const { fill: background, gradient } = palette.surface(child(bg, "bgPr") ?? child(bg, "bgRef"), "#FFFFFF");

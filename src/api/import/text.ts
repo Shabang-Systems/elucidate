@@ -18,41 +18,44 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   return {
     size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
     fill: palette.paint(nodes.find(r => child(r, "solidFill")), fallback),
-    bold: attr(nodes, "b") === "1",
-    italic: attr(nodes, "i") === "1",
+    bold: ["1","true","on"].includes(attr(nodes, "b") ?? ""),
+    italic: ["1","true","on"].includes(attr(nodes, "i") ?? ""),
     underline: (attr(nodes, "u") ?? "none") !== "none",
     strikethrough: (attr(nodes, "strike") ?? "noStrike") !== "noStrike",
   };
 }
 
 const faces = new Map<string,string>();
-const measure = document.createElement("canvas").getContext("2d")!;
-export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number): (Artwork & { label?: MathLabel }) | undefined {
+let measure: CanvasRenderingContext2D | undefined;
+export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
   const body = child(chain[0],"txBody");
   if (!body) return;
   const paragraphs = Array.from(body.children).filter(n => n.localName === "p");
   const p = paragraphs[0];
   const defaults = chain.map(n => first(n,"lvl1pPr"));
   const para = [child(p,"pPr"),...defaults];
-  const runs = [Array.from(p?.getElementsByTagNameNS("*","rPr") ?? []).find(n => n.namespaceURI === p.namespaceURI),...para.map(n => child(n,"defRPr"))];
+  const runs = [Array.from(p?.getElementsByTagNameNS("*","rPr") ?? []).find(n => n.namespaceURI === p.namespaceURI),...para.map(n => child(n,"defRPr")), ...cellStyles];
   const bodyProps = chain.map(n => first(n,"bodyPr"));
-  const inset = (key:string, fallback:number) => Number(attr(bodyProps,key) ?? fallback)*scale;
+  const cell = child(chain[0], "tcPr");
+  const inset = (key:string, fallback:number) => Number(cell?.getAttribute("mar"+key[0].toUpperCase()) ?? attr(bodyProps,key) ?? fallback)*scale;
   const l = inset("lIns",91440), t = inset("tIns",45720);
   const width = Math.max(1,box.width-l-inset("rIns",91440));
   const height = Math.max(1,box.height-t-inset("bIns",45720));
   const autoFit = child(bodyProps.find(Boolean), "normAutofit");
   const fontScale = num(autoFit, "fontScale", 100000) / 100000;
-  const fallback = palette.paint(first(chain[0],"fontRef"),palette.paint(first(theme,"dk1"),"#000000"));
+  const ink = cellStyles.reduceRight<string>((value, style) => palette.paint(style, value), palette.paint(first(theme,"dk1"),"#000000"));
+  const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, bold, italic, underline, strikethrough } = base;
   const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
   const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
-  const align = attr(para,"algn"), anchor = attr(bodyProps,"anchor");
+  const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
   const requested = family || "Calibri";
   if (!faces.has(requested)) {
     // FontFaceSet.check also returns true for an unknown system family.
     const widths = ["monospace","serif"].map(base => {
+      measure ??= document.createElement("canvas").getContext("2d")!;
       measure.font = "48px " + JSON.stringify(requested) + ", " + base;
       return measure.measureText("MWim.01234").width;
     });

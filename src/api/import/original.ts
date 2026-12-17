@@ -1,3 +1,4 @@
+import type { CellAddress } from "./table-grid";
 import { writeNotes } from "./notes";
 import { formula } from "./write-equation";
 import { equivalent } from "../equivalent";
@@ -12,7 +13,7 @@ import { PictureParts } from "./write-pictures";
 import { first, num, Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
-type Address = { part: string; shape: string; space?: Space; effects?: EffectMap };
+type Address = { part: string; shape: string; cell?: CellAddress; space?: Space; effects?: EffectMap };
 export type Addresses = Record<string,Address>;
 type Metadata = { original: Scene; addresses: Addresses };
 const preview = new Map<string,{source:File;metadata:Metadata}>();
@@ -139,23 +140,46 @@ export async function originalPresentation(scene: Scene) {
   for (const ids of members.values()) {
     if (ids.every(id => equivalent(original.objects[id], scene.objects[id]))) continue;
     const { part, shape } = addresses[ids[0]];
+    const change: Revision = {};
+    const table = addresses[ids[0]].cell;
+    const compound = !table && ids.filter(id => original.objects[id].content.kind === "path").length > 1;
+    const native = !compound && ids.every(id => {
+      const address = addresses[id], cell = address.cell;
+      const before = original.objects[id], after = scene.objects[id];
+      if (!cell) return revise(change, address, before, after);
+      // All cells must agree on the same frame translation.
+      const edit: Revision = { box: change.box };
+      if (!revise(edit,address,before,after) || !edit.box || edit.ends || edit.curve || edit.equation) return false;
+      if (before.width !== after.width || before.height !== after.height || (before.rotation ?? 0) !== (after.rotation ?? 0)) return false;
+      change.box = edit.box;
+      delete edit.box;
+      const cells = change.cells ??= [];
+      if (!Object.keys(edit).length) return true;
+      if (cell.part === "fill" && (edit.weight !== undefined || edit.stroke)) return false;
+      if (cell.part !== "fill" && edit.fill) return false;
+      if (cell.part.startsWith("ln") && after.style && address.space) {
+        const [a, b] = address.space.axes;
+        edit.stroke = after.style.stroke;
+        edit.weight = Math.round(after.style.strokeWidth / Math.hypot(a,b));
+      }
+      cells.push({ ...cell, change: edit });
+      if (cell.opposite) cells.push({ ...cell.opposite, change: edit });
+      return true;
+    });
     // A single native preset cannot express independently edited faces.
     // Keep its shape ID on the replacement group so timing still targets it.
-    if (ids.filter(id => original.objects[id].content.kind === "path").length > 1) {
+    if (!native) {
+      if (!table && !compound) return;
       const patch = slides.get(part) ?? {};
       patch.replacements ??= new Map();
       patch.replacements.set(shape, ids.map(id => scene.objects[id]));
       slides.set(part,patch);
       continue;
     }
-    const change: Revision = {};
-    for (const id of ids) {
-      if (!revise(change, addresses[id], original.objects[id], scene.objects[id])) return;
-    }
+    const list = edits.get(part) ?? new Map<string, Revision>();
     const space = addresses[ids[0]].space;
     const initial = original.objects[ids[0]];
     if (space && equivalent(change.box, placement(space, initial, initial))) delete change.box;
-    const list = edits.get(part) ?? new Map<string, Revision>();
     list.set(shape, change);
     edits.set(part, list);
   }

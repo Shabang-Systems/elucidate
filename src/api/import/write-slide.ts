@@ -101,7 +101,7 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
       const source = nodes.get(id);
       if (!source) return false;
       const group = insertGroup(tree, members, Number(id), scale, source);
-      const meta = child(child(source,"nvSpPr"),"cNvPr");
+      const meta = child(child(source,"nvSpPr") ?? child(source,"nvGraphicFramePr"),"cNvPr");
       if (meta) child(child(group,"nvGrpSpPr"),"cNvPr")!.replaceWith(meta.cloneNode(true));
       for (const item of members) {
         if (!insertShape(group, {item}, next++, scale)) return false;

@@ -19,7 +19,8 @@ export function writeFill(parent: Element, color: string, gradient?: Gradient) {
   for (const node of Array.from(parent.children)) {
     if (["noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"].includes(node.localName)) node.remove();
   }
-  const before = parent.localName === "spPr" ? ["xfrm", "prstGeom", "custGeom"] : ["ln"];
+  const before = parent.localName === "tcPr" ? ["lnL","lnR","lnT","lnB","lnTlToBr","lnBlToTr","cell3D"] :
+    parent.localName === "spPr" ? ["xfrm", "prstGeom", "custGeom"] : ["ln"];
   if (gradient && gradient.kind !== "none") {
     const fill = property(parent, "gradFill", before);
     const stops = property(fill, "gsLst", []);
