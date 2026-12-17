@@ -37,7 +37,7 @@ export function mixedKeys<T extends object>(values: T[]) {
 export function styleChanges(objects: Scene["objects"], ids: string[], patch: StylePatch) {
   const changes: Record<string, ObjectStyle> = {};
   for (const id of ids) {
-    if ((patch.startCap || patch.endCap) && !hasCaps(objects[id])) continue;
+    if ((patch.startCap || patch.endCap || patch.startCapSize || patch.endCapSize) && !hasCaps(objects[id])) continue;
     if (patch.background && objects[id].content.kind !== "text") continue;
     if ((patch.fill || patch.gradient) && !hasFill(objects[id])) continue;
     const saved = savedStyle(objects[id]);

@@ -35,6 +35,9 @@ export async function archive(file: File, scene: Scene, addresses: Addresses) {
 
 type Layer = Scene["objects"][string];
 
+function splitEnds({startCap, endCap, startCapSize, endCapSize, ...paint}: NonNullable<Layer["style"]>) {
+  return { ends: {startCap, endCap, startCapSize, endCapSize}, paint };
+}
 
 function revise(change: Revision, address: Address, before: Layer, after: Layer) {
   const { x, y, width, height, rotation, content, style, ...rest } = after;
@@ -65,8 +68,13 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
       change.text = content.text;
       change.lettering = { fill, type, scale, previous: saved.typography };
     } else {
-      if (!["rectangle", "path", "circle"].includes(content.kind) ||
-          !equivalent({ ...saved, fill, stroke, strokeWidth }, style)) return false;
+      if (!["rectangle", "path", "circle"].includes(content.kind)) return false;
+      const expected = { ...saved, fill, stroke, strokeWidth };
+      if (content.kind === "path" && !content.closed) {
+        const prior = splitEnds(expected), current = splitEnds(style);
+        if (!equivalent(prior.paint, current.paint)) return false;
+        if (!equivalent(prior.ends, current.ends)) change.ends = current.ends;
+      } else if (!equivalent(expected, style)) return false;
       if (saved.fill !== fill) change.fill = fill;
       if (saved.stroke !== stroke || (!saved.strokeWidth && strokeWidth)) change.stroke = stroke;
       if (saved.strokeWidth !== strokeWidth) change.weight = Math.round(strokeWidth / scale);

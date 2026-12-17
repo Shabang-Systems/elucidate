@@ -610,3 +610,22 @@ test("editable fractions, scripts and colored terms round-trip through native Of
   for (const tag of ["mfrac", "mroot", "msubsup"]) expect(markup).toContain("<"+tag+">");
   expect(markup).toContain('mathcolor="#B9314F"');
 });
+
+import { shapeLayer } from "../src/api/import/shapes";
+import { writeEnds } from "../src/api/import/write-shape";
+
+test("PowerPoint markers retain independent dimensions and clear an existing end", () => {
+  const palette = new Palette(node("theme"), node("master"));
+  const ln = node("ln", {w:"5"}, node("tailEnd", {type:"triangle"}));
+  const line = node("cxnSp", {}, node("spPr", {}, ln));
+  const box = {x:0, y:0, width:100, height:0};
+  expect(shapeLayer(line, box, palette, 1)?.style?.endCapSize).toEqual({width:"med", length:"med"});
+  const ends = {startCap:"stealth", startCapSize:{width:"lg", length:"sm"},
+    endCap:"dot", endCapSize:{width:"sm", length:"lg"}} as const;
+  writeEnds(ln, ends);
+  expect(shapeLayer(line, box, palette, 1)?.style).toMatchObject(ends);
+  writeEnds(ln, {...ends, endCap:"flat"});
+  const updated = shapeLayer(line, box, palette, 1)?.style;
+  expect(updated?.endCap).toBe("flat");
+  expect(updated?.endCapSize).toBeUndefined();
+});

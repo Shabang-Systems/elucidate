@@ -1,4 +1,4 @@
-import { defaultCircle, transparent, type Cap } from "../style";
+import { defaultCircle, transparent, type Cap, type CapSize } from "../style";
 import { readCurve } from "./curve";
 import { fitPath } from "../path";
 import type { Box } from "../scene";
@@ -25,12 +25,19 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
   if (paths?.length === 1 || node.localName === "cxnSp" || preset === "line") {
     const xfrm = child(props,"xfrm");
     const h = num(xfrm,"flipH"), v = num(xfrm,"flipV");
-    const cap = (key:string):Cap => {
-      const name = child(line,key)?.getAttribute("type");
-      if (!name || name === "none") return line?.getAttribute("cap") === "rnd" ? "round" : line?.getAttribute("cap") === "sq" ? "square" : "flat";
-      return name === "oval" ? "dot" : name === "triangle" || name === "diamond" || name === "arrow" ? name : "flat";
+    const dimension = (value?: string | null) => value === "sm" || value === "lg" ? value : "med";
+    const cap = (key: string): [Cap, CapSize?] => {
+      const end = child(line, key);
+      const name = end?.getAttribute("type");
+      if (name === "oval" || name === "triangle" || name === "diamond" || name === "arrow" || name === "stealth") {
+        return [name === "oval" ? "dot" : name, {
+          width: dimension(end?.getAttribute("w")), length: dimension(end?.getAttribute("len")),
+        }];
+      }
+      return [line?.getAttribute("cap") === "rnd" ? "round" : line?.getAttribute("cap") === "sq" ? "square" : "flat"];
     };
-    const ends = { ...style, startCap: cap("headEnd"), endCap: cap("tailEnd") };
+    const [startCap, startCapSize] = cap("headEnd"), [endCap, endCapSize] = cap("tailEnd");
+    const ends = { ...style, startCap, endCap, ...(startCapSize && {startCapSize}), ...(endCapSize && {endCapSize}) };
     if (paths?.length === 1) {
       const content = readCurve(paths[0], !!h, !!v);
       if (content) return { ...box, style: content.closed ? style : ends, content };

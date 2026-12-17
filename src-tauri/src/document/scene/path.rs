@@ -160,6 +160,8 @@ impl super::Scene {
         if *closed && let Some(style) = &mut object.style {
             style.start_cap = None;
             style.end_cap = None;
+            style.start_cap_size = None;
+            style.end_cap_size = None;
         }
         object.content = content;
         Ok(change)

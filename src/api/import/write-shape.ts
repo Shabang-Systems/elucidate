@@ -1,4 +1,5 @@
 import { writeEquation, type Formula } from "./write-equation";
+import type { ObjectStyle } from "../style";
 import type { PathContent } from "../path";
 import { setPictureOpacity } from "./write-pictures";
 import { writeCurve } from "./curve";
@@ -8,7 +9,24 @@ import { property, writeFill } from "./write-paint";
 import { child } from "./xml";
 import type { placement } from "./placement";
 
-export type Revision = { equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+type LineEnds = Pick<ObjectStyle, "startCap" | "endCap" | "startCapSize" | "endCapSize">;
+
+export function writeEnds(line: Element, ends: LineEnds) {
+  const {startCap: start = "round", endCap: end = "round"} = ends;
+  line.setAttribute("cap", start === "square" || end === "square" ? "sq" : start === "round" || end === "round" ? "rnd" : "flat");
+  for (const [tag, cap, size] of [["headEnd", start, ends.startCapSize], ["tailEnd", end, ends.endCapSize]] as const) {
+    const plain = cap === "round" || cap === "flat" || cap === "square";
+    if (plain && !child(line, tag)) continue;
+    const marker = property(line, tag, ["noFill", "solidFill", "gradFill", "pattFill", "prstDash", "custDash", "round", "bevel", "miter", "headEnd"]);
+    marker.setAttribute("type", plain ? "none" : cap === "dot" ? "oval" : cap);
+    if (size) {
+      marker.setAttribute("w", size.width);
+      marker.setAttribute("len", size.length);
+    }
+  }
+}
+
+export type Revision = { ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   const props = child(shape, "spPr");
@@ -20,9 +38,10 @@ export function writeShape(shape: Element, change: Revision) {
   }
   if (change.curve) writeCurve(props, change.curve);
   if (change.fill) writeFill(props, change.fill);
-  if (change.stroke || change.weight !== undefined) {
+  if (change.ends || change.stroke || change.weight !== undefined) {
     const line = property(props, "ln", ["xfrm", "prstGeom", "custGeom", "solidFill", "gradFill", "noFill", "pattFill", "blipFill", "grpFill"]);
     if (change.stroke) writeFill(line, change.stroke);
+    if (change.ends) writeEnds(line, change.ends);
     if (change.weight !== undefined) line.setAttribute("w", String(change.weight));
   }
   if (change.box) {

@@ -244,6 +244,8 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     if (payload.content.closed && object.style) {
       delete object.style.startCap;
       delete object.style.endCap;
+      delete object.style.startCapSize;
+      delete object.style.endCapSize;
     }
     return;
   }

@@ -90,7 +90,10 @@ export const STRINGS = {
     bulletStyle: "Bullet style", bullets: { none: "None", disc: "Disc", ring: "Ring", square: "Square", dash: "Dash", diamond: "Diamond", number: "Numbered" },
     markers: { number: "{n}.", none: "", disc: "•", ring: "◦", square: "▪", dash: "–", diamond: "◆" },
     startCap: "Left cap", endCap: "Right cap",
-    caps: { flat: "None", round: "Round", square: "Square", arrow: "Open arrow", triangle: "Filled arrow", dot: "Dot", diamond: "Diamond" },
+    startCapSize: "Left cap size", endCapSize: "Right cap size",
+    capWidths: { sm: "Narrow", med: "Medium", lg: "Wide" },
+    capLengths: { sm: "Short", med: "Medium", lg: "Long" },
+    caps: { flat: "None", round: "Round", square: "Square", arrow: "Open arrow", triangle: "Filled arrow", stealth: "Stealth arrow", dot: "Dot", diamond: "Diamond" },
     mixed: "Mixed", alignment: "Alignment", frame: "Slide", selection: "Selection", noFrame: "No slide",
     transform: {
       flipX: "Flip horizontally", flipY: "Flip vertically", left: "Rotate 90° left", right: "Rotate 90° right",

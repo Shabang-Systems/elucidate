@@ -4,7 +4,7 @@ import type { Insertion } from "./write-slide";
 import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
-import { writeShape, type Revision } from "./write-shape";
+import { writeEnds, writeShape, type Revision } from "./write-shape";
 import { imageRelationship, setPictureOpacity, supportedPicture } from "./write-pictures";
 import { child } from "./xml";
 
@@ -119,13 +119,8 @@ export function insertShape(tree: Element, { item, name }: Insertion, id: number
   if (!writeShape(shape, plan.change)) return false;
   if (plan.flipH) child(props, "xfrm")!.setAttribute("flipH", "1");
   if (plan.flipV) child(props, "xfrm")!.setAttribute("flipV", "1");
-  if (item.content.kind === "path") {
-    const line = child(props, "ln")!;
-    const start = item.style?.startCap ?? "round", end = item.style?.endCap ?? "round";
-    line.setAttribute("cap", start === "square" || end === "square" ? "sq" : start === "round" || end === "round" ? "rnd" : "flat");
-    for (const [tag, cap] of [["headEnd", start], ["tailEnd", end]] as const) {
-      if (cap !== "flat" && cap !== "round" && cap !== "square") property(line, tag, ["noFill", "solidFill", "headEnd"]).setAttribute("type", cap === "dot" ? "oval" : cap);
-    }
+  if (item.content.kind === "path" && !item.content.closed) {
+    writeEnds(child(props, "ln")!, item.style ?? defaultPath);
   }
   return true;
 }

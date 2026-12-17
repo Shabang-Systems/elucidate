@@ -1,5 +1,6 @@
 export type Bullet = "number" | "none" | "disc" | "ring" | "square" | "dash" | "diamond";
-export type Cap = "flat" | "round" | "square" | "arrow" | "triangle" | "dot" | "diamond";
+export type Cap = "flat" | "round" | "square" | "arrow" | "triangle" | "dot" | "diamond" | "stealth";
+export type CapSize = { width: "sm" | "med" | "lg"; length: "sm" | "med" | "lg" };
 
 export type TextRun = {
   start: number;
@@ -44,6 +45,8 @@ export type ObjectStyle = {
   gradient?: Gradient;
   startCap?: Cap;
   endCap?: Cap;
+  startCapSize?: CapSize;
+  endCapSize?: CapSize;
   background?: string;
   fill: string;
   stroke: string;

@@ -55,6 +55,10 @@ pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) end_cap: Option<Cap>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) start_cap_size: Option<CapSize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) end_cap_size: Option<CapSize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     background: Option<String>,
     fill: String,
     stroke: String,
@@ -98,8 +102,24 @@ pub(super) enum Cap {
     Square,
     Arrow,
     Triangle,
+    Stealth,
     Dot,
     Diamond,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct CapSize {
+    width: CapDimension,
+    length: CapDimension,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum CapDimension {
+    Sm,
+    Med,
+    Lg,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
@@ -174,7 +194,10 @@ enum Effect {
 
 impl Object {
     pub(super) fn set_style(&mut self, style: Style) -> Result<(), &'static str> {
-        if (style.start_cap.is_some() || style.end_cap.is_some())
+        if (style.start_cap.is_some()
+            || style.end_cap.is_some()
+            || style.start_cap_size.is_some()
+            || style.end_cap_size.is_some())
             && !matches!(self.content, Content::Path { closed: false, .. })
         {
             return Err("invalid_caps");
@@ -248,6 +271,8 @@ impl From<&Content> for Style {
             background: None,
             start_cap: None,
             end_cap: None,
+            start_cap_size: None,
+            end_cap_size: None,
             fill: if matches!(content, Content::Frame { .. }) {
                 "#FFFFFF"
             } else if matches!(content, Content::Html { .. } | Content::Image { .. }) {
