@@ -1,3 +1,4 @@
+import { hasMoveContent } from "../../api/morph/fragments";
 import type { Box } from "../../api/scene";
 import { ParagraphBuild } from "./paragraph-build";
 import { motionOffset } from "../../api/cels/motion";
@@ -33,6 +34,21 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
         to.content?.kind === from.content.kind && from.content.source !== to.content.source) {
       morph = { from: id, to: id, mode: "morph", matching: "content", unit: "textbox" };
     }
+    const change = transition.changes[id];
+    const visibility = (from.show === false) !== (to.show === false);
+    const effect = change?.[from.show === false ? "appear" : "disappear"];
+    const textEntrance = visibility && !morph && !change?.unlinked && (!effect || effect === "fade") &&
+      from.content?.kind === "text" && to.content?.kind === "text" && from.content.text !== to.content.text;
+    if (morph?.mode === "move" || textEntrance) {
+      const left = hasMoveContent(from), right = hasMoveContent(to);
+      if (!left && !right) return null;
+      if (left !== right) {
+        const visible = left ? from : to;
+        return <Appearance item={visible} progress={left ? 1 - progress : progress}>
+          <SceneObject item={visible} zoom={zoom} ghost />
+        </Appearance>;
+      }
+    }
     // A self-link describes how visible content changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {
       const motion = transition.changes[id]?.motion;
@@ -40,13 +56,16 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
         source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;
       return motion ? <g transform={`translate(${motionOffset(motion, progress, "x")} ${motionOffset(motion, progress, "y")})`}>{body}</g> : body;
     }
-    if ((from.show === false) !== (to.show === false)) {
+    if (visibility) {
       const entering = from.show === false;
-      const effect = transition.changes[id]?.[entering ? "appear" : "disappear"];
+      // Text content is discrete. Use the visible wording throughout a
+      // reveal while preserving explicitly authored flight and wipe geometry.
+      const endpoint = entering ? to : from;
+      const body = endpoint.content?.kind === "text" && item.content?.kind === "text" ?
+        <SceneObject {...props} item={{ ...item, content:endpoint.content }} /> : object;
       return <Appearance item={item} effect={effect} exiting={!entering} page={page} bounds={flightBox}
-        progress={entering ? progress : 1 - progress}>{object}</Appearance>;
+        progress={entering ? progress : 1 - progress}>{body}</Appearance>;
     }
-    const change = transition.changes[id];
     if (from.show !== false && item.content?.kind === "text" && change?.paragraphs &&
         progress > 0 && progress < 1 && [change.appear, change.disappear].some(effect =>
           effect && effect !== "fade" && effect !== "typewriter")) {

@@ -1,11 +1,20 @@
 /// <reference lib="es2022.intl" />
 import type { Morph } from "../animation";
+import type { Item } from "../../components/scene";
 import type { Box } from "../scene";
 
 export type Run = Box & { text: string; opacity: number; marker?: boolean; offset?: number };
 export type Fragment = { text: string; runs: Run[]; markers: Run[] };
 
-// Inserted and removed runs keep their local position while the textbox moves.
+// Empty editor fields and hidden artwork have no position to interpolate from.
+export function hasMoveContent(item: Item) {
+  if (item.show === false || item.opacity === 0) return false;
+  if (item.content?.kind !== "text") return true;
+  const paragraphs = item.paragraphs;
+  return item.content.text.split("\n").some((line,i) => line.trim() && paragraphs?.[i] !== 0);
+}
+
+// Unmatched outline fragments still travel with the morphing box.
 export function movingRun(run: Run, origin: Box, destination: Box, t: number): Run {
   return { ...run, x: run.x + (destination.x - origin.x) * t, y: run.y + (destination.y - origin.y) * t };
 }

@@ -2,12 +2,23 @@ import { expect, test } from "bun:test";
 import { matchContours, contourPath } from "../src/api/morph/contour";
 import { vectorContours } from "../src/api/morph/vector";
 import { traceInk } from "../src/api/morph/glyph";
-import { matchFragments, movingRun, segments } from "../src/api/morph/fragments";
+import { hasMoveContent, matchFragments, movingRun, segments } from "../src/api/morph/fragments";
 import type { Morph } from "../src/api/animation";
 
 const move: Morph = { mode: "move", from: "a", to: "b", matching: "content", unit: "word" };
 
-test("inserted and removed lines and bullets follow the translating textbox", () => {
+test("Move sees empty fields and hidden paragraphs as absent, but preserves literal Text", () => {
+  const item = { kind:"object", id:"label", x:10, y:20, width:60, height:30,
+    content:{ kind:"text", text:"Text" } } as const;
+  expect(hasMoveContent(item)).toBe(true);
+  expect(hasMoveContent({...item,show:false})).toBe(false);
+  expect(hasMoveContent({...item,opacity:0})).toBe(false);
+  expect(hasMoveContent({...item,content:{kind:"text",text:""}})).toBe(false);
+  expect(hasMoveContent({...item,paragraphs:[0]})).toBe(false);
+  expect(hasMoveContent({...item,paragraphs:[0],content:{kind:"text",text:"one\ntwo"}})).toBe(true);
+});
+
+test("unmatched Morph lines and bullets follow the translating textbox", () => {
   const start = { x: 96, y: 96, width: 1728, height: 240 };
   const end = { ...start, x: 118, y: 505 };
   const word = { x: 190, y: 685, width: 120, height: 60, text: "new", opacity: 1 };

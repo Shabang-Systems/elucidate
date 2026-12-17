@@ -132,7 +132,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
           />
         ) : (
           <div key="display" style={style} data-object={id}
-            className={`size-full cursor-text bg-transparent overflow-hidden wrap-anywhere whitespace-pre-wrap select-none ${interactive ? "pointer-events-auto" : ""} ${text ? "" : "text-text-placeholder"}`}
+            className={`size-full cursor-text bg-transparent overflow-hidden wrap-anywhere whitespace-pre-wrap select-none ${interactive ? "pointer-events-auto" : ""}`}
             onPointerDown={({ clientX, clientY, currentTarget }) => {
               // Measure the visible line before the gesture starts. Only a tap mounts the editor.
               const position = document.caretPositionFromPoint?.(clientX, clientY);
@@ -155,7 +155,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
                 {paragraphs?.length ? value.split("\n").map((line, index) =>
                   <span key={index} style={textPaint(part.fill ? { ...appearance, fill: part.fill } : appearance, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
               </span>;
-            }) : STRINGS.editor.text}
+            }) : null}
           </div>
         )}
       </div>

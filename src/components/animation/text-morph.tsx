@@ -54,6 +54,10 @@ export function TextMorph({ from, to, leftText, rightText, morph, progress: t }:
     const left = before[i]?.[kind] ?? [], right = after[j]?.[kind] ?? [];
     return Array.from({ length: Math.max(left.length, right.length) }, (_, k) => {
       const x = left[k], y = right[k], id = `${index}-${kind}-${k}`;
+      if (morph.mode === "move") {
+        if (!x || (y && x.opacity === 0)) return <GlyphRun key={id} run={y} item={to} opacity={t} />;
+        if (!y || y.opacity === 0) return <GlyphRun key={id} run={x} item={from} opacity={1 - t} />;
+      }
       if (!x) return <GlyphRun key={id} run={movingRun(y, to, from, 1 - t)} item={to} opacity={shared ? Math.max(0, 2 * t - 1) : t} />;
       if (!y) return <GlyphRun key={id} run={movingRun(x, from, to, t)} item={from} opacity={shared ? Math.max(0, 1 - 2 * t) : 1 - t} />;
       const box = { x: mix(x.x, y.x, t), y: mix(x.y, y.y, t) };
