@@ -198,3 +198,19 @@ test("offline playback includes images introduced by sparse and repeated keyfram
   entrance(animation, "three").changes.picture = { content: { src: "assets/first.png" } };
   expect([...imageSources({ objects, animation })]).toEqual(["assets/first.png", "assets/second.png"]);
 });
+
+test("slide Morph moves matching images once while respecting explicit pairs and exclusions", () => {
+  const route = { from:"a", to:"b", automatic:false, delay:0 };
+  const step = entrance(structuredClone(emptyAnimation), "link");
+  const page = { kind:"slide" as const, id:"b", x:0, y:0, width:400, height:300 };
+  const photo = (id:string) => ({...page, id, kind:"object" as const, content:{kind:"image" as const, src:"assets/shared.png"}});
+  const from = [page,photo("x"),photo("y"),photo("z")];
+  const to = [page,photo("r"),photo("s"),photo("t")];
+  step.changes.b = { timing:{ ease:"morph", duration:1.4 } };
+  step.changes.t = { unlinked:true };
+  step.morphs.push({from:"x",to:"s",mode:"crossfade",matching:"position",unit:"textbox"});
+  const { motion } = slideTransition(route,step,from,to,.5);
+  expect(motion.morphs.map(m=>[m.from,m.to,m.mode])).toEqual([["x","s","crossfade"],["y","r","move"]]);
+  expect(motion.timings?.get("r")).toEqual(step.changes.b.timing);
+  expect(step.morphs).toHaveLength(1);
+});

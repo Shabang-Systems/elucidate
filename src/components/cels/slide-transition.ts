@@ -21,6 +21,27 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const t = linkProgress(timings.get(route.to), progress, duration);
   const visible = new Set([...before, ...after].filter(item => item.show !== false).map(item => item.id));
   const morphs = step.morphs.filter(m => visible.has(m.from) && visible.has(m.to));
+  // A shared image asset keeps its identity even when a slide copy gets new IDs.
+  // Reserve authored endpoints first. Repeated images pair in stacking order.
+  const clock = timings.get(route.to);
+  if (clock?.ease === "morph") {
+    const reserved = new Set(step.morphs.flatMap(pair => [pair.from, pair.to]));
+    const available = new Map<string, string[]>();
+    for (const item of before) {
+      if (item.content?.kind !== "image" || item.show === false || reserved.has(item.id) || step.changes[item.id]?.unlinked) continue;
+      const src = item.content.src;
+      const queue = available.get(src) ?? [];
+      queue.push(item.id);
+      available.set(src, queue);
+    }
+    for (const item of after) {
+      if (item.content?.kind !== "image" || item.show === false || reserved.has(item.id) || step.changes[item.id]?.unlinked) continue;
+      const from = available.get(item.content.src)?.shift();
+      if (!from) continue;
+      morphs.push({ from, to: item.id, mode: "move", matching: "content", unit: "textbox" });
+      if (!step.changes[item.id]?.timing) timings.set(item.id, clock);
+    }
+  }
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
   if (!route.stagedFade && !morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
