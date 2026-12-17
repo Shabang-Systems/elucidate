@@ -1,3 +1,5 @@
+import { legDuration, writeCycles } from "../api/import/write-timing";
+import { motionOffset } from "../api/cels/motion";
 import { growthTargets } from "./powerpoint-growth";
 import type { Growth } from "../api/cels/growth";
 import { zoomEffects } from "../api/cels/zoom";
@@ -10,7 +12,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; grow?: Growth; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = Pick<Timing, "cycles" | "autoReverse"> & { target: string; grow?: Growth; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
@@ -41,19 +43,21 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     for (const [target, change] of Object.entries(step.changes)) {
       const timing = linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
-      const period = Math.max(1, Math.round(1000 * (timing.duration ?? .6)));
+      const period = legDuration(timing);
+      const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
+        ...(timing.autoReverse && {autoReverse:true}) };
       if (change.stretch) {
         const scale = growth.get(target);
         if (!scale || (!ramp && timing.ease !== "linear")) return;
-        effects.push({ target, ...scale, period, ramp });
+        effects.push({ ...track, ...scale });
         continue;
       }
       if (timing.spin && change.rotation !== undefined) {
         const base = bases.get(target);
         if (!base || (!ramp && timing.ease !== "linear") || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
         const spin = Math.round(60000 * (change.rotation - (angles.get(target) ?? base.rotation ?? 0)));
-        effects.push({ target, spin, period, ramp });
-        angles.set(target, change.rotation);
+        effects.push({ ...track, spin });
+        if (!timing.autoReverse) angles.set(target, change.rotation);
         continue;
       }
       if (change.motion || change.x !== undefined || change.y !== undefined) {
@@ -66,8 +70,11 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
           y: typeof change.y === "number" ? change.y - base.y : start.y,
         };
         const path = writeMotionPath(start, end, slide, change.motion);
-        effects.push({ target, path, period, ramp });
-        offsets.set(target, end);
+        effects.push({ ...track, path });
+        offsets.set(target, timing.autoReverse ? {
+          x: start.x + (change.motion ? motionOffset(change.motion, 0, "x") : 0),
+          y: start.y + (change.motion ? motionOffset(change.motion, 0, "y") : 0),
+        } : end);
         continue;
       }
       if (Object.keys(change).some(key => !["show", "appear", "disappear", "timing", "paragraphs"].includes(key))) return;
@@ -172,6 +179,7 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay);
       clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
+      writeCycles(clock, effect);
       if (effect.ramp) {
         clock.setAttribute("accel", String(Math.round(effect.ramp[0] * 100000)));
         clock.setAttribute("decel", String(Math.round(effect.ramp[1] * 100000)));

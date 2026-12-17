@@ -45,11 +45,15 @@ export function builds(data: Animation, page: Page, root: Element) {
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
-    const duration = num(node, "dur", span) * repeat / 1000;
+    const transform = kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
+    const reverse = transform && ["1","true"].includes(node.getAttribute("autoRev") ?? "");
+    const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
     const preset = num(node,"presetID");
     const a = num(node, "accel") / 100000, b = num(node, "decel") / 100000;
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
+    if (transform && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
+    if (reverse) travel.autoReverse = true;
     const by = child(first(node, "animScale"), "by");
     if (kind === "emph" && by) {
       const factor: Growth = [num(by, "x", 100000)/100000, num(by, "y", 100000)/100000];
@@ -58,7 +62,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       const pivot = scalePivot(items);
       for (const [i, {id}] of layers.entries()) {
         const box = scaledBox(items[i], pivot, factor);
-        sizes.set(id, { ...items[i], ...box });
+        if (!reverse) sizes.set(id, { ...items[i], ...box });
         const offset = offsets.get(id);
         if (offset) { box.x += offset.x; box.y += offset.y; }
         step.changes[id] = { ...step.changes[id], ...box, timing: travel };
@@ -69,8 +73,8 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
       for (const layer of layers) {
         const id = layer.id, start = angles.get(id) ?? layer.rotation ?? 0;
-        const rotation = spin.hasAttribute("by") ? start + repeat * num(spin, "by") / 60000 : num(spin, "to") / 60000;
-        angles.set(id, rotation);
+        const rotation = spin.hasAttribute("by") ? start + (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000 : num(spin, "to") / 60000;
+        if (!reverse) angles.set(id, rotation);
         step.changes[id] = { ...step.changes[id], rotation, timing: { ...travel, spin: true } };
       }
       continue;
@@ -85,7 +89,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
         step.changes[id] = { ...step.changes[id], x: (sizes.get(id)?.x ?? x) + end.x, y: (sizes.get(id)?.y ?? y) + end.y, motion, timing: travel };
-        offsets.set(id, end);
+        offsets.set(id, reverse ? nodes[0] : end);
       }
       continue;
     }

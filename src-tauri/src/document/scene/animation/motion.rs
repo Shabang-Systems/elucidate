@@ -58,7 +58,15 @@ pub(super) fn progress(motion: &Value, t: f64) -> f64 {
     start + span * ((j - 1) as f64 + part) / (pace.len() - 1) as f64
 }
 
-pub(super) fn offset(motion: &Value, progress: f64, axis: &str) -> Option<f64> {
+pub(super) fn apply_offset(target: &mut Value, motion: &Value, progress: f64) {
+    for axis in ["x", "y"] {
+        if let (Some(x), Some(delta)) = (target[axis].as_f64(), offset(motion, progress, axis)) {
+            target[axis] = Value::from(x + delta);
+        }
+    }
+}
+
+fn offset(motion: &Value, progress: f64, axis: &str) -> Option<f64> {
     let Some(nodes) = motion["nodes"].as_array() else {
         return Some(2. * progress * (1. - progress) * motion[axis].as_f64()?);
     };

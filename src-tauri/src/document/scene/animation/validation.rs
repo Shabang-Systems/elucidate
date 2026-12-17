@@ -264,6 +264,10 @@ impl Scene {
                                 | "bezier"
                         )
                     ) || timing.get("spin").is_some_and(|v| !v.is_boolean())
+                        || timing.get("autoReverse").is_some_and(|v| !v.is_boolean())
+                        || timing.get("cycles").is_some_and(|v| {
+                            !v.as_f64().is_some_and(|n| n >= 1. && n.fract() == 0.)
+                        })
                         || timing.get("ramp").is_some_and(|r| {
                             !matches!(serde_json::from_value::<[f64; 2]>(r.clone()),
                                 Ok([a,b]) if a >= 0. && b >= 0. && a + b <= 1.)

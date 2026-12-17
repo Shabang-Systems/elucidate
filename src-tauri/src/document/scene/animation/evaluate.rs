@@ -247,7 +247,14 @@ impl Animation {
                         values.insert(id.clone(), patch.clone());
                         continue;
                     }
+                    // A reversed track reaches its authored pose halfway through
+                    // the cycle and leaves no delta for the next keyframe.
                     if let Some(target) = values.get_mut(id) {
+                        if prev.is_none() && patch["timing"]["autoReverse"] == true {
+                            // Absolute motion paths may start away from the last pose.
+                            super::motion::apply_offset(target, &patch["motion"], 0.);
+                            continue;
+                        }
                         merge(target, patch);
                         if let Some(fields) = target.as_object_mut() {
                             fields.remove("timing");
@@ -300,14 +307,7 @@ impl Animation {
                     }
                     *value = sample;
                     if let Some(patch) = change {
-                        for axis in ["x", "y"] {
-                            if let (Some(x), Some(delta)) = (
-                                value[axis].as_f64(),
-                                super::motion::offset(&patch["motion"], t, axis),
-                            ) {
-                                value[axis] = json!(x + delta);
-                            }
-                        }
+                        super::motion::apply_offset(value, &patch["motion"], t);
                     }
                 }
                 let persistent: Vec<_> = active

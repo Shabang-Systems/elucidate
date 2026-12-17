@@ -35,7 +35,7 @@ export function growthTargets(bases: Map<string, Layer>, changes: Record<string,
       })) continue;
       for (const member of members) {
         result.set(member.id, { grow, group });
-        bases.set(member.id, { ...member, ...scaledBox(member, pivot, grow) });
+        if (!patch.timing?.autoReverse) bases.set(member.id, { ...member, ...scaledBox(member, pivot, grow) });
       }
       break;
     }

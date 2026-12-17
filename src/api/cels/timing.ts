@@ -1,3 +1,4 @@
+import { equivalent } from "../import/equivalent";
 import { flightGroups, type FlightLayer } from "./flight";
 import type { Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
@@ -17,15 +18,14 @@ export function linkTiming(step: Transition | undefined, id: string): Timing {
 // per-object timings continue to override that clock.
 export function setLinkTiming(step: Transition, id: string, timing: Timing, slide?: string, members?: string[]) {
   // One Office shape can have a separate background and label in the scene.
-  // Keep synchronized blinks together until the user enters the group.
-  const original = step.changes[id]?.timing;
-  if (original?.blinks !== undefined && members) {
+  // Keep synchronized tracks together until the user enters the group.
+  const change = step.changes[id];
+  const original = change?.timing;
+  if (original && members && (original.blinks !== undefined || change.stretch || original.spin || change.motion)) {
     for (const key of members) {
-      const current = step.changes[key]?.timing;
-      if (current?.blinks === original.blinks && current.duration === original.duration &&
-          current.ease === original.ease && !current.curve && !original.curve) {
-        step.changes[key].timing = { ...timing };
-      }
+      const sibling = step.changes[key];
+      if (sibling && !!change.stretch === !!sibling.stretch && !!change.motion === !!sibling.motion &&
+          equivalent(sibling.timing, original)) sibling.timing = { ...timing };
     }
   }
   (step.changes[id] ??= {}).timing = timing;
@@ -63,9 +63,14 @@ export function intervalSteps(scene: Scene, { owner, index }: Cursor) {
 }
 
 export function linkProgress(timing: Timing | undefined, fraction: number, span: number) {
-  if (fraction <= 0 || fraction >= 1) return fraction <= 0 ? 0 : 1;
-  if (!timing || timing.ease === "cut" || timing.duration === 0) return span > 0 ? 1 : 0;
-  return eased(timing, fraction * span / (timing.duration ?? 0.6));
+  if (fraction <= 0) return 0;
+  const end = timing?.autoReverse ? 0 : 1;
+  if (fraction >= 1) return end;
+  if (!timing || timing.ease === "cut" || timing.duration === 0) return span > 0 ? end : 0;
+  const elapsed = fraction * span / (timing.duration ?? 0.6);
+  if (elapsed >= 1) return end;
+  const phase = elapsed * (timing.cycles ?? 1) % 1;
+  return eased(timing, timing.autoReverse ? 2 * Math.min(phase, 1-phase) : phase);
 }
 
 export function eased(t: Timing | undefined, progress: number) {

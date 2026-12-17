@@ -35,22 +35,33 @@ impl Transition {
 
     // Keep the cubic inversion and spring in sync with the interactive scrubber.
     pub(super) fn progress(&self, id: &str, t: f64, span: f64) -> f64 {
+        let patch = self.changes.get(id).unwrap_or(&Value::Null);
+        let timing = &patch["timing"];
+        let reverse = timing["autoReverse"] == true;
+        let end = if reverse { 0. } else { 1. };
         if t >= 1. {
-            return 1.;
+            return end;
         }
         if t <= 0. {
             return 0.;
         }
-        let patch = self.changes.get(id).unwrap_or(&Value::Null);
-        let timing = &patch["timing"];
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);
         let duration = self.link_duration(id);
         if duration == 0. {
-            return if span > 0. { 1. } else { 0. };
+            return if span > 0. { end } else { 0. };
         }
-        let t = t * span / duration;
-        if t >= 1. {
-            return 1.;
+        let elapsed = t * span / duration;
+        if elapsed >= 1. {
+            return end;
+        }
+        let phase = (elapsed * timing["cycles"].as_f64().unwrap_or(1.)).fract();
+        let t = if reverse {
+            2. * phase.min(1. - phase)
+        } else {
+            phase
+        };
+        if t == 0. || t == 1. {
+            return t;
         }
         let [x1, y1, x2, y2] = match ease {
             "" | "ease" if t == 0.5 => return t,

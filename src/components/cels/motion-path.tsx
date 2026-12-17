@@ -13,13 +13,20 @@ import { useCel } from "./use-cel";
 export function MotionPath({ item, previous, zoom }: { item: Item; previous: Item; zoom: number }) {
   const { transition, change, modify } = useCel();
   const tool = useAppSelector(state => state.studio.tool);
+  const slide = useAppSelector(state => item.parent ? state.slides.slides[item.parent] : undefined);
   const [draft, setDraft] = useState<Knot[]>();
   const start = { x: previous.x + previous.width/2, y: previous.y + previous.height/2 };
   const end = { x: item.x + item.width/2, y: item.y + item.height/2 };
-  const { nodes, times } = motionPath(start, end, transition?.changes[item.id]?.motion);
+  const patch = transition?.changes[item.id];
+  // The displayed pose has already returned. Draw the path to its turning point.
+  if (patch?.timing?.autoReverse) {
+    if (typeof patch.x === "number") end.x = (slide?.x ?? 0) + patch.x + item.width/2;
+    if (typeof patch.y === "number") end.y = (slide?.y ?? 0) + patch.y + item.height/2;
+  }
+  const { nodes, times } = motionPath(start, end, patch?.motion);
   const path = pathData(draft ?? nodes, false);
   const update = (next: Knot[], drop: boolean) => {
-    if (drop) change(item.id, { motion: saveMotion(next, times), unlinked: false });
+    if (drop) change(item.id, { motion: saveMotion(next, times, start), unlinked: false });
     setDraft(drop ? undefined : next);
   };
   const controls = <g data-cel-control="" onClick={e => e.stopPropagation()}>

@@ -36,6 +36,7 @@ export function LinkTiming({ id }: { id: string }) {
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const timing = linkTiming(transition, id);
+  const patch = transition?.changes[id];
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
@@ -74,6 +75,18 @@ export function LinkTiming({ id }: { id: string }) {
           }} />
       </div>;
     })}
+    {timing.ease !== "cut" && (timing.spin || patch?.stretch || patch?.motion) && <>
+      <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+        <span className="text-control-muted">{s.cycles}</span>
+        <NumberField label={s.cycles} wholeSteps min={1} max={1000} value={timing.cycles ?? 1}
+          onChange={(value, preview) => { if (!preview) update({ ...timing, cycles: Math.max(1, Math.round(value)) }); }} />
+      </div>
+      <label className="flex cursor-pointer items-center gap-2">
+        <input type="checkbox" className="accent-tool-active" checked={!!timing.autoReverse}
+          onChange={event => update({ ...timing, autoReverse: event.target.checked })} />
+        {s.autoReverse}
+      </label>
+    </>}
     {timing.blinks !== undefined && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.blinks}</span>
       <NumberField label={s.blinks} min={0} max={1000} value={timing.blinks}

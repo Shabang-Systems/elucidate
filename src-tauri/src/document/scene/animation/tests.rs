@@ -681,3 +681,65 @@ fn stretch_samples_from_identity_then_inherits_the_last_scale() {
         assert_eq!(sample.objects["a"].playback.stretch, Some(expected));
     }
 }
+
+#[test]
+fn repeated_turns_reverse_to_the_resting_pose_before_later_clicks() {
+    let (mut scene, [first, second, _]) = demo();
+    let step = scene.animation.transitions.entry(first).or_default();
+    step.changes.insert("a".into(), json!({"rotation":360,"timing":{"ease":"linear","duration":1,"cycles":2,"autoReverse":true,"spin":true}}));
+    step.changes.insert(
+        "b".into(),
+        json!({"x":600,"timing":{"ease":"linear","duration":2,"cycles":2}}),
+    );
+    for (t, angle, x) in [
+        (0.125, 360., 450.),
+        (0.25, 0., 500.),
+        (0.4375, 180., 575.),
+        (0.5, 0., 400.),
+        (0.75, 0., 500.),
+        (1., 0., 600.),
+    ] {
+        let pose = scene.evaluate("s", 1, t).unwrap();
+        assert_eq!(pose.objects["a"].playback.rotation, angle);
+        assert_eq!(pose.objects["b"].local.x, x);
+    }
+    scene
+        .animation
+        .transitions
+        .entry(second)
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({"rotation":90,"timing":{"ease":"linear","duration":1}}),
+        );
+    let pose = scene.evaluate("s", 2, 0.5).unwrap();
+    assert_eq!(pose.objects["a"].playback.rotation, 45.);
+    assert_eq!(pose.objects["b"].local.x, 600.);
+}
+
+#[test]
+fn reversed_absolute_path_stays_at_the_first_knot_after_playback() {
+    let (mut scene, [first, _, _]) = demo();
+    let point = json!({"x":0,"y":0});
+    scene
+        .animation
+        .transitions
+        .entry(first)
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({
+                "x":300,"y":100,"timing":{"ease":"linear","duration":1,"autoReverse":true},
+                "motion":{"nodes":[
+                    {"at":0,"x":30,"y":0,"handle":point,"incoming":point},
+                    {"at":1,"x":0,"y":0,"handle":point,"incoming":point}
+                ]}
+            }),
+        );
+    for (index, t, x) in [(1, 0., 130.), (1, 0.5, 300.), (1, 1., 130.), (2, 1., 130.)] {
+        let pose = scene.evaluate("s", index, t).unwrap();
+        assert_eq!(pose.objects["a"].local.x, x);
+    }
+}

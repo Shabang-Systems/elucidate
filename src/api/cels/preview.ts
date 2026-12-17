@@ -41,6 +41,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
     const centers = groupCenters(objects, t, raw, span);
     for (const [id, { timing: _timing, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
       const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
+      if (_timing?.autoReverse && !motion && p === 0) continue;
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;

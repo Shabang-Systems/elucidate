@@ -8,6 +8,19 @@ type SlideEdit = { advance?: SlideLink; duration?: number; effects: Map<string, 
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
 
+// Editor duration spans every pass. Office stores one leg in milliseconds.
+export function legDuration(timing: Timing) {
+  const passes = (timing.cycles ?? 1) * (timing.autoReverse ? 2 : 1);
+  return Math.max(1, Math.round(1000 * (timing.duration ?? .6) / passes));
+}
+
+export function writeCycles(clock: Element, timing: Pick<Timing, "cycles" | "autoReverse">) {
+  if (timing.cycles) clock.setAttribute("repeatCount", String(timing.cycles * 1000));
+  else if (clock.hasAttribute("repeatCount")) clock.removeAttribute("repeatCount");
+  if (timing.autoReverse) clock.setAttribute("autoRev", "1");
+  else if (clock.hasAttribute("autoRev")) clock.removeAttribute("autoRev");
+}
+
 // Mirror only edits representable by the original timing graph. Any other
 // difference must prevent a stale source presentation from being exported.
 export function timingEdits(original: Animation | undefined, next: Animation | undefined, addresses: Addresses) {
@@ -52,6 +65,19 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
           if (timing.ease !== "linear" || timing.curve || !Number.isInteger(timing.blinks)) return;
           for (const key of targets) {
             if (!step.changes[key]?.timing?.blinks) return;
+            step.changes[key].timing = timing;
+          }
+          patch.timing = timing;
+        }
+        const source = step.changes[targets[0]];
+        if (timing?.duration && (source?.stretch || source?.motion || source?.timing?.spin) &&
+            !equivalent(timing, source.timing)) {
+          if (timing.ease !== "linear" && timing.ease !== "smooth") return;
+          // A different resting pose can change later relative transforms.
+          if (!!timing.autoReverse !== !!source.timing?.autoReverse && frames.slice(index+1).some(
+            later => targets.some(key => projected.transitions[later.id]?.changes[key]))) return;
+          for (const key of targets) {
+            if (!step.changes[key]?.timing || !equivalent(target.changes[key]?.timing, timing)) return;
             step.changes[key].timing = timing;
           }
           patch.timing = timing;
@@ -102,6 +128,16 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       if (!cycle || node.getAttribute("presetID") !== "35" || period === "0") return false;
       node.setAttribute("repeatCount", String(timing.blinks * 1000));
       cycle.setAttribute("dur", period);
+    } else if (timing) {
+      const behaviors = node.getElementsByTagNameNS("*", "cBhvr");
+      const clock = child(behaviors[0], "cTn");
+      if (behaviors.length !== 1 || !clock || node.hasAttribute("dur") ||
+          !["animMotion", "animRot", "animScale"].some(tag => first(node, tag))) return false;
+      writeCycles(node, timing);
+      const [a,b] = timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : [0,0];
+      node.setAttribute("accel", String(Math.round(a * 100000)));
+      node.setAttribute("decel", String(Math.round(b * 100000)));
+      clock.setAttribute("dur", String(legDuration(timing)));
     }
   }
   return true;

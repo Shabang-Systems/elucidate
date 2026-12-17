@@ -190,7 +190,7 @@ test("untimed Morph uses half a second and shortening the slide also retimes inh
   expect(playbackDuration(step)).toBe(.4);
 });
 
-import { timingEdits } from "../src/api/import/write-timing";
+import { timingEdits, writeTiming } from "../src/api/import/write-timing";
 
 test("round-trip advance belongs to source, duration to destination and other edits never go missing", () => {
   const original = structuredClone(emptyAnimation);
@@ -878,4 +878,71 @@ test("exporting a growth build as an individual slide keeps text and paint scale
   expect(label?.change.lettering?.scale).toBe(.005);
   const rect = shapePlan({...box,content:{kind:"rectangle"},style:{...defaultCircle,strokeWidth:3,radius:20}}, .01);
   expect(rect).toMatchObject({radius:.2,change:{weight:600,box:{width:40000,height:20000}}});
+});
+
+test("PowerPoint repeat and auto-reverse preserve single-leg durations and signed turns", () => {
+  const xml = node("sld");
+  const steps = [
+    {target:"9",period:500,spin:5400000,autoReverse:true},
+    {target:"9",period:500,spin:5400000,cycles:2},
+    {target:"9",period:250,spin:-10800000,autoReverse:true,cycles:2},
+    {target:"9",period:1000,spin:2700000},
+  ].map(effect => ({automatic:false,delay:0,effects:[effect]}));
+  writeBuilds(xml,steps,new Map([["9",9]]));
+  const clocks = [...xml.getElementsByTagNameNS("*","cTn")].filter(t => t.hasAttribute("presetID"));
+  expect(clocks.map(t => t.getAttribute("autoRev"))).toEqual(["1",null,"1",null]);
+  expect(clocks.map(t => t.getAttribute("repeatCount"))).toEqual([null,"2000","2000",null]);
+  const data = structuredClone(emptyAnimation);
+  const slide = page("s",["9"]);
+  builds(data,slide,xml);
+  const frames = data.sequences.s.map(f => data.transitions[f.id]);
+  expect(frames.map(playbackDuration)).toEqual([1,1,1,1]);
+  expect(frames.map(f => f.changes["9"].rotation)).toEqual([90,90,-90,135]);
+  const timing = frames[2].changes["9"].timing;
+  expect([0,.125,.25,.375,.5,.75,1].map(p => linkProgress(timing,p,1))).toEqual([0,.5,1,.5,0,1,0]);
+  expect(linkProgress(timing,.75,2)).toBe(0);
+  expect(nativeBuilds(data,"s",[{id:"s",x:0,y:0,width:1920,height:1080},...slide.sheet.items])).toEqual(steps);
+});
+
+test("reversing a grouped growth leaves the next build anchored to the previous size", () => {
+  const slide = page("s",["a","b"]);
+  slide.drawing.targets.set("7",slide.sheet.items);
+  for (const item of slide.sheet.items) item.groups = ["pair"];
+  const steps = [true,false].map(reverse => ({
+    delay:0, automatic:false, effects:[{target:"pair", period:500, grow:[1.5,1.5] as [number,number],
+      ...(reverse && {autoReverse:true})}],
+  }));
+  const root = node("sld");
+  writeBuilds(root,steps,new Map([["pair",7]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const [a,b] = data.sequences.s.map(f => data.transitions[f.id]);
+  expect(a.changes.a.width).toBe(150);
+  expect(b.changes.a.width).toBe(150);
+  setLinkTiming(a,"a",{...a.changes.a.timing!,cycles:3,duration:3},undefined,["a","b"]);
+  expect(a.changes.b.timing).toEqual(a.changes.a.timing);
+  const initial = [{id:"s",x:0,y:0,width:1920,height:1080},...slide.sheet.items];
+  const plan = nativeBuilds(data,"s",initial)!;
+  expect(plan[0].effects[0]).toMatchObject({group:"pair",cycles:3,period:500,autoReverse:true});
+  expect(plan[1].effects[0].grow).toEqual([1.5,1.5]);
+});
+
+test("changing cycle controls updates native timing in place without rewriting artwork", () => {
+  const original = structuredClone(emptyAnimation);
+  const slide = page("s",["9"]);
+  const root = node("sld");
+  writeBuilds(root,[{automatic:false,delay:0,effects:[{target:"9",period:500,cycles:2,spin:5400000}]}],new Map([["9",9]]));
+  const effects = builds(original,slide,root);
+  const next = structuredClone(original);
+  const frame = next.sequences.s[0].id;
+  const timing = next.transitions[frame].changes["9"].timing!;
+  Object.assign(timing,{cycles:3,autoReverse:true,duration:1.5,ease:"smooth",ramp:[.3,.1]});
+  const edits = timingEdits(original,next,{s:{part:"slide",shape:"",effects}})!;
+  expect(writeTiming(root,edits.get("slide")!)).toBe(true);
+  const copy = structuredClone(emptyAnimation);
+  builds(copy,slide,root);
+  const track = copy.transitions[copy.sequences.s[0].id].changes["9"];
+  expect(track.timing).toEqual(timing);
+  expect(track.rotation).toBe(90);
+  expect(root.getElementsByTagNameNS("*","animRot")[0].getElementsByTagNameNS("*","cTn")[0].getAttribute("dur")).toBe("250");
 });
