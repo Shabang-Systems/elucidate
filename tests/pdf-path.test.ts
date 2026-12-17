@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
 import { OPS } from "../vendor/pdfjs/pdf.min.mjs";
 import type { Artwork, Graphics } from "../src/api/media/pdf";
-import { paintPath } from "../src/api/media/pdf-path";
-import { pathData } from "../src/api/path";
+import { appendPath, paintPath } from "../src/api/media/pdf-path";
+import { contours, pathData } from "../src/api/path";
 
-test("a PDF nonzero fill preserves interior contours without drawing a bridge", () => {
+test("a PDF nonzero fill preserves interior contours without drawing a bridge", async () => {
   const items: Artwork[] = [];
   const state = { transform: {a:1,b:0,c:0,d:1}, fill:"#111111", alpha:1 } as Graphics;
   const outer = [{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}];
   const inner = [{x:2,y:2},{x:2,y:8},{x:8,y:8},{x:8,y:2}];
-  paintPath(items, [outer,inner].map(nodes => ({nodes,closed:true})), state, OPS.fill);
+  await paintPath(items, [outer,inner].map(nodes => ({nodes,closed:true})), state, OPS.fill);
   expect(items).toHaveLength(1);
   const { content } = items[0];
   if (content.kind !== "path") throw new Error("expected a compound path");
@@ -30,4 +30,51 @@ test("convex PDF clips retain the same area after reflection and an explicit clo
     expect(clipPolygon(outline.map(p => ({...p,x:p.x+30})),clip)).toHaveLength(0);
   }
   expect(convexClip([...mask,{x:5,y:3}],false)).toBeUndefined();
+});
+
+import { intersectFill } from "../src/api/media/pdf-intersection";
+
+test("curved clips keep cubic controls and intersect nested masks in order", () => {
+  const box = [{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}];
+  const lens = [
+    {x:1,y:5,handle:{x:0,y:-4},incoming:{x:0,y:4}},
+    {x:9,y:5,handle:{x:0,y:4},incoming:{x:0,y:-4}},
+  ];
+  const mask = {contours:[lens],evenOdd:false};
+  const whole = convexClip(box,true)!;
+  expect(clipPolygon(lens, whole)).toBe(lens);
+  const full = intersectFill([box], false, [mask]);
+  expect(full.length).toBeGreaterThanOrEqual(3);
+  expect(full.filter(n => n.handle)).toHaveLength(2);
+  const half = convexClip(box.map(n => ({...n,x:n.x/2})),true)!;
+  expect(clipPolygon(lens, half)).toBeUndefined();
+  for (const clips of [[mask,half],[half,mask]]) {
+    const knots = intersectFill([box],false,clips);
+    expect(knots.some(n => n.handle)).toBe(true);
+    expect(Math.max(...knots.map(n => n.x))).toBeCloseTo(5);
+    expect(Math.min(...knots.map(n => n.x))).toBeCloseTo(1);
+  }
+});
+
+test("even-odd clipping cuts holes in same-direction contours", () => {
+  const box = [{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}];
+  const inset = box.map(n => ({x:2+n.x*.6,y:2+n.y*.6}));
+  const paths = [box,inset];
+  for (const nodes of [intersectFill(paths,true,[]),intersectFill([box],false,[{contours:paths,evenOdd:true}])]) {
+    const areas = contours(nodes).map(loop => loop.reduce((sum,a,i) => {
+      const b = loop[(i+1)%loop.length];
+      return sum + (a.x*b.y - a.y*b.x)/2;
+    },0));
+    expect(areas).toHaveLength(2);
+    expect(Math.abs(areas[0]+areas[1])).toBeCloseTo(64);
+  }
+});
+
+test("a closing cubic returns its incoming tangent to the first anchor", () => {
+  const paths: Parameters<typeof appendPath>[0] = [];
+  const identity = { transformPoint: (point: DOMPointInit) => point } as DOMMatrix;
+  appendPath(paths, identity, [OPS.moveTo, OPS.lineTo, OPS.lineTo, OPS.curveTo, OPS.closePath],
+    [0,0, 5,0, 5,5, 4,5, 0,2, 0,0]);
+  expect(paths[0].nodes).toHaveLength(3);
+  expect(pathData(paths[0].nodes,true)).toBe("M0 0L5 0L5 5C4 5 0 2 0 0Z");
 });

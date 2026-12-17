@@ -33,7 +33,16 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
       });
     } else if (op === OPS.moveTo) paths.push({ nodes: [project(read())], closed: false });
     else if (op === OPS.closePath) {
-      if (path) path.closed = true;
+      if (!path) continue;
+      path.closed = true;
+      // PDF writes a closing cubic all the way to its start. The editor
+      // stores that final control on the first knot of each contour.
+      const { nodes } = path;
+      const first = nodes[0], last = nodes[nodes.length - 1];
+      if (nodes.length > 3 && last.incoming && first.x === last.x && first.y === last.y) {
+        first.incoming = last.incoming;
+        nodes.pop();
+      }
     } else if (op === OPS.lineTo) path.nodes.push({ ...project(read()), straight: true });
     else {
       const previous = path.nodes[path.nodes.length - 1];
@@ -47,7 +56,7 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
   }
 }
 
-export function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
+export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
   const fill = op !== OPS.stroke && op !== OPS.closeStroke;
   const stroke = op !== OPS.fill && op !== OPS.eoFill;
   const t = state.transform;
@@ -59,13 +68,30 @@ export function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, o
     strokeWidth: stroke ? Math.min(100, (state.width || 1) * scale) : 0,
   };
   const opacity = fill ? state.alpha : state.strokeAlpha;
-  if (fill && !stroke && state.clips) {
-    for (const clip of state.clips) {
-      paths = paths.map(part => {
-        const nodes = clipPolygon(part.nodes, clip);
-        return nodes === part.nodes ? part : { nodes, closed: true };
-      });
+  const clips = fill && !stroke ? state.clips ?? [] : [];
+  const evenOdd = op === OPS.eoFill || op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
+  const original = paths;
+  let intersect = evenOdd && paths.length > 1;
+  for (const clip of clips) {
+    if (intersect || !("points" in clip)) {
+      intersect = true;
+      break;
     }
+    const clipped: Subpath[] = [];
+    for (const part of paths) {
+      const nodes = clipPolygon(part.nodes, clip);
+      if (!nodes) {
+        intersect = true;
+        break;
+      }
+      if (nodes.length) clipped.push(nodes === part.nodes ? part : { nodes, closed: true });
+    }
+    paths = clipped;
+  }
+  if (intersect) {
+    const { intersectFill } = await import("./pdf-intersection");
+    const nodes = intersectFill(original.map(path => path.nodes), evenOdd, clips);
+    paths = [{ nodes, closed: true }];
   }
   // Nonzero fills compute winding across the entire paint operation. Splitting
   // the contours paints over counters in outlined type when a PDF is edited.

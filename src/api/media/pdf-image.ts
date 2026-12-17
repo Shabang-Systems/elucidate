@@ -82,7 +82,7 @@ export async function paintImage(
     if (state.clips) {
       const inverse = m.inverse();
       for (const clip of state.clips) {
-        if (!clip.rectangle) continue;
+        if (!("points" in clip) || !clip.rectangle) continue;
         const [a, b, c] = clip.points.map(point => inverse.transformPoint(point));
         if (Math.abs(a.x - b.x) > 1e-7 && Math.abs(a.y - b.y) > 1e-7) continue;
         if (Math.abs(b.x - c.x) > 1e-7 && Math.abs(b.y - c.y) > 1e-7) continue;

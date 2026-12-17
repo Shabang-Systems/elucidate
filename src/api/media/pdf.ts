@@ -42,7 +42,7 @@ async function decodePage(page: Page, persist: boolean) {
     strokeAlpha: 1,
   };
   const stack: Graphics[] = [];
-  let clipping = false;
+  let clipping: number | undefined;
   const paths: Parameters<typeof appendPath>[0] = [];
   for (const [i, op] of fnArray.entries()) {
     const args = argsArray[i] ?? [];
@@ -65,16 +65,16 @@ async function decodePage(page: Page, persist: boolean) {
       }
     } else if (op === OPS.constructPath)
       appendPath(paths, state.transform, args[0] as number[], args[1] as number[]);
-    else if (op === OPS.clip || op === OPS.eoClip) clipping = true;
+    else if (op === OPS.clip || op === OPS.eoClip) clipping = op;
     else if (op >= OPS.stroke && op <= OPS.endPath) {
-      if (op !== OPS.endPath) paintPath(items, paths, state, op);
+      if (op !== OPS.endPath) await paintPath(items, paths, state, op);
       // A clip takes effect after the current path has been painted.
-      if (clipping && paths.length === 1) {
-        const { nodes, rectangle } = paths[0];
-        const clip = convexClip(nodes, !!rectangle);
-        if (clip) state.clips = [...(state.clips ?? []), clip];
+      if (clipping !== undefined) {
+        const polygon = paths.length === 1 ? convexClip(paths[0].nodes, !!paths[0].rectangle) : undefined;
+        const clip = polygon ?? { contours: paths.map(path => path.nodes), evenOdd: clipping === OPS.eoClip };
+        state.clips = [...(state.clips ?? []), clip];
       }
-      clipping = false;
+      clipping = undefined;
       paths.length = 0;
     } else if (op >= OPS.beginText && op <= OPS.showText) await textOperator(page, items, state, op, args);
     else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);

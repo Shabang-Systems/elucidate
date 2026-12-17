@@ -1,0 +1,43 @@
+import paper from "../../../vendor/paper/core.mjs";
+import { pathData, type Knot } from "../path";
+import type { PdfClip } from "./pdf-clip";
+
+paper.setup(new paper.Size(1, 1));
+paper.settings.insertItems = false;
+
+function shape(contours: Knot[][], evenOdd: boolean) {
+  const path = new paper.CompoundPath(contours.map(nodes => pathData(nodes, true)).join(""));
+  path.fillRule = evenOdd ? "evenodd" : "nonzero";
+  return path;
+}
+
+// Operate on the complete fill so holes and disconnected islands survive.
+// Copy only geometry back to the scene. Paper handles are relative vectors.
+export function intersectFill(contours: Knot[][], evenOdd: boolean, masks: PdfClip[]) {
+  let result = shape(contours, evenOdd);
+  for (const mask of masks) {
+    const clip = "points" in mask ? shape([mask.points], false) : shape(mask.contours, mask.evenOdd);
+    result = result.intersect(clip);
+  }
+  if (!masks.length && evenOdd) result = result.resolveCrossings();
+  const nodes: Knot[] = [];
+  for (const path of result.children ?? [result]) {
+    if (path.segments.length < 2) continue;
+    const start = nodes.length;
+    for (const [i, { point, handleIn, handleOut }] of path.segments.entries()) {
+      const node: Knot = { x: point.x, y: point.y };
+      if (!i && nodes.length) node.move = true;
+      if (handleOut.x || handleOut.y) node.handle = { x: handleOut.x, y: handleOut.y };
+      if (node.handle || handleIn.x || handleIn.y) node.incoming = { x: handleIn.x, y: handleIn.y };
+      nodes.push(node);
+    }
+    // A closed pen path needs three anchors. Preserve the returning tangent
+    // of a two-segment lens on an explicit final point.
+    if (path.segments.length === 2) {
+      const first = nodes[start];
+      nodes.push({ x: first.x, y: first.y, incoming: first.incoming });
+      first.straight = true;
+    }
+  }
+  return nodes;
+}
