@@ -1005,3 +1005,19 @@ fn template_library_round_trip() {
     f.0.refresh();
     assert_eq!(f.0.history.current().scene.library.swatches, ["#123456"]);
 }
+
+#[test]
+fn glass_and_blend_survive_reopening() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\n** Rectangle\n");
+    let id = f.0.history.current().scene.object_order[0].clone();
+    let paint = json!({"fill":"#FFFFFF","stroke":"#000000","strokeWidth":0.0,"typography":null,
+        "radius":24.0,"effect":"glass","depth":22.0,"blur":7.0,"blend":"soft-light"});
+    f.edit(json!({"type":"setStyle","styles":{(id.clone()):paint}}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert_eq!(
+        json!(restored.history.current().scene.objects[&id].style),
+        paint
+    );
+}

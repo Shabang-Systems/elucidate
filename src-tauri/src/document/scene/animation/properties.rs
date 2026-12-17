@@ -6,6 +6,11 @@ impl Object {
         if self.style.is_none() {
             value["style"] = json!(Style::from(&self.content));
         }
+        for (key, default) in [("radius", 0.), ("blur", 12.), ("depth", 18.)] {
+            if value["style"][key].is_null() {
+                value["style"][key] = json!(default);
+            }
+        }
         if let Content::Circle { arc: None } = self.content {
             value["content"]["arc"] = json!({"start":0.,"sweep":360.,"ratio":0.});
         }
@@ -45,6 +50,11 @@ impl Object {
         sampling: bool,
     ) -> Result<Self, &'static str> {
         if sampling {
+            for (key, max) in [("radius", 10000.), ("blur", 100.), ("depth", 100.)] {
+                if let Some(n) = value["style"][key].as_f64() {
+                    value["style"][key] = json!(n.clamp(0., max));
+                }
+            }
             // Spring curves can overshoot. Keep physical domain limits on
             // the rendered sample without clamping the authored motion.
             if let Some(arc) = value.pointer_mut("/content/arc") {

@@ -39,6 +39,16 @@ impl TryFrom<GradientInput> for Gradient {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
+    blend: Option<Blend>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    effect: Option<Effect>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    radius: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    blur: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    depth: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     gradient: Option<Gradient>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) start_cap: Option<Cap>,
@@ -126,6 +136,37 @@ pub(crate) struct TextRun {
     strikethrough: Option<bool>,
 }
 
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Blend {
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Effect {
+    None,
+    Glass,
+    Blur,
+    Shadow,
+    Glow,
+}
+
 impl Object {
     pub(super) fn set_style(&mut self, style: Style) -> Result<(), &'static str> {
         if (style.start_cap.is_some() || style.end_cap.is_some())
@@ -137,6 +178,11 @@ impl Object {
             !matches!(self.content, Content::Text { .. }) || !valid_color(color)
         }) || !valid_color(&style.fill)
             || !valid_color(&style.stroke)
+            || style.radius.is_some_and(|r| !(0.0..=10000.0).contains(&r))
+            || [style.depth, style.blur]
+                .into_iter()
+                .flatten()
+                .any(|v| !(0.0..=100.0).contains(&v))
             || !(0.0..=100.0).contains(&style.stroke_width)
         {
             return Err("invalid_paint");
@@ -183,6 +229,11 @@ impl From<&Content> for Style {
         let text = matches!(content, Content::Text { .. });
         let path = matches!(content, Content::Path { .. });
         Self {
+            blend: None,
+            effect: None,
+            radius: None,
+            blur: None,
+            depth: None,
             gradient: None,
             background: None,
             start_cap: None,

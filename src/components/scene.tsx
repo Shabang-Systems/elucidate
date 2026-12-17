@@ -1,3 +1,4 @@
+import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { usePdfLayers } from "./media/pdf-layer";
 import type { Change, Morph, Pose, Timing } from "../api/animation";
@@ -59,7 +60,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     return node;
   };
   const pdf = usePdfLayers(items,zoom ?? 1,movingIds,interactive,new Set([...morphs.keys(),...consumed]));
-  const layer = items.map(item => {
+  const layer = items.map((item, index) => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
     const transform = moving ? "translate(var(--drag-x), var(--drag-y))" : undefined;
@@ -69,13 +70,25 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
         const parent = byFrame.get(item.frame);
         ancestors.set(id, parent?.kind === "frame" && parent.layout.clip ? [...clips, item.frame] : clips);
       }
-      if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} style={{transform}}>{pdf.get(id)}</g>) : null;
+      if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
+      const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
+      const blur = style?.blur ?? 12;
+      const filter = style?.effect === "blur" ? `blur(${blur}px)`
+        : style?.effect === "shadow" ? `drop-shadow(0 ${blur/2}px ${blur}px #0D182140)`
+        : style?.effect === "glow" ? `drop-shadow(0 0 ${blur}px ${style.fill})` : undefined;
+      const glass = style?.effect === "glass" && item.show !== false;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.
-      return clipped(id, <g key={id} style={{ transform }}>
+      return clipped(id, <g key={id} style={{ mixBlendMode: style?.blend, filter }}>
+        {glass && <g style={{ transform }}>
+          <Glass item={{ ...item, style }} prefix={prefix} moving={moving}
+            behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
+        </g>}
+        <g id={prefix+"-art-"+id} style={{ transform }}>
         <ScenePose item={item} from={before.get(morph?.from ?? id)} to={after.get(id)}
           zoom={zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
+        </g>
       </g>);
     }
     const box = { x, y, width, height };
@@ -87,7 +100,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
       <g key={id} style={{ transform }}>
         {zoom && !ghost && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
         {paint && gradient && <GradientPaint id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
-        <rect {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
+        <rect id={prefix+"-art-"+id} {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
           className={zoom ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
         {zoom && !ghost && (
           <rect {...box} data-slide={id} fill="none" stroke="transparent" strokeWidth={5}

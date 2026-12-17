@@ -30,7 +30,14 @@ export type Typography = {
 export const transparent = "#00000000";
 
 export type Gradient = { kind: "none" | "vertical" | "horizontal" | "diagonal" | "radial"; color: string };
+export const blends = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"] as const;
+export const effects = ["none", "glass", "blur", "shadow", "glow"] as const;
 export type ObjectStyle = {
+  blend?: typeof blends[number];
+  effect?: typeof effects[number];
+  radius?: number;
+  blur?: number;
+  depth?: number;
   gradient?: Gradient;
   startCap?: Cap;
   endCap?: Cap;

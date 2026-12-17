@@ -22,7 +22,7 @@ export function assignField(root: Fields, path: string, value: unknown) {
 export function properties(item: Scene["objects"][string]) {
   const content = item.content.kind === "circle" ? { arc: fullCircle, ...item.content } : item.content;
   const saved = savedStyle(item);
-  const style = { ...saved };
+  const style = { radius: 0, blur: 12, depth: 18, ...saved };
   if (saved.typography) {
     style.typography = { underline: false, strikethrough: false, bullet: "none", bulletGap: saved.typography.size / 2, ...saved.typography };
     style.background ??= "#00000000";

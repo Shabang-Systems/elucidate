@@ -34,6 +34,8 @@ export function SceneObject(props: SceneObjectProps) {
 
 function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & { style: Item["style"] }) {
   const { id } = item;
+  const clip = useId().replace(/:/g, "");
+  const tint = style?.effect === "glass" ? .16 : undefined;
   const draftArc = useAppSelector(state => !ghost ? state.slides.viewport.arcPreview?.[id] : undefined);
   const preview = useAppSelector(state => {
     const resize = state.slides.viewport.resize;
@@ -44,19 +46,20 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
   const events = interactive ? "all" : "none";
   if (content?.kind === "image" || content?.kind === "html" || content?.kind === "math") {
     return <g transform={`translate(${x} ${y})`}>
-      {content.kind !== "math" && <rect width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
-      <g pointerEvents="none">
+      {content.kind !== "math" && <rect rx={style?.radius} width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
+      {!!style?.radius && <clipPath id={clip}><rect width={width} height={height} rx={style.radius} /></clipPath>}
+      <g pointerEvents="none" clipPath={style?.radius ? `url(#${clip})` : undefined}>
         {content.kind === "image" ? <ImageObject src={content.src} width={width} height={height} />
           : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
           : <MathObject source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}
       </g>
-      <rect data-object={id} width={width} height={height} fill="none" stroke={style?.stroke}
+      <rect rx={style?.radius} data-object={id} width={width} height={height} fill="none" stroke={style?.stroke}
         strokeWidth={style?.strokeWidth} className="cursor-move" pointerEvents={events} />
     </g>;
   }
   if (content?.kind === "frame") {
     const paint = style ?? defaultFrame;
-    return <rect data-object={id} x={x} y={y} width={width} height={height} rx={content.layout.radius}
+    return <rect data-object={id} x={x} y={y} width={width} height={height} rx={content.layout.radius} fillOpacity={tint}
       pointerEvents={events} className="cursor-move" fill={paint.fill}
       stroke={paint.stroke} strokeWidth={paint.strokeWidth} />;
   }
@@ -67,11 +70,11 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
   if (content?.kind === "circle") {
     const arc = draftArc ?? content.arc;
     if (arc && (arc.ratio || Math.abs(arc.sweep) !== 360)) {
-      return <path data-object={id} transform={`translate(${x + width / 2} ${y + height / 2})`}
+      return <path fillOpacity={tint} data-object={id} transform={`translate(${x + width / 2} ${y + height / 2})`}
         d={arcData(arc, width / 2)} pointerEvents={interactive ? "visiblePainted" : "none"} fillRule="evenodd"
         className="cursor-move fill-circle" style={{ fill: style?.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} />;
     }
-    return <circle data-object={id} cx={x + width / 2} cy={y + height / 2} r={width / 2}
+    return <circle fillOpacity={tint} data-object={id} cx={x + width / 2} cy={y + height / 2} r={width / 2}
       pointerEvents={events} className="cursor-move fill-circle"
       style={{ fill: style?.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} />;
   }
@@ -83,12 +86,12 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
     const box = { x: 0, y: 0, width: transpose ? height : width, height: transpose ? width : height };
     const matrix = transpose ? `0 ${sy} ${sx} 0` : `${sx} 0 0 ${sy}`;
     return <g transform={`matrix(${matrix} ${sx < 0 ? x + width : x} ${sy < 0 ? y + height : y})`}>
-      <rect {...box} fill={style?.background ?? transparent} pointerEvents="none" />
+      <rect {...box} rx={style?.radius} fill={style?.background ?? transparent} pointerEvents="none" />
       {zoom ? <TextBox ghost={ghost} pdf={item.pdf} pdfPage={item.pdfPage} pdfIndex={item.pdfIndex} paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
         : <text x={0} y={0} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
             fontFamily={fontStack(resolvedFont(item, style?.typography?.font ?? defaultText.typography!.font))} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
     </g>;
   }
-  return <rect x={x} y={y} width={width} height={height} data-object={id} pointerEvents={events}
+  return <rect rx={style?.radius} fillOpacity={tint} x={x} y={y} width={width} height={height} data-object={id} pointerEvents={events}
     className="cursor-move" style={{ fill: style?.fill ?? defaultCircle.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} />;
 }

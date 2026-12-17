@@ -13,6 +13,7 @@ import { selectionType } from "../../api/text-runs";
 import { STRINGS } from "../../assets/strings.js";
 import { useShortcutScope } from "../../api/useShortcutScope";
 import { AlignmentFields } from "./alignment";
+import { EffectFields } from "./effects";
 import { PaintFields } from "./paint";
 import { TextFormatFields } from "./text-format";
 import { TypographyFields } from "./typography";
@@ -72,5 +73,6 @@ export default function Properties({ ids }: { ids: string[] }) {
     </>}
     {paths.length > 0 && <CapFields paths={paths} update={update} clearPreview={clearPreview} />}
     <PaintFields clearPreview={clearPreview} parents={parents} values={values} boxes={values.filter(style => style.typography)} fills={fills} update={update} />
+    <EffectFields values={values} kinds={ids.map(id => objects[id].content.kind)} update={update} cancel={clearPreview} />
   </aside>;
 }
