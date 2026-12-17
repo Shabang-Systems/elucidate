@@ -8,6 +8,9 @@ export type Cursor = { owner: string; index: number };
 export type Desk = {
   base: Scene;
   enabled: boolean;
+  showLinks?: boolean;
+  link?: string;
+  endpoint?: number;
   slide: string;
   positions: Record<string, string>;
   draft?: Cursor & { id: string };
@@ -45,6 +48,15 @@ const studio = createSlice({
         state.positions[draft.owner] = draft.id;
         state.draft = undefined;
       }
+      if (state.link && !payload.animation?.slideLinks?.[state.link]) {
+        state.link = undefined;
+        state.enabled = false;
+        state.slide = "";
+        state.progress = undefined;
+        state.playing = false;
+        state.tool = undefined;
+        state.inspect = undefined;
+      }
       if (state.slide && !payload.slides[state.slide]) {
         state.slide = "";
         state.enabled = false;
@@ -59,7 +71,10 @@ const studio = createSlice({
       const { owner, index, draft } = payload;
       const slot = state.draft?.owner === owner ? state.draft.index : undefined;
       const at = slot && index > slot ? index - 1 : index;
-      if (draft) {
+      if (state.link) {
+        if (draft || index < 0 || index > 1) return;
+        state.endpoint = index;
+      } else if (draft) {
         if (slot !== undefined) return;
         state.draft = { owner, index, id: draft };
       } else if (slot !== index) {

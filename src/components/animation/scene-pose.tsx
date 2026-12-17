@@ -1,3 +1,4 @@
+import { motionOffset } from "../../api/cels/motion";
 import { linkProgress } from "../../api/cels/timing";
 import type { Morph } from "../../api/animation";
 import type { Item, SceneTransition } from "../scene";
@@ -23,8 +24,10 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
     }
     // A self-link describes how visible content changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {
-      return <ObjectMorph from={from} to={to} progress={progress} morph={morph}
+      const motion = transition.changes[id]?.motion;
+      const body = <ObjectMorph from={from} to={to} progress={progress} morph={morph}
         source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;
+      return motion ? <g transform={`translate(${motionOffset(motion, progress, "x")} ${motionOffset(motion, progress, "y")})`}>{body}</g> : body;
     }
     if ((from.show === false) !== (to.show === false)) {
       const entering = from.show === false;

@@ -1,0 +1,143 @@
+import { createNextState } from "@reduxjs/toolkit";
+import { Flag, FlagTriangleRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useHotkeys } from "react-hotkeys-hook";
+import { entrance } from "../api/animation";
+import { animate, selectAnimation, setDesk } from "../api/cels/studio";
+import { snapLink } from "../api/cels/links";
+import { clearObjectFocus, type Camera } from "../api/slides";
+import { useAppDispatch, useAppSelector } from "../api/store";
+import type { Point } from "../api/scene";
+import { STRINGS } from "../assets/strings.js";
+import { SHORTCUTS } from "../shotcuts.js";
+import type { Item } from "./scene";
+
+const labels = STRINGS.routes;
+const flags = (s: Item) => [0,1].map(i => ({
+  x: Math.max(14,s.x-34)+i*23, y: Math.max(15,s.y-14),
+}));
+function flagAt(box: Item, point: Point) {
+  return flags(box).findIndex(p => Math.hypot(point.x-p.x, point.y-p.y)<13);
+}
+type Drag = { from: Item; start: Point; target?: Item; point: Point };
+const ports = (s: Item) => [
+  { x: s.x - 9, y: s.y + s.height/2 }, { x: s.x + s.width + 9, y: s.y + s.height/2 },
+  { x: s.x + s.width/2, y: s.y - 9 }, { x: s.x + s.width/2, y: s.y + s.height + 9 },
+];
+const center = (s: Item) => ({ x: s.x + s.width/2, y: s.y + s.height/2 });
+function nearest(s: Item, p: Point) {
+  const distance = (a: Point) => Math.hypot(a.x-p.x, a.y-p.y);
+  return ports(s).reduce((a,b) => distance(a) < distance(b) ? a : b);
+}
+
+function Wire({ a, b, active, open }: { a: Point; b: Point; active: boolean; open?: () => void }) {
+  const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
+  const horizontal = Math.abs(b.x-a.x) > Math.abs(b.y-a.y);
+  const d = horizontal ? `M${a.x} ${a.y} C${x} ${a.y} ${x} ${b.y} ${b.x} ${b.y}`
+    : `M${a.x} ${a.y} C${a.x} ${y} ${b.x} ${y} ${b.x} ${b.y}`;
+  const angle = Math.atan2((b.y-a.y)*(horizontal?2:1),(b.x-a.x)*(horizontal?1:2))*180/Math.PI;
+  return <g data-route="" onClick={open} className={`cursor-pointer transition-opacity hover:text-slide-focus hover:opacity-100 ${active ? "text-slide-focus opacity-80" : "text-slide-label opacity-30"}`}>
+    <title>{labels.open}</title>
+    <path d={d} stroke="currentColor" fill="none" />
+    <path d="M-3 -4 L1 0 L-3 4" transform={`translate(${x} ${y}) rotate(${angle})`} stroke="currentColor" strokeWidth={1.5} fill="none" />
+    {[a,b].map((p,i) => <circle key={i} cx={p.x} cy={p.y} r={2.5} fill="currentColor" />)}
+    {open && <path d={d} fill="none" stroke="transparent" strokeWidth={14} pointerEvents="stroke" />}
+  </g>;
+}
+
+export function SlideConnections({ items, camera: { x,y,zoom } }: { items: Item[]; camera: Camera }) {
+  const dispatch = useAppDispatch();
+  const data = useAppSelector(selectAnimation);
+  const all = useAppSelector(state => state.studio.showLinks);
+  const [hover, setHover] = useState<string>();
+  const [drag, setDrag] = useState<Drag>();
+  const slides = useMemo(() => new Map(items.filter(s => s.kind === "slide").map(s => [s.id, {
+    ...s, x: x+s.x*zoom, y: y+s.y*zoom, width: s.width*zoom, height: s.height*zoom,
+  }])), [items,x,y,zoom]);
+  const links = Object.entries(data.slideLinks ?? {});
+  useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => setDrag(undefined), { enabled: !!drag });
+  useEffect(() => {
+    const track = (e: PointerEvent) => {
+      if (e.buttons) return;
+      const el = e.target instanceof Element ? e.target : null;
+      const hit = el?.closest("[data-slide]")?.getAttribute("data-slide");
+      if (hit) return setHover(hit);
+      if (el?.closest("[data-port]")) return;
+      setHover(old => {
+        const box = old && slides.get(old);
+        if (!box) return;
+        const dx = e.clientX-box.x, dy = e.clientY-box.y;
+        if (dx >= -50 && dx <= box.width+26 && dy >= -32 && dy <= box.height+26 &&
+            Math.min(dx,dy,box.width-dx,box.height-dy) <= 10) return old;
+      });
+    };
+    window.addEventListener("pointermove",track);
+    return () => window.removeEventListener("pointermove",track);
+  },[slides]);
+  const open = (id: string, to: string) => {
+    dispatch(clearObjectFocus());
+    dispatch(setDesk({ enabled:true, slide:to, link:id, endpoint:1, progress:undefined, playing:false,
+      inspect:undefined, tool:undefined, focused:false, turnSheet:false }));
+  };
+  const connect = (from: string, to: string) => {
+    const existing = links.find(([,edge]) => edge.from === from && edge.to === to);
+    if (existing) return open(existing[0],to);
+    const id = crypto.randomUUID();
+    dispatch(animate(createNextState(data, next => {
+      (next.slideLinks ??= {})[id] = { from,to,automatic:false,delay:0 };
+      entrance(next,id).changes[to] = { timing:{ ease:"ease", duration:0.6 } };
+    })));
+    open(id,to);
+  };
+  const mark = (id: string, i: number) => dispatch(animate(createNextState(data,next => {
+    if (!i) next.start = next.start === id ? undefined : id;
+    else next.ends = next.ends?.includes(id) ? next.ends.filter(key => key !== id) : [...next.ends ?? [], id];
+  })));
+  const active = hover && slides.get(hover);
+  return <svg className="pointer-events-none absolute inset-0 size-full"
+    onPointerMove={e => {
+      if (!drag) return;
+      const point = { x:e.clientX,y:e.clientY };
+      setDrag({ ...drag, point, target:snapLink(slides.values(),point,18,drag.from.id) });
+    }}
+    onPointerUp={e => {
+      if (!drag) return;
+      const target = snapLink(slides.values(),{ x:e.clientX,y:e.clientY },18,drag.from.id);
+      setDrag(undefined);
+      const flag = flagAt(drag.from, {x:e.clientX,y:e.clientY});
+      if (flag >= 0) mark(drag.from.id,flag);
+      else if (target) connect(drag.from.id,target.id);
+    }} onLostPointerCapture={() => setDrag(undefined)} onPointerCancel={() => setDrag(undefined)}>
+    {links.map(([id,link]) => {
+      const from = slides.get(link.from), to = slides.get(link.to);
+      if (!from || !to) return null;
+      return <Wire key={id} a={nearest(from,center(to))} b={nearest(to,center(from))}
+        active={!!all || hover === from.id || hover === to.id} open={() => open(id,to.id)} />;
+    })}
+    {active && <g data-port="">
+      {!drag && ports(active).map((p,i) => <g key={i} transform={`translate(${p.x} ${p.y})`}
+        className="cursor-crosshair text-slide-focus" onPointerDown={e => {
+          if (e.button) return;
+          e.currentTarget.ownerSVGElement!.setPointerCapture(e.pointerId);
+          setDrag({from:active,start:p,point:p});
+        }}>
+        <title>{labels.connect}</title>
+        <circle r={8} pointerEvents="all" fill="transparent"/>
+        <circle r={4} className="fill-tray" stroke="currentColor"/>
+      </g>)}
+      {([FlagTriangleRight,Flag] as const).map((Icon,i) => {
+        const marked = i ? data.ends?.includes(active.id) : data.start === active.id;
+        const p = flags(active)[i];
+        const label = i ? labels.finish : labels.start;
+        return <g key={label} role="button" aria-label={label} aria-pressed={!!marked || !!drag && flagAt(active,drag.point) === i} pointerEvents="all"
+          className="cursor-pointer text-slide-label hover:text-slide-focus aria-pressed:text-slide-focus"
+          transform={`translate(${p.x-11} ${p.y-12})`}
+          onClick={() => mark(active.id,i)}>
+          <title>{label}</title><rect width={22} height={24} fill="transparent" />
+          <Icon size={15} x={3} y={4} fill={marked ? "currentColor" : "none"} />
+        </g>;
+      })}
+    </g>}
+    {drag && <Wire a={drag.start} b={drag.target ? nearest(drag.target,drag.start) : drag.point} active />}
+  </svg>;
+}

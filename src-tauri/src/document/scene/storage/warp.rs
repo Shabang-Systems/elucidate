@@ -1,6 +1,6 @@
 // The disk form uses association lists so UUIDs never become Lisp symbols.
 use super::{
-    super::animation::{Handle, Transition},
+    super::animation::{Handle, SlideLink, Transition},
     Document, Scene,
     outline::check_id,
     sexp,
@@ -13,9 +13,23 @@ use std::{collections::HashMap, sync::Arc};
 #[serde(deny_unknown_fields)]
 pub(super) struct Warp {
     version: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    start: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    ends: Vec<String>,
     transitions: Vec<(String, Entry)>,
+    #[serde(default, rename = "slideLinks", skip_serializing_if = "Vec::is_empty")]
+    slide_links: Vec<(String, Route)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     handles: Vec<Handle>,
+}
+
+#[derive(PartialEq, Serialize, Deserialize)]
+struct Route {
+    #[serde(flatten)]
+    link: SlideLink,
+    #[serde(flatten)]
+    entry: Entry,
 }
 
 #[derive(PartialEq, Deserialize)]
@@ -69,15 +83,31 @@ impl From<&Document> for Warp {
             }
         }
         let mut entries = Vec::new();
+        let mut slide_links = Vec::new();
         for (id, mut fields) in transitions {
             let mut changes: Vec<_> = fields.changes.drain().collect();
             changes.sort_by(|a, b| a.0.cmp(&b.0));
-            entries.push((id, Entry { changes, fields }));
+            let entry = Entry { changes, fields };
+            if let Some(link) = animation.slide_links.get(&id) {
+                slide_links.push((
+                    id,
+                    Route {
+                        link: link.clone(),
+                        entry,
+                    },
+                ));
+            } else {
+                entries.push((id, entry));
+            }
         }
+        slide_links.sort_by(|a, b| a.0.cmp(&b.0));
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         Self {
             version: 1,
+            start: animation.start.clone(),
+            ends: animation.ends.clone(),
             transitions: entries,
+            slide_links,
             handles: animation.handles.clone(),
         }
     }
@@ -88,7 +118,10 @@ impl Warp {
         if raw.is_empty() {
             return Ok(Self {
                 version: 1,
+                start: None,
+                ends: vec![],
                 transitions: vec![],
+                slide_links: vec![],
                 handles: vec![],
             });
         }
@@ -98,7 +131,13 @@ impl Warp {
             return Err("warp.lisp: invalid version".into());
         }
         data.transitions.sort_by(|a, b| a.0.cmp(&b.0));
-        for (_, entry) in &mut data.transitions {
+        data.slide_links.sort_by(|a, b| a.0.cmp(&b.0));
+        for entry in data
+            .transitions
+            .iter_mut()
+            .map(|(_, e)| e)
+            .chain(data.slide_links.iter_mut().map(|(_, r)| &mut r.entry))
+        {
             entry.changes.sort_by(|a, b| a.0.cmp(&b.0));
         }
         Ok(data)
@@ -119,7 +158,19 @@ impl Warp {
     ) -> Result<(), String> {
         let scene: &mut Scene = Arc::make_mut(&mut doc.scene);
         let mut transitions = HashMap::new();
-        for (id, entry) in &self.transitions {
+        scene.animation.start = self.start.clone();
+        scene.animation.ends = self.ends.clone();
+        scene.animation.slide_links = self
+            .slide_links
+            .iter()
+            .map(|(id, route)| (id.clone(), route.link.clone()))
+            .collect();
+        for (id, entry) in self
+            .transitions
+            .iter()
+            .map(|(id, e)| (id, e))
+            .chain(self.slide_links.iter().map(|(id, r)| (id, &r.entry)))
+        {
             check_id(id)?;
             let mut transition = entry.fields.clone();
             for (object, change) in &entry.changes {

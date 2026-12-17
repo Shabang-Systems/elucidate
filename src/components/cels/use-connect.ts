@@ -14,7 +14,7 @@ type Gesture = { start: Item; target?: Item; x: number; y: number; px: number; p
 export function useConnect(items: Map<string, Item>, before?: Item[]) {
   const dispatch = useAppDispatch();
   const { owner, index, modify } = useCel();
-  const { slide, enabled, tool, progress } = useAppSelector(state => state.studio);
+  const { slide, link, enabled, tool, progress } = useAppSelector(state => state.studio);
   const { zoom, x, y } = useAppSelector(state => state.slides.viewport);
   const groups = useAppSelector(selectGroups);
   const [gesture, setGesture] = useState<Gesture>();
@@ -32,7 +32,7 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
   return {
     gesture, hint,
     onPointerDownCapture(event: PointerEvent<HTMLDivElement>) {
-      if (!enabled || event.button || progress !== undefined || !(event.target instanceof Element) || event.target.closest("[data-cel-control]")) return;
+      if ((link && !index) || !enabled || event.button || progress !== undefined || !(event.target instanceof Element) || event.target.closest("[data-cel-control]")) return;
       dispatch(setDesk({ focused: false, inspect: undefined }));
       if (tool !== "connect") return;
       event.stopPropagation();

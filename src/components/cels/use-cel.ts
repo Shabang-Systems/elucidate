@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { createNextState } from "@reduxjs/toolkit";
 import { useAppSelector, useAppDispatch } from "../../api/store";
 import { entrance } from "../../api/animation";
@@ -10,10 +11,14 @@ export function useCel(at?: number) {
   const data = useAppSelector(selectAnimation);
   const owner = useAppSelector(selectOwner);
   const current = useAppSelector(selectIndex);
-  const index = at ?? current;
-  const frames = data.sequences[owner] ?? [];
+  const { link, endpoint } = useAppSelector(state => state.studio);
+  const route = link && data.slideLinks?.[link];
+  const index = at ?? (link ? endpoint ?? 1 : current);
+  const frames = useMemo(() => route && link
+    ? [{ id: link, name: "", automatic: route.automatic, delay: route.delay }]
+    : data.sequences[owner] ?? [], [link, route, data.sequences, owner]);
   const frame = frames[index - 1];
-  const id = frame?.id ?? owner;
+  const id = link ?? frame?.id ?? owner;
   const transition = data.transitions[id];
   const modify: Modify = action => {
     const next = createNextState(data, draft => {
@@ -24,5 +29,5 @@ export function useCel(at?: number) {
   const change: SetChange = (object, patch) => modify((_, t) => {
     t.changes[object] = mergeFields(t.changes[object] ?? {}, patch);
   });
-  return { data, owner, frames, frame, index, id, transition, modify, change };
+  return { data, link, owner, frames, frame, index, id, transition, modify, change };
 }

@@ -25,7 +25,8 @@ export const STRINGS = {
 <main>Hello</main>`,
   },
   storagePaused: "Editing paused. Check slides.org, layout.lisp and warp.lisp.",
-  menu: { edit: "Edit", view: "View", minimap: "Minimap" },
+  routes: { connect: "Connect slide", open: "Edit transition", start: "Start here", finish: "End here", endpoints: ["A", "B"], remove: "Disconnect slides" },
+  menu: { links: "Slide Connections", edit: "Edit", view: "View", minimap: "Minimap" },
   tree: {
     title: "Undo Tree", animate: "Edit animation",
     externalEdit: "Edit on disk",

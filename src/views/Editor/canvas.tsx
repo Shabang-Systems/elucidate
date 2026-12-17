@@ -1,3 +1,4 @@
+import { SlideConnections } from "../../components/slide-connections";
 import { useSolved } from "./useSolved";
 import { useSheets } from "../../components/cels/use-sheets";
 import { Ghosts } from "../../components/cels/ghosts";
@@ -36,7 +37,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
   const [home] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const committed = useAppSelector(selectItems);
-  const { enabled, slide, ghosts, progress, tool: animationTool } = useAppSelector(state => state.studio);
+  const { enabled, link, slide, ghosts, progress, tool: animationTool } = useAppSelector(state => state.studio);
   const index = useAppSelector(selectIndex);
   const sheets = useSheets();
   const previewing = progress !== undefined;
@@ -137,7 +138,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
         {...connect}
         onContextMenu={menu.open}
         onDoubleClick={event => {
-          if (previewing || animationTool || placing || pan || editingPath || !(event.target instanceof Element)) return;
+          if (link || previewing || animationTool || placing || pan || editingPath || !(event.target instanceof Element)) return;
           const id = event.target.closest("[data-object]")?.getAttribute("data-object");
           const group = id && groups.unit.get(id);
           if (group && id) {
@@ -152,7 +153,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
         }}
         onPointerOver={({ target, buttons }) => {
-          if (pan || placing || buttons) return;
+          if (link || pan || placing || buttons) return;
           const id = target instanceof SVGElement || target instanceof HTMLElement ? target.dataset.object : null;
           if (id !== hovered) dispatch(hoverObject(id ?? null));
         }}
@@ -232,6 +233,8 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           />
         )}
       </div>
+      {!enabled && !placing && !pan && !editingPath && !dragging && !marquee && tool === "select" &&
+        <SlideConnections items={items} camera={{ x, y, zoom }} />}
       {showControls && hint && <div className="pointer-events-none absolute top-4 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
       {!enabled && minimapOpen && <Minimap home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}

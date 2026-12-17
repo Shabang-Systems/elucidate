@@ -146,6 +146,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
     let edit: AuthorEdit | undefined;
     if (animate.match(action)) edit = { type: "animate", animation: action.payload };
     if (editScene.match(action)) {
+      if (state.studio.link) return;
       edit = authorEdit(action.payload, { owner, index }, state.studio);
       if (!edit) return;
       if (edit.type === "pose" && state.studio.draft?.owner === edit.owner && state.studio.draft.index === edit.index) edit.draft = state.studio.draft.id;

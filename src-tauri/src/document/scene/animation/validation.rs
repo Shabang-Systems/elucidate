@@ -15,6 +15,11 @@ impl Scene {
     pub(in crate::document::scene) fn prune_animation(&mut self) {
         let owners = self.animation_owners();
         let animation = &mut self.animation;
+        animation.start = animation
+            .start
+            .take()
+            .filter(|id| self.slides.contains_key(id));
+        animation.ends.retain(|id| self.slides.contains_key(id));
         animation
             .sequences
             .retain(|owner, _| owners.contains(owner));
@@ -81,7 +86,17 @@ impl Scene {
         animation
             .handles
             .retain(|h| keys.get(&h.start) == Some(&&h.owner) && in_scope(&h.object, &h.owner));
+        animation.slide_links.retain(|_, link| {
+            self.slides.contains_key(&link.from) && self.slides.contains_key(&link.to)
+        });
         animation.transitions.retain(|key, step| {
+            if let Some(link) = animation.slide_links.get(key) {
+                step.morphs.retain(|m| {
+                    artwork_in_scope(&m.from, &link.from) && artwork_in_scope(&m.to, &link.to)
+                });
+                step.changes.retain(|id, _| artwork_in_scope(id, &link.to));
+                return true;
+            }
             let Some(owner) = keys.get(key) else {
                 return false;
             };
@@ -132,6 +147,20 @@ impl Scene {
         for (id, key) in &a.introduced {
             if !self.objects.contains_key(id) || !keys.contains(key) || owners.contains(key) {
                 return Err("invalid_introduction");
+            }
+        }
+        let mut routes = HashSet::new();
+        for (id, link) in &a.slide_links {
+            if Uuid::try_parse(id).is_err()
+                || id.len() != 36
+                || self.objects.contains_key(id)
+                || !keys.insert(id.clone())
+                || link.from == link.to
+                || !routes.insert((&link.from, &link.to))
+                || !a.transitions.contains_key(id)
+                || !(0.0..=86400.).contains(&link.delay)
+            {
+                return Err("invalid_slide_link");
             }
         }
         let widgets: HashSet<_> = a

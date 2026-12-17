@@ -93,7 +93,7 @@ export function useDesk() {
     }
     dispatch(setTool("select"));
     dispatch(setSelection([]));
-    dispatch(setDesk({ enabled: !enabled, ...(!enabled && { draft: undefined }), slide: owner, playing: false, progress: undefined, tool: undefined, inspect: undefined, focused: false }));
+    dispatch(setDesk({ enabled: !enabled, link: undefined, endpoint: undefined, ...(!enabled && { draft: undefined }), slide: owner, playing: false, progress: undefined, tool: undefined, inspect: undefined, focused: false }));
   };
   useHotkeys(SHORTCUTS.views.editor.animation, toggle, { preventDefault: true });
   return { toggle, enabled, notice: failed ? s.failed : notice ? s.noSlide : undefined };
@@ -102,7 +102,7 @@ export function useDesk() {
 export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const dispatch = useAppDispatch();
   const { tool, scope, editingPath, selection, pointerTool } = useAppSelector(state => state.slides.viewport);
-  const { tool: selected, inspect, progress } = useAppSelector(state => state.studio);
+  const { link, tool: selected, inspect, progress } = useAppSelector(state => state.studio);
   const choose = (id: AnimationTool | typeof bindings[number]["id"]) => {
     const shared = id === "select" || id === "pan" || id === "resize";
     if (!shared) dispatch(setSelection([]));
@@ -112,7 +112,7 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };
   useHotkeys(bindings.map(t => keys[t.id]), e => {
     const tool = bindings.find(t => keys[t.id] === e.key.toLowerCase());
-    if (tool) choose(tool.id);
+    if (tool && (!link || tool.id === "pan" || tool.id === "select" || tool.id === "connect" || tool.id === "bend")) choose(tool.id);
   }, { ...options, useKey: true });
   useHotkeys(keys.leave, e => {
     if (e.repeat) return;
@@ -122,7 +122,7 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
     else void toggle();
   }, { ...options, enabled: !editingPath });
   return <>
-    <Bottom animation toggle={toggle} label={s.tools} tools={tools} shortcuts={keys}
+    <Bottom animation toggle={toggle} label={s.tools} tools={link ? [pointers[0], selectionTools[1], actions[0], actions[3]] : tools} shortcuts={keys}
       active={selected ?? (tool === "pan" || tool === "resize" ? tool : "select")} recent={[pointerTool]} onSelect={choose} />
     <Timeline />
   </>;

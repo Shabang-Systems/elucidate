@@ -23,7 +23,7 @@ function label(item: Item) {
 export function TransitionEdges({ items, before, zoom }: { items: Map<string, Item>; before: Item[]; zoom: number }) {
   const { transition, modify } = useCel();
   const groups = useAppSelector(selectGroups);
-  const { ghosts, tool } = useAppSelector(state => state.studio);
+  const { ghosts, link: route, tool } = useAppSelector(state => state.studio);
   const selected = useAppSelector(state => state.slides.viewport.selection.ids);
   const { x, y } = useAppSelector(state => state.slides.viewport);
   const [ink, setInk] = useState(new Map<string, DOMRect>());
@@ -42,6 +42,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
   const links = new Map(transition?.morphs.map(m => [m.to, m]));
   return Array.from(items.values()).map(to => {
     const link = links.get(to.id);
+    if (route && !link) return null;
     const from = sources.get(link?.from ?? to.id);
     if (!from || (groups.scope && !groups.inside.has(to.id))) return null;
     if (selected.length && !selected.includes(to.id) && !selected.includes(from.id)) return null;
@@ -49,6 +50,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     const html = from.content?.kind === "html" && to.content?.kind === "html" && from.content.source !== to.content.source;
     const patch = transition?.changes[to.id];
     const moved = Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8;
+    if (route && tool === "bend" && moved) return <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
     const motion = !link && !patch?.unlinked && (ghosts || tool === "bend") && from.show !== false && to.show !== false &&
       (moved || patch?.motion) && <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
     if (motion && ((!text && !html) || tool === "bend")) return motion;
@@ -76,12 +78,13 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
         const change = t.changes[to.id];
         if (change) {
           delete change.timing;
+          if (route) delete change.motion;
           if (!Object.keys(change).length) delete t.changes[to.id];
         }
         if (from.id === to.id) (t.changes[to.id] ??= {}).unlinked = true;
       })}>
       <LinkTiming id={to.id} />
-      {text && <AppearanceFields id={to.id} />}
+      {text && !route && <AppearanceFields id={to.id} />}
       {(text || html || link) && <MorphFields morph={morph} update={patch => modify((_, t) => {
         const current = t.morphs.find(m => m.to === to.id);
         if (current) Object.assign(current, patch);

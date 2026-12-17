@@ -15,11 +15,14 @@ import { Wires } from "./pins";
 import type { Item } from "../scene";
 
 export function Controls({ items, before, zoom, widgets = new Map<string,Widget>() }: { widgets?:Map<string,Widget>; items: Map<string, Item>; before?: Item[]; zoom: number }) {
-  const { slide, tool } = useAppSelector(state => state.studio);
+  const { slide, link, tool } = useAppSelector(state => state.studio);
   const groups = useAppSelector(selectGroups);
   const ids = useAppSelector(state => state.slides.viewport.selection.ids);
   const dispatch = useAppDispatch();
   const { owner, index, modify, transition } = useCel();
+  if (link) return index && before ? <g data-cel-control="">
+    <TransitionEdges key={link} items={items} before={before} zoom={zoom} />
+  </g> : null;
   const surface = items.get(slide);
   const endpoints = new Map(items);
   if (surface) for (const [id,w] of widgets) endpoints.set(id, {

@@ -29,7 +29,7 @@ export default function Properties({ ids }: { ids: string[] }) {
   useEffect(() => () => { dispatch(previewStyle(null)); dispatch(previewLayout(null)); }, [dispatch]);
   const tray = { ...scope, "data-properties": "", "aria-label": STRINGS.properties.title,
     className: "absolute top-10 right-3 grid grid-cols-1 max-h-[calc(100dvh-8rem)] w-64 select-none gap-3 overflow-auto overscroll-contain rounded-lg border border-tray-edge bg-tray p-3 text-xs text-tray-icon shadow-tray transition-colors duration-100 data-[shortcut-active=true]:border-scope-focus focus-within:border-scope-focus" };
-  if (slide) return <aside {...tray}><BackgroundField id={ids[0]} /><PlacementFields ids={ids} /></aside>;
+  if (slide) return <aside {...tray}><BackgroundField id={ids[0]} /></aside>;
   if (!ids.every(id => objects[id])) return null;
   const circles = ids.filter(id => objects[id].content.kind === "circle");
   const saved = ids.map(id => {

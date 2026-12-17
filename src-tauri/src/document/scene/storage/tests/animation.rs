@@ -402,3 +402,40 @@ fn linked_mechanisms_keep_their_ratios_during_playback() {
         }
     }
 }
+
+#[test]
+fn slide_links_round_trip_without_adding_outline_frames() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* From\n** Circle\n* To\n** Circle\n* Other\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let slides = scene.order.clone();
+    let objects = &scene.object_order;
+    let mut animation = json!(scene.animation);
+    let [a, b] = std::array::from_fn(|_| Uuid::new_v4().to_string());
+    animation["start"] = json!(slides[0]);
+    animation["ends"] = json!([slides[1], slides[2]]);
+    for (id, to) in [(&a, &slides[1]), (&b, &slides[2])] {
+        animation["slideLinks"][id] =
+            json!({"from":slides[0],"to":to,"automatic":true,"delay":0.2});
+        animation["transitions"][id] = json!({"duration":0.6});
+    }
+    animation["transitions"][&a]["morphs"] =
+        json!([{"from": objects[0],"to": objects[1],"mode":"morph"}]);
+    animation["transitions"][&a]["changes"] =
+        json!({(objects[1].clone()):{"timing":{"ease":"linear","duration":1.2}}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    let files = Files::read(&f.0.root).unwrap();
+    assert!(files.warp.contains(":slide-links"));
+    assert!(!files.org.contains("\n** Keyframe"));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    assert_eq!(loaded.history.current().scene, f.0.history.current().scene);
+    f.edit(json!({"type":"deleteItems","ids":[slides[1]]}));
+    let data = &f.0.history.current().scene.animation;
+    assert!(!data.slide_links.contains_key(&a) && !data.transitions.contains_key(&a));
+    assert!(data.slide_links.contains_key(&b));
+    assert_eq!(data.ends, vec![slides[2].clone()]);
+}

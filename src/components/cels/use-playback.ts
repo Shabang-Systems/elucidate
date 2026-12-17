@@ -7,7 +7,7 @@ import { useCel } from "./use-cel";
 // Use one clock per transition. Pausing retains its raw fraction, not eased time.
 export function usePlayback() {
   const dispatch = useAppDispatch();
-  const { frame, index, owner, transition, frames } = useCel();
+  const { link, frame, index, owner, transition, frames } = useCel();
   const { progress, playing, base } = useAppSelector(state => state.studio);
   const play = () => {
     if (!frames.length) return;
@@ -19,7 +19,7 @@ export function usePlayback() {
   };
   useEffect(() => {
     if (!playing || !frame) return;
-    const duration = Math.max(0, ...intervalSteps(base, { owner, index }).map(playbackDuration)) * 1000;
+    const duration = link ? playbackDuration(transition) * 1000 : Math.max(0, ...intervalSteps(base, { owner, index }).map(playbackDuration)) * 1000;
     const start = performance.now() + (progress ? -progress * duration : frame.delay * 1000);
     let request: number;
     const tick = (time: number) => {
@@ -32,6 +32,6 @@ export function usePlayback() {
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [dispatch, playing, owner, index, frame, frames, transition]);
+  }, [dispatch, playing, owner, index, frame, frames, transition, link]);
   return play;
 }

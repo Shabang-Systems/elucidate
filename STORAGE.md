@@ -157,3 +157,7 @@ Keep original files in the package’s `assets/` directory. An image heading con
 Importing a PDF creates a group for each page with multiple objects. Each label, path, rectangle or image has its own heading and UUID. The drawer contains a shared `:GROUPS:` path and a `:PDF:` link such as `[[file:assets/chart.pdf]]`. Edit a label’s text directly under its heading. Keep its UUID and PDF link. In `layout.lisp`, that UUID selects the geometry and appearance. `:pdf-page` counts pages from one and `:pdf-index` counts objects on that page from zero. Preserve these numbers when reordering objects. Keyframe edits live in `warp.lisp`.
 
 The editor uses the original PDF to render intact pages and recover embedded fonts. Individual edits use the editable objects, so complex clipping, shading and transparency can change. Editing never rewrites the original PDF. Choosing an embedded font for another text box stores a reference like `pdf:assets/chart.pdf#FaceName` in its typography. Keep that PDF even if you delete its group. A box represents a character missing from a subset.
+
+## Slide connections
+
+In `warp.lisp`, `:start` is the starting slide UUID and `:ends` lists terminal slide UUIDs. The optional `:slide-links` association list maps a link UUID to `:from` and `:to` slide UUIDs, `:automatic`, `:delay`, and the same transition fields as an ordinary keyframe. Each connection runs from the last pose of its source to the first pose of its destination. Neither pose changes the saved playheads.

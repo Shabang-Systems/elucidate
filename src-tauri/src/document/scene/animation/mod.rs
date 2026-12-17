@@ -5,6 +5,12 @@ use std::collections::HashMap;
 pub(crate) struct Animation {
     #[serde(default)]
     pub handles: Vec<Handle>,
+    #[serde(default, rename = "slideLinks")]
+    pub slide_links: HashMap<String, SlideLink>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ends: Vec<String>,
     pub sequences: HashMap<String, Vec<Keyframe>>,
     pub introduced: HashMap<String, String>,
     pub transitions: HashMap<String, Transition>,
@@ -16,6 +22,16 @@ pub(crate) struct Keyframe {
     pub id: String,
     pub name: String,
     pub automatic: bool,
+    pub delay: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct SlideLink {
+    pub from: String,
+    pub to: String,
+    #[serde(default)]
+    pub automatic: bool,
+    #[serde(default)]
     pub delay: f64,
 }
 

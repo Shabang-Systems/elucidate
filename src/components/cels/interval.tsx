@@ -9,7 +9,7 @@ import { useCel } from "./use-cel";
 
 export function Interval({ at, progress }: { at: number; progress?: number }) {
   const dispatch = useAppDispatch();
-  const { owner, data } = useCel(at);
+  const { link, owner, data } = useCel(at);
   const { base, inspect, draft, positions, pending } = useAppSelector(state => state.studio);
   const drag = useRef<{ start: number; moved: boolean } | null>(null);
   const select = (progress?: number) => {
@@ -44,7 +44,7 @@ export function Interval({ at, progress }: { at: number; progress?: number }) {
     }}
     onLostPointerCapture={() => { drag.current = null; }}
     onDoubleClick={async e => {
-      if (draft || pending) return;
+      if (link || draft || pending) return;
       const p = Math.min(0.99, Math.max(0.01, fraction(e)));
       const [before, middle] = await Promise.all([sample(base, { owner, index: at - 1 }, 1, positions), sample(base, { owner, index: at }, p, positions)]);
       const next = structuredClone(data);

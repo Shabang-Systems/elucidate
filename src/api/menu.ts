@@ -1,5 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
+import { setDesk } from "./cels/studio";
+import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
 import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS } from "../shotcuts.js";
 import { navigate } from "./history";
@@ -90,11 +91,17 @@ if (isTauri()) {
         if (!studio.enabled) store.dispatch(showMinimap(!slides.minimapOpen));
       },
     });
+    const links = await CheckMenuItem.new({
+      text: STRINGS.menu.links, enabled: !animating, checked: false,
+      action: () => store.dispatch(setDesk({ showLinks: !store.getState().studio.showLinks })),
+    });
+    await view.prepend(links);
     await view.prepend(minimap);
     store.subscribe(() => {
       const next = store.getState().studio.enabled;
       if (next === animating) return;
       animating = next;
+      void links.setEnabled(!next).catch(console.error);
       void minimap.setEnabled(!next).catch(console.error);
     });
     if (navigator.platform.startsWith("Mac")) await menu.setAsAppMenu();

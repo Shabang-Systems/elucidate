@@ -22,7 +22,7 @@ export function Timeline() {
   const dispatch = useAppDispatch();
   const { playing, progress, inspect, ghosts, focused, draft } = useAppSelector(state => state.studio);
   const { scope, selection, editingPath } = useAppSelector(state => state.slides.viewport);
-  const { owner, frames, index, modify } = useCel();
+  const { link, owner, frames, index, modify } = useCel();
   const tooltip = useId();
   const strip = useRef<HTMLDivElement>(null);
   const play = usePlayback();
@@ -36,10 +36,10 @@ export function Timeline() {
   const go = (to: number, insert = false) => {
     if (to < 0) return;
     const create = insert || to > frames.length;
-    if (create && draft) return;
+    if (create && (draft || link)) return;
     dispatch(editPath(null));
     dispatch(setSelection([]));
-    dispatch(seek({ owner, index: to, focused: true, turnSheet: true, draft: create ? crypto.randomUUID() : undefined }));
+    dispatch(seek({ owner, index: to, focused: true, turnSheet: !link, draft: create ? crypto.randomUUID() : undefined }));
     hapticTick();
   };
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };
@@ -48,13 +48,13 @@ export function Timeline() {
   useHotkeys(keys.insert, e => { if (!e.repeat) go(index + 1, true); }, options);
   useHotkeys(keys.play, e => { if (!e.repeat) play(); }, options);
   useHotkeys(keys.trigger, () => modify(a => {
-    const f = a.sequences[owner][index - 1];
+    const f = link ? a.slideLinks![link] : a.sequences[owner][index - 1];
     f.automatic = !f.automatic;
   }), { ...options, enabled: index > 0 && !editingPath });
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
     if (!draft) modify(a => removeCel(a, owner, index));
     go(index - 1);
-  }, { ...options, enabled: index > 0 && focused && !selection.ids.length });
+  }, { ...options, enabled: !link && index > 0 && focused && !selection.ids.length });
   useEffect(() => {
     if (inspect !== undefined) return;
     strip.current?.querySelector(`[data-cel="${index}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -72,12 +72,12 @@ export function Timeline() {
         <button className="relative my-2 grid size-6 cursor-pointer place-items-center rounded-full border border-tray-edge font-medium tabular-nums hover:border-tool-active aria-[current=step]:border-tool-active aria-[current=step]:bg-tool-active aria-[current=step]:text-white"
           aria-current={inspect === undefined && progress === undefined && index === i ? "step" : undefined} aria-label={s.frame + " " + i} data-cel={i}
           title={frame?.name || s.frame + " " + i}
-          onClick={() => go(i)}>{i}
+          onClick={() => go(i)}>{link ? STRINGS.routes.endpoints[i] : i}
           {frame && !frame.automatic && <span className="absolute -top-[7px] size-1 rounded-full bg-tool-active" />}
         </button>
       </div>)}
     </div>
-    <button className={button} title={s.next} aria-label={s.next} onClick={() => go(index + 1, true)}><Plus size={16} /></button>
+    {!link && <button className={button} title={s.next} aria-label={s.next} onClick={() => go(index + 1, true)}><Plus size={16} /></button>}
     <button className={button} aria-label={s.ghosts} aria-pressed={ghosts}
       data-tooltip-id={tooltip} data-tooltip-content={s.ghosts}
       onClick={() => dispatch(setDesk({ ghosts: !ghosts }))}>
