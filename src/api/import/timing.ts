@@ -22,7 +22,12 @@ export function builds(data: Animation, page: Page, root: Element) {
     const type = node.getAttribute("nodeType");
     if (!type?.endsWith("Effect")) continue;
     const target = first(node,"spTgt");
-    const layers = page.drawing.targets.get(target?.getAttribute("spid") ?? "");
+    const targets = page.drawing.targets.get(target?.getAttribute("spid") ?? "");
+    const range = first(target,"pRg");
+    const background = child(target,"bg");
+    const layers = range ? targets?.filter(layer => layer.content.kind === "text")
+      : background ? targets?.filter(layer => layer.content.kind !== "text") : targets;
+    if (targets?.length && !layers?.length) continue;
     if (!layers?.length) throw new Error("missing_animation_target");
     if (!frame || type !== "withEffect") {
       frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",
@@ -32,7 +37,6 @@ export function builds(data: Animation, page: Page, root: Element) {
     const source = node.getAttribute("id");
     if (source) (effects[frame.id] ??= []).push({ node: source, targets: layers.map(layer => layer.id) });
     const step = entrance(data,frame.id);
-    const range = first(target,"pRg");
     const kind = node.getAttribute("presetClass");
     const repeat = num(node,"repeatCount",1000)/1000;
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
@@ -78,6 +82,8 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       const show = kind !== "exit";
       const timing = duration <= .001 ? { ease: "cut", duration } : travel;
+      const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
+      const effect = flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (range) {
         if (content.kind !== "text") continue;
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
@@ -90,12 +96,11 @@ export function builds(data: Animation, page: Page, root: Element) {
           rows[i]=Number(show);
         }
         paragraphs.add(id);
-        step.changes[id]={...step.changes[id], paragraphs:[...rows], timing};
+        step.changes[id]={...step.changes[id], paragraphs:[...rows], timing,
+          ...(duration > .001 ? { [show ? "appear" : "disappear"]: effect } : {})};
       } else {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
-        const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
-        const effect = flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
         step.changes[id]={...step.changes[id],show,timing,[show?"appear":"disappear"]:effect};
       }
     }

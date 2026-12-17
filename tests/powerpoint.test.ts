@@ -750,3 +750,37 @@ test("a flying group shares its outside edge and has a single native target", ()
   changes.b.timing = {ease:"linear",duration:.7};
   expect(flightGroups(members, changes).size).toBe(0);
 });
+
+test("background and paragraph effects stay independent across native PPTX builds", () => {
+  const slide = page("s", ["back", "label"]);
+  slide.sheet.items[1].content = {kind:"text", text:"One\nTwo\nThree"};
+  slide.drawing.targets.set("2", slide.sheet.items);
+  const bg = node("cTn", {id:"99",presetClass:"entr",presetID:"2",presetSubtype:"2",nodeType:"clickEffect"},
+    node("cBhvr",{},node("cTn",{dur:"1000"}),node("spTgt",{spid:"2"},node("bg"))));
+  const xml = node("sld", {}, bg);
+  const steps = [
+    {target:"label",show:true,paragraph:0,period:500,flight:4},
+    {target:"label",show:true,paragraph:1,period:500,filter:"wipe(left)"},
+    {target:"label",show:true,paragraph:2,period:500,filter:"fade"},
+    {target:"label",show:false,paragraph:1,period:500,flight:1},
+  ].map(effect => ({automatic:false, delay:0, effects:[effect]}));
+  writeBuilds(xml, steps, new Map([["label",2]]));
+  const data = structuredClone(emptyAnimation);
+  const addresses = builds(data,slide,xml);
+  const frames = data.sequences.s;
+  expect(addresses[frames[0].id][0].targets).toEqual(["back"]);
+  expect(data.transitions.s.changes.label).toEqual({paragraphs:[0,0,0]});
+  const changes = frames.map(f => data.transitions[f.id].changes);
+  expect(changes[0].label).toBeUndefined();
+  expect(changes[0].back.appear).toBe("flyRight");
+  expect(changes[1].label).toMatchObject({paragraphs:[1,0,0],appear:"flyBottom"});
+  expect(changes[2].label).toMatchObject({paragraphs:[1,1,0],appear:"wipe"});
+  expect(changes[3].label).toMatchObject({paragraphs:[1,1,1],appear:"fade"});
+  expect(changes[4].label).toMatchObject({paragraphs:[1,0,1],disappear:"flyTop"});
+  expect(nativeBuilds(data,"s")?.slice(1)).toEqual(steps);
+  for (const track of ["anim", "animEffect", "set"]) {
+    for (const el of xml.getElementsByTagNameNS("*",track)) {
+      expect(el.getElementsByTagNameNS("*","pRg")).toHaveLength(1);
+    }
+  }
+});

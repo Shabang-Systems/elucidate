@@ -1,5 +1,5 @@
 import type { Box } from "../../api/scene";
-import { flightEdges, flightOffset } from "../../api/cels/flight";
+import { ParagraphBuild } from "./paragraph-build";
 import { motionOffset } from "../../api/cels/motion";
 import { linkProgress } from "../../api/cels/timing";
 import type { Morph } from "../../api/animation";
@@ -36,16 +36,15 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
     if ((from.show === false) !== (to.show === false)) {
       const entering = from.show === false;
       const effect = transition.changes[id]?.[entering ? "appear" : "disappear"];
-      const visible = entering ? progress : 1 - progress;
-      const edge = effect && flightEdges[effect];
-      if (edge && page) {
-        if (visible <= 0) return null;
-        const delta = flightOffset(edge, page, flightBox ?? item);
-        return <g transform={`translate(${delta.x*(1-visible)} ${delta.y*(1-visible)})`}>
-          <Appearance item={item} progress={1}>{object}</Appearance>
-        </g>;
-      }
-      return <Appearance item={item} effect={effect} exiting={!entering} progress={visible}>{object}</Appearance>;
+      return <Appearance item={item} effect={effect} exiting={!entering} page={page} bounds={flightBox}
+        progress={entering ? progress : 1 - progress}>{object}</Appearance>;
+    }
+    const change = transition.changes[id];
+    if (from.show !== false && item.content?.kind === "text" && change?.paragraphs &&
+        progress > 0 && progress < 1 && [change.appear, change.disappear].some(effect =>
+          effect && effect !== "fade" && effect !== "typewriter")) {
+      return <ParagraphBuild item={item} before={from} after={to} page={page}
+        change={change} progress={progress} zoom={zoom} />;
     }
   }
   if (item.show === false) return null;

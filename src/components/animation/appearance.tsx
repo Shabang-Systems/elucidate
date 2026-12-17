@@ -1,3 +1,5 @@
+import { flightEdges, flightOffset } from "../../api/cels/flight";
+import type { Box } from "../../api/scene";
 import { RevealMask } from "./reveal-mask";
 import { useId, type ReactNode } from "react";
 import type { Morph } from "../../api/animation";
@@ -5,18 +7,23 @@ import { TypedText } from "./text-morph";
 import { paint, vectorPath } from "../../api/morph/vector";
 import type { Item } from "../scene";
 
-type Props = { unit?: Morph["unit"]; item: Item; progress: number; effect?: string; exiting?: boolean; children: ReactNode };
+type Props = { unit?: Morph["unit"]; item: Item; progress: number; effect?: string; exiting?: boolean; page?: Box; bounds?: Box; children: ReactNode };
 
-export function Appearance({ item, progress, effect, children, unit, exiting = false }: Props) {
+export function Appearance({ item, progress, effect, children, unit, exiting = false, page, bounds = item }: Props) {
   const mask = useId().replace(/:/g, "");
   const t = Math.max(0, Math.min(1, progress));
   if (!t) return null;
-  const { x, y, width, height, rotation = 0, opacity = 1 } = item;
+  const { x, y, width, height } = bounds;
+  const { rotation = 0, opacity = 1 } = item;
   const cx = x + width / 2, cy = y + height / 2;
-  let transform = `rotate(${rotation} ${cx} ${cy})`;
+  let transform = `rotate(${rotation} ${item.x+item.width/2} ${item.y+item.height/2})`;
   let alpha = opacity;
   if (t === 1) return <g opacity={opacity} transform={transform}>{children}</g>;
-  if (effect === "typewriter" && item.content?.kind === "text") {
+  const edge = effect && flightEdges[effect];
+  if (edge && page) {
+    const delta = flightOffset(edge, page, bounds);
+    transform = `translate(${delta.x*(1-t)} ${delta.y*(1-t)}) ${transform}`;
+  } else if (effect === "typewriter" && item.content?.kind === "text") {
     children = <TypedText item={item} progress={t} unit={unit} />;
   } else if (effect === "draw" && item.content?.kind !== "text") {
     const path = vectorPath(item);
@@ -40,7 +47,7 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
     </>;
   } else if (effect && /^(split|box|circle|diamond|checker)/.test(effect)) {
     children = <>
-      <defs><RevealMask id={mask} effect={effect} exiting={exiting} progress={t} box={item} /></defs>
+      <defs><RevealMask id={mask} effect={effect} exiting={exiting} progress={t} box={bounds} /></defs>
       <g mask={`url(#${mask})`}>{children}</g>
     </>;
   } else if (effect?.startsWith("wipe")) {

@@ -79,5 +79,5 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
   } finally {
     probe.remove();
   }
-  return [...fragments.values()];
+  return Array.from(fragments, ([index, fragment]) => ({ ...fragment, index }));
 }

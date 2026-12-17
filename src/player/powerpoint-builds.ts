@@ -2,13 +2,23 @@ import { flightEdges, flightGroups, type FlightLayer } from "../api/cels/flight"
 import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
 import type { Point } from "../api/scene";
-import type { Animation } from "../api/animation";
+import type { Animation, Change, Timing } from "../api/animation";
 import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
 type Effect = { target: string; flight?: number; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
+
+function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
+  const name = change[show ? "appear" : "disappear"] ?? "fade";
+  if (timing.ease === "cut" || name === "instant") return { target, show, period: 1 };
+  if (timing.ease !== "linear" && !ramp) return;
+  const flight = flightEdges[name];
+  if (flight) return { target, show, flight, period, ramp };
+  const filter = appearanceFilters(show)[name]?.[0];
+  if (typeof filter === "string") return { target, show, filter, period, ramp };
+}
 
 // If any interval cannot be represented, let the caller render the final pose.
 export function nativeBuilds(animation: Animation, owner: string, initial: FlightLayer[] = []) {
@@ -52,28 +62,24 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       if (Object.keys(change).some(key => !["show", "appear", "disappear", "timing", "paragraphs"].includes(key))) return;
       const { show } = change;
       if (change.paragraphs) {
-        if (show !== undefined || timing.blinks || timing.ease !== "cut") return;
+        if (show !== undefined || timing.blinks) return;
         const prior = rows.get(target) ?? animation.transitions[owner]?.changes[target]?.paragraphs;
         for (const [paragraph, value] of change.paragraphs.entries()) {
           if (value !== 0 && value !== 1) return;
-          if ((prior?.[paragraph] ?? 1) !== value) effects.push({ target, paragraph, show: !!value, period: 1 });
+          if ((prior?.[paragraph] ?? 1) === value) continue;
+          const effect = visibilityEffect(target, !!value, change, timing, period, ramp);
+          if (!effect) return;
+          effects.push({ ...effect, paragraph });
         }
         rows.set(target, change.paragraphs);
       } else if (timing.blinks && show === undefined) {
         const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
         effects.push({ target, period, blinks: timing.blinks });
-      } else if (show !== undefined && (timing.ease === "cut" || change[show ? "appear" : "disappear"] === "instant")) {
-        effects.push({ target, show, period: 1 });
-      } else if (show !== undefined && (timing.ease === "linear" || ramp)) {
-        const name = change[show ? "appear" : "disappear"] ?? "fade";
-        const flight = flightEdges[name];
-        if (flight) {
-          effects.push({ target, show, flight, period, ramp, group: flights.get(target)?.id });
-          continue;
-        }
-        const filter = appearanceFilters(show)[name]?.[0];
-        if (typeof filter !== "string") return;
-        effects.push({ target, show, filter, period, ramp });
+      } else if (show !== undefined) {
+        const effect = visibilityEffect(target, show, change, timing, period, ramp);
+        if (!effect) return;
+        if (effect.flight) effect.group = flights.get(target)?.id;
+        effects.push(effect);
       } else return;
     }
     if (!effects.length) return;
@@ -88,29 +94,29 @@ function parallel(parent: Element, id: number, delay: number | string) {
   return time;
 }
 
-function behaviorFor(command: Element, id: number, spid: number, dur: number, fill: "hold" | "remove") {
+function behaviorFor(command: Element, id: number, spid: number, dur: number, fill: "hold" | "remove", paragraph?: number) {
   const behavior = add(command, "cBhvr");
   const duration = add(behavior, "cTn", { id, dur, fill });
   const target = add(add(behavior, "tgtEl"), "spTgt", { spid });
-  return { behavior, duration, target };
+  if (paragraph !== undefined) add(add(target, "txEl"), "pRg", { st: paragraph, end: paragraph });
+  return { behavior, duration };
 }
 
 function visibility(parent: Element, show: boolean) {
   add(parent, "strVal", { val: show ? "visible" : "hidden" });
 }
 
-function setVisibility(commands: Element, id: number, spid: number, show: boolean, delay: number) {
+function setVisibility(commands: Element, id: number, spid: number, show: boolean, delay: number, paragraph?: number) {
   const set = add(commands, "set");
-  const { behavior, duration, target } = behaviorFor(set, id, spid, 1, "hold");
+  const { behavior, duration } = behaviorFor(set, id, spid, 1, "hold", paragraph);
   add(add(duration, "stCondLst"), "cond", { delay });
   add(add(behavior, "attrNameLst"), "attrName").textContent = "style.visibility";
   visibility(add(set, "to"), show);
-  return target;
 }
 
 function writeFlightAxis(commands: Element, clock: number, id: number, effect: Effect, axis: "x" | "y") {
   const command = add(commands, "anim", { calcmode: "lin", valueType: "num" });
-  const { behavior } = behaviorFor(command, clock, id, effect.period, effect.show ? "hold" : "remove");
+  const { behavior } = behaviorFor(command, clock, id, effect.period, effect.show ? "hold" : "remove", effect.paragraph);
   behavior.setAttribute("additive", "base");
   add(add(behavior, "attrNameLst"), "attrName").textContent = "ppt_" + axis;
   // Office resolves these expressions against the edited shape at playback.
@@ -157,13 +163,17 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       clock.setAttribute("presetID", effect.path ? "0" : spin ? "8" : effect.blinks ? "35" : "1");
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
+      if (effect.paragraph !== undefined) {
+        text.add(id);
+        clock.setAttribute("grpId", "0");
+      }
       if (effect.flight) {
         clock.setAttribute("presetID", "2");
         clock.setAttribute("presetSubtype", String(effect.flight));
-        if (effect.show) setVisibility(commands, next++, id, true, 0);
+        if (effect.show) setVisibility(commands, next++, id, true, 0, effect.paragraph);
         writeFlightAxis(commands, next++, id, effect, "x");
         writeFlightAxis(commands, next++, id, effect, "y");
-        if (!effect.show) setVisibility(commands, next++, id, false, effect.period - 1);
+        if (!effect.show) setVisibility(commands, next++, id, false, effect.period - 1, effect.paragraph);
         continue;
       }
       if (effect.filter) {
@@ -171,10 +181,10 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         if (!preset) throw new Error("unknown_animation_filter");
         clock.setAttribute("presetID", String(preset[1]));
         clock.setAttribute("presetSubtype", String(preset[2]));
-        setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period);
+        setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period, effect.paragraph);
         const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
         // Holding the filter masks subsequent builds on the same object.
-        behaviorFor(animation, next++, id, effect.period, "remove");
+        behaviorFor(animation, next++, id, effect.period, "remove", effect.paragraph);
         continue;
       }
       if (spin || effect.path) {
@@ -197,12 +207,7 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         visibility(add(add(values, "tav", { tm: 50000 }), "val"), true);
         continue;
       }
-      const target = setVisibility(commands, next++, id, !!effect.show, 0);
-      if (effect.paragraph !== undefined) {
-        text.add(id);
-        clock.setAttribute("grpId", "0");
-        add(add(target, "txEl"), "pRg", { st: effect.paragraph, end: effect.paragraph });
-      }
+      setVisibility(commands, next++, id, !!effect.show, 0, effect.paragraph);
     }
   }
   if (text.size) {
