@@ -1,5 +1,6 @@
 Offline export dependencies
 
+- @pdf-lib/fontkit 1.1.1 from the npm tarball, dist/fontkit.umd.min.js with the UMD wrapper replaced by an ES default export. Includes pako.
 - pdf-lib 1.17.1 from the npm tarball, dist/pdf-lib.esm.min.js, omitting the source map comment.
 - PptxGenJS 4.0.1 from the npm tarball, dist/pptxgen.bundle.js. JSZip is scoped to the module. The browser global wrapper and duplicate compatibility polyfill are omitted. The constructor is the default export.
 

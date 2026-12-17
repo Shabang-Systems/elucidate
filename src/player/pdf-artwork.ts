@@ -8,6 +8,7 @@ import { drawOverlay } from "./pdf-overlay";
 // Image references belong to a single document and can be reused across
 // pages, including builds with a different crop or orientation.
 export class PdfArtwork {
+  private text?: import("./pdf-text").PdfText;
   private readonly images = new Map<string, unknown>();
   constructor(private readonly doc: PDFDocument) {}
 
@@ -15,6 +16,10 @@ export class PdfArtwork {
     if (batch.mode === "snapshot") {
       if (batch.data && batch.bounds) target.drawImage(await this.doc.embedPng(batch.data), batch.bounds);
       return;
+    }
+    if (batch.mode === "text") {
+      this.text ??= new (await import("./pdf-text")).PdfText(this.doc);
+      return this.text.draw(target,batch.layers[0],batch.height);
     }
     if (batch.mode === "vector") {
       drawOverlay(target, batch);

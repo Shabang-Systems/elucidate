@@ -1,5 +1,5 @@
 declare class PDFObject { private readonly object: symbol }
-declare class PDFContext { private readonly context: symbol }
+declare class PDFContext { obj(values: (PDFObject | number)[] | { Type:string; ca:number }): PDFObject }
 export class PDFName extends PDFObject {
   static of(name: string): PDFName;
 }
@@ -7,7 +7,15 @@ export class PDFObjectCopier {
   static for(source: PDFContext, destination: PDFContext): PDFObjectCopier;
   copy(value: PDFObject): PDFObject;
 }
+export class PDFFont {
+  readonly ref: PDFObject;
+  readonly name: string;
+  encodeText(text:string): PDFObject;
+  widthOfTextAtSize(text: string, size: number): number;
+}
 export class PDFDocument {
+  registerFontkit(kit: unknown): void;
+  embedFont(bytes: Uint8Array, options: {subset:boolean; features:Record<string,boolean>}): Promise<PDFFont>;
   readonly context: PDFContext;
   readonly catalog: { get(key: PDFName): PDFObject | undefined; set(key: PDFName, value: PDFObject): void };
   static load(bytes: ArrayBuffer): Promise<PDFDocument>;
@@ -30,9 +38,21 @@ export function rectangle(x:number, y:number, width:number, height:number): PDFO
 export function pushGraphicsState(): PDFOperator;
 export function popGraphicsState(): PDFOperator;
 export function concatTransformationMatrix(a: number, b: number, c: number, d: number, e: number, f: number): PDFOperator;
-declare class PDFOperator { private readonly operator: symbol }
+export class PDFOperator {
+  static of(name:string, args:PDFObject[]): PDFOperator;
+}
+export function beginText(): PDFOperator;
+export function endText(): PDFOperator;
+export function setFontAndSize(key: PDFName, size:number): PDFOperator;
+export function setFillingColor(color:RGB): PDFOperator;
+export function setGraphicsState(key:PDFName): PDFOperator;
+export function setTextMatrix(a:number,b:number,c:number,d:number,e:number,f:number): PDFOperator;
 export class PDFPage {
   pushOperators(...ops: PDFOperator[]): void;
+  readonly node: {
+    newFontDictionary(name:string, ref:PDFObject): PDFName;
+    newExtGState(name:string, state:PDFObject): PDFName;
+  };
   drawImage(image: unknown, options: {width:number; height:number; x?:number; y?:number; opacity?:number}): void;
   drawRectangle(options: Paint & {width: number; height: number}): void;
   drawEllipse(options: Paint & {xScale: number; yScale: number}): void;

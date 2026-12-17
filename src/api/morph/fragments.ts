@@ -3,7 +3,7 @@ import type { Morph } from "../animation";
 import type { Item } from "../../components/scene";
 import type { Box } from "../scene";
 
-export type Run = Box & { text: string; opacity: number; marker?: boolean; offset?: number };
+export type Run = Box & { text: string; opacity: number; marker?: boolean; offset?: number; positions?: number[] };
 export type Fragment = { text: string; runs: Run[]; markers: Run[] };
 
 // Empty editor fields and hidden artwork have no position to interpolate from.

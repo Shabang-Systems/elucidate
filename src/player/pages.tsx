@@ -79,6 +79,10 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           const batches = pdfBatches(playbackPose(deck, cue, owner)());
           if (batches) {
             for (const batch of batches) {
+              if (batch.mode === "text") {
+                const { preparePdfText } = await import("./pdf-text");
+                if (!await preparePdfText(batch.layers[0])) batch.mode = "snapshot";
+              }
               if (batch.mode === "snapshot") {
                 batch.bounds = {x:0,y:0,width,height};
                 batch.data = await render(batch,batch.bounds);

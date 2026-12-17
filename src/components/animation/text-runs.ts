@@ -8,7 +8,7 @@ import type { Item } from "../scene";
 
 // A native layout probe resolves soft wrapping and alignment once at each end.
 // Group visual runs separately from logical units, since a paragraph can wrap.
-export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
+export function textRuns(item: Item, text: string, unit: Morph["unit"], positioned = false) {
   const type = paint(item).typography ?? defaultType;
   const height = measureTextHeight(text, item.width, type);
   const gap = Math.max(0, item.height - height);
@@ -50,7 +50,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
         continue;
       }
       while (tokens[word + 1]?.index <= index) word++;
-      if (/^\s+$/u.test(segment)) continue;
+      if (/^\s+$/u.test(segment) && !(positioned && segment === " ")) continue;
       while (nodes[piece + 1]?.start <= index) piece++;
       const { node, start } = nodes[piece];
       range.setStart(node, index - start);
@@ -66,11 +66,12 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"]) {
         part.markers.push({ x: x - (type.bulletGap ?? type.size / 2), y, width: type.size, height: lineHeight,
           text: rows[paragraph].marker, marker: true, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
-      if (last && last.offset === start && last.y === y && Math.abs(last.x + last.width - x) < 1.5) {
+      if (last && last.offset === start && last.y === y && (positioned || Math.abs(last.x + last.width - x) < 1.5)) {
+        last.positions?.push(x);
         last.text += segment;
         last.width = x + rect.width - last.x;
       } else {
-        part.runs.push({ x, y, offset: start, width: rect.width, height: lineHeight, text: segment, opacity: item.paragraphs?.[paragraph] ?? 1 });
+        part.runs.push({ x, y, ...(positioned && {positions:[x]}), offset: start, width: rect.width, height: lineHeight, text: segment, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && /\s/.test(text[index - 1])) part.text += " ";
       part.text += segment;

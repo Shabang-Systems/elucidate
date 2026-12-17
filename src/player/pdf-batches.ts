@@ -3,7 +3,7 @@ import type { Item } from "../components/scene";
 import { transparent } from "../api/style";
 import { vectorOverlay, type Overlay } from "./pdf-overlay";
 
-export type Batch = Overlay & { bounds?: Box; mode: "image" | "vector" | "snapshot" };
+export type Batch = Overlay & { bounds?: Box; mode: "image" | "vector" | "snapshot" | "text" };
 
 // Keep the renderer in charge of any scene that needs a shared backdrop,
 // clip hierarchy or PDF group. Independent layers can travel at source resolution.
@@ -21,10 +21,16 @@ export function pdfBatches([surface, ...items]: Item[]) {
     const picture = content?.kind === "image" && /\.(png|jpe?g)$/i.test(content.src) &&
       !style?.radius && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
       (!style?.gradient || style.gradient.kind === "none");
-    const mode = picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
+    const type = style?.typography;
+    const text = content?.kind === "text" && type?.font === "Carlito" && !item.rotation &&
+      !type.mirror?.some(Boolean) && !type.transpose && type.casing === "normal" &&
+      !type.underline && !type.strikethrough && !style?.strokeWidth && (!style?.background || style.background === transparent) &&
+      (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
+      !type.runs?.some(r => r.underline || r.strikethrough || (r.font && r.font !== type.font));
+    const mode = text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
     const prior = batches[batches.length-1];
     const layer = { ...item, x: item.x - surface.x, y: item.y - surface.y };
-    if (mode !== "image" && prior?.mode === mode) prior.layers.push(layer);
+    if (mode !== "image" && mode !== "text" && prior?.mode === mode) prior.layers.push(layer);
     else batches.push({ mode, matrix:[1,0,0,1,0,0], width, height, layers:[layer] });
   }
   if (batches.some(b => b.mode !== "snapshot")) return batches;

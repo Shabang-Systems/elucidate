@@ -93,3 +93,25 @@ test("two builds share one original 40px PNG stream despite different crops", as
   expect(streams).toContain("/Width 40");
   expect(streams).toContain("/Height 40");
 });
+
+import fontkit from "../vendor/export/fontkit.mjs";
+import { defaultText, defaultType } from "../src/api/style";
+
+test("all four PDF faces keep aligned glyph offsets when subsetted", async () => {
+  for (const face of ["400-normal","400-italic","700-normal","700-italic"]) {
+    const file = Bun.file(new URL("../vendor/carlito/carlito-"+face+".woff",import.meta.url));
+    const font = fontkit.create(new Uint8Array(await file.arrayBuffer()));
+    expect(font.loca.offsets.every(offset => offset % 4 === 0)).toBe(true);
+    expect(font.hasGlyphForCodePoint("λ".codePointAt(0)!)).toBe(true);
+  }
+});
+
+test("eligible rich text stays selectable while effects and mixed families use the renderer", () => {
+  const page: Item = {kind:"slide",id:"slide",x:0,y:0,width:800,height:600};
+  const label: Item = {...page,id:"title",kind:"object",content:{kind:"text",text:"Training Witnesses"},
+    style:{...defaultText,typography:{...defaultType,font:"Carlito",runs:[{start:0,end:8,bold:true}]}}};
+  const mixed = {...label,style:{...label.style!,typography:{...label.style!.typography!,runs:[{start:0,end:8,font:"Arial"}]}}};
+  expect(pdfBatches([page,label])?.[0].mode).toBe("text");
+  expect(pdfBatches([page,mixed])).toBeUndefined();
+  expect(pdfBatches([page,{...label,rotation:10}])).toBeUndefined();
+});

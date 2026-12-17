@@ -42,12 +42,12 @@ export function vectorOverlay({ content, style, rotation }: Item) {
     !rotation && !style?.radius && (!style?.gradient || style.gradient.kind === "none");
 }
 
-function ink(color: string) {
+export function ink(color: string) {
   const value = parseInt(color.slice(1, 7), 16);
   return rgb((value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255);
 }
 
-function alpha(color: string) {
+export function alpha(color: string) {
   return parseInt(color.slice(7) || "ff", 16) / 255;
 }
 
