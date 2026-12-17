@@ -7,7 +7,7 @@ import { paint, vectorContours, type Outline } from "../../api/morph/vector";
 import { glyphContours } from "../../api/morph/glyph";
 import type { Run } from "../../api/morph/fragments";
 import { textRuns } from "./text-runs";
-import { defaultType } from "../../api/style";
+import { runPaint } from "../../api/text-runs";
 import type { Item } from "../scene";
 
 type Props = { from: Item; to: Item; progress: number; morph: Morph; left?: Run; right?: Run };
@@ -15,9 +15,9 @@ type Props = { from: Item; to: Item; progress: number; morph: Morph; left?: Run;
 function contours(item: Item, run?: Run) {
   if (item.content?.kind === "math") return mathGlyphs(item.content.source, item, paint(item).fill).flatMap(glyphOutlines);
   if (item.content?.kind !== "text") return vectorContours(item);
-  const type = paint(item).typography ?? defaultType;
+  const style = paint(item);
   const runs = run ? [run] : textRuns(item, item.content.text, "textbox").flatMap(f => [...f.markers, ...f.runs]);
-  const shapes = runs.filter(r => r.opacity > 0).flatMap(r => glyphContours(r, type));
+  const shapes = runs.filter(r => r.opacity > 0).flatMap(r => glyphContours(r, runPaint(style,r.offset).type));
   return shapes.sort((a, b) => b.points.length - a.points.length);
 }
 
@@ -42,8 +42,8 @@ export function OutlineMorph({ from, to, progress: t, morph, left, right }: Prop
   const blend = (x: string, y: string) => x === y ? x : `color-mix(in oklab, ${x}, ${y} ${100 * t}%)`;
   const d = plan.map(({ spans, closed }) => contourPath(spans, t, closed)).join("");
   return <path d={d} fillRule="evenodd" strokeLinejoin="round" strokeLinecap="round"
-    fill={blend(from.content?.kind === "path" && !from.content.closed ? "transparent" : a.fill,
-      to.content?.kind === "path" && !to.content.closed ? "transparent" : b.fill)}
+    fill={blend(from.content?.kind === "path" && !from.content.closed ? "transparent" : runPaint(a,left?.offset).fill,
+      to.content?.kind === "path" && !to.content.closed ? "transparent" : runPaint(b,right?.offset).fill)}
     strokeWidth={mix(a.strokeWidth, b.strokeWidth, t)} stroke={blend(a.stroke, b.stroke)}
     opacity={mix(left?.opacity ?? 1, right?.opacity ?? 1, t)} />;
 }

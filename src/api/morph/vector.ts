@@ -1,14 +1,20 @@
+import { animationStyle } from "../cels/values";
+import { equivalent } from "../import/equivalent";
 import { arcData, fullCircle } from "../arc";
-import { incoming, pathData, worldKnots } from "../path";
+import { contours, incoming, pathData, worldKnots } from "../path";
 import type { Point } from "../scene";
-import { defaultCircle, defaultFrame, defaultPath, defaultText } from "../style";
+import { defaultCircle } from "../style";
+import { savedStyle } from "../selection-style";
 import type { Item } from "../../components/scene";
 import type { Contour } from "./contour";
 
 export function paint(item: Item) {
-  const kind = item.content?.kind;
-  return item.style ?? (kind === "path" ? defaultPath : kind === "text" ? defaultText
-    : kind === "frame" ? defaultFrame : defaultCircle);
+  return item.style ?? (item.content ? savedStyle({content:item.content}) : defaultCircle);
+}
+
+export function samePaint(a: Item, b: Item) {
+  return a.style === b.style ||
+    equivalent(animationStyle(paint(a), a.content), animationStyle(paint(b), b.content));
 }
 
 export function vectorPath(item: Item) {
@@ -32,22 +38,23 @@ export function vectorContours(item: Item): Outline[] {
   const { content } = item;
   const outlines: Outline[] = [];
   if (content?.kind === "path") {
-    const nodes = worldKnots(content, item);
-    const points: Point[] = [], knots: number[] = [];
-    for (const [index, a] of nodes.entries()) {
-      knots.push(points.length);
-      const b = nodes[index + 1] ?? (content.closed ? nodes[0] : null);
-      if (!b) { points.push(a); break; }
-      const out = b.straight ? undefined : a.handle, into = b.straight ? undefined : incoming(b);
-      const steps = out || into ? 32 : Math.max(1, Math.round(128 / nodes.length));
-      for (let i = 0; i < steps; i++) {
-        const t = i / steps, u = 1 - t;
-        const at = (key: keyof Point) => a[key] + (b[key] - a[key]) * (out || into ? t * t * (3 - 2 * t) : t)
-          + 3 * t * u * (u * (out?.[key] ?? 0) + t * (into?.[key] ?? 0));
-        points.push({ x: at("x"), y: at("y") });
+    for (const nodes of contours(worldKnots(content, item))) {
+      const points: Point[] = [], knots: number[] = [];
+      for (const [index, a] of nodes.entries()) {
+        knots.push(points.length);
+        const b = nodes[index + 1] ?? (content.closed ? nodes[0] : null);
+        if (!b) { points.push(a); break; }
+        const out = b.straight ? undefined : a.handle, into = b.straight ? undefined : incoming(b);
+        const steps = out || into ? 32 : Math.max(1, Math.round(128 / nodes.length));
+        for (let i = 0; i < steps; i++) {
+          const t = i / steps, u = 1 - t;
+          const at = (key: keyof Point) => a[key] + (b[key] - a[key]) * (out || into ? t * t * (3 - 2 * t) : t)
+            + 3 * t * u * (u * (out?.[key] ?? 0) + t * (into?.[key] ?? 0));
+          points.push({ x: at("x"), y: at("y") });
+        }
       }
+      outlines.push({ points, knots, closed: content.closed });
     }
-    outlines.push({ points, knots, closed: content.closed });
   } else {
     const { d, x, y } = vectorPath(item);
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");

@@ -1,5 +1,5 @@
 import { splitAt } from "../bend";
-import { incoming, type Knot } from "../path";
+import { contours, incoming, type Knot } from "../path";
 
 // Match in the same order and normalized coordinates as the Rust sampler.
 function expand(short: Knot[], long: Knot[], closed: boolean) {
@@ -24,6 +24,18 @@ function expand(short: Knot[], long: Knot[], closed: boolean) {
 }
 
 export function mixContour(from: Knot[], to: Knot[], closed: boolean, p: number): Knot[] {
+  if (from.some(node => node.move) || to.some(node => node.move)) {
+    const a = contours(from), b = contours(to);
+    if (a.length !== b.length || [...a,...b].some(path => path.length < 2)) return from;
+    return a.flatMap((part,i) => {
+      const source = part.slice(), target = b[i].slice();
+      source[0] = { ...source[0], move:false };
+      target[0] = { ...target[0], move:false };
+      const mixed = mixContour(source, target, closed, p);
+      if (i) mixed[0].move = true;
+      return mixed;
+    });
+  }
   const controls = (nodes: Knot[]) => nodes.map((node, i) => ({
     x: node.x, y: node.y,
     handle: (nodes[i+1] ?? (closed ? nodes[0] : undefined))?.straight ? zero : node.handle ?? zero,

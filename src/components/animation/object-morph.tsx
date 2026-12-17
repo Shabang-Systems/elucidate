@@ -1,3 +1,4 @@
+import { samePaint } from "../../api/morph/vector";
 import { artworkStamp } from "../../api/media/math-artwork";
 import { defaultText } from "../../api/style";
 import { interpolateLine } from "../../api/cels/line";
@@ -54,7 +55,9 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
     const paint = mergeFields({style: from.style}, {style: to.style}, t);
     body = <SceneObject item={{...from, ...line, style: paint.style as Item["style"]}} ghost />;
   } else if (mode === "move" && from.content?.kind === to.content?.kind &&
-      JSON.stringify(from.content) === JSON.stringify(to.content) && JSON.stringify(from.style) === JSON.stringify(to.style)) {
+      JSON.stringify(from.content) === JSON.stringify(to.content) && samePaint(from, to) &&
+      (!a || (from.paragraphs ?? []).every((value,i) => value === (to.paragraphs?.[i] ?? 1)) &&
+        (to.paragraphs ?? []).every((value,i) => value === (from.paragraphs?.[i] ?? 1)))) {
     const sx = mix(from.width, to.width, t) / from.width;
     const sy = mix(from.height, to.height, t) / from.height;
     body = <g transform={`translate(${x} ${y}) scale(${sx} ${sy}) translate(${-start.x} ${-start.y})`}>{source}</g>;

@@ -2,9 +2,8 @@ import { useMemo } from "react";
 import type { Morph } from "../../api/animation";
 import { mix } from "../../api/morph/contour";
 import { matchFragments, movingRun, type Run } from "../../api/morph/fragments";
-import { paint } from "../../api/morph/vector";
-import { runType } from "../../api/text-runs";
-import { defaultType } from "../../api/style";
+import { paint, samePaint } from "../../api/morph/vector";
+import { runPaint } from "../../api/text-runs";
 import type { Item } from "../scene";
 import { displayText } from "../../api/references";
 import { useAppSelector } from "../../api/store";
@@ -17,11 +16,10 @@ type Props = { leftText: string; rightText: string; from: Item; to: Item; morph:
 function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: number }) {
   const style = paint(item);
   // Match the settled HTML text's line box and pixel rounding at fractional zoom.
-  const base = style.typography ?? defaultType;
-  const type = runType(base, base.runs?.find(r => r.start === run.offset) ?? {});
+  const { type, fill } = runPaint(style,run.offset);
   return <foreignObject x={run.marker ? run.x - run.width : run.x} y={run.y}
     width={run.width} height={run.height} overflow="visible">
-    <div className="whitespace-pre" style={{ ...textLayout(type), ...textPaint(style, opacity * run.opacity),
+    <div className="whitespace-pre" style={{ ...textLayout(type), ...textPaint({ ...style, fill }, opacity * run.opacity),
       paddingLeft: 0, textAlign: run.marker ? "right" : "left" }}>{run.text}</div>
   </foreignObject>;
 }
@@ -50,7 +48,7 @@ export function TextMorph({ from, to, leftText, rightText, morph, progress: t }:
     return { before, after, pairs };
   }, [key]);
   const decoration = <><Background item={from} opacity={1 - t} /><Background item={to} opacity={t} /></>;
-  const sameStyle = JSON.stringify(from.style) === JSON.stringify(to.style);
+  const sameStyle = samePaint(from, to);
   const shared = pairs.some(([i, j]) => i >= 0 && j >= 0);
   return <>{decoration}{pairs.flatMap(([i, j], index) => (["markers", "runs"] as const).flatMap(kind => {
     const left = before[i]?.[kind] ?? [], right = after[j]?.[kind] ?? [];
@@ -59,7 +57,7 @@ export function TextMorph({ from, to, leftText, rightText, morph, progress: t }:
       if (!x) return <GlyphRun key={id} run={movingRun(y, to, from, 1 - t)} item={to} opacity={shared ? Math.max(0, 2 * t - 1) : t} />;
       if (!y) return <GlyphRun key={id} run={movingRun(x, from, to, t)} item={from} opacity={shared ? Math.max(0, 1 - 2 * t) : 1 - t} />;
       const box = { x: mix(x.x, y.x, t), y: mix(x.y, y.y, t) };
-      if (x.text === y.text && sameStyle) {
+      if (x.text === y.text && sameStyle && (x.offset === y.offset || !from.style?.typography?.runs?.length)) {
         return <GlyphRun key={id} run={{ ...x, ...box, opacity: mix(x.opacity, y.opacity, t) }} item={from} opacity={1} />;
       }
       if (!x.marker && morph.mode === "morph") return <OutlineMorph key={id} from={from} to={to} morph={morph}

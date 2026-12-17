@@ -1,4 +1,4 @@
-import type { TextRun, Typography } from "./style";
+import { defaultType, type ObjectStyle, type TextRun, type Typography } from "./style";
 import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 
 export type Marks = Omit<TextRun, "start" | "end">;
@@ -13,6 +13,15 @@ export function runType(base: Typography, marks: Marks): Typography {
     if (value !== undefined) type = { ...type, ...toggleFormat(type, key, value) };
   }
   return type;
+}
+
+// A measured span can start inside a longer style run after a hard break.
+export function runPaint(style: ObjectStyle, offset?: number) {
+  const base = style.typography ?? defaultType;
+  const marks = offset === undefined ? undefined : base.runs?.find(r => r.start <= offset && offset < r.end);
+  if (!marks) return { fill: style.fill, type: base };
+  const face = runType(base,marks);
+  return { fill: marks.fill ?? style.fill, type: marks.size ? { ...face, size: marks.size } : face };
 }
 
 // Include unstyled gaps so a selection can cross any number of style boundaries.

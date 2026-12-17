@@ -15,7 +15,7 @@ export function hasFill(object: Scene["objects"][string]) {
   return object.content.kind !== "path" || object.content.closed;
 }
 
-export function savedStyle(object: Scene["objects"][string]) {
+export function savedStyle(object: Pick<Scene["objects"][string], "content" | "style">) {
   if (object.style) return object.style;
   if (object.content.kind === "math") return { ...defaultCircle, fill: defaultText.fill };
   if (object.content.kind === "image" || object.content.kind === "html") return { ...defaultCircle, fill: "#00000000" };

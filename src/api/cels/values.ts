@@ -1,6 +1,7 @@
 import { mixContour } from "./contour";
 import type { Change } from "../animation";
-import type { Scene } from "../scene";
+import type { ObjectStyle } from "../style";
+import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
 import { mixAngle } from "../morph/contour";
 import { fullCircle } from "../arc";
@@ -19,18 +20,23 @@ export function assignField(root: Fields, path: string, value: unknown) {
   current[last] = value;
 }
 
-export function properties(item: Scene["objects"][string]) {
-  const content = item.content.kind === "circle" ? { arc: fullCircle, ...item.content } : item.content;
-  const saved = savedStyle(item);
+// Keyframe snapshots include defaults that an untouched object may omit.
+export function animationStyle(saved: ObjectStyle, content?: Content) {
   const style = { radius: 0, blur: 12, depth: 18, ...saved };
   if (saved.typography) {
     style.typography = { underline: false, strikethrough: false, bullet: "none", bulletGap: saved.typography.size / 2, ...saved.typography };
     style.background ??= "#00000000";
   }
-  if (content.kind === "path" && !content.closed) {
+  if (content?.kind === "path" && !content.closed) {
     style.startCap ??= "flat";
     style.endCap ??= "flat";
   }
+  return style;
+}
+
+export function properties(item: Scene["objects"][string]) {
+  const content = item.content.kind === "circle" ? { arc: fullCircle, ...item.content } : item.content;
+  const style = animationStyle(savedStyle(item), content);
   return { opacity: 1, rotation: 0, show: true, ...item, content, style };
 }
 
@@ -60,7 +66,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
     }
     if (k === "gradient" && !prior && p < 1) continue;
     if (k === "nodes" && a.kind === "path" && p > 0 && p < 1 && Array.isArray(v) && Array.isArray(prior)
-      && prior.length >= 2 && v.length >= 2 && prior.length !== v.length) {
+      && prior.length >= 2 && v.length >= 2 && (prior.length !== v.length || prior.some((node,i) => node.move !== v[i].move))) {
       next[k] = mixContour(prior, v, !!a.closed, p);
     } else if (typeof v === "number" && typeof prior === "number") {
       if (k === "rotation") next[k] = mixAngle(prior, v, p);

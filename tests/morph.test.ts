@@ -65,3 +65,49 @@ test("glyph outlines include the counter of an O", () => {
   expect(outlines.map(c => c.points.length)).toEqual([12, 4]);
   expect(outlines.every(c => c.closed)).toBe(true);
 });
+
+import { animationStyle, mergeFields } from "../src/api/cels/values";
+import { samePaint } from "../src/api/morph/vector";
+import { runPaint } from "../src/api/text-runs";
+import { defaultCircle, defaultText, defaultType, transparent } from "../src/api/style";
+import type { Item } from "../src/components/scene";
+import type { Knot } from "../src/api/path";
+
+test("PowerPoint move compares effective paint across a built slide and its successor", () => {
+  const item: Item = { id:"title", kind:"object", x:0,y:0,width:400,height:100,
+    content:{kind:"text",text:"Training progress"}, style:defaultText };
+  expect(samePaint(item, {...item, style:animationStyle(defaultText,item.content)})).toBe(true);
+  expect(samePaint(item, {...item, style:{...defaultText,fill:"#abcdef"}})).toBe(false);
+  const image: Item = {...item, content:{kind:"image",src:"assets/image.png"}, style:undefined};
+  expect(samePaint(image, {...image,style:animationStyle({...defaultCircle,fill:transparent})})).toBe(true);
+});
+
+test("text morph resolves mixed-size ink after a hard break, including gaps and markers", () => {
+  const style = {...defaultText, typography:{...defaultType, runs:[
+    {start:2,end:10,fill:"#B04F78",size:22,bold:true},
+    {start:12,end:16,fill:"#D99A32"},
+  ]}};
+  expect(runPaint(style,5)).toMatchObject({fill:"#B04F78",type:{size:22,face:"bold"}});
+  expect(runPaint(style,12)).toMatchObject({fill:"#D99A32",type:{size:defaultType.size}});
+  for (const offset of [undefined,0,10,16]) expect(runPaint(style,offset).fill).toBe(defaultText.fill);
+});
+
+test("player subdivision and outline morph keep each contour separate when knot counts shift", () => {
+  const a = {kind:"path",closed:true,nodes:[
+    {x:0,y:0},{x:1,y:0},{x:1,y:1},
+    {x:.3,y:.3,move:true},{x:.4,y:.3},{x:.5,y:.3},{x:.5,y:.5},
+  ]};
+  const b = {...a,nodes:[
+    {x:0,y:0},{x:.5,y:0},{x:1,y:0},{x:1,y:1},
+    {x:.3,y:.3,move:true},{x:.5,y:.3},{x:.5,y:.5},
+  ]};
+  for (const [start,end] of [[a,b],[b,a]]) {
+    const nodes = mergeFields(start,end,.5).nodes as Knot[];
+    expect(nodes).toHaveLength(8);
+    expect(nodes[4]).toMatchObject({move:true,x:.3,y:.3});
+    const outlines = vectorContours({id:"cutout",kind:"object",x:0,y:0,width:100,height:100,
+      content:{kind:"path",tool:"pen",closed:true,nodes}});
+    expect(outlines.map(o => o.knots.length)).toEqual([4,4]);
+    expect(outlines[1].points.every(p => p.x >= 29 && p.x <= 51)).toBe(true);
+  }
+});
