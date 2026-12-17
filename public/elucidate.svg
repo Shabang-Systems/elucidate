@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="porcelain" x2=".16" y2="1">
+    <stop stop-color="#fffefa"/><stop offset="1" stop-color="#edece7"/>
+  </linearGradient>
+  <linearGradient id="face" x2=".36" y2="1">
+    <stop stop-color="#5594ca"/><stop offset=".56" stop-color="#3E7CB1"/><stop offset="1" stop-color="#32699b"/>
+  </linearGradient>
+  <rect width="128" height="128" rx="28" fill="url(#porcelain)"/>
+  <rect x="32" y="34" width="64" height="64" fill="#153f68"/>
+  <rect x="32" y="30" width="64" height="64" fill="url(#face)"/>
+  <path fill="#fff" opacity=".2" d="M32 30h64l-2 2H34Z"/>
+  <path fill="#163958" opacity=".24" d="M96 30v64l-2-2V32Z"/>
+</svg>

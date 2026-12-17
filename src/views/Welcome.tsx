@@ -1,4 +1,3 @@
-import fan from "../assets/fan-square.svg";
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ArrowUpRight, FilePlus2, FolderOpen, Presentation } from "lucide-react";
@@ -21,7 +20,7 @@ export default function Welcome() {
   },[]);
   return <main className="grid h-dvh place-items-center overflow-auto bg-canvas px-6 py-12 text-ink">
     <section className="w-full max-w-[30rem]">
-      <h1 className="mb-7 flex items-center gap-3 text-[2rem] font-semibold tracking-tight"><img alt="" src={fan} className={navigator.platform.startsWith("Mac") ? "size-7 rounded-[22%]" : "size-7 rounded-[11%]"} />{labels.name}</h1>
+      <h1 className="mb-7 flex items-center gap-3 text-[2rem] font-semibold tracking-tight"><img alt="" src="/elucidate.svg" className="size-9" />{labels.name}</h1>
       <div className="grid grid-cols-2 gap-3">
         {([FilePlus2, FolderOpen] as const).map((Icon,i) => <button key={i} disabled={busy}
           onClick={() => dispatch(chooseDecks(!i))}
