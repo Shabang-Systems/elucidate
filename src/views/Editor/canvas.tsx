@@ -84,11 +84,37 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
 
   const cancelled = useRef(false);
   const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
+  const pending = useRef<ReturnType<typeof panBy | typeof zoomAt> | undefined>(undefined);
+  const frame = useRef<number | undefined>(undefined);
+  const flush = useCallback(() => {
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    frame.current = undefined;
+    const action = pending.current;
+    pending.current = undefined;
+    if (action) dispatch(preview(action));
+  }, [dispatch]);
   const finish = useCallback(() => {
+    flush();
     dispatch(release({ scope: "canvas", layer: "gesture" }));
     dispatch(finishGesture());
-  }, [dispatch]);
-  const move = (edit: ReturnType<typeof panBy | typeof zoomAt>) => dispatch(preview(edit));
+  }, [dispatch, flush]);
+
+  // Collapse only equivalent input. A reversal at the zoom limit or a
+  // moving pinch origin must be applied in order to preserve the anchor.
+  const move = (edit: ReturnType<typeof panBy | typeof zoomAt>) => {
+    const last = pending.current;
+    if (panBy.match(last) && panBy.match(edit)) {
+      pending.current = panBy({ x:last.payload.x + edit.payload.x, y:last.payload.y + edit.payload.y });
+    } else if (zoomAt.match(last) && zoomAt.match(edit) &&
+      last.payload.origin.x === edit.payload.origin.x && last.payload.origin.y === edit.payload.origin.y &&
+      (last.payload.factor < 1) === (edit.payload.factor < 1)) {
+      pending.current = zoomAt({ origin:edit.payload.origin, factor:last.payload.factor * edit.payload.factor });
+    } else {
+      if (last) flush();
+      pending.current = edit;
+    }
+    frame.current ??= requestAnimationFrame(flush);
+  };
 
   useEffect(() => {
     const blur = () => {
@@ -106,7 +132,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   }, [finish, clear]);
 
   useGesture({
-    onDragStart: () => { cancelled.current = false; begin(); },
+    onDragStart: () => { flush(); cancelled.current = false; begin(); },
     onWheelStart: begin,
     onPinchStart: begin,
     onDragEnd: finish,

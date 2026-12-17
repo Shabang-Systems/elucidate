@@ -17,10 +17,16 @@ export function useOverview(index: ReturnType<typeof indexArtwork> | null, image
     const timer = setTimeout(() => settle({x,y,zoom}),140);
     return () => clearTimeout(timer);
   },[x,y,zoom]);
+  // Objects without a cached representation need live culling even in motion.
+  const needsLive = index && (index.units.size > images.size);
+  const scale = needsLive ? 2 ** (Math.floor(Math.log2(zoom)*6)/6) : rest.zoom;
+  const tile = 128 / scale;
+  const leftEdge = needsLive ? Math.round(-x / zoom / tile)*tile : -rest.x / scale;
+  const topEdge = needsLive ? Math.round(-y / zoom / tile)*tile : -rest.y / scale;
   const region = useMemo(() => {
     if (!index) return;
-    const view = visibleArtwork(index, { x:-rest.x/rest.zoom, y:-rest.y/rest.zoom,
-      width:size.width/rest.zoom, height:size.height/rest.zoom }, selected, moving, 128/rest.zoom,rest.zoom);
+    const view = visibleArtwork(index, { x:leftEdge, y:topEdge,
+      width:size.width/scale, height:size.height/scale }, selected, moving, 1.5*tile,scale);
     const visible = new Set(view.items.map(o => o.id));
     const reduced = new Set<string>();
     const pages: Item[] = [];
@@ -30,7 +36,7 @@ export function useOverview(index: ReturnType<typeof indexArtwork> | null, image
       if (!visible.has(page.id) || view.thumbnails.has(page.id)) reduced.add(page.id);
     }
     return { reduced,pages,visible,peripheral:view.peripheral };
-  },[index,images,rest,size,selected,moving]);
+  },[index,images,leftEdge,topEdge,scale,tile,size,selected,moving]);
 
   useLayoutEffect(() => {
     const el = canvas.current;
@@ -46,13 +52,15 @@ export function useOverview(index: ReturnType<typeof indexArtwork> | null, image
       ctx.setTransform(pixel,0,0,pixel,0,0);
       ctx.clearRect(0,0,size.width,size.height);
       let again = false;
-      const pending = el.previousElementSibling?.querySelector("[data-asset-pending]");
+      let pending: boolean | undefined;
       for (const page of region.pages) {
         const left = x+page.x*zoom, top = y+page.y*zoom;
         const w = page.width*zoom, h = page.height*zoom;
         const outside = left+w<0 || top+h<0 || left>size.width || top>size.height;
         const target = region.reduced.has(page.id) ? 1 : 0;
         const old = alpha.current.get(page.id) ?? 0;
+        if (!outside && !target && old && pending === undefined)
+          pending = !!el.previousElementSibling?.querySelector("[data-asset-pending]");
         const value = outside ? target : target ? Math.min(1,old+delta) : pending ? old : Math.max(0,old-delta);
         alpha.current.set(page.id,value);
         if (value !== target) again = true;

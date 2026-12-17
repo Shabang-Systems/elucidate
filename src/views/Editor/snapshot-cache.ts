@@ -4,7 +4,8 @@ const database = new Promise<IDBDatabase>((resolve,reject) => {
   const request = indexedDB.open("elucidate-previews",1);
   request.onupgradeneeded = () => request.result.createObjectStore(table);
   request.onsuccess = () => resolve(request.result);
-  request.onerror = request.onblocked = () => reject(request.error);
+  request.onerror = () => reject(request.error);
+  request.onblocked = () => reject(new Error("cache_blocked"));
 }).catch(() => null);
 
 export async function cachedPreview(path: string, id: string, content: unknown) {
