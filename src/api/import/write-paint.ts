@@ -6,7 +6,9 @@ export function property(parent: Element, name: string, preceding: string[]) {
   const present = child(parent, name);
   if (present) return present;
   const next = Array.from(parent.children).find(element => !preceding.includes(element.localName));
-  const value = parent.ownerDocument.createElementNS("http://schemas.openxmlformats.org/drawingml/2006/main", "a:" + name);
+  const value = name === "bg" || name === "bgPr"
+    ? parent.ownerDocument.createElementNS(parent.namespaceURI, "p:" + name)
+    : parent.ownerDocument.createElementNS("http://schemas.openxmlformats.org/drawingml/2006/main", "a:" + name);
   parent.insertBefore(value, next ?? null);
   return value;
 }

@@ -177,3 +177,29 @@ test("grouped label and shape share one native blink and a keyframe delay", () =
   setLinkTiming(step, "label", { ...timing, duration:2 });
   expect(timingEdits(original, next, addresses)).toBeUndefined();
 });
+
+import { slideEdits, writeSlide } from "../src/api/import/write-slide";
+import { emptyScene } from "../src/api/scene";
+
+test("moving a slide leaves PowerPoint intact, changing its name or fill patches just that page", () => {
+  const slide = { name: "First", x: 0, y: 0, width: 1920, height: 1080, background: "#FFFFFF", children: [] };
+  const original = { ...emptyScene, order: ["a"], slides: { a: slide } };
+  const addresses = { a: { part: "slide1.xml", shape: "" } };
+  const next = structuredClone(original);
+  next.slides.a.x = 800;
+  expect(slideEdits(original, next, addresses)?.size).toBe(0);
+  next.slides.a.name = "A & B";
+  next.slides.a.background = "#12345680";
+  expect(slideEdits(original, next, addresses)?.get("slide1.xml")).toEqual({ name: "A & B", background: "#12345680" });
+  const surface = node("cSld");
+  let name: string | undefined;
+  surface.setAttribute = (_, value) => { name = value; };
+  surface.removeAttribute = () => { name = undefined; };
+  const doc = node("sld", {}, surface);
+  expect(writeSlide(doc, { name: next.slides.a.name })).toBe(true);
+  expect(name).toBe("A & B");
+  expect(writeSlide(doc, { name: null })).toBe(true);
+  expect(name).toBeUndefined();
+  next.slides.a.height = 960;
+  expect(slideEdits(original, next, addresses)).toBeUndefined();
+});

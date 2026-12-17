@@ -5,6 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Scene } from "../scene";
 import { writeShape, type Revision } from "./write-shape";
 import { placement, type Space } from "./placement";
+import { slideEdits, writeSlide } from "./write-slide";
 import { Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
@@ -81,8 +82,8 @@ export async function originalPresentation(scene: Scene) {
   }
   if (!metadata) return;
   const {original,addresses}=metadata;
-  if (!equivalent(original.order,scene.order) || !equivalent(original.slides,scene.slides) ||
-      !equivalent(original.objectOrder,scene.objectOrder)) return;
+  const slides = slideEdits(original, scene, addresses);
+  if (!slides || !equivalent(original.objectOrder,scene.objectOrder)) return;
   const timings = timingEdits(original.animation, scene.animation, addresses);
   if (!timings) return;
   const edits = new Map<string, Map<string, Revision>>();
@@ -114,11 +115,13 @@ export async function originalPresentation(scene: Scene) {
   }
   const bytes = saved ? await saved.source.arrayBuffer() : await invoke<ArrayBuffer>("presentation_source",{metadata:false});
   if (!bytes.byteLength) return;
-  if (!edits.size && !timings.size) return new Uint8Array(bytes);
+  if (!slides.size && !edits.size && !timings.size) return new Uint8Array(bytes);
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
-  for (const key of new Set([...edits.keys(), ...timings.keys()])) {
+  for (const key of new Set([...slides.keys(), ...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);
+    const slide = slides.get(key);
+    if (slide && !writeSlide(doc, slide)) return;
     const timing = timings.get(key);
     if (timing && !writeTiming(doc, timing)) return;
     const shapes = new Map(Array.from(doc.getElementsByTagNameNS("*","cNvPr"), meta =>
