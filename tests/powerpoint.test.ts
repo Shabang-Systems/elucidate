@@ -1,5 +1,5 @@
 import { placeholderChain } from "../src/api/import/placeholder";
-import { zoomPose } from "../src/api/cels/zoom";
+import { zoomEffects, zoomPose } from "../src/api/cels/zoom";
 import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
 import { expect, test } from "bun:test";
@@ -771,7 +771,8 @@ test("PowerPoint reveal directions and preset metadata survive native rebuilds",
   }
 });
 
-import { flightGroups, flightOffset } from "../src/api/cels/flight";
+import { flightPresets, movementPresets, zoomPresets } from "../src/api/import/powerpoint-motion";
+import { flightEdges, flightGroups, flightOffset } from "../src/api/cels/flight";
 
 test("Fly In and Fly Out use slide edges and native coordinate expressions in all eight directions", () => {
   const slide = {x:-2300, y:170, width:1920, height:1080};
@@ -782,7 +783,7 @@ test("Fly In and Fly Out use slide edges and native coordinate expressions in al
     ["flyBottomLeft",12,-900,840], ["flyBottomRight",6,1520,840],
   ];
   for (const [name, flight, x, y] of cases) {
-    expect(flightOffset(flight, slide, object)).toEqual({x,y});
+    expect(flightOffset(flightEdges[name], slide, object)).toEqual({x,y});
     const steps = [true,false,true].map(show => ({
       automatic:false, delay:0, effects:[{target:"9", period:1000, show, flight}],
     }));
@@ -1168,7 +1169,7 @@ test("mixed PowerPoint outlines close the perimeter without connecting open deta
 import { objectEffects, objectPose } from "../src/api/cels/object-effects";
 
 test("PowerPoint movement presets round-trip on both edges of a visibility interval", () => {
-  for (const [preset, { id, subtype }] of Object.entries(objectEffects)) {
+  for (const [preset, { id, subtype }] of Object.entries(movementPresets)) {
     const steps = [true,false].map(show => ({
       automatic:false, delay:0, effects:[{target:"9", period:1000, show, preset}],
     }));
@@ -1289,4 +1290,16 @@ test("picture Morph moves the original ink linearly through a changing crop", ()
   expect(box.width / (1-left-right)).toBeCloseTo((2560+1536)/2);
   const [x] = mixCrop(box,{...box,width:960},.5,undefined,[.5,0,0,0]);
   expect(x).toBeCloseTo(.25);
+});
+
+import { STRINGS } from "../src/assets/strings.js";
+
+test("converted motion presets are ordinary choices in the animation inspector", () => {
+  for (const [effects, presets] of [[objectEffects, movementPresets], [flightEdges, flightPresets], [zoomEffects, zoomPresets]]) {
+    expect(Object.keys(effects).sort()).toEqual(Object.keys(presets).sort());
+    for (const [name, effect] of Object.entries(effects)) {
+      expect(STRINGS.animation.effects).toHaveProperty(name);
+      for (const key of ["id", "subtype", "expression", "enter", "exit"]) expect(effect).not.toHaveProperty(key);
+    }
+  }
 });

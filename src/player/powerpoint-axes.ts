@@ -1,5 +1,4 @@
-import { zoomEffects } from "../api/cels/zoom";
-import { objectEffects } from "../api/cels/object-effects";
+import { movementPresets, zoomPresets } from "../api/import/powerpoint-motion";
 
 export type Axis = "x" | "y" | "w" | "h";
 type Sample = { val: string | number; fmla?: string };
@@ -9,7 +8,7 @@ type Sample = { val: string | number; fmla?: string };
 export function axisSamples({preset, zoom, flight, show}: {
   preset?: string; zoom?: string; flight?: number; show?: boolean;
 }, axis: Axis): Sample[] {
-  const { id, subtype } = preset ? objectEffects[preset] : { id: 2, subtype: flight ?? 0 };
+  const { id, subtype } = preset ? movementPresets[preset] : { id: 2, subtype: flight ?? 0 };
   const prefix = show ? "#ppt_" : "ppt_";
   const home = prefix+axis;
   const size = axis === "w" || axis === "h";
@@ -39,7 +38,7 @@ export function axisSamples({preset, zoom, flight, show}: {
   }
   const minus = subtype & (horizontal ? 8 : 1);
   if (zoom) {
-    const spec = zoomEffects[zoom];
+    const spec = zoomPresets[zoom];
     const factor = spec.expression.replace(/ppt_/g, prefix);
     if (axis === "y" && spec.origin === "bottom") away = "1+" + factor + "*" + prefix + "h/2";
     else if (!size) away = .5;

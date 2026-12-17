@@ -2,18 +2,17 @@ import { objectEffects } from "./object-effects";
 import { zoomEffects } from "./zoom";
 import type { Change } from "../animation";
 import { groupBounds, type Member } from "../pivot";
-import type { Box } from "../scene";
+import type { Box, Point } from "../scene";
 
-// PowerPoint combines independent edge bits for diagonal flights.
-export const flightEdges: Readonly<Record<string, number>> = {
-  flyTop: 1, flyRight: 2, flyBottom: 4, flyLeft: 8,
-  flyTopRight: 3, flyBottomRight: 6, flyBottomLeft: 12, flyTopLeft: 9,
+export const flightEdges: Readonly<Record<string, Point>> = {
+  flyTop: {x:0,y:-1}, flyRight: {x:1,y:0}, flyBottom: {x:0,y:1}, flyLeft: {x:-1,y:0},
+  flyTopRight: {x:1,y:-1}, flyBottomRight: {x:1,y:1}, flyBottomLeft: {x:-1,y:1}, flyTopLeft: {x:-1,y:-1},
 };
 
-export function flightOffset(edge: number, page: Box, box: Box) {
+export function flightOffset({ x, y }: Point, page: Box, box: Box) {
   return {
-    x: edge & 8 ? page.x - box.x - box.width : edge & 2 ? page.x + page.width - box.x : 0,
-    y: edge & 1 ? page.y - box.y - box.height : edge & 4 ? page.y + page.height - box.y : 0,
+    x: x < 0 ? page.x - box.x - box.width : x > 0 ? page.x + page.width - box.x : 0,
+    y: y < 0 ? page.y - box.y - box.height : y > 0 ? page.y + page.height - box.y : 0,
   };
 }
 

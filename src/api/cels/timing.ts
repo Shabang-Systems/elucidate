@@ -1,4 +1,4 @@
-import { equivalent } from "../import/equivalent";
+import { equivalent } from "../equivalent";
 import { flightGroups, type FlightLayer } from "./flight";
 import type { Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
@@ -17,7 +17,7 @@ export function linkTiming(step: Transition | undefined, id: string): Timing {
 // The slide owns the default clock for its incoming objects. Explicit
 // per-object timings continue to override that clock.
 export function setLinkTiming(step: Transition, id: string, timing: Timing, slide?: string, members?: string[]) {
-  // One Office shape can have a separate background and label in the scene.
+  // A group may use separate shapes for its background and label.
   // Keep synchronized tracks together until the user enters the group.
   const change = step.changes[id];
   const original = change?.timing;

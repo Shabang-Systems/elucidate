@@ -1,6 +1,6 @@
 import type { Animation, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
-import { equivalent } from "./equivalent";
+import { equivalent } from "../equivalent";
 import { child, first } from "./xml";
 
 type EffectEdit = { delay?: number; timing?: Timing };

@@ -1,4 +1,4 @@
-import { equivalent } from "../api/import/equivalent";
+import { equivalent } from "../api/equivalent";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../api/cels/growth";
 import type { Change } from "../api/animation";
 import type { Point } from "../api/scene";

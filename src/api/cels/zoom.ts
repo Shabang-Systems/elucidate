@@ -1,16 +1,14 @@
 import type { Box } from "../scene";
 
-// Each name describes the endpoint away from the resting pose. Office
-// reverses its direction codes on exit, including the two slight zooms.
-type Zoom = { enter: number; exit: number; scale: number; expression: string; origin?: "center" | "bottom" };
+type Zoom = { scale: number; origin?: "center" | "bottom" };
 export const zoomEffects: Readonly<Record<string, Zoom>> = {
-  scale: { enter: 16, exit: 32, scale: 0, expression: "0" },
-  zoomFade: { enter: 16, exit: 32, scale: 0, expression: "0" },
-  zoomLarge: { enter: 32, exit: 16, scale: 4, expression: "4" },
-  zoomSmaller: { enter: 272, exit: 288, scale: 2/3, expression: "2/3" },
-  zoomLarger: { enter: 288, exit: 272, scale: 4/3, expression: "4/3" },
-  zoomCenter: { enter: 528, exit: 544, scale: 0, expression: "0", origin: "center" },
-  zoomBottom: { enter: 36, exit: 20, scale: 8, expression: "(6*min(max(ppt_w*ppt_h,.3),1)-7.4)/-.7", origin: "bottom" },
+  scale: { scale: 0 },
+  zoomFade: { scale: 0 },
+  zoomLarge: { scale: 4 },
+  zoomSmaller: { scale: 2/3 },
+  zoomLarger: { scale: 4/3 },
+  zoomCenter: { scale: 0, origin: "center" },
+  zoomBottom: { scale: 8, origin: "bottom" },
 };
 
 export function zoomPose(name: string, box: Box, page: Box | undefined, visible: number, exiting: boolean) {

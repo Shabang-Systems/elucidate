@@ -1,6 +1,6 @@
 import type { Scene } from "../scene";
 import type { Addresses } from "./original";
-import { equivalent } from "./equivalent";
+import { equivalent } from "../equivalent";
 import { property, writeFill } from "./write-paint";
 import { groupSpans, insertGroup } from "./write-groups";
 import { insertShape } from "./insert-shape";

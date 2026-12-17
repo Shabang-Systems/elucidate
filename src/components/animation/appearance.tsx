@@ -27,7 +27,7 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
     const preset = objectEffects[effect];
     const pose = objectPose(preset, bounds, page ?? bounds, t, exiting);
     const move = `translate(${pose.x} ${pose.y}) scale(${pose.sx} ${pose.sy}) translate(${-cx} ${-cy})`;
-    if (preset.id === 12) {
+    if (preset.kind === "peek") {
       children = <>
         <clipPath id={mask}><rect x={x} y={y} width={width} height={height} /></clipPath>
         <g clipPath={`url(#${mask})`}><g transform={move}>{children}</g></g>

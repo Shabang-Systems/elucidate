@@ -1,5 +1,5 @@
 import { formula } from "./write-equation";
-import { equivalent } from "./equivalent";
+import { equivalent } from "../equivalent";
 import type { EffectMap } from "./timing";
 import { timingEdits, writeTiming } from "./write-timing";
 import { invoke, isTauri } from "@tauri-apps/api/core";

@@ -1,8 +1,6 @@
+import { movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels } from "./emphasis";
-import { objectEffects } from "../cels/object-effects";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
-import { zoomEffects } from "../cels/zoom";
-import { flightEdges } from "../cels/flight";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
@@ -144,13 +142,13 @@ export function builds(data: Animation, page: Page, root: Element) {
     }
     const filter = first(node, "animEffect")?.getAttribute("filter");
     const subtype = num(node, "presetSubtype");
-    const transformName = kind === "entr" || kind === "exit" ? Object.keys(objectEffects).find(name =>
-      objectEffects[name].id === preset && objectEffects[name].subtype === subtype) : undefined;
+    const transformName = kind === "entr" || kind === "exit" ? Object.keys(movementPresets).find(name =>
+      movementPresets[name].id === preset && movementPresets[name].subtype === subtype) : undefined;
     const zoom = preset === 53 && filter === "fade" ? "zoomFade"
-      : preset === 23 && !filter ? Object.keys(zoomEffects).find(name =>
-        zoomEffects[name][kind === "exit" ? "exit" : "enter"] === num(node, "presetSubtype")) : undefined;
+      : preset === 23 && !filter ? Object.keys(zoomPresets).find(name =>
+        zoomPresets[name][kind === "exit" ? "exit" : "enter"] === num(node, "presetSubtype")) : undefined;
     const flight = preset === 2 && !filter
-      ? Object.keys(flightEdges).find(key => flightEdges[key] === num(node, "presetSubtype"))
+      ? Object.keys(flightPresets).find(key => flightPresets[key] === num(node, "presetSubtype"))
       : undefined;
     for (const {id,content} of layers) {
       if (kind === "emph" && preset === 35) {

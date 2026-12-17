@@ -1,5 +1,5 @@
 import { animationStyle } from "../cels/values";
-import { equivalent } from "../import/equivalent";
+import { equivalent } from "../equivalent";
 import { arcData, fullCircle } from "../arc";
 import { contours, incoming, pathData, worldKnots } from "../path";
 import type { Point } from "../scene";

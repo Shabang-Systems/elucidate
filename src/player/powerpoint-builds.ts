@@ -1,13 +1,12 @@
+import { movementPresets, zoomPresets, flightPresets } from "../api/import/powerpoint-motion";
 import { paintChannels } from "../api/import/emphasis";
 import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
-import { objectEffects } from "../api/cels/object-effects";
 import { legDuration, writeCycles } from "../api/import/write-timing";
 import { motionOffset } from "../api/cels/motion";
 import { growthTargets } from "./powerpoint-growth";
 import type { Growth } from "../api/cels/growth";
-import { zoomEffects } from "../api/cels/zoom";
-import { flightEdges, flightGroups, type FlightLayer } from "../api/cels/flight";
+import { flightGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
 import type { Point } from "../api/scene";
@@ -23,10 +22,10 @@ function visibilityEffect(target: string, show: boolean, change: Change, timing:
   const name = change[show ? "appear" : "disappear"] ?? "fade";
   if (timing.ease === "cut" || name === "instant") return { target, show, period: 1 };
   if (timing.ease !== "linear" && !ramp) return;
-  if (objectEffects[name]) return { target, show, preset: name, period, ramp };
+  if (movementPresets[name]) return { target, show, preset: name, period, ramp };
   if (timing.flash) return { target, show: timing.flash === "in", flash: timing.flash, period, ramp };
-  if (zoomEffects[name]) return { target, show, zoom: name, period, ramp };
-  const flight = flightEdges[name];
+  if (zoomPresets[name]) return { target, show, zoom: name, period, ramp };
+  const flight = flightPresets[name];
   if (flight) return { target, show, flight, period, ramp };
   const filter = appearanceFilters(show)[name]?.[0];
   if (typeof filter === "string") return { target, show, filter, period, ramp };
@@ -265,8 +264,8 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         continue;
       }
       if (effect.preset || effect.flight || effect.zoom) {
-        const transform = effect.preset && objectEffects[effect.preset];
-        const zoom = effect.zoom && zoomEffects[effect.zoom];
+        const transform = effect.preset && movementPresets[effect.preset];
+        const zoom = effect.zoom && zoomPresets[effect.zoom];
         const preset = transform ? transform.id : effect.zoom === "zoomFade" ? 53 : zoom ? 23 : 2;
         const subtype = transform ? transform.subtype : zoom ? zoom[effect.show ? "enter" : "exit"] : effect.flight!;
         clock.setAttribute("presetID", String(preset));
