@@ -1,3 +1,4 @@
+import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, SkipBack, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -34,14 +35,12 @@ function Timer() {
 
 export function Presenter({ send, deck, monitor, layout = "next", progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
-  const status = monitor.running ? s.playing : s.settled;
   return <div className="flex h-dvh bg-canvas text-tray-icon">
     <SlideList deck={deck} current={current.owner} send={send}/>
     <main className="grid min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 p-5 pt-10 select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span role="img" title={status} aria-label={status}
-            className={`size-3 rounded-full ${monitor.running ? "bg-presenter-playing" : "bg-presenter-ready"}`}/>
+          <TransitionStatus running={monitor.running}/>
           <Timer/>
         </div>
         <div className="flex items-center gap-2">

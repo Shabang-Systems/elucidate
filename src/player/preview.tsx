@@ -1,3 +1,4 @@
+import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, Maximize, Share, SkipBack, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -84,7 +85,10 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
             }}>{stage}</div>
           </div>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
-            <span className="truncate text-control-muted">{slide.name || STRINGS.editor.slide}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <TransitionStatus running={monitor.running}/>
+              <span className="truncate text-control-muted">{slide.name || STRINGS.editor.slide}</span>
+            </div>
             <div className="flex items-center gap-1">
               <button className={control} title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
               <button className={control} title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>

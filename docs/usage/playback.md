@@ -101,6 +101,8 @@ Press **F5** to preview the slide with the largest visible area. When no slide i
 
 The list on the left follows deck order. Click a thumbnail to jump to its first pose and pause automatic playback. **Previous** takes you back to the cue you left. Use the top-left button to hide or reopen the list.
 
+The dot beside the slide name is red during a delay or transition and green when playback settles. Full screen hides it.
+
 Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
 
 ### Presenter notes
