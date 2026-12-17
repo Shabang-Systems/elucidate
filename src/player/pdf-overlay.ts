@@ -2,6 +2,7 @@ import { concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, t
 import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Page } from "../../vendor/pdfjs/pdf.min.mjs";
 import type { Item } from "../components/scene";
+import { pathData } from "../api/path";
 import { defaultCircle } from "../api/style";
 
 export type Overlay = {
@@ -38,7 +39,8 @@ export function sourcePage([surface, ...layers]: Item[], sources: { layout: Layo
 }
 
 export function vectorOverlay({ content, style, rotation }: Item) {
-  return (content?.kind === "rectangle" || (content?.kind === "circle" && !content.arc)) &&
+  const filledPath = content?.kind === "path" && content.closed && style?.strokeWidth === 0;
+  return (filledPath || content?.kind === "rectangle" || (content?.kind === "circle" && !content.arc)) &&
     !rotation && !style?.radius && (!style?.gradient || style.gradient.kind === "none");
 }
 
@@ -65,7 +67,10 @@ export function drawOverlay(page: PDFPage, overlay: Overlay, image?: unknown) {
       borderColor: ink(stroke), borderWidth: strokeWidth, borderOpacity: strokeWidth ? alpha(stroke) * opacity : 0,
     };
     const x = layer.x, y = height - layer.y - layer.height;
-    if (layer.content?.kind === "circle") {
+    if (layer.content?.kind === "path") {
+      const d = pathData(layer.content.nodes, layer.content.closed, layer.width, layer.height);
+      page.drawSvgPath(d, { x, y: height - layer.y, color: paint.color, opacity: paint.opacity });
+    } else if (layer.content?.kind === "circle") {
       const radius = layer.width / 2;
       page.drawEllipse({ ...paint, x: x + radius, y: y + layer.height / 2, xScale: radius, yScale: radius });
     } else page.drawRectangle({ ...paint, x, y, width: layer.width, height: layer.height });

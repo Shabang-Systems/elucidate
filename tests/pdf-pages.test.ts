@@ -137,3 +137,18 @@ test("PDF text transforms carry the original baseline through flips, stretch and
     }
   }
 });
+
+test("filled compound paths export without a page bitmap", async () => {
+  const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:200,height:100};
+  const path: Item = {...surface,kind:"object",id:"outline",style:{...defaultText,typography:null},
+    content:{kind:"path",tool:"pen",closed:true,nodes:[
+      {x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1},
+      {move:true,x:.1,y:.1},{x:.1,y:.9},{x:.9,y:.9},{x:.9,y:.1},
+    ]}};
+  const batches = pdfBatches([surface,path])!;
+  expect(batches[0].mode).toBe("vector");
+  const data = await exportPdf([{width:200,height:100,batches}]);
+  expect(new TextDecoder().decode(data)).not.toContain("/Subtype /Image");
+  expect(vectorOverlay({...path,rotation:30})).toBe(false);
+  expect(vectorOverlay({...path,style:{...path.style!,strokeWidth:3}})).toBe(false);
+});

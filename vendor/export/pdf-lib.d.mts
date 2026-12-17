@@ -54,6 +54,7 @@ export class PDFPage {
     newExtGState(name:string, state:PDFObject): PDFName;
   };
   drawImage(image: unknown, options: {width:number; height:number; x?:number; y?:number; opacity?:number}): void;
+  drawSvgPath(path: string, options: Pick<Paint, "x" | "y" | "color" | "opacity">): void;
   drawRectangle(options: Paint & {width: number; height: number}): void;
   drawEllipse(options: Paint & {xScale: number; yScale: number}): void;
 }

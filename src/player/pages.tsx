@@ -3,6 +3,7 @@ import { labeledShapes } from "./powerpoint-labels";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
+import type { Layout } from "../api/media/pdf-layout";
 import type { Box, Scene } from "../api/scene";
 import { store } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
@@ -42,17 +43,18 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         // A source page with its original members and placement can travel
         // through PDF export without flattening glyphs, profiles or vectors.
         let base: SourcePage | undefined;
-        if (vector && deck.objects[slide.children[0]]?.pdf) {
-          const layers = playbackPose(deck, cue, owner)();
-          const pdf = layers[1]?.pdf;
-          if (pdf) {
-            const { pdfPages } = await import("../api/media/pdf");
-            const { sourcePage, vectorOverlay } = await import("./pdf-overlay");
-            base = sourcePage(layers, await pdfPages(pdf));
-            if (base && (!base.overlay || base.overlay.layers.every(vectorOverlay))) {
-              yield base;
-              continue;
-            }
+        let layout: Layout | undefined;
+        const layers = vector ? playbackPose(deck, cue, owner)() : undefined;
+        const pdf = layers?.[1]?.pdf;
+        if (layers && pdf) {
+          const { pdfPages } = await import("../api/media/pdf");
+          const { sourcePage, vectorOverlay } = await import("./pdf-overlay");
+          const sources = await pdfPages(pdf);
+          layout = sources[(layers[1].pdfPage ?? 1) - 1]?.layout;
+          base = sourcePage(layers, sources);
+          if (base && (!base.overlay || base.overlay.layers.every(vectorOverlay))) {
+            yield base;
+            continue;
           }
         }
         const render = async (overlay?: Overlay, bounds?: Box) => {
@@ -74,9 +76,9 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           yield { ...base, overlay: { ...base.overlay, layers: [], data: await render(base.overlay) } };
           continue;
         }
-        if (vector) {
+        if (layers) {
           const { pdfBatches } = await import("./pdf-batches");
-          const batches = pdfBatches(playbackPose(deck, cue, owner)());
+          const batches = pdfBatches(layers, layout);
           if (batches) {
             for (const batch of batches) {
               if (batch.mode === "text") {

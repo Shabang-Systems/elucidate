@@ -1,3 +1,4 @@
+import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Box } from "../api/scene";
 import type { Item } from "../components/scene";
 import { transparent } from "../api/style";
@@ -7,9 +8,17 @@ export type Batch = Overlay & { bounds?: Box; mode: "image" | "vector" | "snapsh
 
 // Keep the renderer in charge of any scene that needs a shared backdrop,
 // clip hierarchy or PDF group. Independent layers can travel at source resolution.
-export function pdfBatches([surface, ...items]: Item[]) {
-  if (!surface || surface.kind !== "slide" || items.some(({ style, frame, pdf }) =>
-    frame || pdf || (style?.blend && style.blend !== "normal") || (style?.effect && style.effect !== "none"))) return;
+export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
+  const first = items[0];
+  // A single edited PDF page already renders as native objects. Intact pages
+  // still need the original PDF renderer for clipping, masks and color spaces.
+  if (items.some(item => item.pdf)) {
+    if (!source || !first.pdf || items.some((item, i) => item.pdf &&
+        (item.pdf !== first.pdf || item.pdfPage !== first.pdfPage || (i > 0 && item.pdfIndex === 0)))) return;
+    if (pageTransform(source, items.slice(0, source.items.length))) return;
+  }
+  if (!surface || surface.kind !== "slide" || items.some(({ style, frame }) =>
+    frame || (style?.blend && style.blend !== "normal") || (style?.effect && style.effect !== "none"))) return;
   const { width, height } = surface;
   const batches: Batch[] = [];
   // Keep the page background under the bottom run so text is antialiased
