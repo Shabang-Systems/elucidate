@@ -241,9 +241,8 @@ fn design_edits_follow_each_visible_slide_across_history_and_reopen() {
     f.edit(json!({"type":"setPlacement","id":a,"field":"opacity","value":0.4}));
     f.edit(json!({"type":"setPlacement","id":a,"field":"opacity","value":0.7}));
     f.0.history.undo();
-    let key = &positions[&base.order[0]];
     assert_eq!(
-        f.0.history.current().scene.animation.transitions[key].changes[&a]["opacity"],
+        f.0.history.current().scene.objects[&a].playback.opacity,
         0.4
     );
     f.0.history.redo();
@@ -251,8 +250,13 @@ fn design_edits_follow_each_visible_slide_across_history_and_reopen() {
     let restored = Session::open(f.0.root.clone(), 800.);
     assert_eq!(restored.issue, None);
     let scene = &restored.history.current().scene;
-    assert_eq!(scene.objects, base.objects);
-    assert_eq!(scene.slides, base.slides);
+    assert_eq!(scene.animation, base.animation);
+    assert_eq!(scene.objects[&a].playback.opacity, 0.7);
+    assert_eq!(json!(scene.objects[&text])["content"]["text"], "Edited");
+    assert_eq!(
+        scene.slides[&base.order[0]].background.as_deref(),
+        Some("#A0EEC0")
+    );
     let visible = scene.evaluate_at("", 0, 1., &restored.positions).unwrap();
     for id in [&a, &b] {
         assert_eq!(json!(visible.objects[id])["style"]["fill"], "#B9314F");

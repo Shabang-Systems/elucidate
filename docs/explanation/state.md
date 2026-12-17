@@ -12,7 +12,7 @@ The pale earlier positions and dashed motion guides belong to the editor. Creati
 
 During a drag, the front end previews the result so pointer motion can remain responsive. At commit, the desktop editor passes the operation and its editing context to Rust. Commands run in order. The accepted document then reconciles the preview, including after an error. A viewport acknowledgement cannot by itself replace the visible pose.
 
-This separation matters when a text edit and a keyframe change happen close together. The edit belongs to the outgoing pose. The new pose may inherit the text, or it may supply its own wording.
+This separation matters when a text edit and a keyframe change happen close together. In Animate, the edit belongs to the outgoing pose. In Design, it updates the object across its lifetime. The new pose may inherit the text, or it may supply its own wording.
 
 ## History and files
 

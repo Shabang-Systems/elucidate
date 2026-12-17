@@ -26,11 +26,15 @@ An object dragged onto a slide travels with that slide. Deleting a slide also de
 
 **Frame** objects when the container should arrange them. Press <kbd>F</kbd>, draw a frame and drop items inside. Choose a row or column in its properties. Use **Fill** to share available space, **Hug** to follow the contents, or **Fixed** for a specific dimension. Watch the footprint before releasing a drop to check which container will receive it.
 
-## Move an animated object
+## Edit an animated object
 
 In **Design**, drag the object within its slide or change **X** or **Y**. The whole motion path moves with it. For example, dragging a circle 50 units right shifts both its starting and ending positions 50 units right. Its timing and the distance it travels stay the same. This also works when a later keyframe is visible.
 
-To change only one pose, switch to **Animate**, select the keyframe and move the object there. Later poses inherit that position until the next position change.
+The same rule applies to every Design property. Increasing a title’s size by 4 adds 4 to its keyed sizes, within the allowed range. Correcting a word updates every pose that uses the same text. A pose with its own wording keeps it. Changing a slide background works the same way.
+
+An object added while keyframe 3 is visible first appears at 3. Editing it later in Design updates it back to 3. It stays absent from 0 through 2.
+
+To animate a change, switch to **Animate**, select the keyframe and edit the property there. Later poses inherit that value until the next change to that property.
 
 ## Reuse a design
 

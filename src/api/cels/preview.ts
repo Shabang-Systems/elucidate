@@ -1,3 +1,4 @@
+import { rebase } from "./design";
 import { rotateHue } from "./hue";
 import { libraryEdit } from "../templates";
 import { solveWidgets } from "./solve";
@@ -98,15 +99,6 @@ export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Rec
 export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: number; edit: SceneEdit }
   | { type: "animate"; animation: Animation };
 
-function translateAxis(data: Animation, id: string, axis: "x" | "y", origin: number, delta: number) {
-  if (!delta) return origin;
-  for (const step of Object.values(data.transitions)) {
-    const patch = step.changes[id];
-    if (typeof patch?.[axis] === "number") patch[axis] += delta;
-  }
-  return origin + delta;
-}
-
 export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<string, string> = {}, cursor: Cursor = { owner: "", index: 0 }): Scene {
   if (edit.type === "animate") return { ...base, animation: edit.animation };
   const scene = structuredClone(base);
@@ -155,32 +147,33 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       const owner = object?.groups?.includes(cursor.owner) ? cursor.owner : object ? object.parent : id;
       if (!owner) continue;
       const start = before.objects[id];
-      if (translate && object && start && !object.frame && !start.frame && object.parent === start.parent) {
-        const origin = base.objects[id];
-        scene.objects[id] = {
-          ...origin,
-          x: translateAxis(animation, id, "x", origin.x, object.x - start.x),
-          y: translateAxis(animation, id, "y", origin.y, object.y - start.y),
-        };
+      if (object && !start) {
+        const key = animation.sequences[owner]?.find(f => f.id === positions[owner]);
+        if (key) animation.introduced[id] = key.id;
         continue;
       }
-      const initial = animation.transitions[owner]?.changes;
-      const key = animation.sequences[owner]?.find(f => f.id === positions[owner])?.id ??
-        (initial && (initial[id] || Object.values(initial).some(p => p.widget === "handle" && p.object === id)) ? owner : undefined);
-      if (!key) continue;
-      const previous = before.objects[id] ?? before.slides[id];
-      if (!previous) {
-        if (object && key !== owner) animation.introduced[id] = key;
+      if (object && (object.parent !== start.parent || object.frame !== start.frame)) continue;
+      const previous = start ?? before.slides[id];
+      const current = object ?? scene.slides[id];
+      if (JSON.stringify(previous) === JSON.stringify(current)) {
+        if (object) scene.objects[id] = base.objects[id];
+        else scene.slides[id] = base.slides[id];
         continue;
       }
-      if (object && (object.parent !== before.objects[id].parent || object.frame !== before.objects[id].frame)) continue;
-      const delta = changedFields(previous, object ?? scene.slides[id]);
-      if (Object.keys(delta).length) {
-        const t = entrance(animation, key);
-        t.changes[id] = mergeFields(t.changes[id] ?? {}, delta);
+      const prior = start ? properties(start) : { opacity: 1, ...previous };
+      const after = object ? properties(object) : { opacity: 1, ...current };
+      for (const step of Object.values(animation.transitions)) {
+        if (step.changes[id]) rebase(step.changes[id], prior, after, true);
       }
-      if (object) scene.objects[id] = { ...base.objects[id], groups: object.groups };
-      else scene.slides[id] = { ...base.slides[id], children: scene.slides[id].children };
+      if (object && start !== base.objects[id]) {
+        const origin = structuredClone(properties(base.objects[id]));
+        rebase(origin, prior, after, false);
+        scene.objects[id] = origin;
+      } else if (!object && before.slides[id] !== base.slides[id]) {
+        const origin = structuredClone({ opacity: 1, ...base.slides[id] });
+        rebase(origin, prior, after, false);
+        scene.slides[id] = origin;
+      }
     }
     return scene;
   }

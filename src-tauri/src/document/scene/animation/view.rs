@@ -1,6 +1,6 @@
 use super::super::{Change, Edit, Placement, Scene};
-use super::Animation;
 use serde::Deserialize;
+use serde_json::json;
 use std::{collections::HashMap, sync::Arc};
 
 #[derive(Default, Deserialize)]
@@ -11,27 +11,6 @@ pub(crate) struct View {
 }
 
 impl View {
-    // Only an entered group runs on its own clock. Other slides retain their own playheads.
-    fn target<'a>(&self, animation: &'a Animation, owner: &'a str, id: &str) -> Option<&'a str> {
-        let index = animation.position(owner, &self.positions);
-        if index == 0
-            && !animation
-                .transitions
-                .get(owner)
-                // Keep the edited endpoint identifiable after release, even
-                // on the slide itself where ordinary edits go into layout.
-                .is_some_and(|t| {
-                    t.changes.contains_key(id)
-                        || t.changes
-                            .values()
-                            .any(|p| p["widget"] == "handle" && p["object"] == id)
-                })
-        {
-            return None;
-        }
-        animation.key(owner, index).ok()
-    }
-
     pub(in crate::document) fn visible(&self, scene: &Scene) -> Result<Scene, &'static str> {
         scene.evaluate_local(
             &self.owner,
@@ -39,36 +18,6 @@ impl View {
             1.,
             &self.positions,
         )
-    }
-}
-
-impl Animation {
-    // Position keys are absolute. Bézier offsets and constraint measurements
-    // are relative, so neither should be shifted along with the endpoints.
-    fn translate_axis(
-        &mut self,
-        id: &str,
-        axis: &str,
-        origin: &mut f64,
-        delta: f64,
-    ) -> Result<(), &'static str> {
-        if delta == 0. {
-            return Ok(());
-        }
-        *origin += delta;
-        if !origin.is_finite() {
-            return Err("invalid_position");
-        }
-        for step in self.transitions.values_mut() {
-            if let Some(patch) = step.changes.get_mut(id)
-                && let Some(value) = patch[axis].as_f64()
-            {
-                patch[axis] = serde_json::Number::from_f64(value + delta)
-                    .ok_or("invalid_position")?
-                    .into();
-            }
-        }
-        Ok(())
     }
 }
 
@@ -186,9 +135,10 @@ impl Scene {
                 .iter()
                 .find(|g| **g == view.owner)
                 .map_or(parent, String::as_str);
-            let target = view.target(&self.animation, owner, id);
             let Some(previous) = before.objects.get(id) else {
-                if let Some(key) = target.filter(|key| *key != owner) {
+                let index = self.animation.position(owner, &view.positions);
+                if index > 0 {
+                    let key = self.animation.key(owner, index)?;
                     next.animation.introduced.insert(id.clone(), key.into());
                 }
                 continue;
@@ -199,49 +149,49 @@ impl Scene {
             {
                 continue;
             }
-            if translate && previous != object && object.frame.is_none() {
-                let destination = object.local;
-                *object = self.objects[id].clone();
-                let origin = &mut Arc::make_mut(object).local;
-                next.animation.translate_axis(
-                    id,
-                    "x",
-                    &mut origin.x,
-                    destination.x - previous.local.x,
-                )?;
-                next.animation.translate_axis(
-                    id,
-                    "y",
-                    &mut origin.y,
-                    destination.y - previous.local.y,
-                )?;
+            let base = &self.objects[id];
+            if previous == object {
+                *object = base.clone();
                 continue;
             }
-            if previous != object {
-                let Some(key) = target else { continue };
-                next.animation
-                    .transitions
-                    .entry(key.into())
-                    .or_default()
-                    .record_object(id, previous, object);
+            let mut after = object.properties();
+            let prior = previous.properties();
+            // Layout owns these derived coordinates.
+            if object.frame.is_some() {
+                for field in ["x", "y", "width", "height"] {
+                    after[field] = prior[field].clone();
+                }
             }
-            *object = self.objects[id].clone();
+            let defaults = base.properties();
+            let value = next
+                .animation
+                .rebase_design(id, defaults.clone(), prior, after);
+            if value == defaults {
+                *object = base.clone();
+                continue;
+            }
+            let mut updated: super::super::Object =
+                serde_json::from_value(value.clone()).map_err(|_| "invalid_pose")?;
+            if value["style"] == defaults["style"] {
+                updated.style.clone_from(&base.style);
+            }
+            if value["content"] == defaults["content"] {
+                updated.content.clone_from(&base.content);
+            }
+            *object = Arc::new(updated);
         }
         for (id, slide) in &mut next.slides {
             let previous = &before.slides[id];
             if previous == slide {
                 *slide = self.slides[id].clone();
-            } else if let Some(key) = view.target(&self.animation, id, id) {
-                next.animation
-                    .transitions
-                    .entry(key.into())
-                    .or_default()
-                    .record_slide(id, previous, slide);
-                let base = &self.slides[id];
-                let slide = Arc::make_mut(slide);
-                slide.gradient.clone_from(&base.gradient);
-                slide.background.clone_from(&base.background);
-                slide.opacity = base.opacity;
+            } else {
+                let mut base = json!(self.slides[id]);
+                // Sampling resolves an unset background to white.
+                if base["background"].is_null() && previous.background != slide.background {
+                    base["background"] = json!("#FFFFFF");
+                }
+                let value = next.animation.rebase_design(id, base, json!(previous), json!(slide));
+                *slide = Arc::new(serde_json::from_value(value).map_err(|_| "invalid_pose")?);
             }
         }
         next.reflow()?;

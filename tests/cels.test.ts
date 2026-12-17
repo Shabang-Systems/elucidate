@@ -456,3 +456,25 @@ test("slide templates replay from their initial pose with independent keys and i
   expect(previewScene(after, { owner: "dest", index: 1 }).objects[id].x).toBe(800);
   expect(Object.values(data.transitions[key].changes).find(c => c.widget)?.object).toBe(id);
 });
+
+test("Design adjusts sparse property keys on both sides and preserves an introduction", () => {
+  const animation = structuredClone(emptyAnimation);
+  const first = insertCel(animation, "s", 0);
+  insertCel(animation, "s", 1);
+  const last = insertCel(animation, "s", 2);
+  first.changes.a = { rotation: 45, timing: { ease: "linear" } };
+  last.changes.a = { rotation: 90, opacity: .25 };
+  const positions = { s: animation.sequences.s[1].id };
+  const edited = browserEdit({ ...document(), animation },
+    { type: "setPlacement", id: "a", field: "rotation", value: 65 }, positions);
+  expect(edited.objects.a.rotation).toBe(20);
+  const keys = animation.sequences.s.map(f => edited.animation!.transitions[f.id].changes);
+  expect(keys).toEqual([{ a: { rotation: 65, timing: { ease: "linear" } } }, {}, { a: { rotation: 110, opacity: .25 } }]);
+  const added = browserEdit(edited, { type: "addObject", id: "t", origin: { x: 20, y: 10 },
+    width: 200, height: 100, content: { kind: "text", text: "Old" } }, positions);
+  const revised = browserEdit(added, { type: "setText", id: "t", text: "New" }, { s: animation.sequences.s[2].id });
+  expect(revised.animation!.introduced.t).toBe(positions.s);
+  expect(revised.animation!.transitions).toEqual(edited.animation!.transitions);
+  expect(previewScene(revised, { owner: "s", index: 1 }).objects.t.show).toBe(false);
+  expect(previewScene(revised, { owner: "s", index: 2 }).objects.t.content).toMatchObject({ text: "New" });
+});

@@ -1010,3 +1010,63 @@ fn design_drag_of_either_rigid_endpoint_moves_both_without_keying() {
         }
     }
 }
+
+#[test]
+fn design_changes_preserve_sparse_keys_and_introductions() {
+    let (mut scene, [first, middle, last]) = demo();
+    scene
+        .animation
+        .transitions
+        .entry(first.clone())
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({"rotation":45., "timing":{"ease":"linear"}}),
+        );
+    scene
+        .animation
+        .transitions
+        .entry(last.clone())
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"rotation":90., "opacity":0.25}));
+    let view = super::View {
+        positions: [("s".into(), middle.clone())].into(),
+        ..Default::default()
+    };
+    let edit = json!({"type":"setPlacement","id":"a","field":"rotation","value":65});
+    scene
+        .edit_visible(serde_json::from_value(edit).unwrap(), &view)
+        .unwrap();
+    assert_eq!(scene.objects["a"].playback.rotation, 20.);
+    assert_eq!(
+        scene.animation.transitions[&first].changes["a"],
+        json!({"rotation":65., "timing":{"ease":"linear"}})
+    );
+    assert_eq!(
+        scene.animation.transitions[&last].changes["a"],
+        json!({"rotation":110., "opacity":0.25})
+    );
+    let edit = json!({"type":"addObject","id":"t","origin":{"x":40,"y":40},"width":200,"height":80,"content":{"kind":"text","text":"Old"}});
+    scene
+        .edit_visible(serde_json::from_value(edit).unwrap(), &view)
+        .unwrap();
+    let later = super::View {
+        positions: [("s".into(), last)].into(),
+        ..Default::default()
+    };
+    let edit = json!({"type":"setText","id":"t","text":"New"});
+    scene
+        .edit_visible(serde_json::from_value(edit).unwrap(), &later)
+        .unwrap();
+    assert_eq!(scene.animation.introduced["t"], middle);
+    assert!(!scene.animation.transitions.contains_key(&middle));
+    assert!(
+        !scene.evaluate("s", 1, 1.).unwrap().objects["t"]
+            .playback
+            .show
+    );
+    let visible = scene.evaluate("s", 2, 1.).unwrap();
+    assert_eq!(json!(visible.objects["t"])["content"]["text"], "New");
+}

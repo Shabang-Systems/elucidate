@@ -96,7 +96,8 @@ fn math_edits_update_intrinsic_size_on_the_displayed_keyframe() {
     let key = scene.animation.sequences[&owner][0].id.clone();
     f.edit(json!({"type":"setMath","id":id,"source":"abc","size":[120,48]}));
     f.0.positions.insert(owner.clone(), key);
-    f.edit(json!({"type":"setMath","id":id,"source":"defg","size":[160,48]}));
+    f.edit(json!({"type":"pose","owner":owner,"index":1,
+        "edit":{"type":"setMath","id":id,"source":"defg","size":[160,48]}}));
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
     for (index, source, width) in [(0, "abc", 120.), (1, "defg", 160.)] {

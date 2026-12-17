@@ -85,6 +85,7 @@ pub(crate) struct SlideLink {
 mod author;
 mod contour;
 mod copies;
+mod design;
 mod evaluate;
 mod group_motion;
 mod hue;
