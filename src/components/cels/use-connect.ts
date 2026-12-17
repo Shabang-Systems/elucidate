@@ -19,7 +19,11 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
   const groups = useAppSelector(selectGroups);
   const [gesture, setGesture] = useState<Gesture>();
   useEffect(() => { setGesture(undefined); }, [owner, index, tool, enabled]);
-  const hint = tool === "handle" ? s.placeHandle : tool === "measure" ? s.placeMeasure : tool !== "connect" ? undefined : !index ? s.joinMeasures : gesture?.target ? s.pickTarget : s.pickSource;
+  const connectHint = index ? s.connectHint : s.connectInitial;
+  const hint = tool === "handle" ? s.placeHandle
+    : tool === "measure" ? s.placeMeasure
+    : tool === "connect" ? (gesture?.target ? s.pickTarget : connectHint)
+    : undefined;
   const snap = (event: PointerEvent, previous: boolean) => {
     const list = previous ? before ?? [] : Array.from(items.values());
     const candidates = list.filter(i => i.parent === slide && (!groups.scope || groups.inside.has(i.id)));
