@@ -310,3 +310,19 @@ test("PowerPoint reads back a shared entrance click, repeated blink and exit", (
   expect(result[2].effects).toEqual([{ target: "12", show: false, period: 1 }]);
   expect(() => writeBuilds(node("sld"), steps, new Map())).toThrow("missing_animation_target");
 });
+
+import { setPictureOpacity } from "../src/api/import/write-pictures";
+
+test("picture transparency belongs to the placement and edits replace its prior value", () => {
+  const first = node("blip"), second = node("blip");
+  setPictureOpacity(first, .5);
+  setPictureOpacity(first, .25);
+  setPictureOpacity(second, 1);
+  expect(first.children.length).toBe(1);
+  expect(first.children[0].localName).toBe("alphaModFix");
+  expect(first.children[0].getAttribute("amt")).toBe("25000");
+  expect(second.children.length).toBe(0);
+  const box = { x: 0, y: 0, width: 125, height: 100, parent: "slide" };
+  expect(shapePlan({ ...box, content: { kind: "image", src: "assets/example.PNG" } }, 1)?.preset).toBe("rect");
+  expect(shapePlan({ ...box, content: { kind: "image", src: "assets/example.webp" } }, 1)).toBeUndefined();
+});

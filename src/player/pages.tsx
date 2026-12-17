@@ -127,17 +127,19 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
   }
   const bytes = await doc.write({ outputType: "arraybuffer" });
   if (!patches.size) return new Uint8Array(bytes);
+  const { PictureParts } = await import("../api/import/write-pictures");
   const { Parts } = await import("../api/import/xml");
   const { writeSlide } = await import("../api/import/write-slide");
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
+  const pictures = new PictureParts(zip, parts);
   for (const [number, { patch, scale, builds }] of patches) {
     const key = `ppt/slides/slide${number}.xml`;
     const root = await parts.xml(key);
     const ids = new Map<string, number>();
-    if (!writeSlide(root, patch, scale, ids)) throw new Error("invalid_slide");
+    if (!writeSlide(root, patch, scale, await pictures.attach(key, patch), ids)) throw new Error("invalid_slide");
     if (builds?.length) writeBuilds(root, builds, ids);
     zip.file(key, new XMLSerializer().serializeToString(root));
   }
-  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  return pictures.finish();
 }

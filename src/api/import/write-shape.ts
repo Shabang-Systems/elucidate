@@ -1,4 +1,5 @@
 import type { PathContent } from "../path";
+import { setPictureOpacity } from "./write-pictures";
 import { writeCurve } from "./curve";
 import type { Lettering } from "./write-text";
 import { writeParagraphs } from "./write-paragraphs";
@@ -6,11 +7,16 @@ import { property, writeFill } from "./write-paint";
 import { child } from "./xml";
 import type { placement } from "./placement";
 
-export type Revision = { curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   const props = child(shape, "spPr");
   if (!props) return false;
+  if (change.pictureOpacity !== undefined) {
+    const image = child(child(shape, "blipFill"), "blip");
+    if (!image) return false;
+    setPictureOpacity(image, change.pictureOpacity);
+  }
   if (change.curve) writeCurve(props, change.curve);
   if (change.fill) writeFill(props, change.fill);
   if (change.stroke || change.weight !== undefined) {

@@ -8,6 +8,6 @@ export default class Presentation {
 export class JSZip {
   static loadAsync(data: ArrayBuffer): Promise<JSZip>;
   generateAsync(opts: {type:"uint8array";compression:"DEFLATE"}): Promise<Uint8Array>;
-  file(key: string, value: string): JSZip;
+  file(key: string, value: string | Uint8Array): JSZip;
   file(key: string): { _data?: {uncompressedSize: number}; async(type: "string"): Promise<string>; async(type: "blob"): Promise<Blob> } | null;
 }

@@ -3,6 +3,7 @@ import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
 import { writeShape, type Revision } from "./write-shape";
+import { imageRelationship, setPictureOpacity, supportedPicture } from "./write-pictures";
 import { child } from "./xml";
 
 type Layer = Scene["objects"][string];
@@ -30,6 +31,12 @@ export function shapePlan(item: Layer, scale: number) {
   const emu = (n: number) => Math.round(n / scale);
   const box = { x: emu(item.x), y: emu(item.y), width: emu(item.width), height: emu(item.height), rotation: Math.round(rotation * 60000) };
   const change: Revision = { box, fill: color(style.fill), stroke: style.strokeWidth ? color(style.stroke) : transparent, weight: emu(style.strokeWidth) };
+  if (content.kind === "image") {
+    if (!supportedPicture.test(content.src)) return;
+    change.fill = color(item.style?.fill ?? transparent);
+    return { change, preset: style.radius ? "roundRect" : "rect", label: STRINGS.media.image,
+      radius: Math.min(.5, (style.radius ?? 0) / Math.min(item.width, item.height)) };
+  }
   if (content.kind === "circle") {
     if (content.arc && (content.arc.ratio || Math.abs(content.arc.sweep) !== 360)) return;
     return { change, preset: "ellipse", label: STRINGS.editor.circle };
@@ -62,17 +69,27 @@ export function shapePlan(item: Layer, scale: number) {
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 
-export function insertShape(tree: Element, item: Layer, id: number, scale: number, before?: Element) {
+export function insertShape(tree: Element, item: Layer, id: number, scale: number, before?: Element, links?: Map<string, string>) {
   const plan = shapePlan(item, scale);
   if (!plan) return false;
-  const shape = presentationNode(tree, "sp");
+  const picture = item.content.kind === "image";
+  const shape = presentationNode(tree, picture ? "pic" : "sp");
   tree.insertBefore(shape, before ?? child(tree, "extLst") ?? null);
-  const nv = presentationNode(shape, "nvSpPr");
+  const nv = presentationNode(shape, picture ? "nvPicPr" : "nvSpPr");
   const meta = presentationNode(nv, "cNvPr");
   meta.setAttribute("id", String(id));
   meta.setAttribute("name", plan.label + " " + id);
-  const flags = presentationNode(nv, "cNvSpPr");
+  const flags = presentationNode(nv, picture ? "cNvPicPr" : "cNvSpPr");
   presentationNode(nv, "nvPr");
+  if (item.content.kind === "image") {
+    const link = links?.get(item.content.src);
+    if (!link) return false;
+    const fill = presentationNode(shape, "blipFill");
+    const image = property(fill, "blip", []);
+    image.setAttributeNS(imageRelationship, "r:embed", link);
+    setPictureOpacity(image, item.opacity ?? 1);
+    property(property(fill, "stretch", ["blip"]), "fillRect", []);
+  }
   const props = presentationNode(shape, "spPr");
   const geometry = property(props, "prstGeom", []);
   geometry.setAttribute("prst", plan.preset);

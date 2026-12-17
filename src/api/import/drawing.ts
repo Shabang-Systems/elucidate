@@ -60,7 +60,7 @@ export class Drawing {
         const angle = rotation + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
         const fill = first(node,"blipFill");
         const path = this.links.get(first(fill,"blip")?.getAttribute("r:embed") ?? "");
-        const shape = fill && path ? { ...box,content:{kind:"image" as const,src:await this.pictures.save(path,fill)} }
+        const shape = fill && path ? { ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path,fill)} }
           : shapeLayer(node,box,this.palette,scale);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         layers = [];

@@ -6,6 +6,7 @@ import type { Scene } from "../scene";
 import { writeShape, type Revision } from "./write-shape";
 import { placement, type Space } from "./placement";
 import { slideEdits, writeSlide } from "./write-slide";
+import { PictureParts } from "./write-pictures";
 import { first, num, Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
@@ -37,6 +38,11 @@ type Layer = Scene["objects"][string];
 function revise(change: Revision, address: Address, before: Layer, after: Layer) {
   const { x, y, width, height, rotation, content, style, ...rest } = after;
   const { x: ox, y: oy, width: ow, height: oh, rotation: angle, content: previous, style: saved, ...original } = before;
+  if (content.kind === "image" && previous.kind === "image" && original.opacity !== rest.opacity) {
+    change.pictureOpacity = rest.opacity ?? 1;
+    delete original.opacity;
+    delete rest.opacity;
+  }
   if (!equivalent(original, rest)) return false;
   if (!equivalent(saved, style)) {
     if (!style || !saved || !address.space) return false;
@@ -119,12 +125,13 @@ export async function originalPresentation(scene: Scene) {
   if (!slides.size && !edits.size && !timings.size) return new Uint8Array(bytes);
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
+  const pictures = new PictureParts(zip, parts);
   const scale = [...slides.values()].some(s => s.insertions?.length)
     ? 1920 / num(first(await parts.xml("ppt/presentation.xml"), "sldSz"), "cx", 12192000) : 1;
   for (const key of new Set([...slides.keys(), ...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);
     const slide = slides.get(key);
-    if (slide && !writeSlide(doc, slide, scale)) return;
+    if (slide && !writeSlide(doc, slide, scale, await pictures.attach(key, slide))) return;
     const timing = timings.get(key);
     if (timing && !writeTiming(doc, timing)) return;
     const shapes = new Map(Array.from(doc.getElementsByTagNameNS("*","cNvPr"), meta =>
@@ -135,5 +142,5 @@ export async function originalPresentation(scene: Scene) {
     }
     zip.file(key,new XMLSerializer().serializeToString(doc));
   }
-  return zip.generateAsync({type:"uint8array",compression:"DEFLATE"});
+  return pictures.finish();
 }
