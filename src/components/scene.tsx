@@ -18,6 +18,7 @@ export type SceneTransition = {
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
+  flights?: Map<string, Box>;
   morphs: Morph[];
   changes: Record<string, Change>;
 };
@@ -105,7 +106,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
         <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ScenePose item={item} from={before.get(morph?.from ?? id)} to={after.get(id)}
+        <ScenePose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
           zoom={zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
         </g>
       </g>);

@@ -1,3 +1,4 @@
+import { flightGroups, type FlightLayer } from "./flight";
 import type { Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
@@ -97,7 +98,7 @@ export function eased(t: Timing | undefined, progress: number) {
   return cubic(y1, y2, (lo + hi) / 2);
 }
 
-export function intervalMotion(base: Scene, cursor: Cursor, items: { id: string }[]) {
+export function intervalMotion(base: Scene, cursor: Cursor, items: FlightLayer[]) {
   const id = base.animation?.sequences[cursor.owner]?.[cursor.index - 1]?.id;
   const transition = base.animation?.transitions[id ?? cursor.owner];
   const timings = new Map(items.map(item => [item.id, linkTiming(transition, item.id)]));
@@ -113,5 +114,5 @@ export function intervalMotion(base: Scene, cursor: Cursor, items: { id: string 
     Object.assign(changes, step.changes);
     morphs.push(...step.morphs);
   }
-  return { changes, morphs, timings, duration };
+  return { changes, morphs, timings, duration, flights: flightGroups(items, changes) };
 }

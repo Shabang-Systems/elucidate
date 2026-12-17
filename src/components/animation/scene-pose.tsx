@@ -1,3 +1,5 @@
+import type { Box } from "../../api/scene";
+import { flightEdges, flightOffset } from "../../api/cels/flight";
 import { motionOffset } from "../../api/cels/motion";
 import { linkProgress } from "../../api/cels/timing";
 import type { Morph } from "../../api/animation";
@@ -6,9 +8,9 @@ import { SceneObject, type SceneObjectProps } from "../scene-object";
 import { Appearance } from "./appearance";
 import { ObjectMorph } from "./object-morph";
 
-type Props = SceneObjectProps & { from?: Item; to?: Item; transition?: SceneTransition; morph?: Morph };
+type Props = SceneObjectProps & { page?: Box; flightBox?: Box; from?: Item; to?: Item; transition?: SceneTransition; morph?: Morph };
 
-export function ScenePose({ from, to, transition, morph, ...props }: Props) {
+export function ScenePose({ from, to, transition, morph, page, flightBox, ...props }: Props) {
   const { item, zoom } = props;
   const { id, x, y, width, height } = item;
   const object = <SceneObject {...props} />;
@@ -34,8 +36,16 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
     if ((from.show === false) !== (to.show === false)) {
       const entering = from.show === false;
       const effect = transition.changes[id]?.[entering ? "appear" : "disappear"];
-      return <Appearance item={item} effect={effect} exiting={!entering}
-        progress={entering ? progress : 1 - progress}>{object}</Appearance>;
+      const visible = entering ? progress : 1 - progress;
+      const edge = effect && flightEdges[effect];
+      if (edge && page) {
+        if (visible <= 0) return null;
+        const delta = flightOffset(edge, page, flightBox ?? item);
+        return <g transform={`translate(${delta.x*(1-visible)} ${delta.y*(1-visible)})`}>
+          <Appearance item={item} progress={1}>{object}</Appearance>
+        </g>;
+      }
+      return <Appearance item={item} effect={effect} exiting={!entering} progress={visible}>{object}</Appearance>;
     }
   }
   if (item.show === false) return null;

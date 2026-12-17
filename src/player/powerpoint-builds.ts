@@ -1,16 +1,17 @@
+import { flightEdges, flightGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
-import type { Box, Point } from "../api/scene";
+import type { Point } from "../api/scene";
 import type { Animation } from "../api/animation";
 import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; flight?: number; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 // If any interval cannot be represented, let the caller render the final pose.
-export function nativeBuilds(animation: Animation, owner: string, initial: (Box & { id: string; rotation?: number })[] = []) {
+export function nativeBuilds(animation: Animation, owner: string, initial: FlightLayer[] = []) {
   const [slide, ...objects] = initial;
   const bases = new Map(objects.map(item => [item.id, item]));
   const angles = new Map<string, number>();
@@ -21,6 +22,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
     const step = animation.transitions[frame.id];
     if (!step || step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
+    const flights = flightGroups(objects, step.changes);
     for (const [target, change] of Object.entries(step.changes)) {
       const timing = linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
@@ -64,6 +66,11 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
         effects.push({ target, show, period: 1 });
       } else if (show !== undefined && (timing.ease === "linear" || ramp)) {
         const name = change[show ? "appear" : "disappear"] ?? "fade";
+        const flight = flightEdges[name];
+        if (flight) {
+          effects.push({ target, show, flight, period, ramp, group: flights.get(target)?.id });
+          continue;
+        }
         const filter = appearanceFilters(show)[name]?.[0];
         if (typeof filter !== "string") return;
         effects.push({ target, show, filter, period, ramp });
@@ -101,6 +108,23 @@ function setVisibility(commands: Element, id: number, spid: number, show: boolea
   return target;
 }
 
+function writeFlightAxis(commands: Element, clock: number, id: number, effect: Effect, axis: "x" | "y") {
+  const command = add(commands, "anim", { calcmode: "lin", valueType: "num" });
+  const { behavior } = behaviorFor(command, clock, id, effect.period, effect.show ? "hold" : "remove");
+  behavior.setAttribute("additive", "base");
+  add(add(behavior, "attrNameLst"), "attrName").textContent = "ppt_" + axis;
+  // Office resolves these expressions against the edited shape at playback.
+  const prefix = effect.show ? "#ppt_" : "ppt_";
+  const home = prefix + axis;
+  const size = prefix + (axis === "x" ? "w" : "h") + "/2";
+  const away = effect.flight! & (axis === "x" ? 8 : 1) ? "0-" + size
+    : effect.flight! & (axis === "x" ? 2 : 4) ? "1+" + size : home;
+  const values = add(command, "tavLst");
+  for (const [i, val] of (effect.show ? [away, home] : [home, away]).entries()) {
+    add(add(add(values, "tav", { tm: i * 100000 }), "val"), "strVal", { val });
+  }
+}
+
 export function writeBuilds(root: Element, builds: Build[], ids: Map<string, number>) {
   const timing = add(root, "timing");
   root.insertBefore(timing, child(root, "extLst") ?? null);
@@ -114,8 +138,13 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
     const trigger = parallel(timeline, next++, build.automatic ? 0 : "indefinite");
     const group = parallel(add(trigger, "childTnLst"), next++, 0);
     const effects = add(group, "childTnLst");
+    const animated = new Set<string>();
     for (const [index, effect] of build.effects.entries()) {
-      const id = ids.get(effect.target);
+      // Interleaved groups may have been flattened to preserve stacking.
+      const group = effect.group && ids.has(effect.group) ? effect.group : undefined;
+      if (group && animated.has(group)) continue;
+      if (group) animated.add(group);
+      const id = ids.get(group ?? effect.target);
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay);
       clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
@@ -128,6 +157,15 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       clock.setAttribute("presetID", effect.path ? "0" : spin ? "8" : effect.blinks ? "35" : "1");
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
+      if (effect.flight) {
+        clock.setAttribute("presetID", "2");
+        clock.setAttribute("presetSubtype", String(effect.flight));
+        if (effect.show) setVisibility(commands, next++, id, true, 0);
+        writeFlightAxis(commands, next++, id, effect, "x");
+        writeFlightAxis(commands, next++, id, effect, "y");
+        if (!effect.show) setVisibility(commands, next++, id, false, effect.period - 1);
+        continue;
+      }
       if (effect.filter) {
         const preset = Object.values(appearanceFilters(!!effect.show)).find(([name]) => name === effect.filter);
         if (!preset) throw new Error("unknown_animation_filter");

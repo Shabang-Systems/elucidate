@@ -405,7 +405,8 @@ test("nested native groups preserve slide coordinates and leaf animation IDs", (
       expect(transform.children[index + 1].getAttribute("cx")).toBe(i ? "360" : "560");
     }
   }
-  expect([...ids.values()]).toEqual([3, 4, 5, 6]);
+  expect([ids.get("outer"), ids.get("inner")]).toEqual([1, 2]);
+  expect(insertions.map(({key}) => ids.get(key))).toEqual([3, 4, 5, 6]);
 });
 
 test("groups split across unrelated layers preserve the stacking order", () => {
@@ -681,4 +682,71 @@ test("PowerPoint reveal directions and preset metadata survive native rebuilds",
     expect([start.appear, end.disappear]).toEqual([name, name]);
     expect(nativeBuilds(data, "s")).toEqual(steps);
   }
+});
+
+import { flightGroups, flightOffset } from "../src/api/cels/flight";
+
+test("Fly In and Fly Out use slide edges and native coordinate expressions in all eight directions", () => {
+  const slide = {x:-2300, y:170, width:1920, height:1080};
+  const object = {x:-1900, y:410, width:500, height:200};
+  const cases: [string, number, number, number][] = [
+    ["flyLeft",8,-900,0], ["flyRight",2,1520,0], ["flyTop",1,0,-440], ["flyBottom",4,0,840],
+    ["flyTopLeft",9,-900,-440], ["flyTopRight",3,1520,-440],
+    ["flyBottomLeft",12,-900,840], ["flyBottomRight",6,1520,840],
+  ];
+  for (const [name, flight, x, y] of cases) {
+    expect(flightOffset(flight, slide, object)).toEqual({x,y});
+    const steps = [true,false,true].map(show => ({
+      automatic:false, delay:0, effects:[{target:"9", period:1000, show, flight}],
+    }));
+    const root = node("sld");
+    writeBuilds(root, steps, new Map([["9", 9]]));
+    const tracks = Array.from(root.getElementsByTagNameNS("*","anim"));
+    expect(tracks).toHaveLength(6);
+    const values = tracks.map(track => Array.from(track.getElementsByTagNameNS("*","strVal"), v => v.getAttribute("val")));
+    const awayX = x < 0 ? "0-ppt_w/2" : x > 0 ? "1+ppt_w/2" : "ppt_x";
+    const awayY = y < 0 ? "0-ppt_h/2" : y > 0 ? "1+ppt_h/2" : "ppt_y";
+    expect(values.slice(0,4)).toEqual([
+      [awayX.replace("ppt","#ppt"),"#ppt_x"], [awayY.replace("ppt","#ppt"),"#ppt_y"],
+      ["ppt_x",awayX], ["ppt_y",awayY],
+    ]);
+    const data = structuredClone(emptyAnimation);
+    builds(data, page("s", ["9"]), root);
+    const [a,b,c] = data.sequences.s.map(f => data.transitions[f.id].changes["9"]);
+    expect([a.appear,b.disappear,c.appear]).toEqual([name,name,name]);
+    expect(data.transitions.s.changes["9"].show).toBe(false);
+    expect(nativeBuilds(data, "s")).toEqual(steps);
+  }
+});
+
+test("a flying group shares its outside edge and has a single native target", () => {
+  const data = structuredClone(emptyAnimation);
+  const source = page("s", ["a","b"]);
+  const items = source.sheet.items;
+  items[1].x = 400;
+  items.forEach(item => item.groups = ["parent","g"]);
+  const root = node("sld");
+  writeBuilds(root, [{automatic:false, delay:0, effects:[{target:"group", show:true, flight:2, period:1000}]}],
+    new Map([["group", 7]]));
+  source.drawing.targets.set("7", items);
+  builds(data, source, root);
+  const changes = data.transitions[data.sequences.s[0].id].changes;
+  const other = {...items[0], id:"other", groups:["parent"]};
+  const members = [...items,other];
+  const targets = flightGroups(members, changes);
+  expect(targets.get("a")).toEqual({id:"g", x:0, y:0, width:500, height:40});
+  expect(targets.get("a")).toBe(targets.get("b"));
+  expect(targets.has("other")).toBe(false);
+  const steps = nativeBuilds(data, "s", [{id:"s",x:0,y:0,width:1920,height:1080}, ...members])!;
+  for (const grouped of [true,false]) {
+    const ids = new Map([["a",2],["b",3]]);
+    if (grouped) ids.set("g",1);
+    const rebuilt = node("sld");
+    writeBuilds(rebuilt, steps, ids);
+    const shapes = Array.from(rebuilt.getElementsByTagNameNS("*","spTgt"), shape => shape.getAttribute("spid"));
+    expect([...new Set(shapes)]).toEqual(grouped ? ["1"] : ["2","3"]);
+    expect(shapes.length).toBe(grouped ? 3 : 6);
+  }
+  changes.b.timing = {ease:"linear",duration:.7};
+  expect(flightGroups(members, changes).size).toBe(0);
 });

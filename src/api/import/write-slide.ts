@@ -80,7 +80,10 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
       for (const key of addition.item.groups ?? []) {
         const span = spans.get(key);
         if (!span) continue;
-        if (!groups.has(key)) groups.set(key, insertGroup(parent, span.members, next++, scale, before));
+        if (!groups.has(key)) {
+          ids?.set(key, next);
+          groups.set(key, insertGroup(parent, span.members, next++, scale, before));
+        }
         parent = groups.get(key)!;
         before = undefined;
       }

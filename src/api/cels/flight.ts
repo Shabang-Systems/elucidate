@@ -1,0 +1,46 @@
+import type { Change } from "../animation";
+import { groupBounds, type Member } from "../pivot";
+import type { Box } from "../scene";
+
+// PowerPoint combines independent edge bits for diagonal flights.
+export const flightEdges: Readonly<Record<string, number>> = {
+  flyTop: 1, flyRight: 2, flyBottom: 4, flyLeft: 8,
+  flyTopRight: 3, flyBottomRight: 6, flyBottomLeft: 12, flyTopLeft: 9,
+};
+
+export function flightOffset(edge: number, page: Box, box: Box) {
+  return {
+    x: edge & 8 ? page.x - box.x - box.width : edge & 2 ? page.x + page.width - box.x : 0,
+    y: edge & 1 ? page.y - box.y - box.height : edge & 4 ? page.y + page.height - box.y : 0,
+  };
+}
+
+export type FlightLayer = Member & { id: string; groups?: string[] };
+
+// A group leaving together travels as one rigid body. Keep independent
+// targets when a member has different timing or belongs to another build.
+export function flightGroups(items: FlightLayer[], changes: Record<string, Change>) {
+  const targets = new Map<string, Box & { id: string }>();
+  if (!Object.values(changes).some(c => c.appear?.startsWith("fly") || c.disappear?.startsWith("fly"))) return targets;
+  const groups = new Map<string, FlightLayer[]>();
+  const signatures = new Map<string, string>();
+  for (const item of items) {
+    if (!item.groups?.length) continue;
+    const patch = changes[item.id];
+    const name = patch?.show ? patch.appear : patch?.disappear;
+    if (name && flightEdges[name]) signatures.set(item.id, JSON.stringify([patch.show, name, patch.timing]));
+    for (const id of item.groups) {
+      const members = groups.get(id) ?? [];
+      members.push(item);
+      groups.set(id, members);
+    }
+  }
+  for (const [id, members] of groups) {
+    const first = members[0].id, signature = signatures.get(first);
+    if (!signature || targets.has(first) || members.length < 2 ||
+        members.some(member => signatures.get(member.id) !== signature)) continue;
+    const box = { id, ...groupBounds(members)! };
+    for (const item of members) targets.set(item.id, box);
+  }
+  return targets;
+}

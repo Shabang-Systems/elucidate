@@ -1,3 +1,4 @@
+import { flightEdges } from "../cels/flight";
 import { entrance, type Animation, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
@@ -66,6 +67,10 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
+    const filter = first(node, "animEffect")?.getAttribute("filter");
+    const flight = preset === 2 && !filter
+      ? Object.keys(flightEdges).find(key => flightEdges[key] === num(node, "presetSubtype"))
+      : undefined;
     for (const {id,content} of layers) {
       if (kind === "emph" && preset === 35) {
         step.changes[id] = {timing:{ease:"linear",duration,blinks:repeat}};
@@ -89,9 +94,8 @@ export function builds(data: Animation, page: Page, root: Element) {
       } else {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
-        const filter = first(node, "animEffect")?.getAttribute("filter");
         const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
-        const effect = mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
+        const effect = flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
         step.changes[id]={...step.changes[id],show,timing,[show?"appear":"disappear"]:effect};
       }
     }
