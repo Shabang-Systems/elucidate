@@ -66,7 +66,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
   const all = useAppSelector(state => state.studio.showLinks);
   const [inspected, inspect] = useState<string>();
   const [hover, setHover] = useState<string>();
-  const [surface, setSurface] = useState<string>();
+  const [lastSlide, rememberSlide] = useState<string>();
   const [drag, setDrag] = useState<Drag>();
   const slides = useMemo(() => new Map(items.filter(s => s.kind === "slide").map(s => {
     // Overlay controls live in screen space, outside the artwork's drag transform.
@@ -78,7 +78,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
   const links = Object.entries(data.slideLinks ?? {});
   useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => setDrag(undefined), { enabled: !!drag });
   useEffect(() => {
-    if (!interactive) { inspect(undefined); setHover(undefined); setSurface(undefined); setDrag(undefined); return; }
+    if (!interactive) { inspect(undefined); setHover(undefined); setDrag(undefined); return; }
     const track = (e: PointerEvent) => {
       if (e.buttons) return;
       const el = e.target instanceof Element ? e.target : null;
@@ -88,8 +88,12 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
       if (!hit && !body && el?.closest("[data-object]")) {
         body = slideAt(store.getState().slides, { x: (e.clientX - x) / zoom, y: (e.clientY - y) / zoom });
       }
-      setSurface(body ?? undefined);
-      if (hit || body) return setHover(hit ?? undefined);
+      // Wires belong to the last slide. Ports only follow a live border hit.
+      const id = hit || body;
+      if (id) {
+        rememberSlide(id);
+        return setHover(hit ?? undefined);
+      }
       setHover(old => {
         const box = old && slides.get(old);
         if (!box) return;
@@ -98,7 +102,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
             Math.min(dx,dy,box.width-dx,box.height-dy) <= 10) return old;
       });
     };
-    const clear = () => { setSurface(undefined); setHover(undefined); };
+    const clear = () => setHover(undefined);
     window.addEventListener("pointermove",track);
     window.addEventListener("pointerover",track);
     document.documentElement.addEventListener("pointerleave",clear);
@@ -125,7 +129,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
     toggleMarker(next, id, i ? "end" : "start");
   })));
   const active = interactive && hover && slides.get(hover);
-  const owner = moving?.id ?? hover ?? surface;
+  const owner = moving?.id ?? lastSlide;
   const route = inspected && data.slideLinks?.[inspected];
   const wire = route && endpoints(route);
   return <>
@@ -143,7 +147,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
       if (flag >= 0) mark(drag.from.id,flag);
       else if (target) connect(drag.from.id,target.id);
     }} onLostPointerCapture={() => setDrag(undefined)} onPointerCancel={() => setDrag(undefined)}>
-    {(interactive || moving) && links.map(([id,link]) => {
+    {links.map(([id,link]) => {
       const related = inspected === id || owner === link.from || owner === link.to;
       if (!all && !related) return null;
       const points = endpoints(link);
@@ -168,7 +172,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
     {Array.from(slides.values(), slide => {
       const visible = active === slide;
       if (!visible && start !== slide.id && !ends.includes(slide.id)) return null;
-      return <g key={slide.id} data-port="" onPointerEnter={() => { if (!drag) setHover(slide.id); }}>
+      return <g key={slide.id} data-port="" onPointerEnter={() => { if (!drag) { rememberSlide(slide.id); setHover(slide.id); } }}>
         {([Play, Square] as const).map((Icon, i) => {
           const marked = i ? ends.includes(slide.id) : start === slide.id;
           if (!visible && !marked) return null;
