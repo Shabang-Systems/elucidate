@@ -6,10 +6,11 @@ import type { Item } from "../../components/scene";
 // backdrops intact. Loose artwork belongs to its outermost frame.
 export function indexArtwork(items: Item[]) {
   const roots = new Map<string, string>();
-  const slides = new Set<string>();
+  const slides = new Map<string, Item[]>();
   const units = new Map<string, Box>();
   for (const item of items) {
-    if (item.kind === "slide") slides.add(item.id);
+    if (item.kind === "slide") slides.set(item.id, []);
+    else if (item.parent) slides.get(item.parent)?.push(item);
     const root = item.parent ?? (item.frame && roots.get(item.frame)) ?? item.groups?.[0] ?? item.id;
     roots.set(item.id, root);
     const box = groupBounds([item]) ?? item;
@@ -26,7 +27,7 @@ export function indexArtwork(items: Item[]) {
 }
 
 export function visibleArtwork(index: ReturnType<typeof indexArtwork>, view: Box,
-  selected: readonly string[], moving?: ReadonlySet<string>, margin = 0) {
+  selected: readonly string[], moving?: ReadonlySet<string>, margin = 0, zoom = 1) {
   const { units, roots, items } = index;
   const compact = new Set<string>();
   const keep = new Set<string>();
@@ -42,18 +43,28 @@ export function visibleArtwork(index: ReturnType<typeof indexArtwork>, view: Box
   }
   if (compact.size < 12) compact.clear();
   else for (const id of keep) if (index.slides.has(id)) compact.add(id);
+  const thumbnails = new Map<string, Item[]>();
+  for (const id of keep) {
+    const children = index.slides.get(id);
+    if (children && (zoom <= .09 || (compact.has(id) && (zoom <= .16 || zoom <= .25 && peripheral.has(id))))) {
+      thumbnails.set(id, children);
+    }
+  }
   const pin = (id: string) => {
     const root = roots.get(id);
     if (root !== undefined) {
       keep.add(root);
       peripheral.delete(root);
       compact.delete(root);
+      thumbnails.delete(root);
     }
   };
   selected.forEach(pin);
   moving?.forEach(pin);
   return {
-    items: keep.size === units.size ? items : items.filter(item => keep.has(roots.get(item.id)!)),
+    items: !thumbnails.size && keep.size === units.size ? items : items.filter(item =>
+      keep.has(roots.get(item.id)!) && !(item.parent && thumbnails.has(item.parent))),
+    thumbnails,
     peripheral, compact,
   };
 }

@@ -55,13 +55,16 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
   // The overscan absorbs small pans without reconciling the scene on every tick.
   const tile = 128;
-  const left = Math.round(-x / tile) * tile, top = Math.round(-y / tile) * tile;
+  // Camera coordinates are exact. Quantize only the expensive mounted region.
+  const detail = enabled ? zoom : 2 ** (Math.floor(Math.log2(zoom) * 6) / 6);
+  const step = tile / detail;
+  const left = Math.round(-x / zoom / step) * step, top = Math.round(-y / zoom / step) * step;
   const artwork = useMemo(() => enabled ? null : indexArtwork(items), [items, enabled]);
   const moving = placement?.moving;
-  const { items: visible, peripheral, compact } = useMemo(() => artwork ? visibleArtwork(artwork, {
-    x: left / zoom, y: top / zoom,
-    width: size.width / zoom, height: size.height / zoom,
-  }, selection.ids, moving, 1.5 * tile / zoom) : { items, peripheral: undefined, compact: undefined }, [artwork, items, left, top, size, zoom, selection.ids, moving]);
+  const { items: visible, peripheral, compact, thumbnails } = useMemo(() => artwork ? visibleArtwork(artwork, {
+    x: left, y: top,
+    width: size.width / detail, height: size.height / detail,
+  }, selection.ids, moving, 1.5 * step, detail) : { items, peripheral: undefined, compact: undefined, thumbnails: undefined }, [artwork, items, left, top, size, detail, step, selection.ids, moving]);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
@@ -197,7 +200,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={visible} compact={zoom < .2 ? compact : undefined} peripheral={peripheral} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene items={visible} thumbnails={thumbnails} compact={detail < .2 ? compact : undefined} peripheral={peripheral} transition={sheets.motion} zoom={detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && visible.map(({ id, content, x, y, width, height }) => {
@@ -255,7 +258,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
         interactive={!placing && !pan && !editingPath && !dragging && !marquee && tool === "select"} />}
       {showControls && hint && <div className="pointer-events-none absolute top-10 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
-      {!enabled && minimapOpen && <Minimap size={size} home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
+      {artwork && minimapOpen && <Minimap pages={artwork.slides} size={size} home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
     </>
   );
 }

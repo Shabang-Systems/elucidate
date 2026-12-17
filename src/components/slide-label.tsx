@@ -10,16 +10,16 @@ type LabelProps = {
   id: string;
   name?: string | null;
   box: Box;
-  zoom: number;
   interactive?: boolean;
 };
 
-export default function SlideLabel({ id, name, box, zoom, interactive }: LabelProps) {
+export default function SlideLabel({ id, name, box, interactive }: LabelProps) {
   const [editing, setEditing] = useState(false);
   const dispatch = useAppDispatch();
   const frames = useAppSelector(({ studio }) => studio.base.animation?.sequences[id]);
   const current = useAppSelector(({ studio }) => position(studio, id));
   const label = name ?? STRINGS.editor.slideLabel;
+  const zoom = useAppSelector(state => state.slides.viewport.zoom);
   const width = box.width * zoom;
   // Reserve a quarter for the name. Only show complete 6px squares with 3px gaps.
   const capacity = Math.max(1, Math.floor((width * 0.75 + 3) / 9));

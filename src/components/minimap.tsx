@@ -15,6 +15,7 @@ type MinimapProps = {
   size: { width: number; height: number };
   home: { width: number; height: number };
   items: Item[];
+  pages: ReadonlyMap<string, Item[]>;
   copying?: boolean;
   movingIds?: ReadonlySet<string>;
   translation?: Translation;
@@ -32,7 +33,7 @@ function measureExtent(home: number, items: Box[], axis: "x" | "y") {
   return { min, length: max - min };
 }
 
-export default function Minimap({ camera, size, home, items, movingIds, copying, translation }: MinimapProps) {
+export default function Minimap({ camera, size, home, items, pages, movingIds, copying, translation }: MinimapProps) {
   const dispatch = useAppDispatch();
   const focus = useShortcutScope("minimap", { activate: "hover" });
   const map = useRef<SVGSVGElement>(null);
@@ -51,6 +52,10 @@ export default function Minimap({ camera, size, home, items, movingIds, copying,
     const vertical = measureExtent(home.height, items, "y");
     return { x: horizontal.min, y: vertical.min, width: horizontal.length, height: vertical.length };
   }, [home, items]);
+  const reduced = pages.size >= 12;
+  const overview = useMemo(() => reduced
+    ? items.filter(item => !item.parent || !pages.has(item.parent))
+    : items, [reduced, items, pages]);
   const content = [view, extent];
   const horizontal = measureExtent(home.width, content, "x");
   const vertical = measureExtent(home.height, content, "y");
@@ -102,7 +107,7 @@ export default function Minimap({ camera, size, home, items, movingIds, copying,
           width={horizontal.length} height={vertical.length}
           className="fill-map-surface"
         />
-        <g style={translation}><Scene copying={copying} items={items} movingIds={movingIds} /></g>
+        <g style={translation}><Scene copying={copying} items={overview} thumbnails={reduced ? pages : undefined} movingIds={movingIds} /></g>
         <rect {...view} vectorEffect="non-scaling-stroke" className="cursor-grab fill-map-view stroke-map-edge active:cursor-grabbing" />
       </svg>
     </button>

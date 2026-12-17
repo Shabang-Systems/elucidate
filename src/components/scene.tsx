@@ -1,3 +1,4 @@
+import { SlideThumbnail } from "./slide-thumbnail";
 import { linkProgress } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
@@ -29,6 +30,7 @@ export type SceneTransition = {
 const ArtworkPose = memo(ScenePose);
 
 type SceneProps = {
+  thumbnails?: ReadonlyMap<string, Item[]>;
   compact?: ReadonlySet<string>;
   peripheral?: ReadonlySet<string>;
   ghost?: boolean;
@@ -66,12 +68,12 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
   if (!copying || !movingIds) return <SceneLayer items={items} movingIds={movingIds} {...props} />;
   const copies = items.filter(item => movingIds.has(item.id) || (item.parent != null && movingIds.has(item.parent)));
   return <>
-    <SceneLayer items={items} zoom={props.zoom} />
-    <SceneLayer items={copies} zoom={props.zoom} movingIds={movingIds} />
+    <SceneLayer items={items} zoom={props.zoom} thumbnails={props.thumbnails} />
+    <SceneLayer items={copies} zoom={props.zoom} movingIds={movingIds} thumbnails={props.thumbnails} />
   </>;
 });
 
-function SceneLayer({ items, compact, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+function SceneLayer({ items, thumbnails, compact, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
   const before = new Map(transition?.before.map(item => [item.id, item]));
   const after = new Map(transition?.after.map(item => [item.id, item]));
   const morphs = new Map(transition?.morphs.filter(m => before.has(m.from) && after.has(m.to)).map(m => [m.to, m]));
@@ -135,6 +137,7 @@ function SceneLayer({ items, compact, peripheral, zoom, interactive, movingIds, 
         </g>
       </g>);
     }
+    const thumbnail = thumbnails?.get(id);
     const box = { x, y, width, height };
     const draft = !ghost ? preview?.[id] : undefined;
     const fill = draft?.fill ?? item.background ?? undefined;
@@ -142,10 +145,11 @@ function SceneLayer({ items, compact, peripheral, zoom, interactive, movingIds, 
     const paint = gradient && gradient.kind !== "none" ? prefix + "-paint-" + id : undefined;
     return (
       <g key={id} style={{ transform }}>
-        {zoom && !ghost && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
+        {zoom && (!thumbnail || width * zoom >= 120) && !ghost && <SlideLabel id={id} name={name} box={box} interactive={interactive} />}
         {paint && gradient && <GradientPaint box={box} id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
         <rect id={prefix+"-art-"+id} {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
           className={zoom && !(zoom < .2 && peripheral?.has(id)) ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
+        {thumbnail && <SlideThumbnail page={item} children={thumbnail} />}
         {zoom && !ghost && (
           <rect {...box} data-slide={id} fill="none" stroke="transparent" strokeWidth={5}
             vectorEffect="non-scaling-stroke" pointerEvents={interactive ? "stroke" : "none"} className="peer cursor-grab active:cursor-grabbing" />
