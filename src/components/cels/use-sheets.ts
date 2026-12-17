@@ -13,7 +13,7 @@ export function useSheets() {
   const dispatch = useAppDispatch();
   const owner = useAppSelector(selectOwner);
   const index = useAppSelector(selectIndex);
-  const { base, link, endpoint, progress, enabled, ghosts, positions, draft, pending, slide } = useAppSelector(state => state.studio);
+  const { base, link, endpoint, progress, enabled, ghosts, positions, pending, slide } = useAppSelector(state => state.studio);
   const [sheets, setSheets] = useState<Sheets>();
   const [earlier, setEarlier] = useState<ReturnType<typeof sceneItems>>();
   const [sampled, setSampled] = useState<{ scene: Scene; fraction: number; index: number }>();
@@ -35,7 +35,7 @@ export function useSheets() {
       return () => { active = false; };
     }
     const at = (i: number) => sample(base, {
-      owner, index: draft?.owner === owner && i >= draft.index ? i - 1 : i,
+      owner, index: i,
     }, 1, positions);
     Promise.all([at(index), index ? at(index - 1) : undefined])
       .then(([current, before]) => {
@@ -43,7 +43,7 @@ export function useSheets() {
         setSheets({ before, current, index, owner });
       }).catch(error => { if (active) console.error(error); });
     return () => { active = false; };
-  }, [dispatch, base, owner, index, enabled, draft, positions, pending, route, link, data.sequences]);
+  }, [dispatch, base, owner, index, enabled, positions, pending, route, link, data.sequences]);
 
   // A destination pose becomes editable only after playback finishes.
   useLayoutEffect(() => {
@@ -77,7 +77,7 @@ export function useSheets() {
         last = latest.current;
         const fraction = last;
         try {
-          const scene = await sample(base, { owner, index: draft?.owner === owner ? index - 1 : index }, draft ? 1 : fraction, positions);
+          const scene = await sample(base, { owner, index }, fraction, positions);
           if (active) setSampled({ scene, index, fraction });
         } catch (error) { if (active) console.error(error); }
       }
@@ -85,7 +85,7 @@ export function useSheets() {
     };
     void tick();
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [base, index, owner, sampling, transition, positions, draft, pending, link]);
+  }, [base, index, owner, sampling, transition, positions, pending, link]);
   const stack = useMemo<Partial<ReturnType<typeof intervalMotion> & { current: ReturnType<typeof sceneItems>; before?: ReturnType<typeof sceneItems> }>>(() => {
     if (link || !sheets || sheets.link || sheets.owner !== owner || sheets.index !== index) return {};
     const before = sheets.before && sceneItems(sheets.before, base);

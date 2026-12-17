@@ -4,7 +4,7 @@
 
 ### Keyframe
 
-A numbered circle is a pose. **0** is the initial state. Click a number to show it. Right at the end starts a draft. **+** or Shift+Right inserts a draft after the current pose. A draft with no edits disappears when you leave it.
+A numbered circle is a pose. **0** is the initial state. Click a number to show it. Right at the end adds a keyframe. **+** or Shift+Right inserts one after the current pose. Blank keyframes stay in the deck. To remove one, click its number and press Delete.
 
 ### Interval
 

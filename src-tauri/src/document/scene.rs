@@ -202,7 +202,6 @@ pub(crate) enum Edit {
         animation: animation::Animation,
     },
     Pose {
-        draft: Option<String>,
         owner: String,
         index: usize,
         edit: Box<Edit>,
@@ -391,44 +390,7 @@ impl Scene {
                 self.validate_animation()?;
                 return Ok(Change::Animate);
             }
-            Edit::Pose {
-                owner,
-                index,
-                edit,
-                draft,
-            } => {
-                let Some(id) = draft else {
-                    return self.pose(&owner, index, *edit);
-                };
-                let frames = self.animation.sequences.entry(owner.clone()).or_default();
-                if index == 0
-                    || index > frames.len() + 1
-                    || self.animation.transitions.contains_key(&id)
-                {
-                    return Err("invalid_draft");
-                }
-                frames.insert(
-                    index - 1,
-                    animation::Keyframe {
-                        id: id.clone(),
-                        ..Default::default()
-                    },
-                );
-                self.animation.transitions.entry(id.clone()).or_default();
-                let change = self.pose(&owner, index, *edit)?;
-                if self.animation.transitions[&id].changes.is_empty()
-                    && !self.animation.introduced.values().any(|key| key == &id)
-                {
-                    self.animation.transitions.remove(&id);
-                    let frames = self.animation.sequences.get_mut(&owner).unwrap();
-                    frames.remove(index - 1);
-                    if frames.is_empty() {
-                        self.animation.sequences.remove(&owner);
-                    }
-                }
-                self.validate_animation()?;
-                return Ok(change);
-            }
+            Edit::Pose { owner, index, edit } => return self.pose(&owner, index, *edit),
             Edit::Group { id, ids, scope } => return self.group(id, ids, scope),
             Edit::Ungroup { id } => self.ungroup(&id),
             Edit::SetGradient { id, gradient } => {

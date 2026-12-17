@@ -31,9 +31,10 @@ fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
 #[test]
 fn pdf_is_a_single_history_edit_with_native_grouped_children() {
     let mut f = Fixture::new();
-    f.replace("slides.org", "* Slide\n");
+    f.replace("slides.org", "* Slide\n** Keyframe\n");
     let owner = f.0.history.current().scene.order[0].clone();
-    let [group, a, b, frame, c] = std::array::from_fn(|_| Uuid::new_v4().to_string());
+    let frame = f.0.history.current().scene.animation.sequences[&owner][0].id.clone();
+    let [group, a, b, c] = std::array::from_fn(|_| Uuid::new_v4().to_string());
     let import = json!({"type":"importPdf","src":"assets/source.pdf","pages":[{
         "id":group,"pointer":{"x":20,"y":20},"items":[
             {"id":a,"x":10,"y":10,"width":500,"height":200,"content":{"kind":"rectangle"}},
@@ -44,7 +45,7 @@ fn pdf_is_a_single_history_edit_with_native_grouped_children() {
             {"id":c,"x":100,"y":100,"width":20,"height":30,"content":{"kind":"rectangle"}}
         ]
     }]});
-    f.edit(json!({"type":"pose","owner":owner,"index":1,"draft":frame,"edit":import}));
+    f.edit(json!({"type":"pose","owner":owner,"index":1,"edit":import}));
     let scene = &f.0.history.current().scene;
     assert_eq!(scene.objects[&b].groups, [group]);
     assert_eq!(scene.objects[&a].pdf_index, Some(0));

@@ -95,7 +95,7 @@ export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Rec
   return invoke<Scene>("evaluate_animation", { ...cursor, progress, positions });
 }
 
-export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: number; draft?: string; edit: SceneEdit }
+export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: number; edit: SceneEdit }
   | { type: "animate"; animation: Animation };
 
 export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<string, string> = {}, cursor: Cursor = { owner: "", index: 0 }): Scene {

@@ -5,7 +5,7 @@ import { Pause, Play, Plus } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setSelection, editPath } from "../../api/slides";
 import { seek, setDesk } from "../../api/cels/studio";
-import { removeCel } from "../../api/cels/author";
+import { insertCel, removeCel } from "../../api/cels/author";
 import { hapticTick } from "../../api/haptics";
 import { useShortcutScope } from "../../api/useShortcutScope";
 import { STRINGS } from "../../assets/strings.js";
@@ -20,7 +20,7 @@ const button = "grid size-8 shrink-0 cursor-pointer place-items-center rounded-l
 
 export function Timeline() {
   const dispatch = useAppDispatch();
-  const { playing, progress, inspect, ghosts, focused, draft } = useAppSelector(state => state.studio);
+  const { playing, progress, inspect, ghosts, focused } = useAppSelector(state => state.studio);
   const { scope, selection, editingPath } = useAppSelector(state => state.slides.viewport);
   const { link, owner, frames, index, modify } = useCel();
   const tooltip = useId();
@@ -36,10 +36,11 @@ export function Timeline() {
   const go = (to: number, insert = false) => {
     if (to < 0) return;
     const create = insert || to > frames.length;
-    if (create && (draft || link)) return;
+    if (create && link) return;
     dispatch(editPath(null));
     dispatch(setSelection([]));
-    dispatch(seek({ owner, index: to, focused: true, turnSheet: !link, draft: create ? crypto.randomUUID() : undefined }));
+    if (create) modify(data => { insertCel(data, owner, to - 1); });
+    dispatch(seek({ owner, index: to, focused: true, turnSheet: !link }));
     hapticTick();
   };
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };
@@ -52,7 +53,7 @@ export function Timeline() {
     f.automatic = !f.automatic;
   }), { ...options, enabled: index > 0 && !editingPath });
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
-    if (!draft) modify(a => removeCel(a, owner, index));
+    modify(a => removeCel(a, owner, index));
     go(index - 1);
   }, { ...options, enabled: !link && index > 0 && focused && !selection.ids.length });
   useEffect(() => {

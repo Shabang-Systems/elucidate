@@ -341,19 +341,22 @@ fn pinned_background_and_linked_paint_survive_sampling_without_changing_the_slid
 }
 
 #[test]
-fn draft_needs_a_real_pose_change_to_create_a_keyframe() {
+fn blank_keyframe_survives_unchanged_pose_and_later_motion() {
     let (mut scene, _) = demo();
     let draft = Uuid::new_v4().to_string();
-    let old = scene.clone();
+    let mut animation = scene.animation.clone();
+    animation.sequences.get_mut("s").unwrap().insert(1, Keyframe {
+        id: draft.clone(),
+        ..Default::default()
+    });
+    animation.transitions.entry(draft.clone()).or_default();
+    apply(&mut scene, json!({"type":"animate","animation": animation}));
     for x in [0, 60] {
         apply(
             &mut scene,
-            json!({"type":"pose","draft":draft,"owner":"s","index":2,
+            json!({"type":"pose","owner":"s","index":2,
             "edit":{"type":"moveObjects","ids":["a"],"delta":{"x":x,"y":0}}}),
         );
-        if x == 0 {
-            assert!(old == scene);
-        }
     }
     assert_eq!(scene.animation.sequences["s"][1].id, draft);
     assert!(scene.animation.transitions[&draft].ease.is_empty());

@@ -1,6 +1,6 @@
 import { authorEdit } from "./cels/edit";
 import { rebaseAnimation } from "./cels/rebase";
-import { animate, publish, seek, setDesk, selectAnimation, selectOwner, selectIndex, type Desk } from "./cels/studio";
+import { animate, publish, seek, setDesk, selectOwner, selectIndex, type Desk } from "./cels/studio";
 import { browserEdit, type AuthorEdit } from "./cels/preview";
 import { emptyAnimation } from "./animation";
 import type { Alignment } from "./alignment";
@@ -144,7 +144,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       const { studio, slides } = getState();
       dispatch(clearObjectFocus());
       if (studio.enabled && slides.viewport.scope) dispatch(enterGroup(slides.viewport.scope));
-      dispatch(setDesk({ draft: undefined, playing: false, progress: undefined, inspect: undefined }));
+      dispatch(setDesk({ playing: false, progress: undefined, inspect: undefined }));
     }
     const state = getState();
     if (state.studio.enabled) {
@@ -161,7 +161,6 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       if (state.studio.link) return;
       edit = authorEdit(action.payload, { owner, index }, state.studio);
       if (!edit) return;
-      if (edit.type === "pose" && state.studio.draft?.owner === edit.owner && state.studio.draft.index === edit.index) edit.draft = state.studio.draft.id;
       if (state.studio.enabled && action.payload.type === "deleteItems") dispatch(setSelection([]));
     }
     if (isTauri() && endsGesture(action)) {
@@ -172,18 +171,14 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       if (navigate.match(action)) enqueue(action.payload);
       if (resetView.match(action)) enqueue({ type: "reset", width: action.payload });
       if (edit) {
-        if (edit.type === "animate" || (edit.type === "pose" && edit.draft)) dispatch(setDesk({ pending: true }));
+        if (edit.type === "animate") dispatch(setDesk({ pending: true }));
         enqueue({ type: "edit", edit });
       }
       if (isEdit(action)) enqueue("commit", [action]);
     }
     const hiding = edit?.type === "pose" && edit.edit.type === "deleteItems";
     const result = hiding ? action : next(action);
-    if (state.studio.draft && selectOwner(getState()) !== owner) dispatch(setDesk({ draft: undefined }));
-    if (edit?.type === "pose" && edit.draft) {
-      const base = { ...state.studio.base, animation: selectAnimation(state) };
-      dispatch(publish(isTauri() ? base : browserEdit(base, edit)));
-    } else if (edit && (!isTauri() || edit.type === "animate")) {
+    if (edit && (!isTauri() || edit.type === "animate")) {
       dispatch(publish(browserEdit(state.studio.base, edit, state.studio.positions, { owner, index })));
     }
     const { positions, progress } = getState().studio;

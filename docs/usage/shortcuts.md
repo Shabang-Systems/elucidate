@@ -70,8 +70,8 @@
 | V · K · H | Select · Resize · Pan |
 | A · M · C | Handle · Measure · Connect |
 | E · U | Emphasis · Bend |
-| Left · Right | Previous · Next keyframe. Right at the end starts a draft |
-| Shift+Right | Insert a draft after the current keyframe |
+| Left · Right | Previous · Next keyframe. Right at the end adds a keyframe |
+| Shift+Right | Insert a keyframe after the current keyframe |
 | Enter | Toggle the current transition’s trigger |
 | Space | Preview or pause |
 | Delete or Backspace | Remove the selected link, control or focused keyframe. On an object, hide it |

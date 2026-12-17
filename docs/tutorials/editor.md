@@ -21,14 +21,14 @@ Hold the pointer over **Send** and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The ed
 ![Sparkles marks Animate. The selection arrow stays active.](../assets/controls/animate.png){ width="430" }
 
 1. Click **0** on the timeline. This is the scene you drew.
-2. Press <kbd>→</kbd> once. While **1** is current, hold <kbd>Shift</kbd> and drag the circle horizontally to the right. Release the pointer, then release Shift. This move commits the new keyframe.
+2. Press <kbd>→</kbd> once. While **1** is current, hold <kbd>Shift</kbd> and drag the circle horizontally to the right. Release the pointer, then release Shift. The move belongs to keyframe **1**.
 3. Turn on **Show shadows** using the two overlapping dots at the end of the timeline. A pale dot marks the earlier position. There is still only one circle.
 
 ![Keyframe 1 selected, with Show shadows enabled on the right](../assets/controls/timeline.png){ width="214" }
 
 ![Motion path from the earlier position on the left to the solid blue circle on the right](../assets/controls/motion.png){ width="800" }
 
-If **1** disappears, you left the empty keyframe before editing it. Press Right again and move the circle before navigating away.
+Click **0** and **1** in turn. The heading stays put while the dot changes position. Even a keyframe you leave blank stays in the timeline.
 
 ## 3. Give the movement a speed
 

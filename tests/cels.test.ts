@@ -121,40 +121,33 @@ test("easing is seekable in both directions and cut holds until the boundary", (
   }
 });
 
-test("four rights and two lefts leave no unedited frames", () => {
-  let studio = studioReducer(undefined, setDesk({ slide: "s", enabled: true }));
+test("four right arrows and two lefts preserve all four blank frames", () => {
   const slides = { viewport: {} };
+  let studio = studioReducer(undefined, publish(document()));
+  studio = studioReducer(studio, setDesk({ slide: "s", enabled: true }));
   for (const direction of [1, 1, 1, 1, -1, -1]) {
     const index = selectIndex({ studio, slides }) + direction;
-    if (index < 0) continue;
-    studio = studioReducer(studio, seek({ owner: "s", index, draft: direction > 0 ? crypto.randomUUID() : undefined }));
-    expect(selectAnimation({ studio, slides }).sequences.s?.length ?? 0).toBe(direction > 0 ? 1 : 0);
+    if (direction > 0) {
+      const animation = structuredClone(selectAnimation({studio, slides}));
+      insertCel(animation, "s", index - 1);
+      studio = studioReducer(studio, publish({ ...studio.base, animation }));
+    }
+    studio = studioReducer(studio, seek({ owner: "s", index }));
   }
-  expect(studio.draft).toBeUndefined();
-  expect(studio.positions).toEqual({});
-  expect(selectIndex({ studio, slides })).toBe(0);
+  expect(selectIndex({ studio, slides })).toBe(2);
+  expect(selectAnimation({ studio, slides }).sequences.s).toHaveLength(4);
 });
 
-test("leaving an inserted draft preserves its neighbor and a timing edit commits it", () => {
-  const animation = structuredClone(emptyAnimation);
-  insertCel(animation, "s", 0);
-  const base = { ...document(), animation };
-  const slides = { viewport: {} };
-  let studio = studioReducer(undefined, publish(base));
-  studio = studioReducer(studio, setDesk({ slide: "s", enabled: true }));
-  const insert = seek({ owner: "s", index: 1, draft: crypto.randomUUID() });
-  studio = studioReducer(studio, insert);
-  studio = studioReducer(studio, seek({ owner: "s", index: 2 }));
-  expect(studio.positions.s).toBe(animation.sequences.s[0].id);
-  expect(selectIndex({ studio, slides })).toBe(1);
-  studio = studioReducer(studio, seek({ owner: "s", index: 2, draft: crypto.randomUUID() }));
-  const edited = structuredClone(selectAnimation({ studio, slides }));
-  edited.sequences.s[1].delay = 1;
-  studio = studioReducer(studio, publish({ ...base, animation: edited }));
-  expect(studio.draft).toBeUndefined();
-  expect(selectIndex({ studio, slides })).toBe(2);
-  studio = studioReducer(studio, publish(base));
-  expect(selectIndex({ studio, slides })).toBe(1);
+test("inserting a blank keyframe preserves the next pose and its timing", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data, "s", 0);
+  const original = data.sequences.s[0];
+  original.delay = 2;
+  insertCel(data, "s", 0);
+  expect(data.sequences.s[1]).toBe(original);
+  expect(data.sequences.s[0].delay).toBe(0);
+  removeCel(data, "s", 1);
+  expect(data.sequences.s).toEqual([original]);
 });
 
 test("bullet visibility toggles one paragraph and preserves sibling opacity", () => {

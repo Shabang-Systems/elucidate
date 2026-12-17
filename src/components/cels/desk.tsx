@@ -100,7 +100,7 @@ export function useDesk() {
     }
     dispatch(setTool("select"));
     dispatch(setSelection([]));
-    dispatch(setDesk({ enabled: !enabled, link: undefined, endpoint: undefined, ...(!enabled && { draft: undefined }), slide: owner, playing: false, progress: undefined, tool: undefined, inspect: undefined, focused: false }));
+    dispatch(setDesk({ enabled: !enabled, link: undefined, endpoint: undefined, slide: owner, playing: false, progress: undefined, tool: undefined, inspect: undefined, focused: false }));
   };
   useHotkeys(SHORTCUTS.views.editor.animation, toggle, {
     preventDefault: true, enableOnContentEditable: true, enableOnFormTags: ["textbox"],

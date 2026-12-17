@@ -10,7 +10,7 @@ import { useCel } from "./use-cel";
 export function Interval({ at, progress }: { at: number; progress?: number }) {
   const dispatch = useAppDispatch();
   const { link, owner, data } = useCel(at);
-  const { base, inspect, draft, positions, pending } = useAppSelector(state => state.studio);
+  const { base, inspect, positions, pending } = useAppSelector(state => state.studio);
   const drag = useRef<{ start: number; moved: boolean } | null>(null);
   const select = (progress?: number) => {
     dispatch(editPath(null));
@@ -44,7 +44,7 @@ export function Interval({ at, progress }: { at: number; progress?: number }) {
     }}
     onLostPointerCapture={() => { drag.current = null; }}
     onDoubleClick={async e => {
-      if (link || draft || pending) return;
+      if (link || pending) return;
       const p = Math.min(0.99, Math.max(0.01, fraction(e)));
       const [before, middle] = await Promise.all([sample(base, { owner, index: at - 1 }, 1, positions), sample(base, { owner, index: at }, p, positions)]);
       const next = structuredClone(data);

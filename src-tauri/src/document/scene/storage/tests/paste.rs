@@ -68,14 +68,20 @@ fn paste_on_active_frame_introduces_new_object_without_editing_earlier_frames() 
 }
 
 #[test]
-fn paste_into_draft_and_cut_only_change_the_current_pose() {
+fn paste_into_blank_keyframe_and_cut_only_change_the_current_pose() {
     let mut target = Fixture::new();
     target.replace("slides.org", "* Destination\n");
     let start = target.0.history.current().scene.clone();
     let owner = &start.order[0];
     let key = Uuid::new_v4().to_string();
     let id = Uuid::new_v4().to_string();
-    target.edit(json!({"type":"pose", "owner":owner, "index":1, "draft":key,
+    target.edit(json!({"type":"animate", "animation":{
+        "introduced":{}, "handles":[], "sequences":{(owner.clone()):[{"id":key}]}, "transitions":{(key.clone()):{}}
+    }}));
+    let reopened = Session::open(target.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert_eq!(reopened.history.current().scene.animation.sequences[owner][0].id, key);
+    target.edit(json!({"type":"pose", "owner":owner, "index":1,
         "edit":{"type":"paste","fragment":{
             "order":[],"slides":{},"objectOrder":[id],
             "objects":{(id.clone()):{"x":42,"y":35,"width":60,"height":90,"parent":owner,"content":{"kind":"rectangle"}}}
@@ -92,6 +98,8 @@ fn paste_into_draft_and_cut_only_change_the_current_pose() {
     assert_eq!(scene.animation.transitions[&key].changes[&id]["show"], false);
     target.0.history.undo();
     assert_eq!(target.0.history.current().scene, pasted);
+    target.0.history.undo();
+    assert_eq!(target.0.history.current().scene.animation.sequences[owner][0].id, key);
     target.0.history.undo();
     assert_eq!(target.0.history.current().scene, start);
 }
