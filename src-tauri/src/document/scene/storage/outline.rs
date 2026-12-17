@@ -1,3 +1,4 @@
+use super::diagnostic::excerpt;
 use super::{
     super::animation::Animation,
     Content, Scene,
@@ -86,7 +87,10 @@ struct Body<'a> {
     lines: Vec<&'a str>,
 }
 
-fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result<Body<'a>, String> {
+fn read_body<'a>(
+    source: &'a str,
+    lines: &mut std::iter::Peekable<std::str::Lines<'a>>,
+) -> Result<Body<'a>, String> {
     let mut timing = Timing::default();
     let mut pdf = None;
     let mut id = None;
@@ -97,14 +101,25 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
         .is_some()
     {
         loop {
-            let line = lines.next().ok_or("slides.org: missing :END:")?;
+            let line = lines.next().ok_or_else(|| {
+                excerpt(
+                    "slides.org",
+                    source,
+                    &source[source.len()..],
+                    "missing :END:",
+                )
+            })?;
             if line.eq_ignore_ascii_case(":END:") {
                 break;
             }
             let (key, value) = line
                 .strip_prefix(':')
                 .and_then(|l| l.split_once(':'))
-                .ok_or("slides.org: malformed property")?;
+                .ok_or_else(|| excerpt("slides.org", source, line, "malformed property"))?;
+            if key.eq_ignore_ascii_case("ID") {
+                check_id(value.trim())
+                    .map_err(|_| excerpt("slides.org", source, value.trim(), "invalid UUID"))?;
+            }
             let property = match key.to_ascii_uppercase().as_str() {
                 "DELAY" => Some(&mut timing.delay),
                 "OWNER" => Some(&mut timing.owner),
@@ -122,7 +137,8 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
             }
             if key.eq_ignore_ascii_case("GROUPS") && groups.is_empty() {
                 for group in value.split_whitespace() {
-                    check_id(group)?;
+                    check_id(group)
+                        .map_err(|_| excerpt("slides.org", source, group, "invalid UUID"))?;
                     groups.push(group.to_owned());
                 }
                 continue;
@@ -132,7 +148,7 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
                 continue;
             }
             if !key.eq_ignore_ascii_case("ID") || id.replace(value.trim().to_string()).is_some() {
-                return Err(format!("slides.org: unexpected property {key}"));
+                return Err(excerpt("slides.org", source, line, "unexpected property"));
             }
         }
     }
@@ -163,7 +179,7 @@ impl Outline {
         let mut lines = source.lines().peekable();
         while let Some(&line) = lines.peek().filter(|line| !heading(line)) {
             if !line.trim().is_empty() && !line.starts_with('#') {
-                return Err("slides.org: expected * Title".into());
+                return Err(excerpt("slides.org", source, line, "expected * Title"));
             }
             writeln!(outline.preamble, "{line}").unwrap();
             lines.next();
@@ -191,16 +207,26 @@ impl Outline {
                 groups,
                 timing,
                 lines: mut body,
-            } = read_body(&mut lines)?;
+            } = read_body(source, &mut lines)?;
             if pdf.is_some() && (title.starts_with("* ") || Heading::parse(title).is_some()) {
-                return Err("slides.org: PDF links belong on objects".into());
+                return Err(excerpt(
+                    "slides.org",
+                    source,
+                    title,
+                    "PDF links belong on objects",
+                ));
             }
             if title.starts_with("** ") || title.starts_with("* ") {
                 cel = None;
             }
             if let Some(heading) = Heading::parse(title) {
                 if canvas || !groups.is_empty() || timing.appear.is_some() {
-                    return Err("slides.org: invalid Keyframe drawer".into());
+                    return Err(excerpt(
+                        "slides.org",
+                        source,
+                        title,
+                        "invalid Keyframe drawer",
+                    ));
                 }
                 frames.clear();
                 let id = heading.insert(&mut outline, id, timing, plain.then_some(previous))?;
@@ -209,19 +235,34 @@ impl Outline {
                 continue;
             }
             if timing.delay.is_some() || timing.owner.is_some() {
-                return Err("slides.org: DELAY and OWNER require a keyframe".into());
+                return Err(excerpt(
+                    "slides.org",
+                    source,
+                    title,
+                    "DELAY and OWNER require a keyframe",
+                ));
             }
             if let Some(name) = title.strip_prefix("* ") {
                 if timing.appear.is_some() {
-                    return Err("slides.org: slides cannot have APPEAR".into());
+                    return Err(excerpt(
+                        "slides.org",
+                        source,
+                        title,
+                        "slides cannot have APPEAR",
+                    ));
                 }
                 if !groups.is_empty() {
-                    return Err("slides.org: slides cannot be grouped".into());
+                    return Err(excerpt(
+                        "slides.org",
+                        source,
+                        title,
+                        "slides cannot be grouped",
+                    ));
                 }
                 frames.clear();
                 let id = if canvas {
                     if outline.canvas_id.is_some() {
-                        return Err("slides.org: repeated canvas".into());
+                        return Err(excerpt("slides.org", source, title, "repeated canvas"));
                     }
                     let id = outline.identify(id, None)?;
                     outline.canvas_id = Some(id);
@@ -244,7 +285,12 @@ impl Outline {
             } else {
                 outline.generated |= target != id.as_deref();
                 if canvas {
-                    return Err("slides.org: canvas must be a top-level heading".into());
+                    return Err(excerpt(
+                        "slides.org",
+                        source,
+                        title,
+                        "canvas must be a top-level heading",
+                    ));
                 }
                 let stripped = title.trim_start_matches('*');
                 let depth = title.len() - stripped.len() - 2 - usize::from(cel.is_some());
@@ -252,12 +298,22 @@ impl Outline {
                     .appear
                     .or_else(|| if depth == 0 { cel.clone() } else { None });
                 if depth > frames.len() || depth > 128 {
-                    return Err("slides.org: only Frames can contain objects".into());
+                    return Err(excerpt(
+                        "slides.org",
+                        source,
+                        title,
+                        "only Frames can contain objects",
+                    ));
                 }
                 frames.truncate(depth);
                 let label = stripped.trim();
                 if label.starts_with("[[file:") {
-                    return Err("slides.org: use a shape heading with an ID".into());
+                    return Err(excerpt(
+                        "slides.org",
+                        source,
+                        title,
+                        "use a shape heading with an ID",
+                    ));
                 }
                 let kind = label.parse().unwrap_or_else(|_| {
                     body.insert(0, label);
@@ -283,7 +339,12 @@ impl Outline {
                             body.pop();
                         }
                         let [start, lines @ .., end] = body.as_slice() else {
-                            return Err("slides.org: missing source block".into());
+                            return Err(excerpt(
+                                "slides.org",
+                                source,
+                                title,
+                                "missing source block",
+                            ));
                         };
                         if kind == Kind::Math && (start.trim(), end.trim()) == EQUATION {
                             lines.join("\n")
@@ -297,7 +358,12 @@ impl Outline {
                             if !start.trim().eq_ignore_ascii_case(begin)
                                 || !end.trim().eq_ignore_ascii_case("#+end_src")
                             {
-                                return Err(format!("slides.org: invalid {label} block"));
+                                return Err(excerpt(
+                                    "slides.org",
+                                    source,
+                                    title,
+                                    "invalid source block",
+                                ));
                             }
                             lines
                                 .iter()
@@ -314,7 +380,12 @@ impl Outline {
                     }
                     Kind::Text => body.join("\n"),
                     _ if body.iter().any(|line| !line.trim().is_empty()) => {
-                        return Err(format!("slides.org: unexpected text under {label}"));
+                        return Err(excerpt(
+                            "slides.org",
+                            source,
+                            title,
+                            "unexpected object body",
+                        ));
                     }
                     _ => String::new(),
                 };

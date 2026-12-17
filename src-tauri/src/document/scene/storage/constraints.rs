@@ -105,7 +105,7 @@ impl Constraints {
             });
         }
         let mut data: Self =
-            sexp::decode(raw).map_err(|e| e.replace("layout.lisp", "constraints.lisp"))?;
+            sexp::decode(raw).map_err(|e| e.replacen("layout.lisp", "constraints.lisp", 1))?;
         data.constraints.sort_by(|a, b| a.0.cmp(&b.0));
         if data.version != 1 || data.constraints.windows(2).any(|p| p[0].0 == p[1].0) {
             return Err("constraints.lisp: invalid version or duplicate ID".into());

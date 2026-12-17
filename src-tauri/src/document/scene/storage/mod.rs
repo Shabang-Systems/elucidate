@@ -3,6 +3,7 @@ pub(crate) mod powerpoint;
 pub(crate) use assets::valid_asset;
 pub(crate) mod clipboard;
 mod constraints;
+mod diagnostic;
 use constraints::Constraints;
 mod files;
 mod keyframes;
@@ -138,7 +139,7 @@ impl Session {
             doc = layout.document(&outline)?;
             if !raw.templates.is_empty() {
                 let library: super::templates::Library = sexp::decode(&raw.templates)
-                    .map_err(|e| e.replace("layout.lisp", "template.lisp"))?;
+                    .map_err(|e| e.replacen("layout.lisp", "template.lisp", 1))?;
                 library.validate()?;
                 Arc::make_mut(&mut doc.scene).library = Arc::new(library);
             }

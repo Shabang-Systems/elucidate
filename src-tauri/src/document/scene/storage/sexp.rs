@@ -1,74 +1,105 @@
 // A data reader for Common Lisp property lists. No symbols are resolved or evaluated.
+use super::diagnostic::excerpt;
 use serde_json::{Map, Number, Value};
-use std::{iter::Peekable, str::Chars};
+use std::str::Chars;
 
 pub(super) fn decode<T: serde::de::DeserializeOwned>(source: &str) -> Result<T, String> {
-    let mut reader = Reader(source.chars().peekable());
+    let mut reader = Reader {
+        source,
+        rest: source.chars(),
+    };
     let data = reader.value(0)?;
     if reader.peek().is_some() {
-        return Err("layout.lisp: expected a single property list".into());
+        let start = reader.rest.as_str();
+        reader.rest.next();
+        return Err(reader.error(start, "expected a single property list"));
     }
     serde_json::from_value(data).map_err(|e| format!("layout.lisp: {e}"))
 }
 
-struct Reader<'a>(Peekable<Chars<'a>>);
+struct Reader<'a> {
+    source: &'a str,
+    rest: Chars<'a>,
+}
 
 impl Reader<'_> {
+    fn error(&self, start: &str, message: &str) -> String {
+        let token = &start[..start.len() - self.rest.as_str().len()];
+        excerpt("layout.lisp", self.source, token, message)
+    }
+
     fn peek(&mut self) -> Option<char> {
         loop {
-            let c = *self.0.peek()?;
+            let c = self.rest.clone().next()?;
             if c == ';' {
-                self.0.by_ref().take_while(|c| *c != '\n').for_each(drop);
+                self.rest.by_ref().take_while(|c| *c != '\n').for_each(drop);
             } else if c.is_whitespace() {
-                self.0.next();
+                self.rest.next();
             } else {
                 return Some(c);
             }
         }
     }
 
+    fn more_items(&mut self) -> Result<bool, String> {
+        match self.peek() {
+            None => Err(self.error(self.rest.as_str(), "missing closing parenthesis")),
+            Some(c) => Ok(c != ')'),
+        }
+    }
+
     fn atom(&mut self) -> String {
         let mut word = String::new();
-        while let Some(&c) = self.0.peek() {
+        while let Some(c) = self.rest.clone().next() {
             if c.is_whitespace() || "();".contains(c) {
                 break;
             }
             word.push(c);
-            self.0.next();
+            self.rest.next();
         }
         word
     }
 
     fn value(&mut self, depth: u8) -> Result<Value, String> {
+        let next = self.peek();
+        let start = self.rest.as_str();
         if depth > 48 {
-            return Err("layout.lisp: nesting limit".into());
+            return Err(self.error(start, "nesting limit"));
         }
-        match self.peek().ok_or("layout.lisp: unexpected end")? {
+        match next.ok_or_else(|| self.error(start, "unexpected end"))? {
+            ')' => {
+                self.rest.next();
+                Err(self.error(start, "unexpected closing parenthesis"))
+            }
             '(' => {
-                self.0.next();
+                self.rest.next();
                 let mut map = Map::new();
                 let mut items = Vec::new();
                 // UUIDs in embedded timelines are literal strings, never Lisp keywords.
                 if self.peek() == Some('m') {
+                    let start = self.rest.as_str();
                     if self.atom() != "map" {
-                        return Err("layout.lisp: unknown map type".into());
+                        return Err(self.error(start, "unknown map type"));
                     }
-                    while self.peek() != Some(')') {
+                    while self.more_items()? {
+                        let start = self.rest.as_str();
                         let Value::String(key) = self.value(depth + 1)? else {
-                            return Err("layout.lisp: expected map key".into());
+                            return Err(self.error(start, "expected map key"));
                         };
-                        if map.insert(key, self.value(depth + 1)?).is_some() {
-                            return Err("layout.lisp: repeated map key".into());
+                        if map.contains_key(&key) {
+                            return Err(self.error(start, "repeated map key"));
                         }
+                        map.insert(key, self.value(depth + 1)?);
                     }
-                    self.0.next();
+                    self.rest.next();
                     return Ok(Value::Object(map));
                 }
                 let plist = self.peek() == Some(':');
-                while self.peek() != Some(')') {
+                while self.more_items()? {
                     if plist {
-                        if self.0.next() != Some(':') {
-                            return Err("layout.lisp: expected :key".into());
+                        let start = self.rest.as_str();
+                        if self.rest.next() != Some(':') {
+                            return Err(self.error(start, "expected :key"));
                         }
                         let key = self.atom().to_lowercase();
                         let mut parts = key.split('-');
@@ -78,19 +109,20 @@ impl Reader<'_> {
                             name.extend(
                                 chars
                                     .next()
-                                    .ok_or("layout.lisp: invalid key")?
+                                    .ok_or_else(|| self.error(start, "invalid key"))?
                                     .to_uppercase(),
                             );
                             name.push_str(chars.as_str());
                         }
-                        if name.is_empty() || map.insert(name, self.value(depth + 1)?).is_some() {
-                            return Err(format!("layout.lisp: invalid or repeated :{key}"));
+                        if name.is_empty() || map.contains_key(&name) {
+                            return Err(self.error(start, "invalid or repeated key"));
                         }
+                        map.insert(name, self.value(depth + 1)?);
                     } else {
                         items.push(self.value(depth + 1)?);
                     }
                 }
-                self.0.next();
+                self.rest.next();
                 Ok(if plist {
                     Value::Object(map)
                 } else {
@@ -98,16 +130,20 @@ impl Reader<'_> {
                 })
             }
             '"' => {
-                self.0.next();
+                self.rest.next();
                 let mut text = String::new();
-                while let Some(c) = self.0.next() {
+                while let Some(c) = self.rest.next() {
                     match c {
                         '"' => return Ok(Value::String(text)),
-                        '\\' => text.push(self.0.next().ok_or("layout.lisp: unfinished escape")?),
+                        '\\' => text.push(
+                            self.rest
+                                .next()
+                                .ok_or_else(|| self.error(start, "unfinished escape"))?,
+                        ),
                         _ => text.push(c),
                     }
                 }
-                Err("layout.lisp: unterminated string".into())
+                Err(self.error(start, "unterminated string"))
             }
             _ => match self.atom().to_ascii_lowercase().as_str() {
                 "t" => Ok(Value::Bool(true)),
@@ -118,7 +154,16 @@ impl Reader<'_> {
                     .replace('d', "e")
                     .parse::<Number>()
                     .map(Value::Number)
-                    .map_err(|_| format!("layout.lisp: invalid data {number:?}")),
+                    .map_err(|_| {
+                        self.error(
+                            start,
+                            if number.starts_with(':') && depth == 0 {
+                                "missing opening parenthesis"
+                            } else {
+                                "invalid data"
+                            },
+                        )
+                    }),
             },
         }
     }
@@ -193,7 +238,12 @@ fn write(value: &Value, depth: usize, out: &mut String, patch: bool) {
                     out.push(ch.to_ascii_lowercase());
                 }
                 out.push(' ');
-                write(v, depth + 1, out, patch || key == "changes" || key == "animation");
+                write(
+                    v,
+                    depth + 1,
+                    out,
+                    patch || key == "changes" || key == "animation",
+                );
             }
             out.push(')');
         }
