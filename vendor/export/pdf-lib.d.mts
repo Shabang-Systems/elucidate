@@ -1,5 +1,6 @@
 export class PDFDocument {
   static load(bytes: ArrayBuffer): Promise<PDFDocument>;
+  insertPage(index: number, page: PDFPage): PDFPage;
   copyPages(source: PDFDocument, indices: number[]): Promise<PDFPage[]>;
   addPage(page: PDFPage): void;
   static create(): Promise<PDFDocument>;

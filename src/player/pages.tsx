@@ -62,23 +62,30 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
   if (format === "pdf") {
     const { PDFDocument } = await import("../../vendor/export/pdf-lib.mjs");
     const doc = await PDFDocument.create();
-    const sources = new Map<string, InstanceType<typeof PDFDocument>>();
+    // Copy each source in a single batch so shared fonts and images stay
+    // shared. Insert in final page order after streaming the raster pages.
+    const sources = new Map<string, { index: number; at: number }[]>();
+    let at = 0;
     for await (const page of pages(deck, builds, true)) {
       if (page.pdf) {
-        let original = sources.get(page.pdf);
-        if (!original) {
-          original = await PDFDocument.load(await (await readAsset(page.pdf)).arrayBuffer());
-          sources.set(page.pdf, original);
-        }
-        const [copy] = await doc.copyPages(original,[page.pdfPage-1]);
-        doc.addPage(copy);
+        const batch = sources.get(page.pdf) ?? [];
+        batch.push({ index: page.pdfPage - 1, at: at++ });
+        sources.set(page.pdf, batch);
         continue;
       }
+      at++;
       if (!page.data) throw new Error("empty_page");
       const art = await doc.embedPng(page.data);
       const {width,height} = page;
       doc.addPage([width,height]).drawImage(art, {width,height});
     }
+    const originals = [];
+    for (const [path, batch] of sources) {
+      const original = await PDFDocument.load(await (await readAsset(path)).arrayBuffer());
+      const copies = await doc.copyPages(original, batch.map(page => page.index));
+      for (const [i, copy] of copies.entries()) originals.push({ at: batch[i].at, copy });
+    }
+    for (const { at, copy } of originals.sort((a, b) => a.at - b.at)) doc.insertPage(at, copy);
     return doc.save();
   }
   if (!builds) {
