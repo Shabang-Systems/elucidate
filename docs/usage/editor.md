@@ -67,7 +67,7 @@ Select a slide border and enable **Page number**. The resulting text object can 
 
 ## Property controls
 
-In Design or Animate, click **−** in the upper-right corner of the properties tray to hide the controls and keep your selection. Click the remaining dot to reopen the tray. Selecting a different object opens its controls.
+In Design or Animate, click **−** in the upper-right corner of the properties tray to hide the controls and keep your selection. The tray stays collapsed when you change selection or switch modes. Click the dot to reopen it for the current selection.
 
 ### Placement and alignment
 

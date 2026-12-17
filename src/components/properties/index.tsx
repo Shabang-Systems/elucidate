@@ -1,3 +1,4 @@
+import { toggleProperties } from "../../api/workspace";
 import { resolvedFont, useDocumentFonts } from "../../api/media/document-fonts";
 import { PlacementFields } from "./placement";
 import { PoseFields } from "../cels/pose-fields";
@@ -5,7 +6,7 @@ import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
 import { LayoutFields } from "./layout";
 import { ArcFields } from "./arc";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { editScene, previewLayout, previewStyle } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { hasCaps, hasFill, mixedKeys, savedStyle, styleChanges, type StylePatch } from "../../api/selection-style";
@@ -20,18 +21,19 @@ import { TypographyFields } from "./typography";
 
 function PropertyTray({ children }: { children: ReactNode }) {
   const scope = useShortcutScope("properties", { activate: "hover" });
-  const [collapsed, setCollapsed] = useState(false);
+  const dispatch = useAppDispatch();
+  const collapsed = useAppSelector(state => state.workspace.propertiesCollapsed);
   const label = collapsed ? STRINGS.properties.expand : STRINGS.properties.collapse;
   return <aside {...scope} data-properties="" aria-label={STRINGS.properties.title}
     className="group absolute top-10 right-3 select-none text-xs text-tray-icon">
     <button type="button" aria-expanded={!collapsed} aria-label={label} title={label}
       className="absolute top-0 right-0 z-10 grid size-6 cursor-pointer place-items-center rounded-full text-control-muted hover:text-tool-active focus-visible:text-tool-active"
-      onClick={() => setCollapsed(!collapsed)}>
+      onClick={() => dispatch(toggleProperties())}>
       <span className={`rounded-full bg-current transition-[width,height,color] duration-150 motion-reduce:transition-none ${collapsed ? "size-3 text-tool-active" : "h-0.5 w-3"}`} />
     </button>
     <div hidden={collapsed} className="flex max-h-[calc(100dvh-8rem)] w-64 flex-col overflow-hidden rounded-lg border border-tray-edge bg-tray pt-6 shadow-tray transition-colors duration-100 group-data-[shortcut-active=true]:border-scope-focus group-focus-within:border-scope-focus">
       <div className="grid grid-cols-1 gap-3 overflow-auto overscroll-contain px-3 pb-3">
-        {children}
+        {!collapsed && children}
       </div>
     </div>
   </aside>;

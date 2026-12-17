@@ -3,8 +3,9 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 const workspace = createSlice({
   name: "workspace",
-  initialState: { importing: "idle" as "busy" | "idle" | "failed", format: null as "pdf" | "pptx" | null, path: isTauri() ? undefined : "", failed: null as string | null, busy: false, templateTarget: null as string | null, presenting: null as string | null, exporting: "idle" as "busy" | "idle" | "failed" },
+  initialState: { propertiesCollapsed: false, importing: "idle" as "busy" | "idle" | "failed", format: null as "pdf" | "pptx" | null, path: isTauri() ? undefined : "", failed: null as string | null, busy: false, templateTarget: null as string | null, presenting: null as string | null, exporting: "idle" as "busy" | "idle" | "failed" },
   reducers: {
+    toggleProperties(state) { state.propertiesCollapsed = !state.propertiesCollapsed; },
     exportOptions(state, action: PayloadAction<"pdf" | "pptx" | null>) { state.format = action.payload; },
     present(state, action: PayloadAction<string | null>) { state.presenting = action.payload; },
     importing(state, action: PayloadAction<"busy" | "idle" | "failed">) { state.importing = action.payload; },
@@ -23,7 +24,7 @@ const workspace = createSlice({
     },
   },
 });
-export const { importing, exportOptions, present, exporting, showTemplates, opened, choosing, failed } = workspace.actions;
+export const { toggleProperties, importing, exportOptions, present, exporting, showTemplates, opened, choosing, failed } = workspace.actions;
 export const workspaceReducer = workspace.reducer;
 
 export function deckName(path: string) {
