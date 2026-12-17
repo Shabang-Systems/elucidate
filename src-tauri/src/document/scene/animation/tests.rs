@@ -605,3 +605,24 @@ fn editing_a_bound_target_moves_the_source_without_replacing_the_wire() {
         assert_eq!(pose.objects["b"].local.x, 240.);
     }
 }
+
+#[test]
+fn imported_motion_paces_the_curve_without_changing_the_endpoints() {
+    let (mut scene, [key, _, _]) = demo();
+    let zero = json!({"x":0, "y":0});
+    let mut path = json!({"nodes":[
+        {"at":0,"x":0,"y":0,"incoming":zero,"handle":zero,"pace":[0,0.25,1]},
+        {"at":1,"x":0,"y":0,"incoming":zero,"handle":zero}
+    ]});
+    assert!(super::motion::valid(&path["nodes"]));
+    let step = scene.animation.transitions.entry(key).or_default();
+    step.changes.insert(
+        "a".into(),
+        json!({"x":300,"motion":path,"timing":{"ease":"linear","duration":1}}),
+    );
+    for (t, x) in [(0., 100.), (0.25, 200.), (1., 300.)] {
+        assert_eq!(scene.evaluate("s", 1, t).unwrap().objects["a"].local.x, x);
+    }
+    path["nodes"][0]["pace"] = json!([0, 0.6, 0.2, 1]);
+    assert!(!super::motion::valid(&path["nodes"]));
+}

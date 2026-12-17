@@ -1,6 +1,7 @@
 import { entrance, type Animation, type Keyframe } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
+import { motionTravel, readMotionPath } from "./motion";
 import { child, first, num } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
@@ -13,6 +14,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   let frame: Keyframe | undefined;
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
+  const offsets = new Map<string, { x: number; y: number }>();
   for (const node of root.getElementsByTagNameNS("*","cTn")) {
     const type = node.getAttribute("nodeType");
     if (!type?.endsWith("Effect")) continue;
@@ -35,6 +37,20 @@ export function builds(data: Animation, page: Page, root: Element) {
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
     const duration = num(node, "dur", span) * repeat / 1000;
     const preset = num(node,"presetID");
+    if (kind === "path") {
+      const path = first(node, "animMotion")?.getAttribute("path");
+      const nodes = path && readMotionPath(path, page.sheet);
+      if (!nodes) throw new Error("unsupported_motion_path");
+      const end = nodes[nodes.length - 1];
+      for (const { id, x, y } of layers) {
+        const previous = offsets.get(id) ?? { x: 0, y: 0 };
+        const motion = motionTravel(nodes, page.sheet, previous);
+        if (!motion) throw new Error("invalid_motion_path");
+        step.changes[id] = { ...step.changes[id], x: x + end.x, y: y + end.y, motion, timing: { ease: "linear", duration } };
+        offsets.set(id, end);
+      }
+      continue;
+    }
     for (const {id,content} of layers) {
       if (kind === "emph" && preset === 35) {
         step.changes[id] = {timing:{ease:"linear",duration,blinks:repeat}};

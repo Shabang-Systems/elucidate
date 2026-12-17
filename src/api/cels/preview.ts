@@ -6,7 +6,7 @@ import { editScene, type Scene, type SceneEdit } from "../scene";
 import { changedFields, mergeFields, properties } from "./values";
 import { linkProgress, linkTiming, playbackDuration } from "./timing";
 import { groupCenters } from "./group-motion";
-import { motionOffset } from "./motion";
+import { motionOffset, motionProgress } from "./motion";
 import { interpolateLine } from "./line";
 import type { Cursor } from "./studio";
 
@@ -40,7 +40,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
     const span = key === target ? duration ?? playbackDuration(t) : playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
     for (const [id, { timing: _timing, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
-      const p = linkProgress(linkTiming(t, id), raw, span);
+      const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;

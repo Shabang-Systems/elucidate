@@ -3,7 +3,7 @@ import type { Point } from "../scene";
 import { incoming } from "../path";
 
 export type MotionKnot = Knot & { independent?: boolean };
-type Waypoint = Point & { independent?: boolean; at: number; handle: Point; incoming: Point };
+type Waypoint = Point & { pace?: number[]; independent?: boolean; at: number; handle: Point; incoming: Point };
 export type Motion = Point | { nodes: Waypoint[] };
 
 // Store deviations from straight travel. Moving either endpoint then keeps
@@ -30,8 +30,8 @@ export function motionPath(start: Point, end: Point, motion?: Motion) {
   ], times: [0, 1] };
 }
 
-export function saveMotion(knots: MotionKnot[], times: number[]): Motion {
-  const start = knots[0], end = knots[knots.length - 1];
+export function saveMotion(knots: MotionKnot[], times: number[], start: Point = knots[0]): { nodes: Waypoint[] } {
+  const end = knots[knots.length - 1];
   const dx = end.x - start.x, dy = end.y - start.y;
   const relative = (p: Point | undefined, t: number) => ({ x: (p?.x ?? 0) - dx*t, y: (p?.y ?? 0) - dy*t });
   return { nodes: knots.map((node, i) => ({
@@ -40,6 +40,19 @@ export function saveMotion(knots: MotionKnot[], times: number[]): Motion {
     handle: relative(node.handle, ((times[i+1] ?? 1) - times[i])/3),
     incoming: relative(incoming(node), ((times[i-1] ?? 0) - times[i])/3),
   })) };
+}
+
+export function motionProgress(motion: Motion | undefined, p: number) {
+  if (!motion || !("nodes" in motion) || p <= 0 || p >= 1) return p;
+  const i = motion.nodes.findIndex(n => n.at >= p);
+  const a = motion.nodes[i-1], pace = a?.pace;
+  if (!pace || pace.length < 2) return p;
+  const span = motion.nodes[i].at - a.at;
+  const local = (p - a.at) / span;
+  const j = pace.findIndex(v => v >= local);
+  if (j < 1) return p;
+  const t = (local - pace[j-1]) / (pace[j] - pace[j-1]);
+  return a.at + span * (j-1+t) / (pace.length-1);
 }
 
 export function motionOffset(motion: Motion, p: number, axis: keyof Point) {

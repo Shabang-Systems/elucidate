@@ -14,11 +14,48 @@ pub(super) fn valid(nodes: &Value) -> bool {
                 && point(&n["handle"])
                 && point(&n["incoming"])
                 && n["at"].is_number()
+                && n.get("pace").is_none_or(|v| {
+                    v.as_array().is_some_and(|pace| {
+                        pace.len() >= 2
+                            && pace[0].as_f64() == Some(0.)
+                            && pace.last().unwrap().as_f64() == Some(1.)
+                            && pace.windows(2).all(|pair| {
+                                pair[0]
+                                    .as_f64()
+                                    .is_some_and(|a| pair[1].as_f64().is_some_and(|b| a <= b))
+                            })
+                    })
+                })
                 && n.get("independent").is_none_or(Value::is_boolean)
         })
         && nodes
             .windows(2)
             .all(|pair| pair[0]["at"].as_f64() < pair[1]["at"].as_f64())
+}
+
+// Invert the distance table of an imported cubic without introducing
+// additional editable waypoints. Native curves use their original clock.
+pub(super) fn progress(motion: &Value, t: f64) -> f64 {
+    let Some(nodes) = motion["nodes"].as_array() else {
+        return t;
+    };
+    let i = nodes.partition_point(|n| n["at"].as_f64().is_some_and(|at| at < t));
+    if i == 0 || i >= nodes.len() {
+        return t;
+    }
+    let Some(pace) = nodes[i - 1]["pace"].as_array() else {
+        return t;
+    };
+    let start = nodes[i - 1]["at"].as_f64().unwrap();
+    let span = nodes[i]["at"].as_f64().unwrap() - start;
+    let local = (t - start) / span;
+    let j = pace.partition_point(|v| v.as_f64().is_some_and(|at| at < local));
+    if j == 0 || j >= pace.len() {
+        return t;
+    }
+    let left = pace[j - 1].as_f64().unwrap();
+    let part = (local - left) / (pace[j].as_f64().unwrap() - left);
+    start + span * ((j - 1) as f64 + part) / (pace.len() - 1) as f64
 }
 
 pub(super) fn offset(motion: &Value, progress: f64, axis: &str) -> Option<f64> {

@@ -282,6 +282,7 @@ impl Animation {
                         continue;
                     }
                     let t = transition.map_or(t, |step| step.progress(id, t, span));
+                    let t = change.map_or(t, |patch| super::motion::progress(&patch["motion"], t));
                     let mut sample = mix(old, value, t);
                     if widgets.contains(id) && t > 0. {
                         sample["locks"] = value["locks"].clone();

@@ -1,0 +1,62 @@
+import { saveMotion, type MotionKnot } from "../cels/motion";
+import type { Box, Point } from "../scene";
+
+const difference = (a: Point, b: Point, factor = 1) => ({ x: (a.x-b.x)*factor, y: (a.y-b.y)*factor });
+
+// DrawingML uses fractions of slide width and height. Lowercase commands
+// take offsets from the current knot, including both control points of c.
+export function readMotionPath(path: string, size: Pick<Box, "width" | "height">) {
+  const tokens = path.match(/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[^\s,]/g) ?? [];
+  const nodes: MotionKnot[] = [];
+  for (let i = 0; i < tokens.length;) {
+    const command = tokens[i++], op = command.toUpperCase();
+    if (op === "E") break;
+    const start = nodes[nodes.length - 1];
+    if ((!start && op !== "M") || (start && op === "M") || !["M","L","C","Z"].includes(op)) return;
+    const relative = command !== op && start;
+    const point = () => ({
+      x: Number(tokens[i++]) * size.width + (relative ? relative.x : 0),
+      y: Number(tokens[i++]) * size.height + (relative ? relative.y : 0),
+    });
+    const controls = op === "C" ? [point(), point()] : [];
+    const end = op === "Z" ? { x: nodes[0].x, y: nodes[0].y } : point();
+    if ([...controls, end].some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return;
+    if (!start) nodes.push({ ...end, incoming: { x: 0, y: 0 } });
+    else if (controls.length) {
+      start.handle = difference(controls[0], start);
+      nodes.push({ ...end, incoming: difference(controls[1], end), independent: true });
+    } else if (start.x !== end.x || start.y !== end.y) {
+      start.handle = difference(end, start, 1/3);
+      nodes.push({ ...end, incoming: difference(start, end, 1/3), straight: true });
+    }
+  }
+  return nodes.length >= 2 ? nodes : undefined;
+}
+
+// PowerPoint paces a cubic in normalized slide space. Store the distance
+// samples separately so each authored segment still has only two anchors.
+export function motionTravel(nodes: MotionKnot[], size: Pick<Box, "width" | "height">, previous: Point) {
+  const distances = [0], samples: number[][] = [];
+  for (let i = 1; i < nodes.length; i++) {
+    const a = nodes[i-1], b = nodes[i];
+    const count = b.straight ? 1 : 48;
+    const lengths = [0];
+    let last: Point = a;
+    for (let j = 1; j <= count; j++) {
+      const t = j/count, u = 1-t;
+      const axis = (k: keyof Point) => a[k]*u*u*(1+2*t) + b[k]*t*t*(1+2*u) +
+        3*t*u*(u*a.handle![k] + t*b.incoming![k]);
+      const p = { x: axis("x"), y: axis("y") };
+      lengths.push(lengths[j-1] + Math.hypot((p.x-last.x)/size.width, (p.y-last.y)/size.height));
+      last = p;
+    }
+    const length = lengths[count];
+    if (!length || !Number.isFinite(length)) return;
+    distances.push(distances[i-1] + length);
+    samples.push(lengths.map(n => n/length));
+  }
+  const times = distances.map(n => n / distances[distances.length-1]);
+  const motion = saveMotion(nodes, times, previous);
+  samples.forEach((pace, i) => { if (pace.length > 2) motion.nodes[i].pace = pace; });
+  return motion;
+}

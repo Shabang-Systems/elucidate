@@ -423,3 +423,37 @@ test("native list paragraphs preserve every marker and hanging indent in slide u
   }
   expect(readBullet(node("pPr", {}, node("buNone")))).toBe("none");
 });
+
+import { readMotionPath, motionTravel } from "../src/api/import/motion";
+import { motionOffset, motionProgress, motionPath } from "../src/api/cels/motion";
+
+test("PowerPoint paths retain absolute offsets across clicks without hiding their targets", () => {
+  const data = structuredClone(emptyAnimation);
+  const slide = page("slide", ["a"]);
+  Object.assign(slide.sheet, { width: 1920, height: 1080 });
+  Object.assign(slide.sheet.items[0], { x: 400, y: 240 });
+  const paths = ["M 0 0 L .15 0 E", "M .15 0 l 0 .25 E", "M 0 0 C .1 -.25 .2 -.25 .3 0 E"];
+  builds(data, slide, node("timing", {}, ...paths.map(path => node("cTn", { nodeType:"clickEffect", presetClass:"path" },
+    node("animMotion", { path }, node("cBhvr", {}, node("cTn", {dur:"1000"}), node("spTgt", {spid:"a"})))))));
+  expect(data.transitions.slide?.changes.a?.show).toBeUndefined();
+  const [a,b,c] = data.sequences.slide.map(f => data.transitions[f.id].changes.a);
+  expect(a).toMatchObject({x:688,y:240});
+  expect(b).toMatchObject({x:688,y:510});
+  expect(c).toMatchObject({x:976,y:240});
+  const p = motionProgress(c.motion, .1);
+  expect(688 + (976-688)*p + motionOffset(c.motion!, p, "x")).toBeCloseTo(438, 0);
+  expect(510 - 270*.5 + motionOffset(c.motion!, .5, "y")).toBeCloseTo(37.5);
+  const { nodes } = motionPath({x:688,y:510}, {x:976,y:240}, c.motion);
+  expect(nodes).toHaveLength(2);
+  expect(nodes[0]).toMatchObject({x:400,y:240,handle:{x:192,y:-270}});
+});
+
+test("relative path segments close in slide space and reject incomplete commands", () => {
+  const size = { width: 800, height: 400 };
+  const nodes = readMotionPath("m 0 0 l 1e-1 0 l 0 .3 Z E", size)!;
+  expect(nodes.map(n => [n.x,n.y])).toEqual([[0,0],[80,0],[80,120],[0,0]]);
+  const path = motionTravel(nodes, size, { x:0,y:0 })!;
+  expect(path.nodes[2].at / path.nodes[1].at).toBeCloseTo(4);
+  expect(readMotionPath("M 0 0 C 1 2 3 E", size)).toBeUndefined();
+  expect(readMotionPath("M 0 0 L 0 0 E", size)).toBeUndefined();
+});
