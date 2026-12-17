@@ -1,3 +1,4 @@
+import { objectEffects } from "./object-effects";
 import { zoomEffects } from "./zoom";
 import type { Change } from "../animation";
 import { groupBounds, type Member } from "../pivot";
@@ -25,7 +26,7 @@ export function flightGroups(items: FlightLayer[], changes: Record<string, Chang
   const signatures = new Map<string, string>();
   for (const [id, patch] of Object.entries(changes)) {
     const name = patch.show ? patch.appear : patch.disappear;
-    if (name && (flightEdges[name] || zoomEffects[name])) signatures.set(id, JSON.stringify([patch.show, name, patch.timing]));
+    if (name && (flightEdges[name] || zoomEffects[name] || objectEffects[name])) signatures.set(id, JSON.stringify([patch.show, name, patch.timing]));
   }
   if (!signatures.size) return targets;
   const groups = new Map<string, FlightLayer[]>();

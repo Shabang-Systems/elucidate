@@ -1,3 +1,4 @@
+import { objectEffects } from "../cels/object-effects";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { zoomEffects } from "../cels/zoom";
 import { flightEdges } from "../cels/flight";
@@ -112,6 +113,9 @@ export function builds(data: Animation, page: Page, root: Element) {
       continue;
     }
     const filter = first(node, "animEffect")?.getAttribute("filter");
+    const subtype = num(node, "presetSubtype");
+    const transformName = kind === "entr" || kind === "exit" ? Object.keys(objectEffects).find(name =>
+      objectEffects[name].id === preset && objectEffects[name].subtype === subtype) : undefined;
     const zoom = preset === 53 && filter === "fade" ? "zoomFade"
       : preset === 23 && !filter ? Object.keys(zoomEffects).find(name =>
         zoomEffects[name][kind === "exit" ? "exit" : "enter"] === num(node, "presetSubtype")) : undefined;
@@ -124,9 +128,19 @@ export function builds(data: Animation, page: Page, root: Element) {
         continue;
       }
       const show = kind !== "exit";
+      // Flash Once is visible only during the interval. An ordinary
+      // entrance would incorrectly leave the shape on the next build.
+      if (preset === 11 && (kind === "entr" || kind === "exit") && !range) {
+        if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
+        if (!show) visibleAtStart.add(id);
+        step.changes[id] = combineEffect(step.changes[id], {
+          show: false, timing: { ...travel, flash: show ? "in" : "out" },
+        });
+        continue;
+      }
       const timing = duration <= .001 ? { ...travel, ease: "cut" } : travel;
       const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
-      const effect = zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
+      const effect = transformName ?? zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (range) {
         if (content.kind !== "text") continue;
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);

@@ -31,7 +31,7 @@ export function ParagraphBuild({item, before, after, change, page, zoom, progres
       const exiting = end < start;
       const bounds = groupBounds([...runs, ...markers.map(m => ({...m, x:m.x-m.width}))]);
       const effect = exiting ? change.disappear : change.appear;
-      if (bounds && effect?.startsWith("fly")) {
+      if (bounds && (effect?.startsWith("fly") || effect?.startsWith("crawl"))) {
         // Office flies a padded line box beyond the page. These bearings
         // approximate the measured ink clearance at different font sizes.
         const em = style.typography?.size ?? runs[0].height;

@@ -1,3 +1,5 @@
+import { axisSamples, type Axis } from "./powerpoint-axes";
+import { objectEffects } from "../api/cels/object-effects";
 import { legDuration, writeCycles } from "../api/import/write-timing";
 import { motionOffset } from "../api/cels/motion";
 import { growthTargets } from "./powerpoint-growth";
@@ -12,13 +14,15 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = Pick<Timing, "offset" | "cycles" | "autoReverse"> & { target: string; grow?: Growth; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = Pick<Timing, "flash" | "offset" | "cycles" | "autoReverse"> & { target: string; grow?: Growth; preset?: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
   const name = change[show ? "appear" : "disappear"] ?? "fade";
   if (timing.ease === "cut" || name === "instant") return { target, show, period: 1 };
   if (timing.ease !== "linear" && !ramp) return;
+  if (objectEffects[name]) return { target, show, preset: name, period, ramp };
+  if (timing.flash) return { target, show: timing.flash === "in", flash: timing.flash, period, ramp };
   if (zoomEffects[name]) return { target, show, zoom: name, period, ramp };
   const flight = flightEdges[name];
   if (flight) return { target, show, flight, period, ramp };
@@ -104,7 +108,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       } else if (show !== undefined) {
         const effect = visibilityEffect(target, show, change, timing, period, ramp);
         if (!effect) return;
-        if (effect.flight || effect.zoom) effect.group = flights.get(target)?.id;
+        if (effect.flight || effect.zoom || effect.preset) effect.group = flights.get(target)?.id;
         effects.push(effect);
       } else return;
     }
@@ -137,35 +141,24 @@ function visibility(parent: Element, show: boolean) {
   add(parent, "strVal", { val: show ? "visible" : "hidden" });
 }
 
-function setVisibility(commands: Element, id: number, spid: number, show: boolean, delay: number, paragraph?: number) {
+function setVisibility(commands: Element, id: number, spid: number, show: boolean, delay: number, paragraph?: number, flashDuration?: number) {
   const set = add(commands, "set");
-  const { behavior, duration } = behaviorFor(set, id, spid, 1, "hold", paragraph);
+  const { behavior, duration } = behaviorFor(set, id, spid, flashDuration ?? 1, flashDuration ? "remove" : "hold", paragraph);
   add(add(duration, "stCondLst"), "cond", { delay });
   add(add(behavior, "attrNameLst"), "attrName").textContent = "style.visibility";
   visibility(add(set, "to"), show);
 }
 
-function writeTransformAxis(commands: Element, clock: number, id: number, effect: Effect, axis: "x" | "y" | "w" | "h") {
+function writeTransformAxis(commands: Element, clock: number, id: number, effect: Effect, axis: Axis) {
   const command = add(commands, "anim", { calcmode: "lin", valueType: "num" });
   const { behavior } = behaviorFor(command, clock, id, effect.period, effect.show ? "hold" : "remove", effect.paragraph);
   if (effect.flight) behavior.setAttribute("additive", "base");
   add(add(behavior, "attrNameLst"), "attrName").textContent = "ppt_" + axis;
-  // Office resolves these expressions against the edited shape at playback.
-  const prefix = effect.show ? "#ppt_" : "ppt_";
-  const home = prefix + axis;
-  const size = prefix + (axis === "x" ? "w" : "h") + "/2";
-  let away: string | number;
-  if (effect.zoom) {
-    const zoom = zoomEffects[effect.zoom];
-    const factor = zoom.expression.replace(/ppt_/g, prefix);
-    if (axis === "y" && zoom.origin === "bottom") away = "1+" + factor + "*" + prefix + "h/2";
-    else if (axis === "x" || axis === "y") away = .5;
-    else away = zoom.scale ? factor + "*" + home : 0;
-  } else away = effect.flight! & (axis === "x" ? 8 : 1) ? "0-" + size
-    : effect.flight! & (axis === "x" ? 2 : 4) ? "1+" + size : home;
   const values = add(command, "tavLst");
-  for (const [i, val] of (effect.show ? [away, home] : [home, away]).entries()) {
-    add(add(add(values, "tav", { tm: i * 100000 }), "val"), typeof val === "number" ? "fltVal" : "strVal", { val });
+  const samples = axisSamples(effect, axis);
+  for (const [i,{val,fmla}] of samples.entries()) {
+    const key = add(values, "tav", { tm: Math.round(i*100000/(samples.length-1)), ...(fmla && { fmla }) });
+    add(add(key,"val"), typeof val === "number" ? "fltVal" : "strVal", { val });
   }
 }
 
@@ -206,20 +199,30 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         text.add(id);
         clock.setAttribute("grpId", "0");
       }
-      if (effect.flight || effect.zoom) {
-        const zoom = effect.zoom ? zoomEffects[effect.zoom] : undefined;
-        clock.setAttribute("presetID", effect.zoom === "zoomFade" ? "53" : zoom ? "23" : "2");
-        clock.setAttribute("presetSubtype", String(zoom ? zoom[effect.show ? "enter" : "exit"] : effect.flight));
+      if (effect.preset || effect.flight || effect.zoom) {
+        const transform = effect.preset && objectEffects[effect.preset];
+        const zoom = effect.zoom && zoomEffects[effect.zoom];
+        const preset = transform ? transform.id : effect.zoom === "zoomFade" ? 53 : zoom ? 23 : 2;
+        const subtype = transform ? transform.subtype : zoom ? zoom[effect.show ? "enter" : "exit"] : effect.flight!;
+        clock.setAttribute("presetID", String(preset));
+        clock.setAttribute("presetSubtype", String(subtype));
         if (effect.show) setVisibility(commands, next++, id, true, 0, effect.paragraph);
-        if (zoom) {
-          writeTransformAxis(commands, next++, id, effect, "w");
-          writeTransformAxis(commands, next++, id, effect, "h");
+        const axes: Axis[] = [];
+        if (preset === 12) axes.push(subtype & 10 ? "x" : "y");
+        else if (zoom) {
+          axes.push("w", "h");
+          if (zoom.origin === "center" || (zoom.origin && effect.show)) axes.push("x");
+          if (zoom.origin) axes.push("y");
+        } else {
+          if (preset !== 19 && !(preset === 17 && (subtype === 5 || subtype === 10))) axes.push("x", "y");
+          if (preset === 17 || preset === 19 || preset === 15) axes.push("w", "h");
         }
-        if (!zoom || zoom.origin === "center" || (zoom.origin && effect.show)) writeTransformAxis(commands, next++, id, effect, "x");
-        if (!zoom || zoom.origin) writeTransformAxis(commands, next++, id, effect, "y");
-        if (effect.zoom === "zoomFade") {
-          const fade = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: "fade" });
-          behaviorFor(fade, next++, id, effect.period, "remove", effect.paragraph);
+        for (const axis of axes) writeTransformAxis(commands, next++, id, effect, axis);
+        if (preset === 12 || preset === 53) {
+          const wipe = subtype === 1 ? "wipeBottom" : subtype === 2 ? "wipe" : subtype === 4 ? "wipeTop" : "wipeRight";
+          const filter = preset === 53 ? "fade" : appearanceFilters(!!effect.show)[wipe][0];
+          const mask = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter });
+          behaviorFor(mask, next++, id, effect.period, "remove", effect.paragraph);
         }
         if (!effect.show) setVisibility(commands, next++, id, false, effect.period - 1, effect.paragraph);
         continue;
@@ -253,14 +256,20 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         for (const axis of spin ? ["r"] : ["ppt_x", "ppt_y"]) add(attributes, "attrName").textContent = axis;
         continue;
       }
-      if (effect.blinks) {
+      if (effect.flash) clock.setAttribute("presetID", "11");
+      if (effect.flash === "in") {
+        setVisibility(commands, next++, id, true, 0, effect.paragraph, effect.period);
+        continue;
+      }
+      if (effect.blinks || effect.flash === "out") {
         const command = add(commands, "anim", { calcmode: "discrete", valueType: "str" });
         const { behavior } = behaviorFor(command, next++, id, effect.period, "hold");
         add(add(behavior, "attrNameLst"), "attrName").textContent = "style.visibility";
-        clock.setAttribute("repeatCount", String(effect.blinks * 1000));
+        if (effect.blinks) clock.setAttribute("repeatCount", String(effect.blinks * 1000));
         const values = add(command, "tavLst");
         visibility(add(add(values, "tav", { tm: 0 }), "val"), false);
         visibility(add(add(values, "tav", { tm: 50000 }), "val"), true);
+        if (effect.flash) setVisibility(commands, next++, id, false, effect.period-1, effect.paragraph);
         continue;
       }
       setVisibility(commands, next++, id, !!effect.show, 0, effect.paragraph);

@@ -20,6 +20,10 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
       return <ScenePose {...props} item={transition.changes[id]?.rotationTiming ? { ...from, rotation: item.rotation } : from} />;
     }
     const progress = linkProgress(timing, transition.progress, transition.duration);
+    if (timing?.flash && progress > 0 && progress < 1) {
+      if (timing.flash === "out" && progress < .5) return null;
+      return <ScenePose {...props} item={{ ...item, show: true }} />;
+    }
     if (timing?.blinks && progress < 1 && (progress * timing.blinks) % 1 < .5) return null;
     if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
         to.content?.kind === "text" && from.content.text !== to.content.text) {

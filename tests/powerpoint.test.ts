@@ -1163,3 +1163,52 @@ test("mixed PowerPoint outlines close the perimeter without connecting open deta
   expect(details.map(p => p.length)).toEqual([3,2]);
   expect(pathData(outline.nodes,false).match(/M/g)).toHaveLength(3);
 });
+
+import { objectEffects, objectPose } from "../src/api/cels/object-effects";
+
+test("PowerPoint movement presets round-trip on both edges of a visibility interval", () => {
+  for (const [preset, { id, subtype }] of Object.entries(objectEffects)) {
+    const steps = [true,false].map(show => ({
+      automatic:false, delay:0, effects:[{target:"9", period:1000, show, preset}],
+    }));
+    const root = node("sld");
+    writeBuilds(root, steps, new Map([["9",9]]));
+    const clocks = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(el => el.hasAttribute("presetID"));
+    expect(clocks.map(el => [el.getAttribute("presetID"),el.getAttribute("presetSubtype")]))
+      .toEqual(steps.map(() => [String(id),String(subtype)]));
+    if (preset === "peekBottom") {
+      expect(Array.from(root.getElementsByTagNameNS("*","animEffect"), n => n.getAttribute("filter")))
+        .toEqual(["wipe(up)","wipe(down)"]);
+    }
+    const data = structuredClone(emptyAnimation);
+    builds(data, page("s", ["9"]), root);
+    expect(nativeBuilds(data, "s")).toEqual(steps);
+  }
+});
+
+test("movement resolves relative to the resting box on a displaced slide", () => {
+  const slide = {x:-2300, y:170, width:1920, height:1080};
+  const object = {x:-1900, y:410, width:500, height:200};
+  for (const preset of Object.values(objectEffects)) {
+    expect(objectPose(preset, object, slide, 1, false)).toEqual({x:-1650,y:510,sx:1,sy:1});
+  }
+  const left = objectPose(objectEffects.stretchLeft, object, slide, .25, true);
+  expect(left.x - left.sx*object.width/2).toBe(object.x);
+  expect(objectPose(objectEffects.peekBottom, object, slide, .5, false).y).toBe(622.5);
+  expect(objectPose(objectEffects.swivelHorizontal, object, slide, .6, false).sx).toBe(-1);
+  const spiral = objectPose(objectEffects.spiral, object, slide, 0, false);
+  expect(spiral.x).toBeCloseTo(slide.x);
+  expect(spiral.y).toBeCloseTo(slide.y+slide.height);
+});
+
+test("Flash Once leaves the object hidden after each click", () => {
+  const root = node("sld");
+  const steps = (["in","out"] as const).map(flash => ({
+    automatic:false, delay:0, effects:[{target:"9", period:1000, show:flash==="in", flash}],
+  }));
+  writeBuilds(root, steps, new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, page("s", ["9"]), root);
+  for (const {id} of data.sequences.s) expect(data.transitions[id].changes["9"].show).toBe(false);
+  expect(nativeBuilds(data, "s")).toEqual(steps);
+});

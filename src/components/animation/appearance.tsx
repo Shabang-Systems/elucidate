@@ -1,3 +1,4 @@
+import { objectEffects, objectPose } from "../../api/cels/object-effects";
 import { zoomEffects, zoomPose } from "../../api/cels/zoom";
 import { flightEdges, flightOffset } from "../../api/cels/flight";
 import type { Box } from "../../api/scene";
@@ -22,7 +23,17 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
   let alpha = opacity;
   if (t === 1) return <g opacity={opacity} transform={transform}>{children}</g>;
   const edge = effect && flightEdges[effect];
-  if (edge && page) {
+  if (effect && objectEffects[effect]) {
+    const preset = objectEffects[effect];
+    const pose = objectPose(preset, bounds, page ?? bounds, t, exiting);
+    const move = `translate(${pose.x} ${pose.y}) scale(${pose.sx} ${pose.sy}) translate(${-cx} ${-cy})`;
+    if (preset.id === 12) {
+      children = <>
+        <clipPath id={mask}><rect x={x} y={y} width={width} height={height} /></clipPath>
+        <g clipPath={`url(#${mask})`}><g transform={move}>{children}</g></g>
+      </>;
+    } else transform = move+" "+transform;
+  } else if (edge && page) {
     const delta = flightOffset(edge, page, bounds);
     transform = `translate(${delta.x*(1-t)} ${delta.y*(1-t)}) ${transform}`;
   } else if (effect === "typewriter" && item.content?.kind === "text") {
