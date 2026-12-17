@@ -1,0 +1,32 @@
+# Path heading
+
+A pen curve can be open or closed. Open paths need at least two knots and closed paths at least three.
+
+```org
+* Example
+** Path
+:PROPERTIES:
+:ID: ed27d26c-184b-4eee-aa7b-181d85e5b5ae
+:END:
+```
+
+## Fields
+
+| Field | Value |
+| --- | --- |
+| Content | `path` · Tool `pen` |
+| Default free box | 320 × 180 logical units on Org import |
+| Parent | [Slide](Slide.md), [Canvas](Canvas.md), [Frame](Frame.md) or [Keyframe](Keyframe.md) |
+| Drawer | [Common object properties](Drawers.md) |
+| Geometry | `:x :y :width :height :rotation :opacity` or child `:sizing` for layout inside a Frame |
+| Paint | [ObjectStyle](../types/ObjectStyle.md) |
+
+## Layout entry
+
+```lisp
+("ed27d26c-184b-4eee-aa7b-181d85e5b5ae"
+ (:x 96 :y 96 :nodes ((:x 0 :y 1 :handle (:x 0.3 :y -1))
+          (:x 1 :y 1 :incoming (:x -0.3 :y -1))) :closed nil))
+```
+
+Each [Knot](../types/Knot.md) has normalized X and Y. The outgoing handle and incoming vector are offsets. An omitted incoming vector reflects the outgoing one. Use `:straight t` for a straight preceding segment and `:move t` for a new subpath. End caps apply to open paths.

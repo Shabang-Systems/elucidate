@@ -1,0 +1,23 @@
+# Object Style
+
+Paint uses hexadecimal RGB or RGBA strings. Stroke width ranges from 0 to 100. Text requires typography and supports a separate box background.
+
+| Field | Value |
+| --- | --- |
+| `:blend` | [blends](blends.md) |
+| `:effect` | [effects](effects.md) |
+| `:radius` | `number` |
+| `:blur` | `number` |
+| `:depth` | `number` |
+| `:gradient` | [Gradient](Gradient.md) |
+| `:start-cap` | [Cap](Cap.md) |
+| `:end-cap` | [Cap](Cap.md) |
+| `:start-cap-size` | [CapSize](CapSize.md) |
+| `:end-cap-size` | [CapSize](CapSize.md) |
+| `:background` | `string` |
+| `:fill` | `string` |
+| `:stroke` | `string` |
+| `:stroke-width` | `number` |
+| `:typography` | [Typography](Typography.md) or `null` |
+
+[Paint](../layout.lisp/Paint.md) · [Data types](../types.md)

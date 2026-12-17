@@ -1,0 +1,14 @@
+# Typography and runs
+
+```lisp
+(:fill "#0D1821" :stroke "#0D1821" :stroke-width 0
+ :typography (:font "Arial" :face "regular" :size 48 :line-height 125
+              :align "left" :vertical "middle" :casing "normal"
+              :runs ((:start 0 :end 4 :bold t :fill "#B9314F"))))
+```
+
+The seven typography fields before `:runs` are required. Font is a nonblank family name up to 1024 UTF-8 bytes without control characters. Face accepts `regular bold italic boldItalic`. Size is 1–1024. Line height is a percentage, 50–500. Alignment accepts `left center right`, vertical accepts `top middle bottom`, and casing accepts `normal small-caps uppercase lowercase`.
+
+Optional fields include finite `:letter-spacing`, booleans `:underline :strikethrough :transpose`, `:mirror` as two booleans, `:bullet` (`none number disc ring square dash diamond`) and `:bullet-gap` (0–1024). The gap is horizontal.
+
+A run covers `[start, end)` in UTF-16 code units. Runs must have positive length and be sorted without overlap. Optional `:fill :size :bold :italic :underline :strikethrough` override only those attributes. An emoji outside the basic multilingual plane counts as two code units.

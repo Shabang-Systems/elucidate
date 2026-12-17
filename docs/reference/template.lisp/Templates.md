@@ -1,0 +1,14 @@
+# Template records
+
+A template is a complete record inside `:templates`. The editor uses the pair of name and kind for lookup. Saving again replaces that pair.
+
+| Field | Meaning |
+| --- | --- |
+| `:name` | Nonblank single-line string |
+| `:kind` | `slide text rectangle circle frame image html math line sketch pen`. Use the drawing tool for a path. |
+| `:root` | Original target UUID |
+| `:objects` | Ordered pairs of object UUID and full [scene object](../api.md#scene) |
+| `:slide` | Optional slide with geometry, name, children, background, opacity and gradient |
+| `:animation` | Optional [Animation](../types/Animation.md) for the slide, with string-keyed maps for embedded UUIDs |
+
+Applying a slide template keeps the target slide identity and position. Child IDs, groups and internal animation IDs are remapped. Connections to other slides stay in the surrounding deck. A text template preserves the destination's text. Use the editor to save an example before copying nested templates. Referenced media must remain in [assets](../assets/index.md).

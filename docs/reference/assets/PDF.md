@@ -1,0 +1,13 @@
+# PDF assets
+
+A PDF import can yield many ordinary objects on one page. All extracted objects for the same document refer to the original PDF by relative path in their Org drawers.
+
+```org
+** Text
+:PROPERTIES:
+:PDF: [[file:assets/chart.pdf]]
+:END:
+Revenue
+```
+
+The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
