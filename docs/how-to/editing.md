@@ -50,6 +50,8 @@ Select one or more images. Under **Crop**, drag an edge value or type a percenta
 
 ## Adjust lettering and gradients
 
+After resizing a free-standing text box, select it in Design and turn on **Auto-size text** to fit its contents again. Turn it off to keep the current dimensions as you type.
+
 In **Typography**, the horizontal arrow beside line height adjusts letter spacing in pixels. Negative values bring letters closer. Hold Shift while dragging for tenths of a pixel.
 
 Choose **Gradient → Custom** to enter an angle. Turn on **Scale with box** to stretch the gradient as the box changes shape. Turn it off to keep the angle fixed on the canvas.

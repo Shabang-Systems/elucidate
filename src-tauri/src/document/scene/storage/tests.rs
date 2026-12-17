@@ -658,6 +658,12 @@ fn first_manual_resize_locks_both_text_dimensions_until_undo() {
     f.0.history.undo();
     f.0.history.undo();
     assert!(f.0.history.current().scene == grown);
+    for enabled in [false, true] {
+        f.edit(json!({"type":"setText","id":id,"text":"A","autoSize":enabled,"size":[90,48]}));
+        let scene = &f.0.history.current().scene;
+        assert_eq!(scene.objects[&id].width, if enabled { 90. } else { 412. });
+        assert!(Session::open(f.0.root.clone(), 800.).history.current().scene == *scene);
+    }
 }
 
 #[test]

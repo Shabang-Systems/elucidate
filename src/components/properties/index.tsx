@@ -19,6 +19,7 @@ import { AlignmentFields } from "./alignment";
 import { EffectFields } from "./effects";
 import { PaintFields } from "./paint";
 import { TextFormatFields } from "./text-format";
+import { measureTextSize } from "../text-metrics";
 import { TypographyFields } from "./typography";
 
 function PropertyTray({ children }: { children: ReactNode }) {
@@ -71,6 +72,8 @@ export default function Properties({ ids }: { ids: string[] }) {
       ? [selectionType(typography, typography.runs, 0, content.text.length)] : [typography];
   });
   const type = saved.find(style => style.typography)?.typography;
+  const single = ids.length === 1 ? objects[ids[0]] : undefined;
+  const text = single?.content.kind === "text" && !single.frame ? single.content : undefined;
   const clearPreview = () => dispatch(previewStyle(null));
   const update = (patch: StylePatch, live = false) => {
     const styles = styleChanges(objects, ids, patch);
@@ -91,6 +94,15 @@ export default function Properties({ ids }: { ids: string[] }) {
         clearPreview={clearPreview} update={(typography, live) => update({ typography }, live)}>
         <TextFormatFields types={emphasis} update={update} />
       </TypographyFields>
+      {!animating && text && <label className="flex cursor-pointer items-center gap-2">
+        <input type="checkbox" className="accent-tool-active" checked={!!text.autoSize}
+          onChange={event => {
+            const autoSize = event.target.checked;
+            dispatch(editScene({ type: "setText", id: ids[0], text: text.text, autoSize,
+              size: autoSize ? measureTextSize(text.text, type) : undefined }));
+          }} />
+        {STRINGS.properties.autoSize}
+      </label>}
       <hr className="border-control-edge" />
     </>}
     {paths.length > 0 && <CapFields paths={paths} update={update} clearPreview={clearPreview} />}

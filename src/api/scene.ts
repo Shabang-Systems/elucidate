@@ -52,7 +52,7 @@ export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryE
   | { type: "arrange"; ids: string[]; action: Arrangement }
   | { type: "deleteItems"; ids: string[] }
   | ResizeEdit
-  | { type: "setText"; id: string; text: string; runs?: TextRun[]; size?: [number, number] } | { type: "setNotes"; id: string; notes: string } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
+  | { type: "setText"; autoSize?: boolean; id: string; text: string; runs?: TextRun[]; size?: [number, number] } | { type: "setNotes"; id: string; notes: string } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
   | { type: "addSlide" | "moveSlide" }
   | { type: "addObject"; width: number; height: number; content: Content; absolute?: boolean; pointer?: Point }
   | { type: "moveObject"; absolute?: boolean; pointer: Point }
@@ -230,6 +230,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     const object = state.objects[id];
     if (object?.content.kind !== "text") return;
     object.content.text = payload.text;
+    if (payload.autoSize !== undefined) object.content.autoSize = payload.autoSize;
     if (payload.runs) {
       const style = object.style ?? defaultText;
       if (style.typography) object.style = { ...style, typography: { ...style.typography, runs: payload.runs } };

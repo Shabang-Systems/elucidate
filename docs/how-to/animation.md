@@ -39,6 +39,10 @@ Click a movement or visibility link. **Offset** delays its start in seconds. **C
 
 To name a keyframe, click the timeline interval leading to it and enter a name. Hover over the keyframe to read it. To dim one paragraph, select its text box and drag the percentage beside that paragraph in Animate.
 
+In Animate, open **Content scale** to stretch the artwork horizontally or vertically inside its current box. Set both values to 100% to restore the original proportions.
+
+For a rotation from 0° to 360°, open the movement link and enable **Preserve full turns**. Otherwise the shortest path between those angles is zero. Separate rotation timing already preserves turns.
+
 ## Finish a presentation
 
 Click a slide connector to choose **Through black** for Fade or Cut, **Stagger fades** for unmatched objects in Morph, or a saved **Variant** for Random. To exit playback automatically, select the final slide by its border in Design and enable **End after**. Enter the seconds to wait after the last build.

@@ -60,6 +60,11 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
         }} />
       {s.separateRotation}
     </label>}
+    {patch?.rotation !== undefined && !patch.rotationTiming && <label className="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" className="accent-tool-active" checked={!!timing.spin}
+        onChange={event => update({ ...timing, spin: event.target.checked })} />
+      {s.fullRotation}
+    </label>}
     {patch?.rotationTiming && <div className="grid grid-cols-2 gap-1">
       {[s.transition, s.rotation].map((label, i) =>
         <button key={label} type="button" aria-pressed={spin === !!i}

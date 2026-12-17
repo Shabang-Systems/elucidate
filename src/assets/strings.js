@@ -124,6 +124,7 @@ export const STRINGS = {
     fixed: "Fixed", fill: "Fill", hug: "Hug",
   },
   properties: {
+    autoSize: "Auto-size text",
     bulletGap: "Bullet gap",
     bulletStyle: "Bullet style", bullets: { none: "None", disc: "Disc", ring: "Ring", square: "Square", dash: "Dash", diamond: "Diamond", number: "Numbered" },
     markers: { number: "{n}.", none: "", disc: "•", ring: "◦", square: "▪", dash: "–", diamond: "◆" },
@@ -183,6 +184,7 @@ export const STRINGS = {
     linkLabel: (from, to) => `${from} → ${to}`,
     emphasis: "Emphasis", hue: "Hue shift", temporaryOpacity: "Opacity",
     colorSpace: "Color space", rgb: "RGB", oklab: "Oklab",
+    fullRotation: "Preserve full turns", stretchContent: "Content scale", scaleX: "Horizontal", scaleY: "Vertical",
     separateRotation: "Separate rotation timing", cycles: "Cycles", autoReverse: "Auto-reverse", blinks: "Blinks", delay: "Delay", duration: "Duration", offset: "Offset", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",
     smoothStart: "Smooth start", smoothEnd: "Smooth end",
     eases: { cut: "Cut", linear: "Linear", smooth: "Smooth", glide: "Glide", quadratic: "Quadratic", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", spring: "Spring", bezier: "Bézier" },

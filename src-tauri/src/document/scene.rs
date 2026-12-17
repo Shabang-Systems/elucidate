@@ -309,6 +309,8 @@ pub(crate) enum Edit {
     },
     SetText {
         id: String,
+        #[serde(rename = "autoSize")]
+        auto_size: Option<bool>,
         runs: Option<Vec<style::TextRun>>,
         text: String,
         size: Option<[f64; 2]>,
@@ -562,6 +564,7 @@ impl Scene {
             }
             Edit::SetText {
                 id,
+                auto_size: sizing,
                 text,
                 size,
                 runs,
@@ -580,6 +583,9 @@ impl Scene {
                     .map(|_| text.encode_utf16().count())
                     .unwrap_or_default();
                 *value = text;
+                if let Some(enabled) = sizing {
+                    *auto_size = enabled;
+                }
                 if *auto_size {
                     object.set_intrinsic_size(size)?;
                 }
@@ -981,6 +987,7 @@ mod content_tests {
         let edit = serde_json::from_value(circle).unwrap();
         Command::Edit { edit }.apply(&mut history).unwrap();
         let edit = Edit::SetText {
+            auto_size: None,
             id: "b".into(),
             text: "invalid".into(),
             runs: None,

@@ -11,12 +11,24 @@ export function PoseFields({ id }: { id: string }) {
   const { change } = useCel();
   const content = item.content;
   const text = content.kind === "text";
-  if (!text && content.kind !== "path") return null;
   const lines = text ? content.text.split("\n") : [];
   const heading = <h2 className="flex items-center gap-1.5 font-semibold">
     {STRINGS.editor.text}
   </h2>;
   return <section className="grid gap-2" aria-label={s.properties}>
+    <details>
+      <summary className="cursor-pointer">{s.stretchContent}</summary>
+      {[s.scaleX, s.scaleY].map((label, i) => <div key={label} className="mt-1 grid grid-cols-2 items-center gap-1">
+        <span className="text-control-muted">{label}</span>
+        <NumberField label={label} unit={STRINGS.properties.percent} min={0.01} max={10000}
+          value={100 * (item.stretch?.[i] ?? 1)} onChange={(value, preview) => {
+            if (preview) return;
+            const stretch: [number, number] = [...(item.stretch ?? [1, 1])];
+            stretch[i] = value / 100;
+            change(id, { stretch });
+          }} />
+      </div>)}
+    </details>
     {text && heading}
     {lines.length > 1 && <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>
       <div key={i} className="grid grid-cols-[minmax(0,1fr)_5rem] gap-1">
