@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { emptyAnimation } from "../src/api/animation";
 import { builds, connect, type Page } from "../src/api/import/timing";
-import { playbackDuration, setLinkTiming } from "../src/api/cels/timing";
+import { linkProgress, linkTiming, playbackDuration, setLinkTiming } from "../src/api/cels/timing";
 
 // Exercise the same DrawingML lookup interface in Bun without a browser DOM.
 function node(localName: string, attrs: Record<string,string> = {}, ...children: Element[]): Element {
@@ -98,11 +98,23 @@ test("PowerPoint runs preserve emoji and inline emphasis across source run bound
   expect(pieces.filter(p => p.underline).map(p => p.size)).toEqual([40, 40]);
 });
 
+test("through-black is retained only for fades that request it", () => {
+  for (const thruBlk of ["0", "1", "true", "false"]) {
+    const animation = structuredClone(emptyAnimation);
+    const transition = node("transition", {spd:"slow"}, node("fade", {thruBlk}));
+    connect(animation, page("a", ["x"]), page("b", ["y"], transition));
+    const [route] = Object.values(animation.slideLinks!);
+    expect(!!route.throughBlack).toBe(thruBlk === "1" || thruBlk === "true");
+    expect(playbackDuration(Object.values(animation.transitions)[0])).toBe(1);
+  }
+});
+
 test("untimed Morph uses half a second and shortening the slide also retimes inherited movement", () => {
   const animation = structuredClone(emptyAnimation);
   connect(animation, page("a", ["x"]), page("b", ["y"], node("transition", {}, node("morph"))));
   const [step] = Object.values(animation.transitions);
   expect(playbackDuration(step)).toBe(.5);
+  expect(linkProgress(linkTiming(step, "y"), .5, .5)).toBeCloseTo(.74, 1);
   setLinkTiming(step, "b", { ease: "ease", duration: .25 }, "b");
   expect(playbackDuration(step)).toBe(.25);
   setLinkTiming(step, "y", { ease: "linear", duration: .4 }, "b");
@@ -121,7 +133,7 @@ test("round-trip advance belongs to source, duration to destination and other ed
   const [key, link] = Object.entries(next.slideLinks!)[0];
   link.automatic = true;
   link.delay = 1.75;
-  setLinkTiming(next.transitions[key], "b", { ease: "ease", duration: 1.25 }, "b");
+  setLinkTiming(next.transitions[key], "b", { ...linkTiming(next.transitions[key], "b"), duration: 1.25 }, "b");
   const changes = timingEdits(original, next, addresses)!;
   expect(changes.get("one")?.advance).toEqual(link);
   expect(changes.get("two")?.duration).toBe(1.25);

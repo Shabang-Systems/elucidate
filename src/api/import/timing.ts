@@ -92,8 +92,11 @@ export function connect(data: Animation, from: Page, to: Page) {
   const speed = to.transition?.getAttribute("spd");
   const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
   step.duration = morph || fade ? duration : 0;
-  step.ease = morph ? "ease" : step.duration ? "linear" : "cut";
-  step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
+  // Morph accelerates early and settles gradually. Keep the measured curve
+  // on the incoming link so the timing editor can adjust it normally.
+  step.ease = morph ? "bezier" : step.duration ? "linear" : "cut";
+  if (morph) step.curve = [0.21, 0, 0.34, 1];
+  step.changes[target] = {timing:{ease:step.ease,duration:step.duration,curve:step.curve}};
   if (!morph) return;
   // Reserve explicit identities before a nearby lookalike can claim a layer.
   const candidates = new Set(from.sheet.items);

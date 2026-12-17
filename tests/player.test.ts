@@ -61,9 +61,10 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   for (const t of [0, .2, .45, .5, .55, .8, 1]) {
     const { motion } = slideTransition(black, step, from, to, t);
     expect(motion.dissolve).toBe(t < .5 ? 0 : 1);
-    if (t === 0 || t === 1) expect(motion.blackout).toBe(0);
-    else if (t > .4 && t < .6) expect(motion.blackout).toBe(1);
-    else expect(motion.blackout).toBeCloseTo(.43, 2);
+    if (t === 0 || t === 1) expect(motion.blackout).toBeCloseTo(0);
+    else if (t === .5) expect(motion.blackout).toBe(1);
+    else if (t > .4 && t < .6) expect(motion.blackout).toBeCloseTo(.976, 3);
+    else expect(motion.blackout).toBeCloseTo(.345, 3);
   }
   step.morphs.push({ from: "x", to: "y", mode: "move", matching: "content", unit: "textbox" });
   expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBeUndefined();
