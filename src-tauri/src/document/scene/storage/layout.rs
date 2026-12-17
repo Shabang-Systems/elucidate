@@ -45,6 +45,9 @@ impl From<&Document> for Layout {
                 width: o.frame.is_none().then_some(o.width),
                 height: o.frame.is_none().then_some(o.height),
                 sizing: o.sizing.clone(),
+                // Inferred defaults are written out for file editors. Preserve
+                // an explicit assignment even when it has the same values.
+                explicit_style: o.style.as_ref().is_some_and(|s| *s == (&o.content).into()),
                 style: Some(o.style.clone().unwrap_or_else(|| (&o.content).into())),
                 ..Default::default()
             };

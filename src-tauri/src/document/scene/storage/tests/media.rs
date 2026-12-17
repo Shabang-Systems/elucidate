@@ -225,3 +225,16 @@ fn equation_artwork_is_optional_layout_data() {
     let value = serde_json::to_value(&f.0.history.current().scene.objects[&id]).unwrap();
     assert_eq!(value["content"], json!({"kind":"math","source":"x^3"}));
 }
+
+#[test]
+fn assigned_default_paint_survives_reopen() {
+    let mut f = Fixture::new();
+    let id = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"addObject","id":id,"origin":{"x":10,"y":10},
+        "width":100,"height":80,"content":{"kind":"rectangle"}}));
+    let style = style::Style::from(&f.0.history.current().scene.objects[&id].content);
+    f.edit(json!({"type":"setStyle","styles":{(id.clone()):style}}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert_eq!(restored.history.current().scene.objects[&id].style, Some(style));
+}

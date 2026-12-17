@@ -32,6 +32,8 @@ pub(super) struct Layer {
     pub width: Option<f64>,
     pub height: Option<f64>,
     pub style: Option<Style>,
+    #[serde(default, rename = "explicitStyle", skip_serializing_if = "std::ops::Not::not")]
+    pub explicit_style: bool,
     pub arc: Option<CircularArc>,
     pub nodes: Option<Vec<Knot>>,
     pub closed: Option<bool>,
@@ -157,7 +159,7 @@ impl Field {
                 (other, _) => other,
             };
         }
-        if style != default {
+        if l.explicit_style || style != default {
             object.set_style(style)?;
         }
         Ok(object)
