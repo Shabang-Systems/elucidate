@@ -20,7 +20,7 @@ export function presentationNode(parent: Element, tag: string, attributes: Recor
 export function shapePlan(item: Layer, scale: number) {
   const { content, rotation = 0 } = item;
   const style = item.style ?? (content.kind === "text" ? defaultText : content.kind === "path" ? defaultPath : defaultCircle);
-  if (item.frame || item.groups?.length || item.pdf || item.show === false || item.paragraphs?.length ||
+  if (item.frame || item.pdf || item.show === false || item.paragraphs?.length ||
       (style.effect && style.effect !== "none") || (style.blend && style.blend !== "normal") ||
       (style.gradient && style.gradient.kind !== "none")) return;
   const color = (value: string) => {

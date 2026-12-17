@@ -2,10 +2,11 @@ import type { Scene } from "../scene";
 import type { Addresses } from "./original";
 import { equivalent } from "./equivalent";
 import { property, writeFill } from "./write-paint";
+import { groupSpans, insertGroup } from "./write-groups";
 import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
-type Insertion = { key?: string; item: Scene["objects"][string]; before?: string };
+export type Insertion = { key?: string; item: Scene["objects"][string]; before?: string };
 export type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[] };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
@@ -13,6 +14,7 @@ export type SlidePatch = { name?: string | null; background?: string; insertions
 export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) {
   const edits = new Map<string, SlidePatch>();
   if (!equivalent(original.order, scene.order)) return;
+  const existingGroups = new Set(original.objectOrder.flatMap(id => original.objects[id].groups ?? []));
   for (const id of scene.order) {
     const before = original.slides[id], after = scene.slides[id];
     if (!before || !after || !addresses[id]) return;
@@ -30,7 +32,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
           if (!anchor) return;
         } else {
           const item = scene.objects[key];
-          if (!item || item.parent !== id) return;
+          if (!item || item.parent !== id || item.groups?.some(group => existingGroups.has(group))) return;
           insertions.push({ item, before: anchor });
         }
       }
@@ -69,11 +71,21 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
       next = Math.max(next, Number(id) + 1);
       if (shape.parentElement === tree) nodes.set(id, shape);
     }
+    const spans = groupSpans(slide.insertions);
+    const groups = new Map<string, Element>();
     for (const addition of slide.insertions) {
-      const before = addition.before ? nodes.get(addition.before) : undefined;
+      let before = addition.before ? nodes.get(addition.before) : undefined;
       if (addition.before && !before) return false;
+      let parent = tree;
+      for (const key of addition.item.groups ?? []) {
+        const span = spans.get(key);
+        if (!span) continue;
+        if (!groups.has(key)) groups.set(key, insertGroup(parent, span.members, next++, scale, before));
+        parent = groups.get(key)!;
+        before = undefined;
+      }
       if (addition.key) ids?.set(addition.key, next);
-      if (!insertShape(tree, addition.item, next++, scale, before, links)) return false;
+      if (!insertShape(parent, addition.item, next++, scale, before, links)) return false;
     }
   }
   return true;

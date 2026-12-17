@@ -340,3 +340,34 @@ test("each paragraph build targets only rows changed on that click", () => {
   expect(visibilityBuilds(data, "slide")).toEqual(steps);
   expect(xml.getElementsByTagNameNS("*", "bldP").length).toBe(1);
 });
+
+test("nested native groups preserve slide coordinates and leaf animation IDs", () => {
+  const tree = node("spTree"), root = node("sld", {}, node("cSld", {}, tree));
+  const ids = new Map<string, number>();
+  const insertions = [["outer", "inner"], ["outer", "inner"], ["outer"], []].map((groups, i) => ({
+    key: String(i), item: { x: 10 + i * 100, y: -50, width: 80, height: 40, parent: "slide",
+      groups, content: { kind: "rectangle" as const } },
+  }));
+  expect(writeSlide(root, { insertions }, .5, undefined, ids)).toBe(true);
+  const groups = tree.getElementsByTagNameNS("*", "grpSp");
+  expect(groups.length).toBe(2);
+  expect(tree.children.length).toBe(2);
+  for (const [i, group] of Array.from(groups).entries()) {
+    const transform = group.getElementsByTagNameNS("*", "xfrm")[0];
+    expect(Array.from(transform.children, n => n.localName)).toEqual(["off", "ext", "chOff", "chExt"]);
+    for (const index of [0, 2]) {
+      expect(transform.children[index].getAttribute("y")).toBe("-100");
+      expect(transform.children[index + 1].getAttribute("cx")).toBe(i ? "360" : "560");
+    }
+  }
+  expect([...ids.values()]).toEqual([3, 4, 5, 6]);
+});
+
+test("groups split across unrelated layers preserve the stacking order", () => {
+  const tree = node("spTree"), root = node("sld", {}, node("cSld", {}, tree));
+  const insertions = [["g"], [], ["g"], ["g"]].map(groups => ({ item: {
+    x: 0, y: 0, width: 80, height: 40, parent: "slide", groups, content: { kind: "circle" as const },
+  }}));
+  expect(writeSlide(root, { insertions })).toBe(true);
+  expect(Array.from(tree.children, n => n.localName)).toEqual(["sp", "sp", "sp", "sp"]);
+});
