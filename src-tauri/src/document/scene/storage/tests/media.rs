@@ -110,6 +110,7 @@ fn math_edits_update_intrinsic_size_on_the_displayed_keyframe() {
         assert_eq!(
             obj.content,
             Content::Math {
+                artwork: None,
                 source: source.into()
             }
         );
@@ -186,4 +187,35 @@ fn local_import_fixture() {
             assert_eq!(&actual.transitions[id], step, "transition {id}");
         }
     }
+}
+
+#[test]
+fn equation_artwork_is_optional_layout_data() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Math slide\n");
+    let id = Uuid::new_v4().to_string();
+    f.edit(
+        json!({"type":"addObject","id":id,"origin":{"x":100,"y":100},"width":200,"height":80,
+        "content":{"kind":"math","source":"x^2","artwork":{"src":"assets/math.png",
+            "stamp":4080683584u32,"x":-0.1,"y":0.,"width":1.1,"height":1.}}}),
+    );
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(raw.org.contains("x^2") && !raw.org.contains("math.png"));
+    assert!(raw.lisp.contains("assets/math.png"));
+    f.edit(json!({"type":"setMath","id":id,"source":"x^3"}));
+    let edited = Files::read(&f.0.root).unwrap();
+    assert!(edited.org.contains("x^3"));
+    assert_eq!(edited.lisp, raw.lisp);
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert_eq!(
+        reopened.history.current().scene,
+        f.0.history.current().scene
+    );
+    f.replace(
+        "layout.lisp",
+        &raw.lisp.replace("assets/math.png", "assets/../bad.png"),
+    );
+    let value = serde_json::to_value(&f.0.history.current().scene.objects[&id]).unwrap();
+    assert_eq!(value["content"], json!({"kind":"math","source":"x^3"}));
 }

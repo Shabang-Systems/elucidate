@@ -1,3 +1,5 @@
+import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
+import { labelBoundary } from "../src/api/import/math-label";
 import { expect, test } from "bun:test";
 import { emptyAnimation } from "../src/api/animation";
 import { builds, connect, type Page } from "../src/api/import/timing";
@@ -628,4 +630,28 @@ test("PowerPoint markers retain independent dimensions and clear an existing end
   const updated = shapeLayer(line, box, palette, 1)?.style;
   expect(updated?.endCap).toBe("flat");
   expect(updated?.endCapSize).toBeUndefined();
+});
+
+test("Office Math artwork retains the shape inset and only matches its original formula and fill", () => {
+  const frame = { x: 20, y: 10, width: 100, height: 50 };
+  const text = { x: 30, y: 15, width: 80, height: 40 };
+  expect(artworkBox(frame, text, [-.1,0,.1,0])).toEqual({x:-.25,y:-.125,width:1.25,height:1.25});
+  expect(artworkBox(frame, {...text,width:0}, [0,0,0,0])).toBeUndefined();
+  expect(artworkBox(frame, text, [1,0,0,0])).toBeUndefined();
+  expect(artworkBox(frame, text, [0,-100,0,0])).toBeUndefined();
+  const stamp = artworkStamp("x^2", "#012345");
+  expect(artworkStamp("x^2", "#012345")).toBe(stamp);
+  expect(artworkStamp("x^3", "#012345")).not.toBe(stamp);
+  expect(artworkStamp("x^2", "#012346")).not.toBe(stamp);
+});
+
+test("a substituted inline label needs clear space before the tall delimiter", () => {
+  const data = new Uint8ClampedArray(10*10*4);
+  const image = { data, width: 10, height: 10 };
+  for (const pixel of [51,52,54,55]) data[pixel*4+3] = 255;
+  expect(labelBoundary(image)).toBeUndefined();
+  for (const pixel of [57,58,9]) data[pixel*4+3] = 255;
+  expect(labelBoundary(image)).toEqual({first:1, split:7});
+  for (const pixel of [53,56]) data[pixel*4+3] = 1;
+  expect(labelBoundary(image)).toBeUndefined();
 });

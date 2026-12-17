@@ -52,6 +52,7 @@ impl From<&Document> for Layout {
                 Content::Text {
                     auto_size: true, ..
                 } => layer.auto_size = Some(true),
+                Content::Math { artwork, .. } => layer.artwork = artwork.clone(),
                 Content::Frame { layout } => layer.layout = Some(layout.clone()),
                 Content::Circle { arc } => layer.arc = *arc,
                 Content::Path { nodes, closed, .. } => {

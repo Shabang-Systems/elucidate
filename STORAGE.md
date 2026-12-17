@@ -140,6 +140,8 @@ Later edits use the same UUID under `:changes` in `warp.lisp`. For example, a ch
 
 Keep original files in the package’s `assets/` directory. An image heading contains an Org link. HTML uses a source block. Math uses an unnumbered LaTeX equation that Org can preview. The Math editor shows only the expression inside the environment.
 
+An imported Office Math object can have an optional `:artwork` entry in `layout.lisp`. Its `:src` points to a local compatibility image in `assets/`. Its position and dimensions are fractions of the equation box and may extend past the edges. The unsigned 32-bit `:stamp` is FNV-1a over UTF-16 code units of the source, a zero separator and the fill string. Editing the formula or fill bypasses a stale preview. Removing the image leaves the Org formula editable.
+
 ```org
 ** Image
 [[file:assets/plot.png]]

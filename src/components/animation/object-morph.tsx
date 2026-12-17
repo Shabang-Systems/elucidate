@@ -1,3 +1,5 @@
+import { artworkStamp } from "../../api/media/math-artwork";
+import { defaultText } from "../../api/style";
 import { interpolateLine } from "../../api/cels/line";
 import { mergeFields } from "../../api/cels/values";
 import { SceneObject } from "../scene-object";
@@ -33,12 +35,17 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   const end = { x: to.x + to.width/2, y: to.y + to.height/2 };
   const x = mix(start.x, end.x, t), y = mix(start.y, end.y, t);
   const angle = mixAngle(from.rotation ?? 0, to.rotation ?? 0, t);
+  // Imported Move links carry the original equation ink with the box.
+  // Explicit Morph still interpolates the editable glyph contours.
+  const moveArtwork = mode === "move" && from.content?.kind === "math" && to.content?.kind === "math"
+    && from.content.artwork?.stamp === artworkStamp(from.content.source, from.style?.fill ?? defaultText.fill)
+    && to.content.artwork?.stamp === artworkStamp(to.content.source, to.style?.fill ?? defaultText.fill);
   let body: ReactNode;
   // Keep both HTML documents mounted across the first and last ticks.
   if (mode !== "crossfade" && from.content?.kind === "html" && to.content?.kind === "html") {
     body = <HtmlMorph from={{...from,source:from.content.source}} to={{...to,source:to.content.source}} progress={t} />;
   } else if (t === 0 || t === 1) body = t === 0 ? source : target;
-  else if (mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
+  else if (!moveArtwork && mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
     body = <MathMorph from={from} to={to} progress={t} />;
   } else if (mode === "move" && from.content?.kind === "path" && from.content.tool === "line" &&
       to.content?.kind === "path" && to.content.tool === "line") {
@@ -55,10 +62,10 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
     const move = mode === "move";
     const place = (item: Item, center: {x:number;y:number}) => move ?
       `translate(${x} ${y}) scale(${mix(from.width,to.width,t)/item.width} ${mix(from.height,to.height,t)/item.height}) translate(${-center.x} ${-center.y})` : undefined;
-    body = <>
+    body = <g style={moveArtwork ? {isolation:"isolate"} : undefined}>
       <g opacity={1 - t} transform={place(from, start)}>{source}</g>
-      <g opacity={t} transform={place(to, end)}>{target}</g>
-    </>;
+      <g opacity={t} transform={place(to, end)} style={moveArtwork ? {mixBlendMode:"plus-lighter"} : undefined}>{target}</g>
+    </g>;
   } else if (a && b) body = <TextMorph leftText={left} rightText={right} from={from} to={to} morph={morph} progress={t} />;
   else body = <OutlineMorph morph={morph} progress={t}
     from={a ? { ...from, content: { kind: "text", text: left } } : from}

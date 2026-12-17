@@ -7,10 +7,19 @@ import { STRINGS } from "../assets/strings.js";
 async function playerHtml(scene: Scene) {
   const { library, alignment, ...deck } = scene;
   const sources = new Set(fontSources(deck.objects, deck.animation));
-  for (const { content } of Object.values(deck.objects)) if (content.kind === "image") sources.add(content.src);
+  const previews = new Set<string>();
+  for (const { content } of Object.values(deck.objects)) {
+    if (content.kind === "image") sources.add(content.src);
+    if (content.kind === "math" && content.artwork) previews.add(content.artwork.src);
+  }
   const assets: Record<string, string> = {};
   for (const src of sources) {
     assets[src] = await dataUrl(await readAsset(src));
+  }
+  for (const src of previews) {
+    if (sources.has(src)) continue;
+    const blob = await readAsset(src).catch(() => null);
+    if (blob) assets[src] = await dataUrl(blob);
   }
   const { js, css } = await import("virtual:player");
   const json = JSON.stringify({ deck, assets }).replace(/</g, "\\u003c");

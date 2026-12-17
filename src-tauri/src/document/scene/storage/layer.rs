@@ -18,6 +18,7 @@ pub(super) struct Layer {
     pub pdf_index: Option<usize>,
     #[serde(rename = "pdfPage")]
     pub pdf_page: Option<usize>,
+    pub artwork: Option<super::super::MathArtwork>,
     pub gradient: Option<super::super::style::Gradient>,
     pub background: Option<String>,
     pub layout: Option<Flex>,
@@ -84,6 +85,7 @@ impl Field {
                 source: self.text.clone(),
             },
             Kind::Math => Content::Math {
+                artwork: l.artwork.clone().filter(super::super::MathArtwork::valid),
                 source: self.text.clone(),
             },
             Kind::Rectangle => Content::Rectangle,

@@ -38,6 +38,28 @@ pub(crate) struct Scene {
     canvas_id: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct MathArtwork {
+    src: String,
+    stamp: u32,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+impl MathArtwork {
+    fn valid(&self) -> bool {
+        storage::valid_asset(&self.src, false)
+            && self.width > 0.
+            && self.height > 0.
+            && [self.x, self.y, self.width, self.height]
+                .iter()
+                .all(|n| n.abs() <= 16.)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum Content {
@@ -51,6 +73,8 @@ pub(crate) enum Content {
     },
     Math {
         source: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artwork: Option<MathArtwork>,
     },
     Frame {
         #[serde(default)]
@@ -538,7 +562,11 @@ impl Scene {
             }
             Edit::SetHtml { id, source } => self.set_source(&id, Content::Html { source }, None),
             Edit::SetMath { id, source, size } => {
-                self.set_source(&id, Content::Math { source }, size)
+                let artwork = match &self.objects.get(&id).ok_or("unknown_object")?.content {
+                    Content::Math { artwork, .. } => artwork.clone(),
+                    _ => return Err("wrong_source_type"),
+                };
+                self.set_source(&id, Content::Math { source, artwork }, size)
             }
             Edit::AddObject {
                 id,

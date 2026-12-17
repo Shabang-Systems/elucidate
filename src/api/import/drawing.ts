@@ -1,3 +1,4 @@
+import { artworkBox, artworkStamp } from "../media/math-artwork";
 import type { Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
@@ -63,6 +64,27 @@ export class Drawing {
         const shape = fill && path ? { ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path,fill)} }
           : shapeLayer(node,box,this.palette,scale);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
+        const label = text?.label;
+        if (label) delete text.label;
+        if (text?.content.kind === "math" && text.style && node.parentElement?.localName === "Choice") {
+          const fallback = child(node.parentElement.parentElement ?? undefined, "Fallback");
+          const other = Array.from(fallback?.children ?? []).find(el => first(el,"cNvPr")?.getAttribute("id") === id);
+          const image = child(child(other,"spPr"), "blipFill");
+          const ref = this.links.get(first(image,"blip")?.getAttribute("r:embed") ?? "");
+          const rect = first(image,"fillRect");
+          const bounds = artworkBox(box, text, ["l","t","r","b"].map(k => num(rect,k)/100000));
+          if (image && bounds && ref?.toLowerCase().endsWith(".png") && !child(image,"tile")) {
+            try {
+              const src = await this.pictures.save(ref, image, label && {
+                ...label, x: bounds.x * text.width, width: bounds.width * text.width,
+                y: bounds.y * text.height, height: bounds.height * text.height, lineHeight: text.height,
+              });
+              text.content.artwork = { ...bounds, src, stamp: artworkStamp(text.content.source, text.style.fill) };
+            } catch {
+              // A missing compatibility image cannot invalidate editable Office Math.
+            }
+          }
+        }
         layers = [];
         const membership = shape && text ? [...groups,crypto.randomUUID()] : groups;
         for (const art of [shape,text]) {

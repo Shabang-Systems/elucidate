@@ -80,6 +80,10 @@ impl Scene {
             Content::Circle { .. } if width == height => Change::AddCircle,
             Content::Text { .. } => Change::AddText,
             Content::Image { src } if valid_asset(src, false) => Change::AddObject,
+            Content::Math {
+                artwork: Some(image),
+                ..
+            } if !image.valid() => return Err("invalid_asset"),
             Content::Html { .. } | Content::Math { .. } | Content::Rectangle => Change::AddObject,
             Content::Frame { .. } => Change::AddFrame,
             _ => return Err("invalid_scene_edit"),

@@ -1,3 +1,4 @@
+import type { MathLabel } from "./math-label";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
@@ -25,7 +26,7 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
 
 const faces = new Map<string,string>();
 const measure = document.createElement("canvas").getContext("2d")!;
-export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number): Artwork | undefined {
+export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number): (Artwork & { label?: MathLabel }) | undefined {
   const body = child(chain[0],"txBody");
   if (!body) return;
   const paragraphs = Array.from(body.children).filter(n => n.localName === "p");
@@ -95,7 +96,10 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
           // Keep unsupported source editable using its original text box.
         }
       }
-      return {...area,content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
+      const label = child(child(p,"r"),"t")?.textContent;
+      const substitute = font !== requested && face === "regular" && type.align === "left" &&
+        height > 2*size && label && source.startsWith("\\textsf{" + label + "}\\left(");
+      return {...area, ...(substitute ? {label:{text:label, font, size, fill}} : {}),content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
     }
   }
   let text = "";

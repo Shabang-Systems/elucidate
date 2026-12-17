@@ -578,7 +578,7 @@ impl Scene {
                 if let Content::Image { src } = content {
                     writeln!(out, "[[file:{src}]]").unwrap();
                 }
-                if let Content::Html { source } | Content::Math { source } = content {
+                if let Content::Html { source } | Content::Math { source, .. } = content {
                     let html = matches!(content, Content::Html { .. });
                     let (begin, end) = if html { HTML } else { EQUATION };
                     writeln!(out, "{begin}").unwrap();

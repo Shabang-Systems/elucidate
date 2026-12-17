@@ -75,6 +75,12 @@ impl Object {
         }
         let mut object: Object = serde_json::from_value(value).map_err(|_| "invalid_pose")?;
 
+        if let (Content::Math { artwork: a, .. }, Content::Math { artwork: b, .. }) =
+            (&self.content, &object.content)
+            && a != b
+        {
+            return Err("invalid_asset");
+        }
         if matches!(&object.content,Content::Image{src} if !super::super::storage::valid_asset(src,false))
         {
             return Err("invalid_asset");

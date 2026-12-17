@@ -71,6 +71,10 @@ export function useMedia() {
       if (kind === "html") dispatch(editScene({ type: "setHtml", id, source }));
       else {
         const box = store.getState().slides.objects[id];
+        if (source === editor.source) {
+          open(undefined);
+          return;
+        }
         const natural = mathSize(source);
         let scale = 1;
         if (editor.source) {
