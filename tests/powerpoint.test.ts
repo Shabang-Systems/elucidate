@@ -503,6 +503,21 @@ test("smooth PowerPoint starts and stops retain asymmetric rates when rebuilt", 
   expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9"}])).toEqual(steps);
 });
 
+test("PowerPoint blinds keep their axis when entering and exiting on the same layer", () => {
+  const steps = ["horizontal", "vertical"].flatMap(axis => [true, false].map(show => ({
+    automatic: false, delay: 0, effects: [{ target: "9", period: 1000, show, filter: `blinds(${axis})` }],
+  })));
+  const xml = node("sld");
+  writeBuilds(xml, steps, new Map([["9", 9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, page("s", ["9"]), xml);
+  const changes = data.sequences.s.map(f => data.transitions[f.id].changes["9"]);
+  expect(changes.map(c => c.show ? c.appear : c.disappear)).toEqual([
+    "blindsHorizontal", "blindsHorizontal", "blindsVertical", "blindsVertical",
+  ]);
+  expect(nativeBuilds(data, "s")).toEqual(steps);
+});
+
 test("wipes and fades release their masks before the next click on the same object", () => {
   const xml = node("sld");
   const steps = ["wipe(up)", "wipe(right)", "fade"].map((filter, i) => ({

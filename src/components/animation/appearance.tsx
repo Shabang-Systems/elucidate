@@ -26,6 +26,17 @@ export function Appearance({ item, progress, effect, children, unit }: Props) {
     children = <path transform={`translate(${path.x} ${path.y})`} d={path.d} pathLength={1} strokeDasharray={`${t} 1`}
       stroke={temporary ? style.fill : style.stroke} strokeWidth={temporary ? 2 * (1 - fill) : style.strokeWidth}
       strokeLinejoin="round" fill={style.fill} fillRule="evenodd" fillOpacity={fill} pointerEvents="none" />;
+  } else if (effect === "blindsHorizontal" || effect === "blindsVertical") {
+    // PowerPoint reveals six equal strips, each from its own top or left edge.
+    const vertical = effect === "blindsVertical";
+    children = <>
+      <defs><clipPath id={mask}>
+        {Array.from({ length: 6 }, (_, i) => <rect key={i}
+          x={vertical ? x + i * width / 6 : x} y={vertical ? y : y + i * height / 6}
+          width={vertical ? t * width / 6 : width} height={vertical ? height : t * height / 6} />)}
+      </clipPath></defs>
+      <g clipPath={`url(#${mask})`}>{children}</g>
+    </>;
   } else if (effect?.startsWith("wipe")) {
     // The soft edge travels fully outside the object at either endpoint.
     const vertical = effect === "wipeTop" || effect === "wipeBottom";

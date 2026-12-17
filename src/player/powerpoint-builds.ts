@@ -129,7 +129,9 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
       if (effect.filter) {
-        clock.setAttribute("presetID", effect.filter === "fade" ? "10" : "22");
+        const blinds = effect.filter.startsWith("blinds(");
+        clock.setAttribute("presetID", blinds ? "2" : effect.filter === "fade" ? "10" : "22");
+        if (blinds) clock.setAttribute("presetSubtype", effect.filter === "blinds(horizontal)" ? "5" : "10");
         setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period);
         const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
         // Holding the filter masks subsequent builds on the same object.
