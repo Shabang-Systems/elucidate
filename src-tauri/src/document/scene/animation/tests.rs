@@ -227,6 +227,22 @@ fn nested_group_motion_composes_with_parent_and_holds_its_final_position() {
     );
     let spring = scene.evaluate("s", 1, 1.05).unwrap();
     assert_eq!(spring.objects["a"].playback.opacity, 0.);
+
+    // Move both layers of the composition exactly once, including future keys.
+    let edit = json!({"type":"moveObjects","ids":["a","b"],"delta":{"x":20,"y":0}});
+    scene
+        .edit_visible(
+            serde_json::from_value(edit).unwrap(),
+            &super::View::default(),
+        )
+        .unwrap();
+    assert_eq!(
+        scene.evaluate(&group, 1, 1.).unwrap().objects["a"].local.x,
+        170.
+    );
+    let moved = scene.evaluate("s", 1, 0.5).unwrap();
+    assert_eq!(moved.objects["a"].local.x, 245.);
+    assert_eq!(moved.objects["b"].local.x, 420.);
 }
 
 #[test]
@@ -909,4 +925,62 @@ fn angle_follower_starts_at_the_previous_pose_and_tracks_the_sampled_driver() {
         assert!((a.y - b.y).abs() < 1e-6);
         assert!((b.x - a.x - 300f64.hypot(a.y - 100.)).abs() < 1e-6);
     }
+}
+
+#[test]
+fn design_drag_translates_sparse_keys_without_recording_a_pose() {
+    let (mut scene, [first, middle, last]) = demo();
+    let start = scene
+        .animation
+        .transitions
+        .entry(first.clone())
+        .or_default();
+    start
+        .changes
+        .insert("a".into(), json!({"x":300., "motion":{"x":20., "y":50.}}));
+    start.connect.push(Connection {
+        id: "ab".into(),
+        source: "a".into(),
+        target: "b".into(),
+        property: "x".into(),
+        offset: 25.,
+        ..Default::default()
+    });
+    scene
+        .animation
+        .transitions
+        .entry(last.clone())
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"y":240.}));
+    let view = super::View {
+        positions: [("s".into(), middle.clone())].into(),
+        ..Default::default()
+    };
+    let edit = json!({"type":"moveObject","id":"a","origin":{"x":320,"y":115},"pointer":{"x":350,"y":150}});
+    scene
+        .edit_visible(serde_json::from_value(edit).unwrap(), &view)
+        .unwrap();
+    assert_eq!(scene.objects["a"].local.x, 120.);
+    assert_eq!(scene.objects["a"].local.y, 115.);
+    assert_eq!(
+        scene.animation.transitions[&first].changes["a"],
+        json!({"x":320., "motion":{"x":20., "y":50.}})
+    );
+    assert_eq!(
+        scene.animation.transitions[&last].changes["a"],
+        json!({"y":255.})
+    );
+    assert!(!scene.animation.transitions.contains_key(&middle));
+    assert_eq!(view.visible(&scene).unwrap().objects["b"].local.x, 345.);
+    assert_eq!(scene.objects["b"].local.x, 400.);
+    let edit = json!({"type":"setPlacement","id":"a","field":"y","value":130});
+    scene
+        .edit_visible(serde_json::from_value(edit).unwrap(), &view)
+        .unwrap();
+    assert_eq!(
+        scene.evaluate("s", 3, 1.).unwrap().objects["a"].local.y,
+        270.
+    );
+    assert!(!scene.animation.transitions.contains_key(&middle));
 }

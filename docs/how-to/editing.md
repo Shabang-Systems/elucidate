@@ -26,6 +26,12 @@ An object dragged onto a slide travels with that slide. Deleting a slide also de
 
 **Frame** objects when the container should arrange them. Press <kbd>F</kbd>, draw a frame and drop items inside. Choose a row or column in its properties. Use **Fill** to share available space, **Hug** to follow the contents, or **Fixed** for a specific dimension. Watch the footprint before releasing a drop to check which container will receive it.
 
+## Move an animated object
+
+In **Design**, drag the object within its slide or change **X** or **Y**. The whole motion path moves with it. For example, dragging a circle 50 units right shifts both its starting and ending positions 50 units right. Its timing and the distance it travels stay the same. This also works when a later keyframe is visible.
+
+To change only one pose, switch to **Animate**, select the keyframe and move the object there. Later poses inherit that position until the next position change.
+
 ## Reuse a design
 
 For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd>. For an object, select it and press <kbd>Tab</kbd>. Type a new name and press <kbd>Enter</kbd> to save a template in this deck. Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.

@@ -98,6 +98,15 @@ export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Rec
 export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: number; edit: SceneEdit }
   | { type: "animate"; animation: Animation };
 
+function translateAxis(data: Animation, id: string, axis: "x" | "y", origin: number, delta: number) {
+  if (!delta) return origin;
+  for (const step of Object.values(data.transitions)) {
+    const patch = step.changes[id];
+    if (typeof patch?.[axis] === "number") patch[axis] += delta;
+  }
+  return origin + delta;
+}
+
 export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<string, string> = {}, cursor: Cursor = { owner: "", index: 0 }): Scene {
   if (edit.type === "animate") return { ...base, animation: edit.animation };
   const scene = structuredClone(base);
@@ -114,6 +123,8 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       editScene(scene, { payload: edit, type: "edit" });
       return scene;
     }
+    const translate = edit.type === "moveObject" || edit.type === "moveObjects" || edit.type === "arrange" ||
+      (edit.type === "setPlacement" && (edit.field === "x" || edit.field === "y"));
     const animation = scene.animation;
     const before = previewScene(base, cursor, 1, positions);
     Object.assign(scene, structuredClone(before));
@@ -123,6 +134,16 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       const object = scene.objects[id];
       const owner = object?.groups?.includes(cursor.owner) ? cursor.owner : object ? object.parent : id;
       if (!owner) continue;
+      const start = before.objects[id];
+      if (translate && object && start && !object.frame && !start.frame && object.parent === start.parent) {
+        const origin = base.objects[id];
+        scene.objects[id] = {
+          ...origin,
+          x: translateAxis(animation, id, "x", origin.x, object.x - start.x),
+          y: translateAxis(animation, id, "y", origin.y, object.y - start.y),
+        };
+        continue;
+      }
       const initial = animation.transitions[owner]?.changes;
       const key = animation.sequences[owner]?.find(f => f.id === positions[owner])?.id ??
         (initial && (initial[id] || Object.values(initial).some(p => p.widget === "handle" && p.object === id)) ? owner : undefined);

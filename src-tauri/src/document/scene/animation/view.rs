@@ -1,4 +1,4 @@
-use super::super::{Change, Edit, Scene};
+use super::super::{Change, Edit, Placement, Scene};
 use super::Animation;
 use serde::Deserialize;
 use std::{collections::HashMap, sync::Arc};
@@ -39,6 +39,36 @@ impl View {
             1.,
             &self.positions,
         )
+    }
+}
+
+impl Animation {
+    // Position keys are absolute. Bézier offsets and constraint measurements
+    // are relative, so neither should be shifted along with the endpoints.
+    fn translate_axis(
+        &mut self,
+        id: &str,
+        axis: &str,
+        origin: &mut f64,
+        delta: f64,
+    ) -> Result<(), &'static str> {
+        if delta == 0. {
+            return Ok(());
+        }
+        *origin += delta;
+        if !origin.is_finite() {
+            return Err("invalid_position");
+        }
+        for step in self.transitions.values_mut() {
+            if let Some(patch) = step.changes.get_mut(id)
+                && let Some(value) = patch[axis].as_f64()
+            {
+                patch[axis] = serde_json::Number::from_f64(value + delta)
+                    .ok_or("invalid_position")?
+                    .into();
+            }
+        }
+        Ok(())
     }
 }
 
@@ -86,6 +116,16 @@ impl Scene {
         }
         let before = view.visible(self)?;
         let mut next = before.clone();
+        let translate = matches!(
+            &edit,
+            Edit::MoveObject { .. }
+                | Edit::MoveObjects { .. }
+                | Edit::Arrange { .. }
+                | Edit::SetPlacement {
+                    field: Placement::X | Placement::Y,
+                    ..
+                }
+        );
         let change = next.apply(edit)?;
         // Retain structural changes from placement and duplication, but never bake
         // sampled properties into the base just because they were on screen.
@@ -109,6 +149,24 @@ impl Scene {
                 || previous.frame != object.frame
                 || previous.groups != object.groups
             {
+                continue;
+            }
+            if translate && previous != object && object.frame.is_none() {
+                let destination = object.local;
+                *object = self.objects[id].clone();
+                let origin = &mut Arc::make_mut(object).local;
+                next.animation.translate_axis(
+                    id,
+                    "x",
+                    &mut origin.x,
+                    destination.x - previous.local.x,
+                )?;
+                next.animation.translate_axis(
+                    id,
+                    "y",
+                    &mut origin.y,
+                    destination.y - previous.local.y,
+                )?;
                 continue;
             }
             if previous != object {
