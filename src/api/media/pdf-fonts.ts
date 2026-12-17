@@ -1,5 +1,5 @@
-import { missingFamily } from "./document-fonts";
-import missing from "../../../vendor/pdfjs/ElucidateMissing.ttf?url";
+import { fontFiles, missingFamily } from "./document-fonts";
+import missing from "../../../vendor/pdfjs/ElucidateMissing.ttf?inline";
 import { unicodeFont, type Embedded } from "./pdf-font-map";
 
 // Only resolve names from the bundled PDF.js resources. A document cannot
@@ -47,7 +47,10 @@ export function embeddedFamily(font: Embedded) {
         fallback ??= new FontFace(missingFamily, `url("${missing}")`).load();
         const family = "ElucidatePDF_" + font.loadedName;
         const face = await new FontFace(family, bytes).load();
-        document.fonts.add(await fallback);
+        const marker = await fallback;
+        fontFiles.set(marker, missing);
+        fontFiles.set(face, new Blob([bytes], { type: "font/ttf" }));
+        document.fonts.add(marker);
         document.fonts.add(face);
         return family;
       })

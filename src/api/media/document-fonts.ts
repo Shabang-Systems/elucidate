@@ -7,6 +7,9 @@ type DocumentFonts = Map<string, ReadonlySet<string>>;
 type Runs = Map<string, Map<number, GlyphRun>[]>;
 const reference = /^pdf:(assets\/[\p{L}\p{N}_. -]+\.pdf)#(.+)$/iu;
 export const missingFamily = "ElucidateMissing";
+// SVG snapshots have an isolated font set. Keep the source available for
+// the lifetime of its registered face without serializing it into the deck.
+export const fontFiles = new WeakMap<FontFace, Blob | string>();
 const utf8 = new TextEncoder();
 const listeners = new Set<() => void>();
 let families: DocumentFonts = new Map();

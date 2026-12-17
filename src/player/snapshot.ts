@@ -1,3 +1,4 @@
+import { fontFiles } from "../api/media/document-fonts";
 import officeFonts from "../carlito.css?inline";
 import { htmlSource } from "../components/media/html";
 import { dataUrl } from "../api/media/assets";
@@ -23,6 +24,7 @@ async function raster(svg: SVGSVGElement, width: number, height: number) {
 
 export async function snapshot(original: SVGSVGElement, width: number, height: number) {
   const svg = original.cloneNode(true) as SVGSVGElement;
+  const families = new Set<string>();
   const source = original.querySelectorAll<HTMLElement | SVGElement>("*");
   const copies = svg.querySelectorAll<HTMLElement | SVGElement>("*");
   for (const [i, node] of source.entries()) {
@@ -49,6 +51,9 @@ export async function snapshot(original: SVGSVGElement, width: number, height: n
       if (href.startsWith("blob:")) copy.setAttribute("href", await dataUrl(await (await fetch(href)).blob()));
     } else if (node instanceof HTMLElement) {
       const style = getComputedStyle(node);
+      if (!node.closest('foreignObject[opacity="0"]')) {
+        for (const name of style.fontFamily.split(",")) families.add(name.trim().replace(/^["']|["']$/g, ""));
+      }
       for (const field of ["display","box-sizing","white-space","overflow-wrap","overflow","width","height","font-family","font-size","line-height","color","text-align"]) {
         copy.style.setProperty(field, style.getPropertyValue(field));
       }
@@ -58,9 +63,17 @@ export async function snapshot(original: SVGSVGElement, width: number, height: n
       copy.style.fontFamily = style.fontFamily;
     }
   }
-  if (svg.querySelector('[style*="Carlito"]')) {
+  const rules = families.has("Carlito") ? [officeFonts] : [];
+  for (const face of document.fonts) {
+    if (!families.has(face.family)) continue;
+    const file = fontFiles.get(face);
+    if (!file) continue;
+    const url = typeof file === "string" ? file : await dataUrl(file);
+    rules.push(`@font-face{font-family:"${CSS.escape(face.family)}";src:url("${url}")}`);
+  }
+  if (rules.length) {
     const fonts = document.createElementNS(svg.namespaceURI!,"style");
-    fonts.textContent = officeFonts;
+    fonts.textContent = rules.join("\n");
     svg.prepend(fonts);
   }
   svg.removeAttribute("class");
