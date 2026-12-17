@@ -1,3 +1,4 @@
+import { linkProgress } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { usePdfLayers } from "./media/pdf-layer";
@@ -20,7 +21,7 @@ export type SceneTransition = {
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
-  flights?: Map<string, Box>;
+  flights?: Map<string, Box & { id: string }>;
   morphs: Morph[];
   changes: Record<string, Change>;
 };
@@ -85,6 +86,9 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     return node;
   };
   const pdf = usePdfLayers(items,zoom,movingIds,interactive,new Set([...morphs.keys(),...consumed]));
+  // A label and backing imported from one shape share a single alpha mask.
+  // Keep nonadjacent runs separate so unrelated layers retain their z-order.
+  const composites: { group: string; start: number; end: number; opacity: number }[] = [];
   const layer = items.map((item, index) => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
@@ -98,6 +102,17 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
+      const group = transition?.flights?.get(id)?.id;
+      const timing = transition?.timings?.get(id);
+      if (transition && group && timing?.temporaryOpacity !== undefined) {
+        const p = linkProgress(timing, transition.progress, transition.duration);
+        if (p > 0 && p < 1) {
+          const last = composites[composites.length-1];
+          if (last?.group === group && last.end === index) last.end++;
+          else composites.push({ group, start: index, end: index+1, opacity: timing.temporaryOpacity });
+          item = { ...item, opacity: before.get(id)?.opacity ?? 1 };
+        }
+      }
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
       const blur = style?.blur ?? 12;
       const filter = style?.effect === "blur" ? `blur(${blur}px)`
@@ -136,6 +151,11 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
       </g>
     );
   });
+  for (const { start, end, group, opacity } of composites) {
+    const children = layer.slice(start, end);
+    layer.fill(null, start, end);
+    layer[start] = <g key={group+start} opacity={opacity}>{children}</g>;
+  }
   return <>
     <defs>{frames.map(({ id, x, y, width, height, content }) => content?.kind === "frame" && content.layout.clip &&
       <clipPath key={id} id={`${prefix}-${id}`}>
