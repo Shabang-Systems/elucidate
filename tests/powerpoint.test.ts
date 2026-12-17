@@ -1,3 +1,4 @@
+import { placeholderChain } from "../src/api/import/placeholder";
 import { zoomPose } from "../src/api/cels/zoom";
 import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
@@ -35,6 +36,29 @@ function page(id: string, names: string[], transition?: Element) {
     drawing: { targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
   } as unknown as Page;
 }
+
+test("PowerPoint resolves duplicate placeholder roles by layout index and inherits the master role", () => {
+  const label = node("sp", {}, node("ph", {idx:"7"}));
+  const first = node("sp", {}, node("ph", {type:"body",idx:"2"}));
+  const second = node("sp", {}, node("ph", {type:"body",idx:"7"}));
+  const body = node("sp", {}, node("ph", {type:"body",idx:"1"}));
+  const style = node("bodyStyle");
+  const master = node("sldMaster", {}, body, style);
+  const layout = node("sldLayout", {}, first, second);
+  expect(placeholderChain(label,layout,master)).toEqual([label,second,body,style]);
+  const explicit = node("sp", {}, node("ph", {type:"body",idx:"7"}));
+  expect(placeholderChain(explicit,layout,master)).toEqual([explicit,second,body,style]);
+});
+
+test("subtitles inherit body text, centered titles inherit title text and slide numbers keep their own style", () => {
+  const layout = node("sldLayout");
+  const master = node("sldMaster", {}, node("titleStyle"), node("bodyStyle"), node("otherStyle"));
+  for (const [type,style] of [["subTitle","bodyStyle"],["ctrTitle","titleStyle"],["sldNum","otherStyle"]]) {
+    const shape = node("sp", {}, node("ph", {type}));
+    expect(placeholderChain(shape,layout,master).map(n => n.localName)).toEqual(["sp",style]);
+    expect(placeholderChain(shape,layout,node("sldMaster"))).toEqual([shape]);
+  }
+});
 
 test("Morph reserves a named target even when a closer shape occurs first", () => {
   const animation = structuredClone(emptyAnimation);

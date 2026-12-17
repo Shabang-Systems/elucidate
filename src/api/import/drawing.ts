@@ -1,3 +1,4 @@
+import { placeholderChain } from "./placeholder";
 import { artworkBox, artworkStamp } from "../media/math-artwork";
 import type { Space } from "./placement";
 import type { Layer } from "./deck";
@@ -29,18 +30,7 @@ export class Drawing {
       const meta = first(node,"cNvPr")!;
       if (num(meta,"hidden")) continue;
       const id = meta.getAttribute("id")!;
-      const ph = first(node,"ph");
-      const chain = [node];
-      const role = ph?.getAttribute("type");
-      if (ph) {
-        for (const part of [this.layout,this.master]) {
-          const shapes = Array.from(part.getElementsByTagNameNS("*","sp"));
-          const match = shapes.find(n => first(n,"ph")?.getAttribute("type") === role && role)
-            ?? shapes.find(n => first(n,"ph") && num(first(n,"ph"),"idx") === num(ph,"idx"));
-          if (match) chain.push(match);
-        }
-        chain.push(first(this.master,role?.toLowerCase().includes("title") ? "titleStyle" : "bodyStyle")!);
-      }
+      const chain = placeholderChain(node, this.layout, this.master);
       const xfrm = chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
       const off = child(xfrm,"off"), ext = child(xfrm,"ext");
       const x = num(off,"x"), y = num(off,"y"), w = num(ext,"cx"), h = num(ext,"cy");

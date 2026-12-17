@@ -180,6 +180,11 @@ fn local_import_fixture() {
     let source = &f.0.history.current().scene;
     assert_eq!(scene.order, source.order);
     assert_eq!(scene.object_order, source.object_order);
+    for (id, object) in &source.objects {
+        if matches!(object.content, Content::Text { .. }) {
+            assert_eq!(&scene.objects[id], object, "imported text {id}");
+        }
+    }
     for actual in [&source.animation, &scene.animation] {
         assert_eq!(actual.sequences, expected.sequences);
         assert_eq!(actual.slide_links, expected.slide_links);

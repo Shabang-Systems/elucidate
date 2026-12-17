@@ -1,0 +1,43 @@
+import type { Box } from "../scene";
+import type { Typography } from "../style";
+
+type Metrics = { width: number; height: number; baseline?: number };
+type Format = Pick<Typography, "size" | "align" | "vertical" | "lineHeight">;
+
+export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: "fixed" | "none" | "auto",
+  point: number, measureHeight: (width: number) => number) {
+  const area = { ...box };
+  const { width, height } = box;
+  const { width: measured, height: line, baseline } = natural;
+  const { size } = type;
+  const fraction = type.vertical === "bottom" ? 1 : type.vertical === "middle" ? .5 : 0;
+  // Absorb small fallback-font overflows only when wrapping would exceed
+  // the authored box. A spare line is often intentional in slide titles.
+  const close = wrap === "auto" && measured > width && measured < 1.1 * width;
+  const wrapped = close ? measureHeight(width) : 0;
+  if (measured > width && (wrap === "none" || wrapped > Math.ceil(height))) {
+    area.width = measured + size * .1;
+    area.x -= (area.width - width) * (type.align === "center" ? .5 : type.align === "right" ? 1 : 0);
+  }
+  if (baseline === undefined) return area;
+
+  // Calibri's Windows ascender and descender are 1950 and 550 per 2048
+  // units. Wrapped rows in the Office output start on whole point baselines.
+  const ascent = 1950 * size / 2048, descent = 550 * size / 2048;
+  const spacing = type.lineHeight / 120;
+  const leading = (spacing - 1) * (ascent + descent);
+  const multiline = measured > area.width;
+  const target = spacing > 1 ? ascent + leading / 2 : ascent + leading;
+  const top = multiline ? Math.round(target / point) * point : spacing > 1 ? target : ascent * spacing;
+  area.y += (1 - fraction) * (top - baseline);
+  if (fraction) {
+    // TextBox reserves scrollHeight, which can exceed the CSS line box
+    // when ink extends into the leading. Only wrapped rows add baselines.
+    const block = multiline && wrapped ? wrapped : measureHeight(area.width);
+    const free = Math.max(0, height - block);
+    const rows = multiline ? Math.max(1, Math.round(block / line)) : 1;
+    const last = baseline + (rows - 1) * line;
+    area.y += fraction * (height - descent * spacing - free - last);
+  }
+  return area;
+}
