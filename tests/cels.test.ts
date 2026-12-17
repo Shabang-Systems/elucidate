@@ -203,7 +203,7 @@ test("a nested group turns and scales together while its neighbor stays still", 
   expect(previewScene({ ...scene, animation }, cursor, 0.5).objects.left.x).toBe(70);
 });
 
-test("Design drags move the visible keyed group after reopen without moving the base", () => {
+test("Design drags translate the base and keyed group equally after reopen", () => {
   const base = document();
   base.objects.b = { ...base.objects.a, x: 120 };
   base.objectOrder.push("b");
@@ -224,7 +224,9 @@ test("Design drags move the visible keyed group after reopen without moving the 
     const edit = authorEdit(move, cursor, studio)!;
     expect(edit).toEqual(move);
     const result = browserEdit(studio.base, edit, studio.positions);
-    expect(result.objects).toEqual(base.objects);
+    expect(result.objects.a).toMatchObject({ x: -60, y: 50 });
+    expect(result.objects.b).toMatchObject({ x: 40, y: 50 });
+    expect(result.animation?.transitions[animation.sequences.s[1].id].changes).toEqual({});
     const visible = previewScene(result, cursor, 1, studio.positions);
     expect(visible.objects.a).toMatchObject({ x: 220, y: 340, rotation: -145 });
     expect(visible.objects.b).toMatchObject({ x: 300, y: 370, rotation: -145 });

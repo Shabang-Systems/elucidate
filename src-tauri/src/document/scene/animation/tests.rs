@@ -984,3 +984,29 @@ fn design_drag_translates_sparse_keys_without_recording_a_pose() {
     );
     assert!(!scene.animation.transitions.contains_key(&middle));
 }
+
+#[test]
+fn design_drag_of_either_rigid_endpoint_moves_both_without_keying() {
+    for driver in ["a", "b"] {
+        let (mut scene, _) = demo();
+        let step = scene.animation.transitions.entry("s".into()).or_default();
+        let [left, right, bridge] = std::array::from_fn(|_| Uuid::new_v4().to_string());
+        step.changes = serde_json::from_value(json!({
+            (left.clone()):{"widget":"handle","object":"a","u":0.5,"v":0.5,"x":150,"y":150,"locks":{}},
+            (right.clone()):{"widget":"handle","object":"b","u":0.5,"v":0.5,"x":450,"y":150,"locks":{}},
+            (bridge):{"widget":"measure","a":left,"b":right,"x":300,"y":150,"distance":300,"angle":0,"locks":{"distance":true,"angle":true}}
+        })).unwrap();
+        let original = scene.animation.clone();
+        let edit = json!({"type":"moveObjects","ids":[driver],"delta":{"x":0,"y":75}});
+        scene
+            .edit_visible(
+                serde_json::from_value(edit).unwrap(),
+                &super::View::default(),
+            )
+            .unwrap();
+        assert_eq!(scene.animation, original);
+        for id in ["a", "b"] {
+            assert_eq!(scene.objects[id].local.y, 175.);
+        }
+    }
+}

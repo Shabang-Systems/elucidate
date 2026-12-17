@@ -130,6 +130,26 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
     Object.assign(scene, structuredClone(before));
     scene.animation = animation;
     editScene(scene, { payload: edit, type: "edit" });
+    // Give the solver a temporary driver. Only the resulting displacements persist.
+    if (translate && Object.values(animation.transitions).some(t => Object.values(t.changes).some(p => p.widget === "handle"))) {
+      const trial = structuredClone(animation);
+      for (const [id, object] of Object.entries(scene.objects)) {
+        const start = before.objects[id];
+        if (!start || !object.parent || object.parent !== start.parent || object.frame ||
+            (object.x === start.x && object.y === start.y)) continue;
+        const owner = object.groups?.includes(cursor.owner) ? cursor.owner : object.parent;
+        const step = entrance(trial, positions[owner] || owner);
+        step.changes[id] = mergeFields(step.changes[id] ?? {}, changedFields(start, object));
+      }
+      const solved = previewScene({ ...base, animation: trial }, cursor, 1, positions);
+      for (const [id, object] of Object.entries(scene.objects)) {
+        const end = solved.objects[id];
+        if (end && end.parent === object.parent && !object.frame) {
+          object.x = end.x;
+          object.y = end.y;
+        }
+      }
+    }
     for (const id of [...scene.order, ...scene.objectOrder]) {
       const object = scene.objects[id];
       const owner = object?.groups?.includes(cursor.owner) ? cursor.owner : object ? object.parent : id;

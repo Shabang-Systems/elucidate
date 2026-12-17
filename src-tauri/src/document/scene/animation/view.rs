@@ -127,6 +127,54 @@ impl Scene {
                 }
         );
         let change = next.apply(edit)?;
+        // Solve a transient pose so either end of a rigid span can drive the drag.
+        // Only the resulting displacements persist, never the temporary keys.
+        if translate
+            && self
+                .animation
+                .transitions
+                .values()
+                .any(|t| t.changes.values().any(|p| p["widget"] == "handle"))
+        {
+            let mut trial = self.clone();
+            for (id, object) in &next.objects {
+                let (Some(previous), Some(parent)) =
+                    (before.objects.get(id), object.parent.as_deref())
+                else {
+                    continue;
+                };
+                if previous == object || previous.parent != object.parent || object.frame.is_some()
+                {
+                    continue;
+                }
+                let owner = if object.groups.contains(&view.owner) {
+                    &view.owner
+                } else {
+                    parent
+                };
+                let key = self
+                    .animation
+                    .key(owner, self.animation.position(owner, &view.positions))?;
+                trial
+                    .animation
+                    .transitions
+                    .entry(key.into())
+                    .or_default()
+                    .record_object(id, previous, object);
+            }
+            let solved = view.visible(&trial)?;
+            for (id, object) in &mut next.objects {
+                if let Some(end) = solved.objects.get(id)
+                    && end.parent == object.parent
+                    && object.frame.is_none()
+                    && end.local != object.local
+                {
+                    let local = &mut Arc::make_mut(object).local;
+                    local.x = end.local.x;
+                    local.y = end.local.y;
+                }
+            }
+        }
         // Retain structural changes from placement and duplication, but never bake
         // sampled properties into the base just because they were on screen.
         for (id, object) in &mut next.objects {
