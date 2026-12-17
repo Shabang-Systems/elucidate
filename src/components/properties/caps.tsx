@@ -1,4 +1,3 @@
-import { Diamond } from "../cels/diamond";
 import type { Cap, ObjectStyle } from "../../api/style";
 import { STRINGS } from "../../assets/strings.js";
 import { PathStroke } from "../path-stroke";
@@ -17,7 +16,7 @@ export function CapFields({ paths, update, clearPreview }: {
     {(["startCap", "endCap"] as const).map(end => {
       const value = paths[0][end] ?? "round";
       return <div key={end} className="grid min-w-0 gap-1">
-        <span className="flex items-center justify-between font-medium">{s[end]}<Diamond path={`style.${end}`} /></span>
+        <span className="flex items-center justify-between font-medium">{s[end]}</span>
         <Select plainOption="flat" label={s[end]} options={options} value={value} name={cap => s.caps[cap]}
           mixed={paths.some(p => (p[end] ?? "round") !== value)}
           onPreview={cap => update({ [end]: cap }, true)} onCancel={clearPreview}

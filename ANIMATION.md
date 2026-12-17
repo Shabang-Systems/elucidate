@@ -38,11 +38,15 @@ Hold Shift while dragging to constrain movement to one axis in either mode. In D
 
 While editing text, use Command on macOS or Ctrl on Windows with B, I, U or Shift+X to toggle bold, italic, underline or strikethrough. Select text to format a range, or use the shortcut at the caret to format new typing. Shift+L, Shift+E and Shift+R with the same modifier align the box left, center and right.
 
-Use **Select** to edit the object's position, size, rotation, appearance, text, and anchors. Double-click a path to edit individual knots. A filled diamond marks a property set here. Click it to resume inheritance. An explicit change on a later cel still wins.
+Use **Select** to edit the object's position, size, rotation, appearance, text, and anchors. Double-click a path to edit individual knots. Each property you change is keyed independently and carries forward. An explicit change on a later cel still wins.
 
 Rotations and arc start angles take the shortest turn. To turn farther than 180°, add an intermediate keyframe. Lines and arrows interpolate their length and direction. If one endpoint stays put, the line turns around it.
 
-Drag a property diamond into empty space to expose a control on the canvas. Drag it to another compatible diamond or object to drive that property. Click a faint link or its center icon, then press Delete or choose **Disconnect**. Both objects stay on the canvas. Drop an X or Y diamond on another object to preserve both position offsets. Drop it on a specific diamond to bind only that field.
+**Handle (A)** shows one candidate per crossing. Click a crossing to join the objects there, or drag between two anchors to bring them together. Centers, corners, knots and points along Bézier curves snap on approach. Click empty space for a free handle. Select a handle to edit or lock X and Y.
+
+Dragging one handle translates the object. With two handles, dragging one rotates and uniformly scales the object around the other. With more handles, the solver fits the closest uniform transform. The original Bézier knots and tangents stay intact.
+
+**Measure (M)** previews the distance and angle as you drag between points. Click the midpoint control to lock either property. Scrub a value on a later keyframe to animate it. Unlocking releases that property from the current keyframe forward. Delete, Backspace or the trash button removes the selected control and its dependent measurements across the timeline. Escape clears the current selection. Press Escape again on an unfocused slide to return to Design.
 
 Click a movement arrow to edit its timing and tangents. With **Bend** (U), click the path to insert a waypoint or drag a segment to bend it. Drag interior anchors and their tangents to refine the curve. The end positions come from the two poses.
 In Design, click a curve with **Bend** (U) to reveal its anchors. Click a segment to add an anchor without changing the curve, or drag the segment to reshape it. **Pen** (P) inserts an anchor directly on an existing stroke when you are not drawing a new path. Enter commits the open path and Escape cancels the current edit.
@@ -55,7 +59,7 @@ Each bulleted item has a visibility dot. Click it to show or hide the entire ite
 
 ## Transforming one object into another
 
-On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect objects** and drag from the previous object's position until the destination highlights. Release to link them and return to Select. Click the line or the link icon at its midpoint to choose the transition method and text units. Easing applies to that link. Select **Keep source** to animate a copy.
+On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect (C)** and drag from the previous object's position until the destination highlights. Release to link them and return to Select. Click the line or the link icon at its midpoint to choose the transition method and text units. Easing applies to that link. Select **Keep source** to animate a copy.
 
 Use **Move** to rearrange text fragments or **Morph** to interpolate outlines. With **Word** and **Content**, Morph keeps matching words together, then pairs replacements in reading order. Choose **Position** to pair words strictly by index. Manual pairs count from 1 in the inspector. Custom text pairs work on words. All object pairs offer the same effects. A text-to-shape connection starts with Crossfade. Choose Morph to interpolate outlines, Move to travel between centers, or Typewriter to erase and reveal in steps.
 

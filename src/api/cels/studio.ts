@@ -3,7 +3,7 @@ import { insertCel } from "./author";
 import { emptyScene, type Scene } from "../scene";
 import { emptyAnimation, type Animation } from "../animation";
 
-export type AnimationTool = "connect" | "bend";
+export type AnimationTool = "connect" | "bend" | "handle" | "measure";
 export type Cursor = { owner: string; index: number };
 export type Desk = {
   base: Scene;
@@ -12,6 +12,7 @@ export type Desk = {
   positions: Record<string, string>;
   draft?: Cursor & { id: string };
   tool?: AnimationTool;
+  widgetDraft?: { id:string; value:import("../animation").Change };
   ghosts: boolean;
   playing: boolean;
   turnSheet?: boolean;
@@ -50,9 +51,11 @@ const studio = createSlice({
       }
     },
     setDesk(state, { payload }: PayloadAction<Partial<Omit<Desk, "base">>>) {
+      if ("tool" in payload || payload.enabled===false) state.widgetDraft=undefined;
       Object.assign(state, payload);
     },
     seek(state, { payload }: PayloadAction<Cursor & { draft?: string; turnSheet?: boolean; progress?: number; playing?: boolean; focused?: boolean; inspect?: boolean }>) {
+      state.widgetDraft=undefined;
       const { owner, index, draft } = payload;
       const slot = state.draft?.owner === owner ? state.draft.index : undefined;
       const at = slot && index > slot ? index - 1 : index;

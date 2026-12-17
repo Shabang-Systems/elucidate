@@ -1,6 +1,6 @@
 use super::super::Scene;
 use super::{
-    Animation, Connection,
+    Animation,
     interpolate::{merge, mix},
 };
 use crate::document::viewport::Viewport;
@@ -216,6 +216,7 @@ impl Animation {
         values: &mut HashMap<String, Value>,
     ) -> Result<(), &'static str> {
         let mut links = vec![];
+        let mut widgets = std::collections::BTreeSet::new();
         let keys = self
             .sequences
             .get(owner)
@@ -239,6 +240,11 @@ impl Animation {
             let transition = self.transitions.get(key);
             if let Some(step) = transition {
                 for (id, patch) in &step.changes {
+                    if patch.get("widget").is_some() {
+                        widgets.insert(id.clone());
+                        values.insert(id.clone(), patch.clone());
+                        continue;
+                    }
                     if let Some(target) = values.get_mut(id) {
                         merge(target, patch);
                         if let Some(fields) = target.as_object_mut() {
@@ -260,11 +266,14 @@ impl Animation {
                 }
                 step.update_links(&mut links);
             }
-            Connection::solve(&links, values)?;
+            // A later edit to the other end drives the same equality in reverse.
+            let directed: Vec<_> = links.iter().map(|link| link.oriented(transition)).collect();
+            let active: Vec<_> = directed.iter().collect();
+            super::widgets::solve(&widgets, values, &active, transition)?;
             if let Some(prev) = prev {
                 let centers = super::group_motion::centers(&prev, values, transition, t, span);
                 for (id, value) in values.iter_mut() {
-                    let old = &prev[id];
+                    let Some(old) = prev.get(id) else { continue };
                     let change = transition.and_then(|step| step.changes.get(id));
                     if change.is_some_and(|patch| patch["unlinked"] == true) {
                         value.clone_from(old);
@@ -272,6 +281,9 @@ impl Animation {
                     }
                     let t = transition.map_or(t, |step| step.progress(id, t, span));
                     let mut sample = mix(old, value, t);
+                    if widgets.contains(id) && t > 0. {
+                        sample["locks"] = value["locks"].clone();
+                    }
                     super::line::interpolate(old, value, t, &mut sample);
                     if let Some(p) = centers.get(id) {
                         sample["x"] = json!(p.x - sample["width"].as_f64().unwrap() / 2.);
@@ -289,13 +301,16 @@ impl Animation {
                         }
                     }
                 }
-                let persistent: Vec<_> = links
+                let persistent: Vec<_> = active
                     .iter()
                     .copied()
                     .filter(|link| !transition.is_some_and(|step| step.connect.contains(link)))
                     .collect();
-                Connection::solve(&persistent, values)?;
+                super::widgets::solve(&widgets, values, &persistent, transition)?;
             }
+        }
+        for id in widgets {
+            values.remove(&id);
         }
         Ok(())
     }

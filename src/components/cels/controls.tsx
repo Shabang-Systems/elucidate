@@ -1,3 +1,6 @@
+import type { Widget } from "../../api/cels/widgets";
+import { WidgetContext } from "./widget-context";
+import { Widgets } from "./widgets";
 import { HiddenOutline } from "./hidden-outline";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setSelection } from "../../api/slides";
@@ -11,12 +14,17 @@ import { TransitionEdges } from "./transition-edges";
 import { Wires } from "./pins";
 import type { Item } from "../scene";
 
-export function Controls({ items, before, zoom }: { items: Map<string, Item>; before?: Item[]; zoom: number }) {
+export function Controls({ items, before, zoom, widgets = new Map<string,Widget>() }: { widgets?:Map<string,Widget>; items: Map<string, Item>; before?: Item[]; zoom: number }) {
   const { slide, tool } = useAppSelector(state => state.studio);
   const groups = useAppSelector(selectGroups);
   const ids = useAppSelector(state => state.slides.viewport.selection.ids);
   const dispatch = useAppDispatch();
   const { owner, index, modify, transition } = useCel();
+  const surface = items.get(slide);
+  const endpoints = new Map(items);
+  if (surface) for (const [id,w] of widgets) endpoints.set(id, {
+    id, kind: "object", x: surface.x + w.x, y: surface.y + w.y, width: 0, height: 0,
+  });
   const selected = ids.length === 1 ? items.get(ids[0]) : undefined;
   return <g data-cel-control="">
     {Array.from(items.values()).map(item => {
@@ -40,6 +48,9 @@ export function Controls({ items, before, zoom }: { items: Map<string, Item>; be
     })}
     {selected?.content && !tool && selected.show !== false && <Rotation item={selected} zoom={zoom} />}
     {index > 0 && before && <TransitionEdges key={owner + index} items={items} before={before} zoom={zoom} />}
-    <Wires items={items} zoom={zoom} />
+    <WidgetContext.Provider value={widgets}>
+      <Wires items={endpoints} zoom={zoom} />
+      {surface && <Widgets key={owner+index} surface={surface} zoom={zoom} items={items} />}
+    </WidgetContext.Provider>
   </g>;
 }

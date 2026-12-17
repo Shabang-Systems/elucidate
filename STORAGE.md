@@ -125,3 +125,13 @@ The app saves committed edits, including undo and redo. Text saves after a 350 m
 Each file is replaced individually. An interrupted write can leave the files out of sync. Fix missing references or malformed data in your editor to resume. A change to text and a simultaneous change to paint can merge. If competing saves change the same file during a commit, copy the external changes somewhere safe, restore the previous disk version to let the pending edit save, then reapply the changes. Keep the app open while resolving that conflict.
 
 The supported syntax is the subset above. The app may reformat files when it adds IDs or writes changes. Keep important notes outside generated layout comments.
+
+## Geometric relationships in constraints.lisp
+
+The first materialized handle or measurement creates this file. Candidate crossings exist only in the editor. Each entry in the version 1 `:constraints` association list pairs a UUID with a definition. Its `:from` identifies the slide, group or keyframe where it begins.
+
+- A `:widget "handle"` has slide-local `:x` and `:y`. Attached handles also store an `:object` UUID and normalized `:u` and `:v` in its unrotated box. These coordinates are independent of Bézier knot indices.
+- A `:widget "measure"` refers to handle UUIDs `:a` and `:b`. It records initial midpoint coordinates, `:distance` in slide units and `:angle` in degrees. A locked distance of zero joins two handles.
+- Each entry in `:locks` names a `:property` and its inclusive `:from`. Optional `:until` is exclusive. An empty list leaves all fields free.
+
+Later edits use the same UUID under `:changes` in `warp.lisp`. For example, a change of `(:angle 90)` on a locked measurement turns it to 90 degrees. Solved positions are recomputed during playback. They do not add edits to dependent objects.

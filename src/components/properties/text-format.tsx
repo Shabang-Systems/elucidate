@@ -7,7 +7,6 @@ import type { StylePatch } from "../../api/selection-style";
 import { clearOverrides, hasFormat, toggleFormat, type TextFormat } from "../../api/text-format";
 import { STRINGS } from "../../assets/strings.js";
 import { shortcutLabel, SHORTCUTS } from "../../shotcuts.js";
-import { Diamond } from "../cels/diamond";
 import { formatSelection } from "../inline-editor";
 
 const keys = SHORTCUTS.components.textFormat;
@@ -62,7 +61,6 @@ export function TextFormatFields({ types, update }: Props) {
         className="grid h-full flex-1 cursor-pointer place-items-center rounded hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tray aria-pressed:text-tool-active aria-pressed:shadow-tray">
         <Icon size={15} />
       </button>
-      {(key === "underline" || key === "strikethrough") && <Diamond path={`style.typography.${key}`} />}
     </div>)}
   </div>;
 }

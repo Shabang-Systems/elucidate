@@ -297,3 +297,56 @@ fn inline_text_ranges_round_trip_and_undo_as_one_edit() {
     f.0.history.undo();
     assert_eq!(f.0.history.current().scene.objects, base.objects);
 }
+
+#[test]
+fn measured_angle_drives_an_attached_object_through_a_quarter_turn() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Dial\n** Circle\n** Keyframe\n** Keyframe\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let object = scene.object_order[0].clone();
+    let k = &scene.animation.sequences[&owner][0].id;
+    let [a, b, m] = std::array::from_fn(|_| Uuid::new_v4().to_string());
+    let mut animation = json!(&scene.animation);
+    let measure = json!({"widget":"measure","a":a,"b":b,"x":150,"y":100,"distance":100,"angle":0,"locks":{"distance":true,"angle":true}});
+    animation["transitions"][&owner] = json!({"changes":{
+        (&a):{"widget":"handle","x":100,"y":100,"locks":{"x":true,"y":true}},
+        (&b):{"widget":"handle","x":200,"y":100,"object":object,"u":0.5,"v":0.5,"locks":{}},
+        (&m):measure
+    }});
+    animation["transitions"][k] = json!({"ease":"linear","changes":{(&m):measure}});
+    animation["transitions"][k]["changes"][&m]["angle"] = json!(90);
+    let release = scene.animation.sequences[&owner][1].id.clone();
+    let mut unlocked = animation["transitions"][k]["changes"][&m].clone();
+    unlocked["locks"]["angle"] = json!(false);
+    animation["transitions"][&release] = json!({"changes":{(&m):unlocked}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    let files = Files::read(&f.0.root).unwrap();
+    assert!(files.constraints.contains(":widget \"measure\""));
+    assert!(!files.warp.contains(":widget"));
+    assert!(files.warp.contains(":angle 90"));
+    assert!(!files.warp.contains(":distance"));
+    assert!(files.constraints.contains(&format!(":until \"{release}\"")));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let scene = &restored.history.current().scene;
+    assert_eq!(
+        scene.animation.transitions[&release].changes[&m]["locks"]["angle"],
+        false
+    );
+    for t in [1., 0.5, 0., 0.5] {
+        let pose = scene.evaluate(&owner, 1, t).unwrap();
+        let v = serde_json::to_value(&pose.objects[&object]).unwrap();
+        let theta = t * std::f64::consts::FRAC_PI_2;
+        for (axis, size, offset) in [("x", "width", theta.cos()), ("y", "height", theta.sin())] {
+            let center = v[axis].as_f64().unwrap() + v[size].as_f64().unwrap() / 2.;
+            assert!(
+                (center - 100. - 100. * offset).abs() < 1e-6,
+                "{t} {axis}: {center}"
+            );
+        }
+    }
+}

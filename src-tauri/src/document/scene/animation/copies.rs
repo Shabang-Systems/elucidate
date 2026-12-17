@@ -8,20 +8,43 @@ impl Animation {
         &mut self,
         copies: &HashMap<String, String>,
     ) {
+        let mut copies = copies.clone();
+        let widgets: Vec<_> = copies
+            .keys()
+            .filter_map(|key| self.transitions.get(key))
+            .flat_map(|t| {
+                t.changes
+                    .iter()
+                    .filter(|(_, p)| p.get("widget").is_some())
+                    .map(|(id, _)| id.clone())
+            })
+            .collect();
+        for widget in widgets {
+            copies
+                .entry(widget)
+                .or_insert_with(|| Uuid::new_v4().to_string());
+        }
         let remap = |id: &mut String| {
             if let Some(copy) = copies.get(id) {
                 id.clone_from(copy);
             }
         };
         let mut links = HashMap::new();
-        for (source, id) in copies {
+        for (source, id) in &copies {
             let Some(mut transition) = self.transitions.get(source).cloned() else {
                 continue;
             };
             transition.changes = transition
                 .changes
                 .into_iter()
-                .map(|(mut key, patch)| {
+                .map(|(mut key, mut patch)| {
+                    if patch.get("widget").is_some() {
+                        for field in ["object", "a", "b"] {
+                            if let Some(serde_json::Value::String(id)) = patch.get_mut(field) {
+                                remap(id);
+                            }
+                        }
+                    }
                     remap(&mut key);
                     (key, patch)
                 })

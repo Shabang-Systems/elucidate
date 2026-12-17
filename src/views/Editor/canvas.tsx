@@ -1,3 +1,4 @@
+import { useSolved } from "./useSolved";
 import { useSheets } from "../../components/cels/use-sheets";
 import { Ghosts } from "../../components/cels/ghosts";
 import { Controls } from "../../components/cels/controls";
@@ -42,7 +43,8 @@ export default function Canvas({ pan }: { pan: boolean }) {
   const { onDrag, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
   const placing = stamping || drawing.drawing;
   const forecast = useForecast(placement);
-  const items = sheets.sample ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
+  const solved=useSolved(committed,placement);
+  const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && tool === "select");
@@ -56,7 +58,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
   })) : selection.ids;
   const highlighted = hovered ? byId.get(hovered) : undefined;
   const dragging = placement?.resizing ? undefined : placement?.source.id || undefined;
-  const movingIds = dragging ? placement?.moving : undefined;
+  const movingIds = dragging && !solved ? placement?.moving : undefined;
   const translation: Translation | undefined = dragging && placement ? {
     "--drag-x": `${placement.snap.origin.x - placement.source.x}px`,
     "--drag-y": `${placement.snap.origin.y - placement.source.y}px`,
@@ -205,7 +207,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
                 })}
               </>
             )}
-            {showControls && !dragging && <Controls items={byId} before={sheets.before} zoom={zoom} />}
+            {showControls && (!dragging || solved) && <Controls widgets={solved?.widgets} items={byId} before={sheets.before} zoom={zoom} />}
             {source && gesture && <line x1={source.x + source.width/2} y1={source.y + source.height/2}
               x2={destination ? destination.x + destination.width/2 : (gesture.x-x)/zoom}
               y2={destination ? destination.y + destination.height/2 : (gesture.y-y)/zoom}

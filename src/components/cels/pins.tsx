@@ -15,7 +15,7 @@ export function PinnedField({ pin, item, zoom }: { pin: Pin; item: Item; zoom: n
   const { modify } = useCel();
   const [drag, setDrag] = useState<Point>();
   const x = pin.x + (drag?.x ?? 0) / zoom, y = pin.y + (drag?.y ?? 0) / zoom;
-  return <g data-cel-control="" transform={`translate(${item.x} ${item.y})`}>
+  return <g data-attachment={pin.id} data-cel-control="" transform={`translate(${item.x} ${item.y})`}>
     <path d={`M${item.width/2} ${item.height/2} L${x} ${y}`} className="stroke-object-hover" vectorEffect="non-scaling-stroke" />
     <g transform={`translate(${x} ${y}) scale(${1/zoom})`}>
       <title>{labelFor(pin.property)}</title>
@@ -50,7 +50,7 @@ export function Wires({ items, zoom }: { items: Map<string, Item>; zoom: number 
       const endX = b.x + (second?.x ?? b.width/2), endY = b.y + (second?.y ?? b.height/2);
       const siblings = active.filter(other => other.source === link.source && other.target === link.target);
       const offset = siblings.length > 1 ? (siblings.indexOf(active[i]) - (siblings.length - 1)/2) * 17 : 0;
-      return <Edge key={link.id} start={{ x, y }} end={{ x: endX, y: endY }} zoom={zoom} offset={offset}
+      return <Edge attachment={link.id} key={link.id} start={{ x, y }} end={{ x: endX, y: endY }} zoom={zoom} offset={offset}
         label={s.constraint + " · " + labelFor(link.property)}
         remove={() => modify((a, t) => {
           if (t.connect.some(c => c.id === link.id)) {

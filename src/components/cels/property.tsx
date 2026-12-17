@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { setDesk } from "../../api/cels/studio";
+import { WidgetContext } from "./widget-context";
 import { RotateCw, Contrast, MoveHorizontal, MoveVertical } from "lucide-react";
 import { NumberField } from "../ui/number-field";
 import { FontMenu } from "../ui/font-menu";
@@ -8,13 +11,29 @@ import { labelFor, limits, choices } from "../../api/cels/handles";
 import { previewField } from "../../api/slides";
 import { STRINGS } from "../../assets/strings.js";
 import { useCel } from "./use-cel";
-import { Diamond } from "./diamond";
+import { Lock, LockOpen } from "lucide-react";
 
 export function Property({ id, path, commit }: { id: string; path: string; commit?: (value: number) => void }) {
   const dispatch = useAppDispatch();
   const { change } = useCel();
   const item = useAppSelector(state => state.slides.objects[id]);
   const slide = useAppSelector(state => state.slides.slides[id]);
+  const widget = useContext(WidgetContext).get(id);
+  if (widget) return <div className="flex min-w-0 items-center gap-1">
+    <button type="button" data-lock={path} aria-pressed={!!widget.locks[path]}
+      title={widget.locks[path]?STRINGS.animation.unlock:STRINGS.animation.lock}
+      aria-label={(widget.locks[path]?STRINGS.animation.unlock:STRINGS.animation.lock)+" "+labelFor(path)}
+      className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-control-muted hover:bg-control aria-pressed:text-tool-active"
+      onClick={()=>change(id,{...widget,locks:{...widget.locks,[path]:!widget.locks[path]}})}>
+      {widget.locks[path]?<Lock size={13}/>:<LockOpen size={13}/>}
+    </button>
+    <NumericProperty path={path} value={Number(widget[path])} onCancel={() => dispatch(setDesk({widgetDraft:undefined}))}
+      update={(n, live) => {
+        const value={ ...widget, [path]: n, locks: { ...widget.locks, [path]: true } };
+        dispatch(setDesk({widgetDraft:live ? {id,value}:undefined}));
+        if (!live) change(id, value);
+      }} />
+  </div>;
   if (!item && !slide) return null;
   const label = labelFor(path);
   const current = item ? field(properties(item), path) : path === "opacity" ? slide.opacity ?? 1 : slide.background ?? "#FFFFFF";
@@ -32,7 +51,6 @@ export function Property({ id, path, commit }: { id: string; path: string; commi
     }
   };
   return <div className="flex min-w-0 items-center gap-1">
-    <Diamond object={id} path={path} />
     {typeof value === "number" ?
       <NumericProperty path={path} value={value} update={update} /> :
       typeof value === "boolean" ? <label className="flex items-center gap-1">
@@ -61,5 +79,5 @@ export function NumericProperty({ path, value, mixed, onCancel, update }: Numeri
   const [min, max] = limits(path);
   return <NumberField min={min * scale} max={max * scale} label={label} value={value * scale} mixed={mixed} onCancel={onCancel} onChange={(n, live) => update(n / scale, live)}
         icon={Icon ? <Icon size={13} /> : symbol}
-        unit={scale === 100 ? STRINGS.properties.percent : path === "rotation" ? STRINGS.properties.degrees : undefined} />;
+        unit={scale === 100 ? STRINGS.properties.percent : path === "rotation" || path === "angle" ? STRINGS.properties.degrees : undefined} />;
 }

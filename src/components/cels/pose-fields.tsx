@@ -3,7 +3,6 @@ import { STRINGS } from "../../assets/strings.js";
 import { Property } from "./property";
 import { useCel } from "./use-cel";
 import { toggleParagraph } from "../../api/cels/author";
-import { Diamond } from "./diamond";
 
 const s = STRINGS.animation;
 export function PoseFields({ id }: { id: string }) {
@@ -14,7 +13,6 @@ export function PoseFields({ id }: { id: string }) {
   const lines = text ? content.text.split("\n") : [];
   const heading = <h2 className="flex items-center gap-1.5 font-semibold">
     {STRINGS.editor.text}
-    <Diamond path="content.text" />
   </h2>;
   return <section className="grid gap-2" aria-label={s.properties}>
     {!!index && !text && <AppearanceFields id={id} />}

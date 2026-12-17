@@ -269,3 +269,83 @@ test("motion, fades and text share one interval with independent easing", () => 
   step.changes.a = { content: { text: "Edited" } };
   expect(linkTiming(step, "a").ease).toBe("ease");
 });
+
+test("locked distance and animated angle move a snapped center without changing the base", () => {
+  const animation = structuredClone(emptyAnimation);
+  const step = insertCel(animation,"s",0);
+  const measure = {widget:"measure",a:"origin",b:"tip",distance:100,angle:0,x:150,y:100,locks:{distance:true,angle:true}};
+  entrance(animation,"s").changes = {
+    origin:{widget:"handle",x:100,y:100,locks:{x:true,y:true}},
+    tip:{widget:"handle",x:200,y:100,object:"a",u:0.5,v:0.5,locks:{}},
+    arc:measure,
+  };
+  step.changes.arc={...measure,angle:90};
+  const base={...document(),animation};
+  for (const t of [1,0.5,0,0.5]) {
+    const box=previewScene(base,{owner:"s",index:1},t).objects.a;
+    expect(box.x+box.width/2).toBeCloseTo(100+100*Math.cos(Math.PI*t/2));
+    expect(box.y+box.height/2).toBeCloseTo(100+100*Math.sin(Math.PI*t/2));
+  }
+  expect(base.objects.a.x).toBe(20);
+});
+
+test("editing a bound target drives the other endpoint and persists across frames",()=>{
+  const animation=structuredClone(emptyAnimation);
+  const base={...document(),animation};
+  base.objects.b={...base.objects.a};
+  entrance(animation,"s").connect.push({id:"wire",source:"a",property:"x",target:"b",offset:40});
+  insertCel(animation,"s",0).changes.b={x:120};
+  insertCel(animation,"s",1);
+  for (const index of [1,2]) {
+    const {objects}=previewScene(base,{owner:"s",index});
+    expect(objects.a.x).toBe(80);
+    expect(objects.b.x).toBe(120);
+  }
+});
+
+test("a single handle translates the path without touching its nodes", () => {
+  const animation = structuredClone(emptyAnimation);
+  entrance(animation,"s").changes = {
+    tip:{widget:"handle",object:"a",u:0,v:0,x:70,y:60,locks:{x:true,y:true}},
+  };
+  const base={...document(),animation};
+  base.objects.a.content={kind:"path",tool:"pen",closed:false,nodes:[{x:0,y:0},{x:1,y:1}]};
+  const {content,x,y}=previewScene(base,{owner:"s",index:0}).objects.a;
+  expect([x,y]).toEqual([70,60]);
+  expect(content.kind==="path" && content.nodes).toEqual([{x:0,y:0},{x:1,y:1}]);
+  expect(base.objects.a.content.nodes[0]).toEqual({x:0,y:0});
+});
+
+test("three paths crossing at one point offer one joint", async () => {
+  const {crossings}=await import("../src/api/cels/crossings");
+  const lines=[0,45,90].map(rotation=>({
+    kind:"object" as const,id:String(rotation),rotation,x:10,y:20,width:200,height:2,
+    content:{kind:"path" as const,tool:"line" as const,closed:false,nodes:[{x:0,y:.5},{x:1,y:.5}]},
+  }));
+  const origin={x:10,y:20};
+  expect(crossings(lines.slice(0,1),origin,1)).toHaveLength(0);
+  for (const zoom of [.2,1,4]) {
+    const hits=crossings(lines,origin,zoom);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].points).toHaveLength(3);
+    expect(hits[0].x).toBeCloseTo(100);
+    expect(hits[0].y).toBeCloseTo(1);
+  }
+});
+
+test("two handles rotate and scale around the stationary endpoint",()=>{
+  const animation=structuredClone(emptyAnimation);
+  entrance(animation,"s").changes={
+    a0:{widget:"handle",object:"a",u:0,v:.5,x:20,y:60,locks:{}},
+    a1:{widget:"handle",object:"a",u:1,v:.5,x:20,y:460,locks:{x:true,y:true}},
+  };
+  const base={...document(),animation};
+  base.objects.a.content={kind:"path",tool:"pen",closed:false,nodes:[{x:0,y:.5,handle:{x:.2,y:.3}},{x:1,y:.5}]};
+  const pose=previewScene(base,{owner:"s",index:0}).objects.a;
+  expect(pose.content).toEqual(base.objects.a.content);
+  expect(pose.rotation).toBeCloseTo(90);
+  expect(pose.width).toBeCloseTo(400);
+  expect(pose.height).toBeCloseTo(200);
+  expect(pose.x+pose.width/2).toBeCloseTo(20);
+  expect(pose.y+pose.height/2).toBeCloseTo(260);
+});

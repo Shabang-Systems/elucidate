@@ -11,17 +11,17 @@ import { setDesk } from "../../api/cels/studio";
 
 type Props = {
   start: Point; end: Point; zoom: number; offset?: number; curved?: boolean;
-  label: string; children?: ReactNode; remove: () => void;
+  attachment?: string; label: string; children?: ReactNode; remove: () => void;
 };
 
-export function Edge({ start, end, zoom, offset = 0, curved = false, label, children, remove }: Props) {
+export function Edge({ attachment, start, end, zoom, offset = 0, curved = false, label, children, remove }: Props) {
   const x = (end.x - start.x) * zoom, y = (end.y - start.y) * zoom;
   const loop = Math.hypot(x, y) < 24;
   const controlY = curved ? Math.min(0, y) - Math.min(Math.abs(x)/10, 72) : y/2 + 2*offset;
   const path = loop
     ? curved ? "" : `M0 0 C-34 -34 34 -34 ${x} ${y}`
     : `M0 0 Q${x/2} ${controlY} ${x} ${y}`;
-  return <SelectableEdge path={path} label={label} remove={remove} fields={children}
+  return <SelectableEdge attachment={attachment} path={path} label={label} remove={remove} fields={children}
     transform={`translate(${start.x} ${start.y}) scale(${1/zoom})`}
     start={{ x: 0, y: 0 }} end={{ x, y }} zoom={1}>
     <g pointerEvents="all" data-edge-button="">
@@ -35,7 +35,7 @@ type StrokeProps = Omit<Props, "offset" | "curved"> & {
   path: string; orientMarker?: boolean; transform?: string; fields?: ReactNode; controls?: ReactNode;
 };
 
-export function SelectableEdge({ label, remove, path, transform, fields, controls, children, start, end, zoom, orientMarker }: StrokeProps) {
+export function SelectableEdge({ attachment, label, remove, path, transform, fields, controls, children, start, end, zoom, orientMarker }: StrokeProps) {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.studio.tool);
   const panel = useRef<HTMLDivElement>(null);
@@ -91,7 +91,7 @@ export function SelectableEdge({ label, remove, path, transform, fields, control
     e.stopPropagation();
     unlink();
   }, options, [remove]);
-  return <g data-cel-control="" data-edge={label} data-selected={open} transform={transform}
+  return <g data-cel-control="" data-attachment={attachment} data-edge={label} data-selected={open} transform={transform}
     className={`cursor-pointer text-tool-active transition-opacity hover:opacity-100 ${open ? "opacity-100" : "opacity-35"}`}
     onPointerDown={e => e.stopPropagation()}
     onClick={e => {

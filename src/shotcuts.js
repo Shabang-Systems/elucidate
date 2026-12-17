@@ -23,9 +23,10 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
   },
   components: {
+    widget: { close: "escape", remove: ["delete", "backspace"] },
     edge: { close: "escape", unlink: ["delete", "backspace"] },
     animation: {
-      connect: "m", bend: "u", select: "v", pan: "h",
+      handle: "a", measure: "m", connect: "c", bend: "u", select: "v", pan: "h",
       previous: "left", next: "right", insert: "shift+right", play: "space", trigger: "enter", leave: "escape",
     },
     bottom: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },

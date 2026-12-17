@@ -1,4 +1,4 @@
-import { Hand, Link2, MousePointer2, Spline } from "lucide-react";
+import { Crosshair, Ruler, Hand, Link2, MousePointer2, Spline } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -17,6 +17,8 @@ const tools = [
   { id: "select", label: STRINGS.editor.select, icon: <MousePointer2 size={20} /> },
   { id: "pan", label: STRINGS.editor.pan, icon: <Hand size={20} /> },
   { id: "connect", label: s.connect, icon: <Link2 size={19} /> },
+  { id: "handle", label: s.handle, icon: <Crosshair size={18} /> },
+  { id: "measure", label: s.measure, icon: <Ruler size={18} /> },
   { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} /> },
 ] as const;
 
@@ -97,7 +99,7 @@ export function useDesk() {
 
 export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const dispatch = useAppDispatch();
-  const { tool, scope, editingPath } = useAppSelector(state => state.slides.viewport);
+  const { tool, scope, editingPath, selection } = useAppSelector(state => state.slides.viewport);
   const { tool: selected, inspect, progress } = useAppSelector(state => state.studio);
   const choose = (id: AnimationTool | "select" | "pan") => {
     if (id !== "select" && id !== "pan") dispatch(setSelection([]));
@@ -109,8 +111,10 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
     const tool = tools.find(t => keys[t.id] === e.key.toLowerCase());
     if (tool) choose(tool.id);
   }, { ...options, useKey: true });
-  useHotkeys(keys.leave, () => {
+  useHotkeys(keys.leave, e => {
+    if (e.repeat) return;
     if (inspect || selected || progress !== undefined) choose("select");
+    else if (selection.ids.length) dispatch(setSelection([]));
     else if (scope) dispatch(leaveGroup());
     else void toggle();
   }, { ...options, enabled: !editingPath });

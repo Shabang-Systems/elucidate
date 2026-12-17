@@ -572,3 +572,35 @@ fn inserted_path_anchors_interpolate_in_both_directions() {
         assert_eq!(super::interpolate::mix(a, b, 1.), *b);
     }
 }
+
+#[test]
+fn editing_a_bound_target_moves_the_source_without_replacing_the_wire() {
+    let (mut scene, [first, second, _]) = demo();
+    scene
+        .animation
+        .transitions
+        .entry(first)
+        .or_default()
+        .connect
+        .push(Connection {
+            id: "ab".into(),
+            source: "a".into(),
+            target: "b".into(),
+            property: "x".into(),
+            offset: 40.,
+            ..Default::default()
+        });
+    scene
+        .animation
+        .transitions
+        .entry(second)
+        .or_default()
+        .changes
+        .insert("b".into(), json!({"x":240.}));
+    scene.validate_animation().unwrap();
+    for index in [2, 3] {
+        let pose = scene.evaluate("s", index, 1.).unwrap();
+        assert_eq!(pose.objects["a"].local.x, 200.);
+        assert_eq!(pose.objects["b"].local.x, 240.);
+    }
+}

@@ -3,8 +3,34 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 
 impl Connection {
-    fn target_property(&self) -> &str {
+    pub(super) fn target_property(&self) -> &str {
         self.target_property.as_deref().unwrap_or(&self.property)
+    }
+
+    pub(super) fn oriented(&self, step: Option<&Transition>) -> Self {
+        let mut link = self.clone();
+        if let Some(step) = step {
+            let edited = |id: &str, path: &str| {
+                step.changes.get(id).is_some_and(|v| {
+                    if v.get("widget").is_some() {
+                        v["locks"][path] == true
+                    } else {
+                        v.pointer(&format!("/{}", path.replace('.', "/"))).is_some()
+                    }
+                })
+            };
+            if !step.connect.contains(self)
+                && edited(&self.target, self.target_property())
+                && !edited(&self.source, &self.property)
+            {
+                std::mem::swap(&mut link.source, &mut link.target);
+                if let Some(target) = &mut link.target_property {
+                    std::mem::swap(&mut link.property, target);
+                }
+                link.offset = -link.offset;
+            }
+        }
+        link
     }
 
     // Bindings use dotted fields, including indexed vector anchors and frame insets.

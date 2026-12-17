@@ -2,18 +2,20 @@ import { incoming, lineTip, type Knot } from "./path";
 import type { Point } from "./scene";
 
 // Locate the grabbed point once, in world space. The two end anchors stay fixed.
-function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
-  let best = Infinity, first = 0, t = 0.5;
+export function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
+  let best = Infinity, first = 0, t = 0.5, point = start;
   const segments = closed ? nodes.length : nodes.length - 1;
   for (let i = 0; i < segments; i++) {
     const a = nodes[i], b = nodes[(i + 1) % nodes.length];
     const out = b.straight ? undefined : a.handle;
     const into = b.straight ? undefined : incoming(b);
-    const distance = (v: number) => {
+    const distance = (v: number, record = false) => {
       const u = 1 - v, end = v * v * (3 - 2 * v);
       const offset = (axis: keyof Point) => a[axis] + (b[axis] - a[axis]) * end
         + 3 * u * v * (u * (out?.[axis] ?? 0) + v * (into?.[axis] ?? 0)) - start[axis];
-      return offset("x") ** 2 + offset("y") ** 2;
+      const dx = offset("x"), dy = offset("y");
+      if (record) point = { x: start.x + dx, y: start.y + dy };
+      return dx ** 2 + dy ** 2;
     };
     let sample = 0, nearest = Infinity;
     for (let k = 0; k <= 24; k++) {
@@ -27,9 +29,9 @@ function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
       else lo = left;
     }
     const v = nearest === 0 ? sample / 24 : (lo + hi) / 2, gap = distance(v);
-    if (gap < best) { first = i; t = v; best = gap; }
+    if (gap < best) { first = i; t = v; best = gap; distance(v, true); }
   }
-  return { first, t };
+  return { first, t, point, distance: Math.sqrt(best) };
 }
 
 export function beginBend(nodes: Knot[], closed: boolean, start: Point) {

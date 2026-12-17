@@ -32,6 +32,7 @@ mod properties;
 mod timing;
 mod validation;
 mod view;
+mod widgets;
 use serde_json::Value;
 pub(crate) use view::View;
 

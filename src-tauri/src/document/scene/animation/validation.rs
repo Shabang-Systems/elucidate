@@ -26,7 +26,7 @@ impl Scene {
         }
         // Moving objects between slides must also detach them from the old
         // timeline. A frame's group membership applies to its descendants.
-        let in_scope = |id: &String, owner: &String| {
+        let artwork_in_scope = |id: &String, owner: &String| {
             if id == owner {
                 return true;
             }
@@ -41,6 +41,39 @@ impl Scene {
                     .and_then(|frame| self.objects.get(frame));
             }
             false
+        };
+        let mut handles = HashSet::new();
+        let mut measures = HashSet::new();
+        for (key, step) in &animation.transitions {
+            let Some(owner) = keys.get(key) else { continue };
+            for (id, p) in &step.changes {
+                if p["widget"] == "handle"
+                    && p["object"]
+                        .as_str()
+                        .is_none_or(|o| artwork_in_scope(&o.to_owned(), owner))
+                {
+                    handles.insert((id.clone(), *owner));
+                }
+            }
+        }
+        for (key, step) in &animation.transitions {
+            let Some(owner) = keys.get(key) else { continue };
+            for (id, p) in &step.changes {
+                if p["widget"] == "measure"
+                    && ["a", "b"].iter().all(|k| {
+                        p[*k]
+                            .as_str()
+                            .is_some_and(|h| handles.contains(&(h.to_owned(), *owner)))
+                    })
+                {
+                    measures.insert((id.clone(), *owner));
+                }
+            }
+        }
+        let in_scope = |id: &String, owner: &String| {
+            artwork_in_scope(id, owner)
+                || handles.contains(&(id.clone(), owner))
+                || measures.contains(&(id.clone(), owner))
         };
         animation
             .introduced
@@ -87,6 +120,12 @@ impl Scene {
                 if let Some(step) = a.transitions.get(key) {
                     step.update_links(&mut links);
                     Connection::solve(&links, &mut HashMap::new())?;
+                    let mut occupied = HashSet::new();
+                    for link in &links {
+                        if !occupied.insert((&link.target, link.target_property())) {
+                            return Err("duplicate_attachment");
+                        }
+                    }
                 }
             }
         }
@@ -95,9 +134,23 @@ impl Scene {
                 return Err("invalid_introduction");
             }
         }
+        let widgets: HashSet<_> = a
+            .transitions
+            .values()
+            .flat_map(|step| {
+                step.changes
+                    .iter()
+                    .filter(|(_, v)| v.get("widget").is_some())
+                    .map(|(id, _)| id)
+            })
+            .collect();
+        let mut pins = HashSet::new();
         for h in &a.handles {
             if !owners.contains(&h.owner)
-                || !(self.objects.contains_key(&h.object) || self.slides.contains_key(&h.object))
+                || !pins.insert((&h.owner, &h.object, &h.property))
+                || !(widgets.contains(&h.object)
+                    || self.objects.contains_key(&h.object)
+                    || self.slides.contains_key(&h.object))
                 || !keys.contains(&h.start)
             {
                 return Err("invalid_handle");
@@ -111,10 +164,11 @@ impl Scene {
                     .morphs
                     .iter()
                     .any(|m| !exists(&m.from) || !exists(&m.to))
-                || step
-                    .connect
-                    .iter()
-                    .any(|c| !exists(&c.source) || !exists(&c.target) || c.property.is_empty())
+                || step.connect.iter().any(|c| {
+                    (!exists(&c.source) && !widgets.contains(&c.source))
+                        || (!exists(&c.target) && !widgets.contains(&c.target))
+                        || c.property.is_empty()
+                })
             {
                 return Err("invalid_transition");
             }
@@ -133,6 +187,34 @@ impl Scene {
                 }
             }
             for (id, patch) in &step.changes {
+                if widgets.contains(id) {
+                    if Uuid::try_parse(id).is_err()
+                        || exists(id)
+                        || owners.contains(id)
+                        || keys.contains(id)
+                        || !patch["locks"].is_object()
+                        || !patch["x"].is_number()
+                        || !patch["y"].is_number()
+                        || !match patch["widget"].as_str() {
+                            Some("handle") => {
+                                patch.get("object").is_none()
+                                    || (patch["object"].is_string()
+                                        && patch["u"].is_number()
+                                        && patch["v"].is_number())
+                            }
+                            Some("measure") => {
+                                patch["a"].is_string()
+                                    && patch["b"].is_string()
+                                    && patch["distance"].is_number()
+                                    && patch["angle"].is_number()
+                            }
+                            _ => false,
+                        }
+                    {
+                        return Err("invalid_widget");
+                    }
+                    continue;
+                }
                 if let Some(nodes) = patch["motion"].get("nodes")
                     && !super::motion::valid(nodes)
                 {

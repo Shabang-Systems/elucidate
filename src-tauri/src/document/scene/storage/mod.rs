@@ -1,3 +1,5 @@
+mod constraints;
+use constraints::Constraints;
 mod files;
 mod keyframes;
 mod kind;
@@ -89,6 +91,7 @@ impl Session {
                 let files = Files {
                     org: self.saved.scene.outline(&self.preamble),
                     warp: String::new(),
+                    constraints: String::new(),
                     lisp: Layout::from(&self.saved).source()?,
                 };
                 files.save(&self.root, None).map_err(io)?;
@@ -107,12 +110,13 @@ impl Session {
         let mut doc = local.clone();
         let mut org = raw.org.clone();
         let mut warp = raw.warp.clone();
+        let disk_constraints = Constraints::read(&raw.constraints)?;
         let mut disk_warp = None;
         if external {
             let outline = Outline::parse(&raw.org, &self.saved.scene)?.resolve()?;
             doc = layout.document(&outline)?;
             let transitions = Warp::read(&raw.warp)?;
-            transitions.apply(&mut doc, &outline.copies)?;
+            transitions.apply(&mut doc, &outline.copies, &disk_constraints)?;
             disk_warp = Some(transitions);
             if dirty {
                 doc = self.saved.merge(local, &doc)?;
@@ -140,7 +144,18 @@ impl Session {
         } else if doc.scene.animation != self.saved.scene.animation {
             warp = Warp::from(&doc).source()?;
         }
-        let next = Files { org, lisp, warp };
+        let constraints = Constraints::from(&doc);
+        let constraints = if constraints == disk_constraints {
+            raw.constraints.clone()
+        } else {
+            constraints.source()?
+        };
+        let next = Files {
+            org,
+            lisp,
+            warp,
+            constraints,
+        };
         next.save(&self.root, Some(&raw)).map_err(io)?;
         if external && &doc != local {
             self.history
@@ -163,7 +178,12 @@ impl Document {
         let layout = merge_file(Layout::from(self), Layout::from(local), Layout::from(disk))?;
         let warp = merge_file(Warp::from(self), Warp::from(local), Warp::from(disk))?;
         let mut doc = layout.document(&Outline::parse(&org, &self.scene)?.resolve()?)?;
-        warp.apply(&mut doc, &[])?;
+        let constraints = merge_file(
+            Constraints::from(self),
+            Constraints::from(local),
+            Constraints::from(disk),
+        )?;
+        warp.apply(&mut doc, &[], &constraints)?;
         Ok(doc)
     }
 }

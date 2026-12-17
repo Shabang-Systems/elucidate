@@ -10,10 +10,11 @@ use uuid::Uuid;
 pub(super) struct Files {
     pub org: String,
     pub lisp: String,
+    pub constraints: String,
     pub warp: String,
 }
 
-pub(super) type Stamp = [(SystemTime, u64); 3];
+pub(super) type Stamp = [(SystemTime, u64); 4];
 
 impl Files {
     pub fn stamp(root: &Path) -> io::Result<Stamp> {
@@ -21,25 +22,32 @@ impl Files {
             let info = fs::metadata(root.join(name))?;
             Ok((info.modified()?, info.len()))
         };
-        let warp = match stat("warp.lisp") {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (SystemTime::UNIX_EPOCH, 0),
-            result => result?,
+        let optional = |name| match stat(name) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok((SystemTime::UNIX_EPOCH, 0)),
+            result => result,
         };
-        Ok([stat("slides.org")?, stat("layout.lisp")?, warp])
+        Ok([
+            stat("slides.org")?,
+            stat("layout.lisp")?,
+            optional("warp.lisp")?,
+            optional("constraints.lisp")?,
+        ])
     }
 
     pub fn read(root: &Path) -> io::Result<Self> {
+        let optional = |name: &str| match fs::read_to_string(root.join(name)) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+            Ok(text) if text.is_empty() => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("{name}: empty file"),
+                ));
+            }
+            result => result,
+        };
         Ok(Self {
-            warp: match fs::read_to_string(root.join("warp.lisp")) {
-                Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
-                Ok(text) if text.is_empty() => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "warp.lisp: empty file",
-                    ));
-                }
-                result => result?,
-            },
+            constraints: optional("constraints.lisp")?,
+            warp: optional("warp.lisp")?,
             org: fs::read_to_string(root.join("slides.org"))?,
             lisp: fs::read_to_string(root.join("layout.lisp"))?,
         })
@@ -50,6 +58,11 @@ impl Files {
         let result = (|| {
             for (name, body, old) in [
                 ("layout.lisp", &self.lisp, expected.map(|f| &f.lisp)),
+                (
+                    "constraints.lisp",
+                    &self.constraints,
+                    expected.map(|f| &f.constraints),
+                ),
                 ("warp.lisp", &self.warp, expected.map(|f| &f.warp)),
                 ("slides.org", &self.org, expected.map(|f| &f.org)),
             ] {

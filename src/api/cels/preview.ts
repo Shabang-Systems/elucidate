@@ -1,7 +1,8 @@
+import { solveWidgets } from "./solve";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { connections, emptyAnimation, entrance, type Animation } from "../animation";
+import { emptyAnimation, entrance, type Animation } from "../animation";
 import { editScene, type Scene, type SceneEdit } from "../scene";
-import { assignField, changedFields, field, mergeFields, properties } from "./values";
+import { changedFields, mergeFields, properties } from "./values";
 import { linkProgress, linkTiming, playbackDuration } from "./timing";
 import { groupCenters } from "./group-motion";
 import { motionOffset } from "./motion";
@@ -25,7 +26,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
   for (const [id, intro] of Object.entries(data.introduced)) {
     if (objects[id] && all.has(intro)) objects[id] = { ...objects[id], show: false };
   }
-  for (const key of ids) {
+  for (const [at,key] of ids.entries()) {
     const t = data.transitions[key];
     for (const [id, intro] of Object.entries(data.introduced)) {
       if (intro === key && objects[id]) objects[id] = { ...objects[id], show: true };
@@ -59,14 +60,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
         item.y += motionOffset(motion, p, "y");
       }
     }
-  }
-  for (const link of connections(data, owner, index)) {
-    if (!objects[link.source] || !objects[link.target]) continue;
-    const source = field(properties(objects[link.source]), link.property);
-    if (source === undefined) continue;
-    const item = structuredClone(properties(objects[link.target]));
-    assignField(item, link.targetProperty ?? link.property, typeof source === "number" ? source + link.offset : source);
-    objects[link.target] = item;
+    if (at <= index) solveWidgets(data, owner, at, objects, raw);
   }
   return { ...base, objects, slides, alignment: undefined };
 }

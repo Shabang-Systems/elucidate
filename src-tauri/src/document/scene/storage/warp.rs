@@ -44,6 +44,30 @@ impl From<&Document> for Warp {
         for frame in animation.sequences.values().flatten() {
             transitions.entry(frame.id.clone()).or_default();
         }
+        // Geometry and lock intervals live in constraints.lisp. Record only
+        // the authored differences on each subsequent keyframe.
+        for keys in super::constraints::timelines(animation) {
+            let mut previous = HashMap::<String, Value>::new();
+            for key in keys {
+                let Some(t) = transitions.get_mut(&key) else {
+                    continue;
+                };
+                t.changes.retain(|id, patch| {
+                    if patch.get("widget").is_none() {
+                        return true;
+                    }
+                    let Some(old) = previous.insert(id.clone(), patch.clone()) else {
+                        return false;
+                    };
+                    let fields = patch.as_object_mut().unwrap();
+                    fields.retain(|k, v| {
+                        matches!(k.as_str(), "x" | "y" | "angle" | "distance" | "timing")
+                            && old.get(k) != Some(v)
+                    });
+                    !fields.is_empty()
+                });
+            }
+        }
         let mut entries = Vec::new();
         for (id, mut fields) in transitions {
             let mut changes: Vec<_> = fields.changes.drain().collect();
@@ -91,6 +115,7 @@ impl Warp {
         &self,
         doc: &mut Document,
         copies: &[HashMap<String, String>],
+        constraints: &super::Constraints,
     ) -> Result<(), String> {
         let scene: &mut Scene = Arc::make_mut(&mut doc.scene);
         let mut transitions = HashMap::new();
@@ -112,6 +137,16 @@ impl Warp {
             }
         }
         scene.animation.transitions = transitions;
+        for (_, def) in &constraints.constraints {
+            if scene.slides.contains_key(&def.from) {
+                scene
+                    .animation
+                    .transitions
+                    .entry(def.from.clone())
+                    .or_default();
+            }
+        }
+        constraints.apply(&mut scene.animation)?;
         scene.animation.handles = self.handles.clone();
         for batch in copies {
             scene.animation.copy_transitions(batch);
