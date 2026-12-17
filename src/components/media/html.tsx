@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
+import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { sanitizeHtml } from "../../api/media/html";
 
@@ -11,12 +12,15 @@ const head = `<!doctype html>
 
 export type HtmlProps = { source: string; width: number; height: number };
 
-// Motion needs read access to layout. Both sandboxes prohibit script execution.
+// Animate needs synchronous access for both motion and the static keyframes
+// it swaps in. Keep Design previews in an opaque origin. Neither runs scripts.
 export function HtmlFrame({ source, onReady }: { source: string; onReady?: (doc: Document) => void }) {
+  const animate = useAppSelector(state => state.studio.enabled);
+  const synchronous = animate || !!onReady;
   const page = useMemo(() => head + sanitizeHtml(source), [source]);
   const frame = useRef<HTMLIFrameElement>(null);
   useLayoutEffect(() => {
-    if (!onReady) return;
+    if (!synchronous) return;
     // srcDoc navigation can paint about:blank during the first motion tick.
     // Populate the sandbox synchronously before measuring either endpoint.
     const doc = frame.current?.contentDocument;
@@ -24,18 +28,18 @@ export function HtmlFrame({ source, onReady }: { source: string; onReady?: (doc:
     doc.open();
     doc.write(page);
     doc.close();
-    onReady(doc);
-  }, [page, onReady]);
+    onReady?.(doc);
+  }, [page, onReady, synchronous]);
   return (
     <iframe
-      key={onReady ? source : undefined}
+      key={synchronous ? source : undefined}
       ref={frame}
       title={STRINGS.html.preview}
       tabIndex={-1}
-      sandbox={onReady ? "allow-same-origin" : ""}
+      sandbox={synchronous ? "allow-same-origin" : ""}
       referrerPolicy="no-referrer"
       className="pointer-events-none block size-full border-0"
-      srcDoc={onReady ? undefined : page}
+      srcDoc={synchronous ? undefined : page}
     />
   );
 }
