@@ -1,3 +1,7 @@
+import { createNextState } from "@reduxjs/toolkit";
+import { routeMarkers } from "../../api/slide-route";
+import { animate as saveAnimation, selectAnimation } from "../../api/cels/studio";
+import { NumberField } from "../ui/number-field";
 import { pageField } from "../../api/page-number";
 import { GradientField } from "./gradient";
 import { pageColors } from "../../api/page-colors";
@@ -12,6 +16,13 @@ export function BackgroundField({ id }: { id: string }) {
   const dispatch = useAppDispatch();
   const { objects, slides, viewport } = useAppSelector(state => state.slides);
   const animate = useAppSelector(state => state.studio.enabled);
+  const data = useAppSelector(selectAnimation);
+  const end = useAppSelector(state => routeMarkers(state.slides.order, data).ends.includes(id));
+  const delay = data.endDelays?.[id];
+  const setDelay = (seconds?: number) => dispatch(saveAnimation(createNextState(data, next => {
+    if (seconds === undefined) delete next.endDelays?.[id];
+    else (next.endDelays ??= {})[id] = seconds;
+  })));
   const slide = slides[id];
   const numbers = slide.children.filter(key => {
     const content = objects[key]?.content;
@@ -37,6 +48,15 @@ export function BackgroundField({ id }: { id: string }) {
     <span className="text-control-muted">{STRINGS.animation.opacity}</span>
     <Property id={id} path="opacity" commit={animate ? undefined : value =>
       dispatch(editScene({ type: "setPlacement", id, field: "opacity", value }))} />
+    {!animate && (end || delay !== undefined) && <>
+      <label className="flex cursor-pointer items-center gap-2 text-control-muted">
+        <input type="checkbox" className="accent-tool-active" checked={delay !== undefined}
+          onChange={e => setDelay(e.target.checked ? 1 : undefined)} />
+        {STRINGS.animation.endAfter}
+      </label>
+      {delay !== undefined && <NumberField label={STRINGS.animation.endAfter} min={0} max={86400}
+        unit={STRINGS.animation.seconds} value={delay} onChange={(n, live) => { if (!live) setDelay(n); }} />}
+    </>}
     {!animate && <label className="col-span-2 flex cursor-pointer items-center justify-between text-control-muted">
       {STRINGS.layout.pageNumber}
       <input type="checkbox" className="accent-tool-active" checked={!!numbers.length} onChange={() => {

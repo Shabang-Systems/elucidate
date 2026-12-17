@@ -32,3 +32,13 @@ The triangle marks the start and the square marks the end. By default, the first
 ## Find hidden objects
 
 Turning off an object leaves a faint outline on that keyframe and later ones until you show it again. A hidden paragraph keeps its outline too. A morph that consumes its source removes the outline. The audience never sees these editing guides.
+
+## Time an individual change
+
+Click a movement or visibility link. **Offset** delays its start in seconds. **Cycles** divides the same duration into repeats. **Auto-reverse** returns to the starting value within each repeat. For a rotating object, turn on **Separate rotation timing** and select **Rotation** to adjust its clock. On an exit, **Flash** briefly shows the object during the transition.
+
+To name a keyframe, click the timeline interval leading to it and enter a name. Hover over the keyframe to read it. To dim one paragraph, select its text box and drag the percentage beside that paragraph in Animate.
+
+## Finish a presentation
+
+Click a slide connector to choose **Through black** for Fade or Cut, **Stagger fades** for unmatched objects in Morph, or a saved **Variant** for Random. To exit playback automatically, select the final slide by its border in Design and enable **End after**. Enter the seconds to wait after the last build.

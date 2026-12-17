@@ -47,6 +47,19 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
     else setLinkTiming(step, id, value, data.slideLinks?.[key]?.to, group ? groups.members.get(group) : undefined);
   });
   return <>
+    {(patch?.rotation !== undefined || patch?.rotationTiming) && <label className="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" className="accent-tool-active" checked={!!patch.rotationTiming}
+        onChange={event => {
+          const separate = event.target.checked;
+          setSpin(separate);
+          setDraft(undefined);
+          modify((_, step) => {
+            if (separate) step.changes[id].rotationTiming = { ...timing, spin: true };
+            else delete step.changes[id].rotationTiming;
+          });
+        }} />
+      {s.separateRotation}
+    </label>}
     {patch?.rotationTiming && <div className="grid grid-cols-2 gap-1">
       {[s.transition, s.rotation].map((label, i) =>
         <button key={label} type="button" aria-pressed={spin === !!i}
@@ -64,6 +77,18 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
         {Object.entries(s.eases).filter(([key]) => !routeId || key !== "cut").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
+    {!rotation && (patch?.show === false || timing.flash) && timing.ease !== "cut" &&
+      <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+        <span className="text-control-muted">{s.flash}</span>
+        <select className="control" value={timing.flash ?? "none"} onChange={e => {
+          const next = { ...timing };
+          if (e.target.value === "none") delete next.flash;
+          else next.flash = e.target.value as Timing["flash"];
+          update(next);
+        }}>
+          {Object.entries(s.flashes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>}
     {!rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.colorSpace}</span>
       <select className="control" value={timing.rgb ? "rgb" : "oklab"}
@@ -72,7 +97,7 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
         <option value="rgb">{s.rgb}</option>
       </select>
     </label>}
-    {Object.values(transition?.changes ?? {}).some(c => c.timing?.offset !== undefined || c.rotationTiming?.offset !== undefined) &&
+    {(!routeId || timing.offset !== undefined) &&
       <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.offset}</span>
         <NumberField label={s.offset} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}
@@ -99,7 +124,7 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
           }} />
       </div>;
     })}
-    {timing.ease !== "cut" && (timing.spin || patch?.stretch || patch?.motion) && <>
+    {timing.ease !== "cut" && (!routeId || !!timing.cycles || timing.autoReverse) && <>
       <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.cycles}</span>
         <NumberField label={s.cycles} wholeSteps min={1} max={1000} value={timing.cycles ?? 1}

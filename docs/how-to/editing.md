@@ -43,3 +43,13 @@ For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd
 To use a template automatically, open **Edit → Templates** (<kbd>Tab</kbd>), highlight the saved template and click the star at the lower left (**Make Default**). Press <kbd>Escape</kbd> to leave the current object alone. Draw a new object of the same kind to try it. Click the filled star to clear the [default for this deck](../reference/template.lisp/Defaults.md).
 
 For a second version of a layout, undo to the branching point and make the new edit. Open **Undo Tree** to switch between versions. See the [shortcut reference](../usage/shortcuts.md) for keyboard navigation.
+
+## Crop a picture
+
+Select one or more images. Under **Crop**, drag an edge value or type a percentage of the original image size. Positive values trim pixels and negative values add space. The box stays in place. Left and right together must leave some width, and top and bottom must leave some height. Use the reset arrow to restore the entire image. The source asset stays intact.
+
+## Adjust lettering and gradients
+
+In **Typography**, the horizontal arrow beside line height adjusts letter spacing in pixels. Negative values bring letters closer. Hold Shift while dragging for tenths of a pixel.
+
+Choose **Gradient → Custom** to enter an angle. Turn on **Scale with box** to stretch the gradient as the box changes shape. Turn it off to keep the angle fixed on the canvas.

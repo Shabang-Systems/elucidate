@@ -117,7 +117,9 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
-                    if k == "nodes"
+                    if k == "crop" {
+                        result.insert(k.clone(), mix(old, v, t.clamp(0., 1.)));
+                    } else if k == "nodes"
                         && start["kind"] == "path"
                         && start["closed"] == end["closed"]
                         && let Some(nodes) = super::contour::mix(old, v, start["closed"] == true, t)
@@ -140,6 +142,15 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     } else {
                         result.insert(k.clone(), mix(old, v, t));
                     }
+                } else if k == "crop" {
+                    result.insert(k.clone(), mix(&json!([0., 0., 0., 0.]), v, t.clamp(0., 1.)));
+                } else if k == "letterSpacing" {
+                    let spacing = if start["font"] == "Arial" {
+                        start["size"].as_f64().unwrap_or(48.) / 80.
+                    } else {
+                        0.
+                    };
+                    result.insert(k.clone(), mix(&json!(spacing), v, t));
                 } else if k == "stretch" {
                     result.insert(k.clone(), mix(&json!([1., 1.]), v, t));
                 } else if k == "paragraphs"

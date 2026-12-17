@@ -288,6 +288,9 @@ pub(crate) enum Edit {
         origin: Point,
     },
     SetPath(path::Replacement),
+    SetCrops {
+        crops: HashMap<String, ImageCrop>,
+    },
     SetArcs {
         arcs: HashMap<String, arc::CircularArc>,
     },
@@ -498,6 +501,16 @@ impl Scene {
             }
             Edit::JoinPaths { remove, path } => self.replace_path(path, Some(remove)),
             Edit::SetPath(path) => self.replace_path(path, None),
+            Edit::SetCrops { crops } if !crops.is_empty() => {
+                for (id, value) in crops {
+                    let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                    let Content::Image { crop, .. } = &mut Arc::make_mut(object).content else {
+                        return Err("not_image");
+                    };
+                    *crop = Some(value);
+                }
+                Ok(Change::EditCrop)
+            }
             Edit::SetArcs { arcs } => self.set_arcs(arcs),
             Edit::TransformSelection { ids, field, value } if value.is_finite() => {
                 self.transform_selection(ids, field, value)
@@ -757,7 +770,7 @@ impl Scene {
         }?;
         if matches!(
             change,
-            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc
+            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc | Change::EditCrop
         ) {
             return Ok(change);
         }

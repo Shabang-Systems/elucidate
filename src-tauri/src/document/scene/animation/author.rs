@@ -83,6 +83,7 @@ impl Scene {
             | Edit::SetGradient { .. }
             | Edit::SetBackground { .. }
             | Edit::SetArcs { .. }
+            | Edit::SetCrops { .. }
             | Edit::SetPath(_)
             | Edit::SetPlacement { .. }
             | Edit::TransformSelection { .. }

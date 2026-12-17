@@ -1,5 +1,6 @@
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
+import { NumberField } from "../ui/number-field";
 import { Property } from "./property";
 import { useCel } from "./use-cel";
 import { toggleParagraph } from "../../api/cels/author";
@@ -18,11 +19,17 @@ export function PoseFields({ id }: { id: string }) {
   return <section className="grid gap-2" aria-label={s.properties}>
     {text && heading}
     {lines.length > 1 && <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>
-      <button key={i} aria-label={s.paragraph + " " + (i + 1)} aria-pressed={item.paragraphs?.[i] !== 0}
+      <div key={i} className="grid grid-cols-[minmax(0,1fr)_5rem] gap-1">
+      <button aria-label={s.paragraph + " " + (i + 1)} aria-pressed={item.paragraphs?.[i] !== 0}
         className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-control"
         onClick={() => change(id, { paragraphs: toggleParagraph(item.paragraphs, lines.length, i) })}>
         <span className={`size-2 shrink-0 rounded-full border border-tool-active ${item.paragraphs?.[i] !== 0 ? "bg-tool-active" : ""}`} />
-        <span className="truncate">{line || s.paragraph}</span></button>)}</div>}
+        <span className="truncate">{line || s.paragraph}</span></button>
+      <NumberField label={s.paragraph + " " + (i+1) + " " + s.opacity} unit={STRINGS.properties.percent}
+        min={0} max={100} value={(item.paragraphs?.[i] ?? 1)*100} onChange={(n, preview) => {
+          if (!preview) change(id, { paragraphs: lines.map((_, j) => i === j ? n/100 : item.paragraphs?.[j] ?? 1) });
+        }} />
+      </div>)}</div>}
     {content.kind === "path" && <details>
       <summary className="cursor-pointer">{STRINGS.editor.anchor} · {content.nodes.length}</summary>
       <div className="grid max-h-44 grid-cols-2 gap-1 overflow-auto py-1">{content.nodes.map((node, i) =>

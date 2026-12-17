@@ -257,7 +257,8 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
     f.replace("slides.org", "* Crops\n");
     let id = Uuid::new_v4().to_string();
     f.edit(json!({"type":"addObject","id":id,"origin":{"x":40,"y":80},"width":640,"height":240,
-        "content":{"kind":"image","src":"assets/bands.png","crop":[0.125,-0.05,0.125,0]}}));
+        "content":{"kind":"image","src":"assets/bands.png"}}));
+    f.edit(json!({"type":"setCrops","crops":{(id.clone()):[0.125,-0.05,0.125,0]}}));
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("[[file:assets/bands.png]]"));
     assert!(files.lisp.contains(":crop"));

@@ -42,6 +42,7 @@ export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], 
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
 export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
+  | { type: "setCrops"; crops: Record<string, ImageCrop> }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
   | { type: "setStyle"; styles: Record<string, ObjectStyle> }
@@ -190,6 +191,13 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
       }
     }
     if (payload.type === "deleteItems") return;
+  }
+  if (payload.type === "setCrops") {
+    for (const [id, crop] of Object.entries(payload.crops)) {
+      const content = state.objects[id]?.content;
+      if (content?.kind === "image") content.crop = crop;
+    }
+    return;
   }
   if (payload.type === "setArcs") {
     for (const [id, arc] of Object.entries(payload.arcs)) {

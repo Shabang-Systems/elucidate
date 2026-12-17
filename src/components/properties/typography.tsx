@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignLeft, AlignRight,
-  AlignStartHorizontal, ArrowUpDown, Type } from "lucide-react";
+  AlignStartHorizontal, ArrowLeftRight, ArrowUpDown, Type } from "lucide-react";
 import { listRows } from "../../api/list";
 import type { Bullet, Typography } from "../../api/style";
 import { STRINGS } from "../../assets/strings.js";
@@ -38,14 +38,19 @@ export function TypographyFields({ children, mixed, value, update, clearPreview 
           mixed={mixed.has("lineHeight")} value={value.lineHeight} onChange={(lineHeight, preview) => update({ lineHeight }, preview)} />
       </div>
       <div className="min-w-0">
+        <NumberField onCancel={clearPreview} icon={<ArrowLeftRight size={14} />} label={s.letterSpacing} unit={s.pixels}
+          min={-1024} max={1024} mixed={mixed.has("letterSpacing")} value={value.letterSpacing ?? (value.font === "Arial" ? value.size / 80 : 0)}
+          onChange={(letterSpacing, preview) => update({ letterSpacing }, preview)} />
+      </div>
+      <div className="col-span-2 grid grid-cols-2 gap-2">
         <Segments label={s.casing} mixed={mixed.has("casing")} value={value.casing} onChange={casing => update({ casing })} options={{
           normal: [s.normal, s.cases.normal],
           "small-caps": [s.smallCaps, <span style={{ fontVariantCaps: "small-caps" }}>{s.cases["small-caps"]}</span>],
           uppercase: [s.uppercase, s.cases.uppercase], lowercase: [s.lowercase, s.cases.lowercase],
         }} />
+        {children}
       </div>
     </div>
-    {children}
     <div className="grid grid-cols-[auto_1fr] items-center gap-2">
       <span className="flex items-center justify-between gap-1 font-medium">{s.bulletStyle}</span>
       <Select<Bullet> plainOption="none" label={s.bulletStyle} mixed={mixed.has("bullet")} value={value.bullet ?? "none"}

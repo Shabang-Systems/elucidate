@@ -5,6 +5,7 @@ import { PoseFields } from "../cels/pose-fields";
 import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
 import { LayoutFields } from "./layout";
+import { CropFields } from "./crop";
 import { ArcFields } from "./arc";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { editScene, previewLayout, previewStyle } from "../../api/slides";
@@ -50,6 +51,7 @@ export default function Properties({ ids }: { ids: string[] }) {
   useEffect(() => () => { dispatch(previewStyle(null)); dispatch(previewLayout(null)); }, [dispatch]);
   if (slide) return <PropertyTray><BackgroundField id={ids[0]} /></PropertyTray>;
   if (!ids.every(id => objects[id])) return null;
+  const images = ids.filter(id => objects[id].content.kind === "image");
   const circles = ids.filter(id => objects[id].content.kind === "circle");
   const saved = ids.map(id => {
     const style = savedStyle(objects[id]);
@@ -81,6 +83,7 @@ export default function Properties({ ids }: { ids: string[] }) {
     <PlacementFields ids={ids} />
     {animating && ids.length === 1 && <PoseFields id={ids[0]} />}
     <hr className="border-control-edge first:hidden" />
+    {images.length > 0 && <><CropFields ids={images} /><hr className="border-control-edge" /></>}
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
     {type && <>
       <TypographyFields value={{ ...types[0], font: type.font, face: type.face, bullet: type.bullet ?? "none" }} mixed={mixedKeys(types)}

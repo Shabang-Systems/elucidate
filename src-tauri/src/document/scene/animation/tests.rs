@@ -1070,3 +1070,14 @@ fn design_changes_preserve_sparse_keys_and_introductions() {
     let visible = scene.evaluate("s", 2, 1.).unwrap();
     assert_eq!(json!(visible.objects["t"])["content"]["text"], "New");
 }
+
+#[test]
+fn first_crop_and_tracking_keys_use_displayed_defaults() {
+    use super::interpolate::mix;
+    let image = json!({"kind":"image"});
+    let cropped = json!({"kind":"image","crop":[0.8,-0.1,0.1,0.]});
+    assert_eq!(mix(&image, &cropped, 0.5)["crop"], json!([0.4,-0.05,0.05,0.]));
+    assert_eq!(mix(&image, &cropped, 1.2)["crop"], cropped["crop"]);
+    let label = json!({"font":"Arial","size":40});
+    assert_eq!(mix(&label, &json!({"letterSpacing":2}), 0.5)["letterSpacing"], 1.25);
+}

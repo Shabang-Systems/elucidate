@@ -75,6 +75,14 @@ export function TransitionPanel({ at, anchor }: { at: number; anchor?: Anchor })
           if (!preview) update({ delay: value });
         }} />
     </div>
+    {!link && <input key={frame.id} className="control min-w-0" aria-label={s.name} placeholder={s.name}
+      defaultValue={frame.name} onKeyDown={e => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur();
+        if (e.key === "Escape") e.currentTarget.value = frame.name;
+      }} onBlur={e => {
+        const name = e.target.value.trim();
+        if (name !== frame.name) update({ name });
+      }} />}
     {link && <SlideFields id={link} />}
     {link && <div className={anchor ? "grid grid-cols-[1fr_1.75rem] gap-1" : "grid"}>
       <button className="control flex cursor-pointer items-center gap-2" onClick={() => {

@@ -511,3 +511,8 @@ test("explicit hides persist across unrelated builds until shown or consumed", (
   data.transitions.second.morphs.push({ from:"label", to:"future", mode:"move", matching:"position", unit:"textbox" });
   expect([...hiddenObjects(data, "s", 2)]).toEqual([]);
 });
+
+test("first crop and spacing keys interpolate from their displayed defaults", () => {
+  expect(mergeFields({}, { crop:[.2,-.1,.3,0] }, .5).crop).toEqual([.1,-.05,.15,0]);
+  expect(mergeFields({font:"Arial",size:40}, {letterSpacing:2}, .5).letterSpacing).toBe(1.25);
+});

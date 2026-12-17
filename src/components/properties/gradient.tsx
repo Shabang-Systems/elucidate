@@ -34,6 +34,11 @@ export function GradientField({ start, value, colors, cancel, change }: Props) {
       <span className="text-control-muted">{s.angle}</span>
       <NumberField label={s.angle} unit={STRINGS.properties.degrees} min={0} max={360} value={gradientAngle(current)}
         onCancel={cancel} onChange={(angle, live) => change({ ...current, angle }, live)} />
+      <label className="col-span-full flex cursor-pointer items-center gap-2">
+        <input type="checkbox" className="accent-tool-active" checked={current.scaled !== false}
+          onChange={event => change({ ...current, scaled: event.target.checked })} />
+        {s.scaled}
+      </label>
     </>}
     {kind !== "none" && <>
       {stops.map((stop, i) => <Fragment key={i}>

@@ -42,6 +42,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
   const { id } = item;
   const clip = useId().replace(/:/g, "");
   const tint = style?.effect === "glass" ? .16 : undefined;
+  const draftCrop = useAppSelector(state => !ghost ? state.slides.viewport.cropPreview?.[id] : undefined);
   const draftArc = useAppSelector(state => !ghost ? state.slides.viewport.arcPreview?.[id] : undefined);
   const preview = useAppSelector(state => {
     const resize = state.slides.viewport.resize;
@@ -55,7 +56,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
       {content.kind !== "math" && <rect rx={style?.radius} width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
       {!!style?.radius && <clipPath id={clip}><rect width={width} height={height} rx={style.radius} /></clipPath>}
       <g pointerEvents="none" clipPath={style?.radius ? `url(#${clip})` : undefined}>
-        {content.kind === "image" ? <ImageObject {...content} width={width} height={height} />
+        {content.kind === "image" ? <ImageObject {...content} crop={draftCrop ?? content.crop} width={width} height={height} />
           : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
           : <MathObject artwork={content.artwork} source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}
       </g>
