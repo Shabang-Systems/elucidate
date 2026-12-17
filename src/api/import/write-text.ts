@@ -28,9 +28,14 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
     const align = { left: "l", center: "ctr", right: "r" };
     property(paragraph, "pPr", []).setAttribute("algn", align[format.type.align]);
   }
-  if (format && format.type.lineHeight !== format.previous?.lineHeight) {
+  const points = child(child(child(paragraph, "pPr"), "lnSpc"), "spcPts");
+  if (format && points) {
+    const { type, previous, scale } = format;
+    if (type.lineHeight !== previous?.lineHeight || type.size !== previous.size) {
+      points.setAttribute("val", String(Math.round(type.lineHeight * type.size / (12700 * scale))));
+    }
+  } else if (format && format.type.lineHeight !== format.previous?.lineHeight) {
     const spacing = property(property(paragraph, "pPr", []), "lnSpc", []);
-    child(spacing, "spcPts")?.remove();
     property(spacing, "spcPct", []).setAttribute("val", String(Math.round(format.type.lineHeight * 100000 / 120)));
   }
   let start = 0;

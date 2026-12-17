@@ -1554,3 +1554,16 @@ test("one-sided aligned labels use paragraphs and two-sided equations keep their
     expect(equationLines(root).lines).toEqual([Array.from(root.children)]);
   }
 });
+
+test("native point spacing follows line height and size edits independently of paragraph spacing", () => {
+  const points = node("spcPts", {val:"3600"});
+  const before = node("spcPct", {val:"0"});
+  const paragraph = node("p", {}, node("pPr", {}, node("lnSpc", {}, points), node("spcBef", {}, before)));
+  const previous = { ...defaultType, size:40, lineHeight:180 };
+  for (const [size, lineHeight, expected] of [[40,165,3300], [50,180,4500]]) {
+    const type = { ...previous, size, lineHeight };
+    expect(writeLine(paragraph, "", 0, { scale:2/12700, type, previous, fill:"#000000" })).toBe(true);
+    expect(points.getAttribute("val")).toBe(String(expected));
+    expect(before.getAttribute("val")).toBe("0");
+  }
+});

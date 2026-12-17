@@ -136,7 +136,7 @@ export function insertShape(tree: Element, { item, name, caption, pageNumber }: 
   }
   if (plan.change.lettering && plan.change.text && plan.change.box) {
     const box = caption?.item ?? item;
-    const source = officeTextBox(box, plan.change.lettering.type, plan.change.text, scale, "fixed", true);
+    const source = officeTextBox(box, plan.change.lettering.type, plan.change.text, scale, "fixed", "write");
     const dy = Math.round(source.y / scale) - Math.round(box.y / scale);
     if (caption) {
       insets.tIns += dy;

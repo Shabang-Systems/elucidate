@@ -9,17 +9,18 @@ type Wrap = "fixed" | "none" | "auto";
 
 // The Office baseline correction is a translation for a fixed-size text box.
 // Undo it when writing the native shape so repeated imports cannot accumulate it.
-export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, writing = false) {
+export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, mode: "read" | "read-exact" | "write") {
+  const writing = mode === "write";
   const uniform = (type.font === "Carlito" || type.font === "Calibri") &&
     !text.includes("\n") && !type.runs?.some(mark => mark.size || mark.font);
   if (writing && !uniform) return box;
   const natural = naturalTextSize(text, type, uniform);
-  const area = placeTextBox(box, type, natural, wrap, 12700 * scale, width => measureTextHeight(text, width, type));
+  const area = placeTextBox(box, type, natural, wrap, 12700 * scale, width => measureTextHeight(text, width, type), mode === "read-exact");
   return writing ? { ...box, y: box.y - (area.y - box.y) } : area;
 }
 
 export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wrap,
-  point: number, measureHeight: (width: number) => number) {
+  point: number, measureHeight: (width: number) => number, exact = false) {
   const area = { ...box };
   const { width, height } = box;
   const { width: measured, height: line, baseline } = natural;
@@ -42,7 +43,10 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
   const leading = (spacing - 1) * (ascent + descent);
   const multiline = measured > area.width;
   const target = spacing > 1 ? ascent + leading / 2 : ascent + leading;
-  const top = multiline ? Math.round(target / point) * point : spacing > 1 ? target : ascent * spacing;
+  // Exact spacing divides the first line by the font ascender ratio.
+  // The last line still reserves the unscaled font descent.
+  const top = exact ? size * type.lineHeight / 100 * ascent / (ascent + descent)
+    : multiline ? Math.round(target / point) * point : spacing > 1 ? target : ascent * spacing;
   area.y += (1 - fraction) * (top - baseline);
   if (fraction) {
     // TextBox reserves scrollHeight, which can exceed the CSS line box
@@ -51,7 +55,7 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
     const free = Math.max(0, height - block);
     const rows = multiline ? Math.max(1, Math.round(block / line)) : 1;
     const last = baseline + (rows - 1) * line;
-    area.y += fraction * (height - descent * spacing - free - last);
+    area.y += fraction * (height - descent * (exact ? 1 : spacing) - free - last);
   }
   return area;
 }

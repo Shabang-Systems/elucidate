@@ -33,3 +33,19 @@ test("bottom alignment includes ink extending past the line and preceding wrappe
     expect(baseline + descent).toBeCloseTo(title.y + title.height);
   }
 });
+
+test("fixed line spacing scales the first ascent and preserves the last descent", () => {
+  const box = { ...title, height: 600 };
+  for (const lineHeight of [75, 120, 180, 240]) {
+    const line = 40 * lineHeight / 100;
+    const first = line * 1950 / 2500;
+    const last = box.height - 40 * 550 / 2048 - 2 * line;
+    for (const vertical of ["top", "middle", "bottom"] as const) {
+      const area = placeTextBox(box, { ...style, size: 40, vertical, lineHeight },
+        { ...metrics, height: line }, "fixed", 2, () => 3 * line, true);
+      const free = box.height - 3 * line;
+      const fraction = vertical === "top" ? 0 : vertical === "middle" ? .5 : 1;
+      expect(area.y + metrics.baseline + free * fraction).toBeCloseTo(box.y + first + (last - first) * fraction);
+    }
+  }
+});

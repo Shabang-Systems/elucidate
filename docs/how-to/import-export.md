@@ -10,6 +10,8 @@
 
 **PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts.
 
+To adjust fixed PowerPoint line spacing, select the text box and edit **Line height**. Elucidate shows the spacing as a percentage of the font size. For example, 36 pt spacing on 20 pt text appears as 180%. When exporting edits to the original paragraph, Elucidate converts the percentage back to points. One text box shares the first paragraph’s line height.
+
 To change a logo or other artwork inherited from a PowerPoint master or layout, select it on the slide you want to change. Each slide has its own editable copy. When you export a slide with edited background artwork, its inherited objects become local shapes behind the slide content. Other slides keep their own artwork. Hidden background graphics and sample placeholder text stay out of the canvas.
 
 To crop a picture background, select an exposed part of the picture and use **Crop**. A stretched picture fill imports as the bottom image on its slide. Its crop, position and opacity are editable. After you resize the picture, the slide color shows through the uncovered area. A tiled fill currently imports as a single image.

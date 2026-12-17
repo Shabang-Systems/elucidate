@@ -67,12 +67,16 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const { font, requested } = readFont(runs, theme);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
+  const spacing = para.map(node => child(node, "lnSpc")).find(Boolean);
+  const exact = num(child(spacing, "spcPts"), "val");
+  const lineHeight = exact > 0 ? exact * 12700 * scale / size
+    : 120 * num(child(spacing, "spcPct"), "val", 100000) / 100000;
   const type: Typography = { ...defaultType, size, face, font,
     underline, strikethrough,
     letterSpacing: Number(attr(runs, "spc") ?? 0) * 127 * scale,
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",
     vertical: anchor === "ctr" ? "middle" : anchor === "b" ? "bottom" : "top",
-    lineHeight: Math.min(500,Math.max(50,120*num(first(para.find(n => first(n,"lnSpc")),"spcPct"),"val",100000)/100000)),
+    lineHeight: Math.min(500, Math.max(50, lineHeight)),
     bullet: readBullet(para[0]),
   };
   if (type.bullet !== "none" && para[0]?.hasAttribute("indent")) {
@@ -134,6 +138,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   if (marks.length) type.runs = marks;
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
-  const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale, wrap === "none" ? "none" : fixed ? "fixed" : "auto");
+  const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale,
+    wrap === "none" ? "none" : fixed ? "fixed" : "auto", exact > 0 ? "read-exact" : "read");
   return {...bounds,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};
 }
