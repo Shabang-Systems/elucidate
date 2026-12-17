@@ -101,7 +101,7 @@ export type AuthorEdit = SceneEdit | { type: "pose"; owner: string; index: numbe
 export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<string, string> = {}, cursor: Cursor = { owner: "", index: 0 }): Scene {
   if (edit.type === "animate") return { ...base, animation: edit.animation };
   const scene = structuredClone(base);
-  if (edit.type === "saveTemplate" && scene.animation) {
+  if (edit.type === "saveTemplate" && !scene.slides[edit.id] && scene.animation) {
     // Match Rust's edit_visible. Capture the displayed subtree, keeping the
     // source scene and its earlier keyframes independent of the new template.
     const visible = previewScene(scene, cursor, 1, positions);

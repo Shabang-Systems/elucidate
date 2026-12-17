@@ -50,6 +50,9 @@ impl Scene {
     ) -> Result<Change, &'static str> {
         // Timeline commands have an explicit destination. Outline edits apply across time.
         match &edit {
+            Edit::SaveTemplate { id, .. } if self.slides.contains_key(id) => {
+                return self.apply(edit);
+            }
             Edit::SaveTemplate { .. } => {
                 let mut visible = view.visible(self)?;
                 let change = visible.apply(edit)?;

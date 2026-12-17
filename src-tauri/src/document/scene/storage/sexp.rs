@@ -48,6 +48,22 @@ impl Reader<'_> {
                 self.0.next();
                 let mut map = Map::new();
                 let mut items = Vec::new();
+                // UUIDs in embedded timelines are literal strings, never Lisp keywords.
+                if self.peek() == Some('m') {
+                    if self.atom() != "map" {
+                        return Err("layout.lisp: unknown map type".into());
+                    }
+                    while self.peek() != Some(')') {
+                        let Value::String(key) = self.value(depth + 1)? else {
+                            return Err("layout.lisp: expected map key".into());
+                        };
+                        if map.insert(key, self.value(depth + 1)?).is_some() {
+                            return Err("layout.lisp: repeated map key".into());
+                        }
+                    }
+                    self.0.next();
+                    return Ok(Value::Object(map));
+                }
                 let plist = self.peek() == Some(':');
                 while self.peek() != Some(')') {
                     if plist {
@@ -128,6 +144,16 @@ fn write(value: &Value, depth: usize, out: &mut String, patch: bool) {
     };
     match value {
         Value::Object(fields) if patch && fields.is_empty() => out.push_str("empty-map"),
+        Value::Object(fields) if fields.keys().any(|key| uuid::Uuid::try_parse(key).is_ok()) => {
+            out.push_str("(map");
+            for (key, item) in fields {
+                newline(out);
+                write(&Value::String(key.clone()), depth + 1, out, patch);
+                out.push(' ');
+                write(item, depth + 1, out, patch);
+            }
+            out.push(')');
+        }
         Value::Object(fields) => {
             out.push('(');
             let mut entries: Vec<_> = fields
@@ -167,7 +193,7 @@ fn write(value: &Value, depth: usize, out: &mut String, patch: bool) {
                     out.push(ch.to_ascii_lowercase());
                 }
                 out.push(' ');
-                write(v, depth + 1, out, patch || key == "changes");
+                write(v, depth + 1, out, patch || key == "changes" || key == "animation");
             }
             out.push(')');
         }

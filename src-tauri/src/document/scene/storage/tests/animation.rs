@@ -472,3 +472,39 @@ fn save_text_template_then_seek_preserves_the_outgoing_keyframe_on_disk() {
     let template = json!(scene.library.templates[0]);
     assert_eq!(template["objects"][0][1]["content"]["text"], "Second");
 }
+
+#[test]
+fn slide_template_restores_the_timeline_after_the_source_is_deleted() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Demo\n** Circle\n** Keyframe: Reveal :auto:\n:PROPERTIES:\n:DELAY: 0.25\n:END:\n*** Text\nHello\n* Target\n** Keyframe: Old\n");
+    let scene = &f.0.history.current().scene;
+    let [source, target] = [scene.order[0].clone(), scene.order[1].clone()];
+    let key = scene.animation.sequences[&source][0].id.clone();
+    let circle = scene.object_order[0].clone();
+    let mut animation = json!(scene.animation);
+    animation["transitions"][&key] = json!({"duration":0.7,"changes":{circle:{"x":444.}}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    f.edit(json!({"type":"saveTemplate","name":"Animated","id":source}));
+    f.edit(json!({"type":"deleteItems","ids":[source]}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    f.0 = restored;
+    f.edit(json!({"type":"applyTemplate","name":"Animated","id":target}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    let frames = &scene.animation.sequences[&target];
+    assert_eq!(frames.len(), 1);
+    assert_ne!(frames[0].id, key);
+    assert_eq!(frames[0].delay, 0.25);
+    assert!(frames[0].automatic);
+    let children = &scene.slides[&target].children;
+    assert_eq!(scene.animation.introduced[&children[1]], frames[0].id);
+    assert_eq!(
+        scene.evaluate(&target, 1, 1.).unwrap().objects[&children[0]]
+            .local
+            .x,
+        444.
+    );
+    assert_ne!(scene.objects[&children[0]].local.x, 444.);
+}

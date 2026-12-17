@@ -1,3 +1,5 @@
+import { copyTracks } from "./cels/copy-tracks";
+import { emptyAnimation, type Animation } from "./animation";
 import { subtree } from "./frame";
 import type { Scene, SceneEdit } from "./scene";
 
@@ -5,6 +7,7 @@ type Template = {
   name: string;
   kind: string;
   root: string;
+  animation?: Animation;
   slide?: Scene["slides"][string] | null;
   objects: [string, Scene["objects"][string]][];
 };
@@ -36,7 +39,13 @@ export function editLibrary(scene: Scene, edit: LibraryEdit) {
     library.templates = library.templates.filter(t => !matches(t));
     if (edit.type === "removeTemplate") return;
     const ids = subtree(scene, [edit.id]);
-    library.templates.push({ name, kind, root: edit.id, slide: scene.slides[edit.id],
+    const animation = kind === "slide" && scene.animation ? structuredClone(emptyAnimation) : undefined;
+    if (animation && scene.animation) {
+      const copies = new Map([...ids].map(key => [key, key]));
+      for (const key of ids) for (const group of scene.objects[key]?.groups ?? []) copies.set(group, group);
+      copyTracks(scene.animation, animation, copies);
+    }
+    library.templates.push({ name, kind, animation, root: edit.id, slide: scene.slides[edit.id],
       objects: scene.objectOrder.filter(key => ids.has(key)).map(key => [key, scene.objects[key]]) });
     return;
   }
@@ -63,6 +72,20 @@ export function applyTemplate(scene: Scene, id: string, t: Template) {
   }
   const removed = subtree(scene, [id]);
   removed.delete(id);
+  if (slide && scene.animation) {
+    const data = scene.animation;
+    const owners = new Set([id]);
+    for (const key of removed) {
+      delete data.introduced[key];
+      scene.objects[key].groups?.forEach(group => owners.add(group));
+    }
+    for (const owner of owners) {
+      for (const frame of data.sequences[owner] ?? []) delete data.transitions[frame.id];
+      delete data.sequences[owner];
+      delete data.transitions[owner];
+    }
+    data.handles = data.handles.filter(h => !owners.has(h.owner));
+  }
   for (const key of removed) delete scene.objects[key];
   scene.objectOrder = scene.objectOrder.filter(key => !removed.has(key));
   scene.alignment = undefined;
@@ -81,4 +104,5 @@ export function applyTemplate(scene: Scene, id: string, t: Template) {
     scene.objectOrder.push(fresh);
     if (page) page.children.push(fresh);
   }
+  if (slide && t.animation) copyTracks(t.animation, scene.animation ??= structuredClone(emptyAnimation), ids);
 }

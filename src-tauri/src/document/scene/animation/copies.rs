@@ -4,10 +4,11 @@ use uuid::Uuid;
 
 impl Animation {
     // The outline and Alt-drag supply equivalent ID maps. External references stay shared.
-    pub(in crate::document::scene) fn copy_transitions(
-        &mut self,
+    pub(in crate::document::scene) fn copied_transitions(
+        &self,
         copies: &HashMap<String, String>,
-    ) {
+    ) -> Self {
+        let mut result = Self::default();
         let mut copies = copies.clone();
         let widgets: Vec<_> = copies
             .keys()
@@ -68,9 +69,9 @@ impl Animation {
                     .or_insert_with(|| Uuid::new_v4().to_string())
                     .clone();
             }
-            self.transitions.insert(id.clone(), transition);
+            result.transitions.insert(id.clone(), transition);
         }
-        let extra: Vec<_> = self
+        result.handles = self
             .handles
             .iter()
             .filter(|h| copies.contains_key(&h.owner) && copies.contains_key(&h.object))
@@ -83,13 +84,14 @@ impl Animation {
                 h
             })
             .collect();
-        self.handles.extend(extra);
+        result
     }
 
-    pub(in crate::document::scene) fn copy_sequences(
-        &mut self,
+    pub(in crate::document::scene) fn copied_sequences(
+        &self,
         mut copies: HashMap<String, String>,
-    ) {
+    ) -> Self {
+        let mut sequences = HashMap::new();
         let mut keys = HashMap::new();
         for (source, id) in &copies {
             let Some(mut sequence) = self.sequences.get(source).cloned() else {
@@ -100,15 +102,25 @@ impl Animation {
                 keys.insert(frame.id.clone(), key.clone());
                 frame.id = key;
             }
-            self.sequences.insert(id.clone(), sequence);
+            sequences.insert(id.clone(), sequence);
         }
         copies.extend(keys);
+        let mut result = self.copied_transitions(&copies);
+        result.sequences = sequences;
         for (source, id) in &copies {
             if let Some(start) = self.introduced.get(source) {
-                self.introduced
+                result
+                    .introduced
                     .insert(id.clone(), copies.get(start).unwrap_or(start).clone());
             }
         }
-        self.copy_transitions(&copies);
+        result
+    }
+
+    pub(in crate::document::scene) fn extend_tracks(&mut self, tracks: Self) {
+        self.sequences.extend(tracks.sequences);
+        self.introduced.extend(tracks.introduced);
+        self.transitions.extend(tracks.transitions);
+        self.handles.extend(tracks.handles);
     }
 }

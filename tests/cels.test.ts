@@ -442,3 +442,22 @@ test("a template captures text from the current keyframe without changing earlie
   expect(previewScene(saved, cursor).objects.label.content).toMatchObject({ text: "Second" });
   expect(saved.animation).toEqual(edited.animation);
 });
+
+test("slide templates replay from their initial pose with independent keys and intact routes", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.slideLinks = { edge: { from: "s", to: "dest", automatic: false, delay: 0 } };
+  const step = insertCel(animation, "s", 0);
+  step.changes.a = { x: 800 };
+  step.changes.point = { widget: "handle", x: 20, y: 10, object: "a", u: 0, v: 0, locks: {} };
+  const base = browserEdit({ ...document(), animation }, { type: "addSlide", id: "dest", origin: { x: 2500, y: 0 } });
+  const saved = browserEdit(base, { type: "saveTemplate", id: "s", name: "Motion" }, {}, { owner: "s", index: 1 });
+  const after = browserEdit(saved, { type: "applyTemplate", id: "dest", name: "Motion" });
+  const id = after.slides.dest.children[0];
+  const data = after.animation!;
+  const key = data.sequences.dest[0].id;
+  expect(key).not.toBe(data.sequences.s[0].id);
+  expect(data.slideLinks).toEqual(animation.slideLinks);
+  expect(after.objects[id].x).toBe(20);
+  expect(previewScene(after, { owner: "dest", index: 1 }).objects[id].x).toBe(800);
+  expect(Object.values(data.transitions[key].changes).find(c => c.widget)?.object).toBe(id);
+});

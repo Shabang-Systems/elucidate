@@ -111,7 +111,8 @@ impl Scene {
             }
         }
         groups.extend(copies);
-        self.animation.copy_sequences(groups);
+        let tracks = self.animation.copied_sequences(groups);
+        self.animation.extend_tracks(tracks);
         Ok(Change::Duplicate)
     }
 }

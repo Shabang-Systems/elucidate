@@ -207,7 +207,8 @@ impl Warp {
         constraints.apply(&mut scene.animation)?;
         scene.animation.handles = self.handles.clone();
         for batch in copies {
-            scene.animation.copy_transitions(batch);
+            let tracks = scene.animation.copied_transitions(batch);
+            scene.animation.extend_tracks(tracks);
         }
         for frame in scene.animation.sequences.values().flatten() {
             scene

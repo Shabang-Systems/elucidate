@@ -1,4 +1,4 @@
-use super::{Change, Content, Object, Scene, Slide, style::valid_color};
+use super::{Change, Content, Object, Scene, Slide, animation::Animation, style::valid_color};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
 use uuid::Uuid;
@@ -16,6 +16,8 @@ pub(super) struct Template {
     pub(super) kind: String,
     root: String,
     slide: Option<Slide>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    animation: Option<Animation>,
     objects: Vec<(String, Object)>,
 }
 
@@ -56,7 +58,7 @@ impl Scene {
     ) -> Result<Change, &'static str> {
         let kind = self.template_kind(&id)?;
         let slide = self.slides.get(&id).map(|slide| (**slide).clone());
-        let objects = self
+        let objects: Vec<_> = self
             .object_order
             .iter()
             .filter(|key| {
@@ -66,6 +68,14 @@ impl Scene {
             })
             .map(|key| (key.clone(), (*self.objects[key]).clone()))
             .collect();
+        let animation = slide.as_ref().map(|_| {
+            let ids = objects
+                .iter()
+                .flat_map(|(key, object)| std::iter::once(key).chain(object.groups.iter()))
+                .chain(std::iter::once(&id));
+            self.animation
+                .copied_sequences(ids.map(|key| (key.clone(), key.clone())).collect())
+        });
         let library = Arc::make_mut(&mut self.library);
         library
             .templates
@@ -75,6 +85,7 @@ impl Scene {
             kind,
             root: id,
             slide,
+            animation,
             objects,
         });
         library.validate()?;
@@ -99,6 +110,10 @@ impl Scene {
             target.background = slide.background;
             target.gradient = slide.gradient;
             target.opacity = slide.opacity;
+            // The destination keeps its incoming and outgoing slide routes.
+            self.animation.sequences.remove(&id);
+            self.animation.transitions.remove(&id);
+            self.animation.handles.retain(|h| h.owner != id);
             Some(id.clone())
         } else {
             let target = Arc::make_mut(self.objects.get_mut(&id).ok_or("invalid_template")?);
@@ -153,6 +168,13 @@ impl Scene {
             copies.insert(key, fresh.clone());
             self.object_order.push(fresh.clone());
             self.objects.insert(fresh, Arc::new(object));
+        }
+        if let Some(animation) = template.animation {
+            copies.extend(groups);
+            self.animation
+                .extend_tracks(animation.copied_sequences(copies));
+            self.prune_animation();
+            self.validate_animation()?;
         }
         Ok(Change::ApplyTemplate)
     }
