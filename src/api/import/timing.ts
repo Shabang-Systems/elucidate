@@ -1,5 +1,5 @@
 import { entrance, type Animation, type Keyframe } from "../animation";
-import type { Sheet } from "./deck";
+import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { child, first, num } from "./xml";
 
@@ -9,6 +9,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
   let frame: Keyframe | undefined;
   const paragraphs = new Set<string>();
+  const visibleAtStart = new Set<string>();
   for (const node of root.getElementsByTagNameNS("*","cTn")) {
     const type = node.getAttribute("nodeType");
     if (!type?.endsWith("Effect")) continue;
@@ -24,7 +25,10 @@ export function builds(data: Animation, page: Page, root: Element) {
     const range = first(target,"pRg");
     const kind = node.getAttribute("presetClass");
     const repeat = num(node,"repeatCount",1000)/1000;
-    const duration = num(first(first(node,"cBhvr"),"cTn"),"dur",1)*repeat/1000;
+    // PowerPoint often puts a 1 ms visibility set before the actual effect.
+    const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
+    const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
+    const duration = num(node, "dur", span) * repeat / 1000;
     const preset = num(node,"presetID");
     for (const {id,content} of layers) {
       if (kind === "emph" && preset === 35) {
@@ -36,17 +40,21 @@ export function builds(data: Animation, page: Page, root: Element) {
       if (range) {
         if (content.kind !== "text") continue;
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
-        const initial = entrance(data,owner).changes[id] ??= {paragraphs:rows.map(() => 1)};
+        const initial = entrance(data,owner).changes[id] ??= {};
+        initial.paragraphs ??= rows.map(() => 1);
         for (let i=num(range,"st");i<=Math.min(rows.length-1,num(range,"end"));i++) {
-          if (show) initial.paragraphs![i]=0;
+          const row = id + "/" + i;
+          if (show && !visibleAtStart.has(row)) initial.paragraphs[i] = 0;
+          if (!show) visibleAtStart.add(row);
           rows[i]=Number(show);
         }
         paragraphs.add(id);
-        step.changes[id]={paragraphs:[...rows], timing};
+        step.changes[id]={...step.changes[id], paragraphs:[...rows], timing};
       } else {
-        if (show) entrance(data,owner).changes[id]={show:false};
+        if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
+        if (!show) visibleAtStart.add(id);
         const effect = preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade";
-        step.changes[id]={show,timing,[show?"appear":"disappear"]:effect};
+        step.changes[id]={...step.changes[id],show,timing,[show?"appear":"disappear"]:effect};
       }
     }
   }
@@ -75,17 +83,30 @@ export function connect(data: Animation, from: Page, to: Page) {
   step.ease = morph ? "ease" : step.duration ? "linear" : "cut";
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
   if (!morph) return;
+  // Reserve explicit identities before a nearby lookalike can claim a layer.
   const candidates = new Set(from.sheet.items);
+  const sources = new Map<string, Layer>();
+  for (const item of candidates) {
+    const identity = from.drawing.identities.get(item.id);
+    if (identity) sources.set(identity, item);
+  }
+  const pairs = new Map<string, Layer>();
   for (const item of to.sheet.items) {
     const identity = to.drawing.identities.get(item.id);
-    const exact = [...candidates].find(a => identity && from.drawing.identities.get(a.id) === identity);
+    const source = identity && sources.get(identity);
+    if (source && candidates.delete(source)) pairs.set(item.id, source);
+  }
+  const option = morph.getAttribute("option");
+  for (const item of to.sheet.items) {
     const b = item.content;
-    const same = exact ?? [...candidates].filter(({content:a,style}) =>
+    const same = pairs.get(item.id) ?? [...candidates].filter(({content:a,style}) =>
       a.kind === b.kind && (b.kind === "image" ? a.kind === "image" && a.src === b.src :
         b.kind === "text" ? a.kind === "text" && a.text === b.text : style?.fill === item.style?.fill))
       .sort((a,b) => Math.hypot(a.x-item.x,a.y-item.y)-Math.hypot(b.x-item.x,b.y-item.y))[0];
     if (!same) continue;
     candidates.delete(same);
-    step.morphs.push({from:same.id,to:item.id,mode:"move",matching:"content",unit:"textbox"});
+    const unit = b.kind !== "text" ? "textbox" : option === "byWord" ? "word" :
+      option === "byChar" ? "character" : "textbox";
+    step.morphs.push({from:same.id,to:item.id,mode:"move",matching:"content",unit});
   }
 }
