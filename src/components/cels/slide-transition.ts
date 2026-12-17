@@ -24,7 +24,13 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
   if (!morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
-    motion.dissolve = t;
+    if (route.throughBlack) {
+      // PowerPoint holds black for the middle eighth. Ease each page
+      // independently so the incoming content never bleeds through.
+      const phase = Math.min(1, Math.min(t, 1 - t) * 16 / 7);
+      motion.blackout = (1 - Math.cos(Math.PI * phase)) / 2;
+      motion.dissolve = t < .5 ? 0 : 1;
+    } else motion.dissolve = t;
     return { motion, sample: after };
   }
   const background = `color-mix(in srgb, ${a.background ?? "var(--color-slide)"} ${100*(1-t)}%, ${b.background ?? "var(--color-slide)"})`;

@@ -80,7 +80,10 @@ export function builds(data: Animation, page: Page, root: Element) {
 export function connect(data: Animation, from: Page, to: Page) {
   const key = crypto.randomUUID(), target = to.sheet.id;
   const advance = from.transition;
+  const fade = first(to.transition, "fade");
+  const black = fade?.getAttribute("thruBlk");
   (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,
+    ...(black === "1" || black === "true" ? { throughBlack: true } : {}),
     automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
   const step = entrance(data,key);
   const morph = first(to.transition,"morph");
@@ -88,7 +91,7 @@ export function connect(data: Animation, from: Page, to: Page) {
   // by the PowerPoint UI may use a different, explicitly stored duration.
   const speed = to.transition?.getAttribute("spd");
   const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
-  step.duration = morph || first(to.transition,"fade") ? duration : 0;
+  step.duration = morph || fade ? duration : 0;
   step.ease = morph ? "ease" : step.duration ? "linear" : "cut";
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
   if (!morph) return;

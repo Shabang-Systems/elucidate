@@ -14,6 +14,7 @@ export type SceneTransition = {
   before: Item[];
   after: Item[];
   dissolve?: number;
+  blackout?: number;
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
@@ -36,6 +37,14 @@ export type Translation = CSSProperties & { "--drag-x": string; "--drag-y": stri
 export default memo(function Scene({ items, copying, movingIds, ...props }: SceneProps) {
   const fade = props.transition;
   if (fade?.dissolve !== undefined) {
+    if (fade.blackout !== undefined) {
+      const page = fade.dissolve ? fade.after : fade.before;
+      const { x, y, width, height } = page[0];
+      return <>
+        <SceneLayer items={page} zoom={props.zoom} ghost />
+        <rect x={x} y={y} width={width} height={height} fill="black" opacity={fade.blackout} />
+      </>;
+    }
     // Composite the two opaque pages once. Fading each object independently
     // leaks the background through coincident shapes and overlapping ink.
     return <>

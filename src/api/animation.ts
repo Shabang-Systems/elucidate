@@ -24,7 +24,7 @@ export type Transition = {
   connect: Connection[];
   disconnect: string[];
 };
-export type SlideLink = { from: string; to: string; automatic: boolean; delay: number };
+export type SlideLink = { throughBlack?: boolean; from: string; to: string; automatic: boolean; delay: number };
 export type Animation = {
   start?: string;
   ends?: string[];

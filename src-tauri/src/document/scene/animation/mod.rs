@@ -29,6 +29,8 @@ pub(crate) struct Keyframe {
 pub(crate) struct SlideLink {
     pub from: String,
     pub to: String,
+    #[serde(default, rename = "throughBlack", skip_serializing_if = "std::ops::Not::not")]
+    pub through_black: bool,
     #[serde(default)]
     pub automatic: bool,
     #[serde(default)]
