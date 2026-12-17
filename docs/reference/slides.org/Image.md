@@ -32,3 +32,5 @@ The body holds one relative file link. Supply the image bytes under the package'
 The example crops 10% from each side and flips the result horizontally. The two `:mirror` flags are horizontal and vertical, in that order. With `:transpose t`, the image swaps axes before applying the flips. Both options default to no change. The image file stays intact.
 
 Crop fractions run left, top, right, bottom. Negative fractions add space. Opposing edges must sum to less than one. Omitting crop uses the entire source. See [media](../storage.md#media-and-source-files) for formats and file names.
+
+For PDF imports, an aligned rectangular clip, including a PDF form boundary, contributes to the crop fractions. Other image clips use the PNG alpha channel at the image’s original resolution. The linked PDF retains its original clipping paths.

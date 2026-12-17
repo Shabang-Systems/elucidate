@@ -49,6 +49,15 @@ async function decodePage(page: Page, persist: boolean) {
     if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
       stack.push({ ...state });
       if (args[0]) state.transform = state.transform.multiply(new DOMMatrix(args[0] as number[]));
+      // A form clips to its own bounds after applying the form matrix.
+      // Keep the caller's clip stack intact for the matching restore.
+      if (op === OPS.paintFormXObjectBegin && args[1]) {
+        const [x, y, right, top] = args[1] as number[];
+        const bounds: typeof paths = [];
+        appendPath(bounds, state.transform, [OPS.rectangle], [x, y, right - x, top - y]);
+        const clip = convexClip(bounds[0].nodes, true) ?? { contours: [], evenOdd: false };
+        state.clips = [...(state.clips ?? []), clip];
+      }
     } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd) state = stack.pop() ?? state;
     else if (op === OPS.transform) state.transform = state.transform.multiply(new DOMMatrix(args as number[]));
     else if (op === OPS.setLineWidth) state.width = Math.abs(Number(args[0]));

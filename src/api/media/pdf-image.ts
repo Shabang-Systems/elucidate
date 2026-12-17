@@ -1,5 +1,5 @@
 import { ImageKind, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
-import type { ImageCrop } from "../scene";
+import { clipPixels, imageClip } from "./pdf-image-clip";
 import { saveAsset } from "./assets";
 import type { Artwork, Graphics } from "./pdf";
 
@@ -59,42 +59,31 @@ export async function paintImage(
   } else placements.push({ transform: [1, 0, 0, 1, 0, 0], x: 0, y: 0, w: width, h: height });
   let asset: string | undefined;
   for (const placement of placements) {
-    let raster = canvas;
-    if (persist && op === OPS.paintInlineImageXObjectGroup) {
-      const { x, y, w, h } = placement;
-      raster = document.createElement("canvas");
-      raster.width = w;
-      raster.height = h;
-      raster.getContext("2d")!.drawImage(canvas, x, y, w, h, 0, 0, w, h);
-      asset = undefined;
-    }
-    asset ??= !persist
-      ? ""
-      : await saveAsset(
-          await new Promise<Blob>((resolve, reject) =>
-            raster.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("pdf_image_encoding")))),
-          ),
-        );
     const m = state.transform.multiply(new DOMMatrix(placement.transform));
-    // PDF image space starts at the bottom left. Resolve clips there before
-    // converting to the editor’s top-left crop and applying rotation.
-    let left = 0, bottom = 0, right = 1, top = 1;
-    if (state.clips) {
-      const inverse = m.inverse();
-      for (const clip of state.clips) {
-        if (!("points" in clip) || !clip.rectangle) continue;
-        const [a, b, c] = clip.points.map(point => inverse.transformPoint(point));
-        if (Math.abs(a.x - b.x) > 1e-7 && Math.abs(a.y - b.y) > 1e-7) continue;
-        if (Math.abs(b.x - c.x) > 1e-7 && Math.abs(b.y - c.y) > 1e-7) continue;
-        left = Math.max(left, Math.min(a.x, c.x));
-        right = Math.min(right, Math.max(a.x, c.x));
-        bottom = Math.max(bottom, Math.min(a.y, c.y));
-        top = Math.min(top, Math.max(a.y, c.y));
+    if (!m.is2D || m.a * m.d === m.b * m.c) continue;
+    const inverse = m.inverse();
+    const visible = imageClip(inverse, state.clips ?? []);
+    if (!visible) continue;
+    const { left, bottom, right, top, edges, masks } = visible;
+    // Repeated placements share the unmasked source. A mask belongs to a
+    // placement, so never draw it onto the shared bitmap or atlas.
+    const separate = op === OPS.paintInlineImageXObjectGroup || masks.length > 0;
+    let src = separate ? undefined : asset;
+    if (persist && !src) {
+      let raster = canvas;
+      if (separate) {
+        const { x, y, w, h } = placement;
+        raster = document.createElement("canvas");
+        raster.width = w;
+        raster.height = h;
+        const target = raster.getContext("2d")!;
+        if (masks.length) clipPixels(target, inverse, masks);
+        target.drawImage(canvas, x, y, w, h, 0, 0, w, h);
       }
+      src = await saveAsset(await new Promise<Blob>((resolve, reject) =>
+        raster.toBlob(blob => blob ? resolve(blob) : reject(new Error("pdf_image_encoding")))));
+      if (!separate) asset = src;
     }
-    if (left >= right || bottom >= top) continue;
-    const edges: ImageCrop = [left, 1 - top, 1 - right, bottom];
-    for (const [i, edge] of edges.entries()) if (edge < 1e-12) edges[i] = 0;
     const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
     const w = Math.hypot(m.a, m.b) * (right - left), h = Math.hypot(m.c, m.d) * (top - bottom);
     if (!w || !h) continue;
@@ -106,7 +95,7 @@ export async function paintImage(
       rotation: (Math.atan2(m.b, m.a) * 180) / Math.PI,
       opacity: state.alpha,
       content: {
-        kind: "image", src: asset,
+        kind: "image", src: src ?? "",
         crop: edges.some(Boolean) ? edges : undefined,
         mirror: m.a * m.d > m.b * m.c ? [false, true] : undefined,
       },
