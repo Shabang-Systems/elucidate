@@ -24,6 +24,7 @@ impl From<&Document> for Layout {
                 id.clone(),
                 Layer {
                     opacity: (slide.opacity != 1.).then_some(slide.opacity),
+                    gradient: slide.gradient.clone(),
                     background: slide.background.clone(),
                     x: Some(slide.origin.x),
                     y: Some(slide.origin.y),
@@ -162,6 +163,7 @@ impl Layout {
                 if !(0.0..=1.0).contains(&slide.opacity) {
                     return Err("invalid_opacity".into());
                 }
+                slide.gradient = layers.get(id).and_then(|l| l.gradient.clone());
                 slide.background = layers.get(id).and_then(|l| l.background.clone());
                 if slide
                     .background

@@ -2,8 +2,44 @@ use super::{Content, Object};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, try_from = "GradientInput")]
+pub(crate) struct Gradient {
+    kind: String,
+    color: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GradientInput {
+    kind: String,
+    color: String,
+}
+
+impl TryFrom<GradientInput> for Gradient {
+    type Error = &'static str;
+    fn try_from(input: GradientInput) -> Result<Self, Self::Error> {
+        if !matches!(
+            input.kind.as_str(),
+            "none" | "horizontal" | "vertical" | "diagonal" | "radial"
+        ) || !(valid_color(&input.color)
+            || (input.color.len() == 9
+                && input.color.starts_with('#')
+                && input.color[1..].bytes().all(|b| b.is_ascii_hexdigit())))
+        {
+            return Err("invalid_gradient");
+        }
+        Ok(Self {
+            kind: input.kind,
+            color: input.color,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Style {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gradient: Option<Gradient>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) start_cap: Option<Cap>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -147,6 +183,7 @@ impl From<&Content> for Style {
         let text = matches!(content, Content::Text { .. });
         let path = matches!(content, Content::Path { .. });
         Self {
+            gradient: None,
             background: None,
             start_cap: None,
             end_cap: None,

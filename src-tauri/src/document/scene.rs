@@ -15,7 +15,7 @@ mod reflow;
 mod resize;
 mod stack;
 pub(crate) mod storage;
-mod style;
+pub(super) mod style;
 mod templates;
 mod transform;
 use super::Change;
@@ -157,6 +157,10 @@ pub(crate) enum Edit {
     },
     Ungroup {
         id: String,
+    },
+    SetGradient {
+        id: String,
+        gradient: style::Gradient,
     },
     SetBackground {
         id: String,
@@ -370,6 +374,11 @@ impl Scene {
             }
             Edit::Group { id, ids, scope } => return self.group(id, ids, scope),
             Edit::Ungroup { id } => self.ungroup(&id),
+            Edit::SetGradient { id, gradient } => {
+                let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
+                Arc::make_mut(slide).gradient = Some(gradient);
+                Ok(Change::SetBackground)
+            }
             Edit::SetBackground { id, color } if style::valid_color(&color) => {
                 let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
                 Arc::make_mut(slide).background = Some(color);

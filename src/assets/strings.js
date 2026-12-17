@@ -1,4 +1,5 @@
 export const STRINGS = {
+  gradient: { title: "Gradient", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },
   templates: { title: "Templates", search: "Find or create a template", remove: "Delete template" },
   files: { name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
   media: {

@@ -984,6 +984,9 @@ fn template_library_round_trip() {
     f.replace("slides.org", "* First\nHello\n* Second\n");
     let ids = f.0.history.current().scene.order.clone();
     assert!(f.0.history.current().scene.library.swatches.is_empty());
+    f.edit(
+        json!({"type":"setGradient","id":ids[0],"gradient":{"kind":"radial","color":"#A0EEC0"}}),
+    );
     f.edit(json!({"type":"saveTemplate","id":ids[0],"name":"Title"}));
     f.edit(json!({"type":"swatches","colors":["#123456"]}));
     f.edit(json!({"type":"applyTemplate","id":ids[1],"name":"Title"}));
@@ -991,6 +994,7 @@ fn template_library_round_trip() {
     assert_eq!(restored.issue, None);
     let scene = &restored.history.current().scene;
     assert_eq!(scene.library.swatches, ["#123456"]);
+    assert!(scene.slides[&ids[1]].gradient.is_some());
     assert_eq!(scene.object_order.len(), 2);
     assert_ne!(
         scene.slides[&ids[0]].children,

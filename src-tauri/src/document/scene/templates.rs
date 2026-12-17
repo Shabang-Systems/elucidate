@@ -97,6 +97,7 @@ impl Scene {
         let parent = if let Some(slide) = template.slide {
             let target = Arc::make_mut(self.slides.get_mut(&id).ok_or("invalid_template")?);
             target.background = slide.background;
+            target.gradient = slide.gradient;
             target.opacity = slide.opacity;
             Some(id.clone())
         } else {

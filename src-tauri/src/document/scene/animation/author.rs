@@ -79,6 +79,7 @@ impl Scene {
             | Edit::SetMath { .. }
             | Edit::SetText { .. }
             | Edit::SetLayout { .. }
+            | Edit::SetGradient { .. }
             | Edit::SetBackground { .. }
             | Edit::SetArcs { .. }
             | Edit::SetPath(_)
@@ -133,6 +134,9 @@ impl Transition {
         slide: &super::super::Slide,
     ) {
         let mut patch = json!({});
+        if previous.gradient != slide.gradient {
+            patch["gradient"] = json!(slide.gradient);
+        }
         if previous.background != slide.background {
             patch["background"] = json!(slide.background);
         }

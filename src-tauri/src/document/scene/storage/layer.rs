@@ -18,6 +18,7 @@ pub(super) struct Layer {
     pub pdf_index: Option<usize>,
     #[serde(rename = "pdfPage")]
     pub pdf_page: Option<usize>,
+    pub gradient: Option<super::super::style::Gradient>,
     pub background: Option<String>,
     pub layout: Option<Flex>,
     pub sizing: Option<Sizing>,

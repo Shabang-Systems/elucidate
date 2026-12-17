@@ -1,3 +1,4 @@
+import { GradientField } from "./gradient";
 import { transparent } from "../../api/style";
 import { useMemo } from "react";
 import { PenLine } from "lucide-react";
@@ -47,6 +48,8 @@ export function PaintFields({ parents, fills, boxes, values, update, clearPrevie
         onCancel={clearPreview} onChange={(background, preview) => update({ background }, preview)} />
       <span />
     </>}
+    {fills.length > 0 && <GradientField value={fills[0].gradient} colors={colors} cancel={clearPreview}
+      change={(gradient, live) => update({ gradient }, live)} />}
     <span className="flex items-center justify-between gap-0.5 font-semibold">{s.stroke}</span>
     <ColorField label={s.stroke} mixed={mixed.has("stroke")} value={value.stroke} colors={colors} onCancel={clearPreview}
       onChange={(stroke, preview) => update({ stroke }, preview)} />

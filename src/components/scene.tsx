@@ -1,3 +1,4 @@
+import { GradientPaint } from "./gradient";
 import { usePdfLayers } from "./media/pdf-layer";
 import type { Change, Morph, Pose, Timing } from "../api/animation";
 import type { ObjectStyle } from "../api/style";
@@ -7,7 +8,7 @@ import { useAppSelector } from "../api/store";
 import type { Box, Content } from "../api/scene";
 import SlideLabel from "./slide-label";
 
-export type Item = Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; groups?: string[]; style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; background?: string | null; name?: string | null };
+export type Item = Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; groups?: string[]; style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; gradient?: ObjectStyle["gradient"]; background?: string | null; name?: string | null };
 export type SceneTransition = {
   before: Item[];
   after: Item[];
@@ -78,17 +79,22 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
       </g>);
     }
     const box = { x, y, width, height };
+    const draft = !ghost ? preview?.[id] : undefined;
+    const fill = draft?.fill ?? item.background ?? undefined;
+    const gradient = draft?.gradient ?? item.gradient;
+    const paint = gradient && gradient.kind !== "none" ? prefix + "-paint-" + id : undefined;
     return (
       <g key={id} style={{ transform }}>
         {zoom && !ghost && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
-        <rect {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: preview?.[id]?.fill ?? item.background ?? undefined }} pointerEvents={interactive ? "all" : "none"}
+        {paint && gradient && <GradientPaint id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
+        <rect {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
           className={zoom ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
-        {zoom && (
+        {zoom && !ghost && (
           <rect {...box} data-slide={id} fill="none" stroke="transparent" strokeWidth={5}
             vectorEffect="non-scaling-stroke" pointerEvents={interactive ? "stroke" : "none"} className="peer cursor-grab active:cursor-grabbing" />
         )}
-        <rect {...box} vectorEffect="non-scaling-stroke" pointerEvents="none" fill="none"
-          className={moving ? "stroke-slide-focus" : "stroke-slide-edge transition-colors duration-100 peer-hover:stroke-slide-focus"} />
+        {!ghost && <rect {...box} vectorEffect="non-scaling-stroke" pointerEvents="none" fill="none"
+          className={moving ? "stroke-slide-focus" : "stroke-slide-edge transition-colors duration-100 peer-hover:stroke-slide-focus"} />}
       </g>
     );
   });

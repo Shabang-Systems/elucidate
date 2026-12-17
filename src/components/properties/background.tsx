@@ -1,3 +1,4 @@
+import { GradientField } from "./gradient";
 import { pageColors } from "../../api/page-colors";
 import { editScene, previewStyle } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
@@ -12,15 +13,21 @@ export function BackgroundField({ id }: { id: string }) {
   const animate = useAppSelector(state => state.studio.enabled);
   const slide = slides[id];
   const color = slide.background ?? defaultFrame.fill;
+  const colors = [...new Set([color, ...pageColors(objects, slide.children, id)])];
   const label = STRINGS.layout.background;
   return <div className="grid grid-cols-[1fr_7rem] items-center gap-2">
     <span className="text-control-muted">{label}</span>
     <ColorField label={label} value={viewport.stylePreview?.[id]?.fill ?? color}
-      colors={[...new Set([color, ...pageColors(objects, slide.children, id)])]}
+      colors={colors}
       onCancel={() => dispatch(previewStyle(null))}
       onChange={(fill, live) => {
         dispatch(previewStyle(live ? { [id]: { ...defaultFrame, fill } } : null));
         if (!live) dispatch(editScene({ type: "setBackground", id, color: fill }));
+      }} />
+    <GradientField value={viewport.stylePreview?.[id]?.gradient ?? slide.gradient} colors={colors}
+      cancel={() => dispatch(previewStyle(null))} change={(gradient, live) => {
+        dispatch(previewStyle(live ? { [id]: { ...defaultFrame, fill: color, gradient } } : null));
+        if (!live) dispatch(editScene({ type: "setGradient", id, gradient }));
       }} />
     <span className="text-control-muted">{STRINGS.animation.opacity}</span>
     <Property id={id} path="opacity" commit={animate ? undefined : value =>

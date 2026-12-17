@@ -78,7 +78,7 @@ impl Scene {
                 scopes.insert((0, id), (at, id == owner));
                 values.insert(
                     id.clone(),
-                    json!({"opacity": slide.opacity, "background":slide.background.as_deref().unwrap_or("#FFFFFF")}),
+                    json!({"opacity": slide.opacity, "gradient":slide.gradient, "background":slide.background.as_deref().unwrap_or("#FFFFFF")}),
                 );
             }
         }
@@ -161,6 +161,8 @@ impl Scene {
             if let Some(slide) = scene.slides.get_mut(&id) {
                 let slide = Arc::make_mut(slide);
                 slide.opacity = value["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
+                slide.gradient = serde_json::from_value(value["gradient"].clone())
+                    .map_err(|_| "invalid_gradient")?;
                 slide.background = value["background"].as_str().map(str::to_owned);
             } else {
                 let object = self.objects[&id].resolved(value, true)?;

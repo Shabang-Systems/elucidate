@@ -29,7 +29,9 @@ export type Typography = {
 
 export const transparent = "#00000000";
 
+export type Gradient = { kind: "none" | "vertical" | "horizontal" | "diagonal" | "radial"; color: string };
 export type ObjectStyle = {
+  gradient?: Gradient;
   startCap?: Cap;
   endCap?: Cap;
   background?: string;

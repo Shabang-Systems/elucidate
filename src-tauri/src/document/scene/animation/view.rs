@@ -127,6 +127,7 @@ impl Scene {
                     .record_slide(id, previous, slide);
                 let base = &self.slides[id];
                 let slide = Arc::make_mut(slide);
+                slide.gradient.clone_from(&base.gradient);
                 slide.background.clone_from(&base.background);
                 slide.opacity = base.opacity;
             }

@@ -50,6 +50,7 @@ export function applyTemplate(scene: Scene, id: string, t: Template) {
   const slide = scene.slides[id];
   if (slide && t.slide) {
     slide.background = t.slide.background;
+    slide.gradient = t.slide.gradient;
     slide.opacity = t.slide.opacity;
   } else {
     const root = t.objects.find(([key]) => key === t.root)?.[1];

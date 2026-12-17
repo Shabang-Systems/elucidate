@@ -276,6 +276,10 @@ impl Scene {
                     if !patch.as_object().is_some_and(|fields| {
                         fields.iter().all(|(key, v)| match key.as_str() {
                             "timing" => true,
+                            "gradient" => {
+                                serde_json::from_value::<super::super::style::Gradient>(v.clone())
+                                    .is_ok()
+                            }
                             "background" => v.as_str().is_some_and(valid_color),
                             "opacity" => v.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
                             _ => false,

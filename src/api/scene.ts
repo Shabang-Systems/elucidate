@@ -13,7 +13,7 @@ import { arrangedOrigins, type Arrangement } from "./arrange";
 import { reorder, type StackAction } from "./stack";
 import { mirrorText, transformObjects, type Transform } from "./transform";
 import type { joinPaths } from "./join";
-import { defaultText, type ObjectStyle, type TextRun } from "./style";
+import { defaultText, type Gradient, type ObjectStyle, type TextRun } from "./style";
 import { reflectedContent, resizeGeometry, type ResizeEdit } from "./selection";
 import type { Alignment } from "./alignment";
 import type { PayloadAction } from "@reduxjs/toolkit";
@@ -27,7 +27,7 @@ export type Scene = {
   library?: Library;
   animation?: Animation;
   alignment?: Alignment;
-  slides: Record<string, Box & { name: string | null; opacity?: number; background?: string | null; children: string[] }>;
+  slides: Record<string, Box & { name: string | null; opacity?: number; gradient?: Gradient; background?: string | null; children: string[] }>;
   order: string[];
   // parent indexes the slide for snapping. frame is the immediate flex container.
   objects: Record<string, Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
@@ -36,7 +36,7 @@ export type Scene = {
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
-export type SceneEdit = LibraryEdit | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
@@ -88,6 +88,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     }
     return;
   }
+  if (payload.type === "setGradient") { state.slides[payload.id].gradient = payload.gradient; return; }
   if (payload.type === "setBackground") {
     const slide = state.slides[payload.id];
     if (slide) slide.background = payload.color;

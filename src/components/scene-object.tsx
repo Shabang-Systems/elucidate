@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { GradientPaint } from "./gradient";
 import { fontStack, resolvedFont } from "../api/media/document-fonts";
 import { ImageObject } from "./media/image";
 import { HtmlObject } from "./media/html";
@@ -16,16 +18,26 @@ export type SceneObjectProps = {
   ghost?: boolean;
 };
 
-export function SceneObject({ item, interactive, zoom, ghost }: SceneObjectProps) {
+export function SceneObject(props: SceneObjectProps) {
+  const { item, ghost } = props;
+  const paint = useId().replace(/:/g, "");
+  const style = useAppSelector(state => ghost ? item.style :
+    state.slides.viewport.stylePreview?.[item.id] ?? item.style ?? state.slides.objects[item.id]?.style);
+  const gradient = style?.gradient;
+  if (!style || !gradient || gradient.kind === "none") return <Artwork {...props} style={style}/>;
+  const field = item.content?.kind === "text" ? "background" : "fill";
+  return <>
+    <GradientPaint id={paint} gradient={gradient} start={style[field] ?? transparent}/>
+    <Artwork {...props} style={{ ...style, [field]: `url(#${paint})` }}/>
+  </>;
+}
+
+function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & { style: Item["style"] }) {
   const { id } = item;
   const draftArc = useAppSelector(state => !ghost ? state.slides.viewport.arcPreview?.[id] : undefined);
   const preview = useAppSelector(state => {
     const resize = state.slides.viewport.resize;
     return !ghost && resize?.id === id ? resize : null;
-  });
-  const style = useAppSelector(state => {
-    const draft = state.slides.viewport.stylePreview;
-    return ghost ? item.style : draft?.[id] ?? item.style ?? state.slides.objects[id]?.style;
   });
   const content = preview?.content ?? item.content;
   const { x, y, width, height } = preview?.box ?? item;

@@ -39,7 +39,7 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
   for (const id of ids) {
     if ((patch.startCap || patch.endCap) && !hasCaps(objects[id])) continue;
     if (patch.background && objects[id].content.kind !== "text") continue;
-    if (patch.fill && !hasFill(objects[id])) continue;
+    if ((patch.fill || patch.gradient) && !hasFill(objects[id])) continue;
     const saved = savedStyle(objects[id]);
     if (patch.typography) {
       const type = saved.typography;
