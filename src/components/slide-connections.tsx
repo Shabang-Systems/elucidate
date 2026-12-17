@@ -98,14 +98,12 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
       inspect:undefined, tool:undefined, focused:false, turnSheet:false }));
   };
   const connect = (from: string, to: string) => {
-    const existing = links.find(([,edge]) => edge.from === from && edge.to === to);
-    if (existing) return open(existing[0],to);
+    if (links.some(([,edge]) => edge.from === from && edge.to === to)) return;
     const id = crypto.randomUUID();
     dispatch(animate(createNextState(data, next => {
       (next.slideLinks ??= {})[id] = { from,to,automatic:false,delay:0 };
       entrance(next,id).changes[to] = { timing:{ ease:"ease", duration:0.6 } };
     })));
-    open(id,to);
   };
   const mark = (id: string, i: number) => dispatch(animate(createNextState(data,next => {
     toggleMarker(next, id, i ? "end" : "start");
