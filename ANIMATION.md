@@ -30,7 +30,7 @@ A new cel remains provisional until its first edit. Motion defaults to **Ease** 
 
 After the trigger and delay, all links start together. Cuts take effect immediately. Each link holds its final pose when it finishes. Automatic playback waits for the longest link, including nested groups. Use successive automatic cels to stagger starts.
 
-**Show shadows** shows changed marks from the previous two cels at 20% and 2%. Manual navigation turns a snapshot of the sheet. Play, scrubbing and reduced motion skip the turn.
+**Show shadows** shows changed marks from the previous two cels at 20% and 4%. Manual navigation turns a snapshot of the sheet. Play, scrubbing and reduced motion skip the turn.
 
 ## Editing a pose
 

@@ -12,11 +12,19 @@ export function Film({ box, zoom, direction, items, underneath, children }: Prop
   const surface = useRef<SVGGElement>(null);
   const page = useRef<SVGGElement>(null);
   const desk = useRef<SVGGElement>(null);
-  const [phase, setPhase] = useState<"capture" | "turn" | "done">("capture");
+  const [phase, setPhase] = useState<"capture" | HTMLCanvasElement | "done">("capture");
   const landing = direction > 0;
   const [width] = useState(() => Math.max(1, Math.min(1024, Math.round(box.width * zoom * devicePixelRatio))));
   const height = Math.max(1, Math.round(width * box.height / box.width));
   const pad = Math.ceil(height * 0.07);
+  // Swap the painted canvas and the SVG artwork in the same React commit.
+  // Removing the canvas in the animation callback can expose a blank frame.
+  useLayoutEffect(() => {
+    if (typeof phase === "string") return;
+    surface.current!.ownerSVGElement!.after(phase);
+    return () => phase.remove();
+  }, [phase]);
+
   useLayoutEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setPhase("done"); return; }
     const start = performance.now();
@@ -29,16 +37,14 @@ export function Film({ box, zoom, direction, items, underneath, children }: Prop
     canvas.height = height + pad * 2;
     canvas.className = "pointer-events-none absolute left-0 top-0 origin-top-left";
     canvas.setAttribute("aria-hidden", "true");
-    layer.ownerSVGElement!.after(canvas);
     const ctx = canvas.getContext("2d")!;
-    const style = getComputedStyle(canvas);
+    const style = getComputedStyle(layer);
     const paper = style.getPropertyValue("--color-slide");
     const tint = style.getPropertyValue("--color-slide-label");
     const finish = () => {
       if (!active) return;
       active = false;
       cancelAnimationFrame(frame);
-      canvas.remove();
       setPhase("done");
     };
     const timeout = window.setTimeout(finish, 300);
@@ -51,7 +57,6 @@ export function Film({ box, zoom, direction, items, underneath, children }: Prop
       .then(layers => {
         if (!active || !layers) return;
         const [sheet, previous] = layers;
-        setPhase("turn");
         const tick = (now: number) => {
           const t = Math.max(0, Math.min(1, (now - start) / 220));
           const lift = (1 + (landing ? 1 : -1) * Math.cos(t * Math.PI)) / 2;
@@ -65,8 +70,9 @@ export function Film({ box, zoom, direction, items, underneath, children }: Prop
           else finish();
         };
         tick(performance.now());
+        if (active) setPhase(canvas);
       }).catch(finish);
-    return () => { window.clearTimeout(timeout); active = false; cancelAnimationFrame(frame); canvas.remove(); };
+    return () => { window.clearTimeout(timeout); active = false; cancelAnimationFrame(frame); };
   }, [items, underneath, width, height, landing]);
   return <>
     <g opacity={phase === "done" ? 1 : 0}>{children}</g>
