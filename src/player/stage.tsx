@@ -29,9 +29,11 @@ export const Stage = memo(function Stage({ deck, cue, progress = 1 }: Props) {
     }) };
   }, [deck, cue, owner, index, link]);
   const frame = progress < 1 ? pose.sample(progress) : undefined;
+  const waiting = frame && cue.delay > 0 && progress === 0;
   return <div className="relative size-full overflow-hidden" data-stage={owner} data-index={index}>
     <svg className="size-full" viewBox={`${x} ${y} ${width} ${height}`} pointerEvents="none">
-      <Scene ghost zoom={1} items={frame?.sample ?? pose.after} transition={frame?.motion} />
+      <Scene ghost zoom={1} items={waiting ? frame.motion.before : frame?.sample ?? pose.after}
+        transition={waiting ? undefined : frame?.motion} />
     </svg>
   </div>;
 });
