@@ -15,6 +15,7 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
     getAttributeNS: (_: string, key: string) => attrs["m:"+key] ?? null,
     getAttribute: (key: string) => attrs[key] ?? null,
     setAttribute: (key: string, value: string) => { attrs[key] = value; },
+    removeAttribute: (key: string) => { delete attrs[key]; },
     setAttributeNS: (_: string, key: string, value: string) => { attrs[key] = value; },
     append: (element: Element) => children.push(element),
     insertBefore: (element: Element, before: Element | null) => {
@@ -1211,4 +1212,31 @@ test("Flash Once leaves the object hidden after each click", () => {
   builds(data, page("s", ["9"]), root);
   for (const {id} of data.sequences.s) expect(data.transitions[id].changes["9"].show).toBe(false);
   expect(nativeBuilds(data, "s")).toEqual(steps);
+});
+
+test("PowerPoint emphasis targets shape paint, label paint and temporary opacity separately", () => {
+  const slide = page("s", ["9","10"]);
+  const [shape, label] = slide.sheet.items;
+  label.content = {kind:"text",text:"Test"};
+  slide.drawing.targets.set("9", [shape, label]);
+  Object.assign(slide.drawing, {palette:new Palette(node("theme"), node("master"))});
+  const steps = ["fillcolor","stroke.color","style.color"].map(attribute => ({
+    automatic:false, delay:0,
+    effects:[{target:attribute === "style.color" ? "10" : "9", period:1000, paint:{attribute,color:"#ED7D31"}}],
+  }));
+  const root = node("sld");
+  writeBuilds(root, [...steps, {automatic:false, delay:0, effects:[{target:"9",period:1000,temporaryOpacity:.5}]}],
+    new Map([["9",9],["10",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, root);
+  const changes = data.sequences.s.map(({id}) => data.transitions[id].changes);
+  expect(changes.map(Object.keys)).toEqual([["9"],["9"],["10"],["9","10"]]);
+  expect(changes[0]["9"].style).toEqual({fill:"#ED7D31"});
+  expect(changes[1]["9"].style).toEqual({stroke:"#ED7D31"});
+  expect(changes[2]["10"].timing?.rgb).toBe(true);
+  expect(changes[3]["9"].timing?.temporaryOpacity).toBe(.5);
+  expect(data.transitions.s?.changes["9"]?.show).toBeUndefined();
+  const result = nativeBuilds(data, "s", [slide.sheet, shape, label]);
+  expect(result?.slice(0,3)).toEqual(steps);
+  expect(result?.[3].effects.map(e => e.temporaryOpacity)).toEqual([.5,.5]);
 });

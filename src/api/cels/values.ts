@@ -53,7 +53,7 @@ export function changedFields(a: Fields, b: Fields): Change {
 }
 
 // Merge sparse paths without dropping sibling overrides on the same cel.
-export function mergeFields(a: Fields, b: Fields, p = 1): Change {
+export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
   const next: Fields = { ...a };
   for (const [k, v] of Object.entries(b)) {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
@@ -61,7 +61,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
     if (k === "runs" && p !== 1) continue;
     if (p > 0 && p < 1 && typeof prior === "string" && typeof v === "string" &&
         /^#[0-9a-f]{6,8}$/i.test(prior) && /^#[0-9a-f]{6,8}$/i.test(v)) {
-      next[k] = `color-mix(in oklab, ${prior} ${100 * (1-p)}%, ${v})`;
+      next[k] = `color-mix(in ${rgb ? "srgb" : "oklab"}, ${prior} ${100 * (1-p)}%, ${v})`;
       continue;
     }
     if (k === "gradient" && !prior && p < 1) continue;
@@ -73,10 +73,10 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
       else if (k === "start" && "sweep" in a && p !== 1) next[k] = (mixAngle(prior, v, p) % 360 + 360) % 360;
       else next[k] = prior + (v - prior) * p;
     } else if (v && typeof v === "object" && !Array.isArray(v)) {
-      const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p);
+      const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p, rgb);
       next[k] = Array.isArray(prior) ? Object.assign([...prior], nested) : nested;
     } else if (Array.isArray(v) && Array.isArray(prior) && v.length === prior.length && p !== 1) {
-      next[k] = Object.values(mergeFields({ ...prior }, { ...v }, p));
+      next[k] = Object.values(mergeFields({ ...prior }, { ...v }, p, rgb));
     } else if (p === 1 || k === "show") next[k] = v;
   }
   return next;

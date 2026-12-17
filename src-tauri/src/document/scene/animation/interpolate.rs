@@ -37,6 +37,19 @@ pub(super) fn mix_angle(from: f64, to: f64, t: f64) -> f64 {
     from + turn * t
 }
 
+// DrawingML RGB tracks interpolate encoded channels, unlike ordinary Oklab edits.
+pub(super) fn mix_rgb(start: &Value, end: &Value, t: f64) -> Option<Value> {
+    let (a, b) = (start.as_str()?, end.as_str()?);
+    if !valid_color(a) || !valid_color(b) || a.len() != 7 || b.len() != 7 {
+        return None;
+    }
+    let [r, g, b] = [1, 3, 5].map(|i| {
+        let channel = |s: &str| f64::from(u8::from_str_radix(&s[i..i + 2], 16).unwrap());
+        (channel(a) * (1. - t) + channel(b) * t).round() as u8
+    });
+    Some(json!(format!("#{r:02X}{g:02X}{b:02X}")))
+}
+
 pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
     if t == 0. || start == end {
         return start.clone();

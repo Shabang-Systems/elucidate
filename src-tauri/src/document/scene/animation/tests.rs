@@ -816,3 +816,33 @@ fn compound_paths_subdivide_each_loop_without_bridging_the_gap() {
         assert_eq!(nodes[3]["y"], 1.);
     }
 }
+
+#[test]
+fn office_rgb_tracks_hold_color_and_release_transparency() {
+    let (mut scene, [one, two, _]) = demo();
+    scene
+        .animation
+        .transitions
+        .entry(one)
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({"style":{"fill":"#ED7D31"},"timing":{"rgb":true,"ease":"linear","duration":1}}),
+        );
+    scene
+        .animation
+        .transitions
+        .entry(two)
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({"timing":{"temporaryOpacity":0.5,"ease":"linear","duration":1}}),
+        );
+    let at = |i, t| scene.evaluate("s", i, t).unwrap().objects["a"].properties();
+    assert_eq!(at(1, 0.5)["style"]["fill"], "#967D71");
+    assert_eq!(at(2, 0.5)["style"]["fill"], "#ED7D31");
+    assert_eq!(at(2, 0.5)["opacity"], 0.5);
+    assert_eq!(at(2, 1.)["opacity"], 1.);
+}

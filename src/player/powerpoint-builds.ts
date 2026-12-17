@@ -1,3 +1,5 @@
+import { paintChannels } from "../api/import/emphasis";
+import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
 import { objectEffects } from "../api/cels/object-effects";
 import { legDuration, writeCycles } from "../api/import/write-timing";
@@ -14,7 +16,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = Pick<Timing, "flash" | "offset" | "cycles" | "autoReverse"> & { target: string; grow?: Growth; preset?: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = Pick<Timing, "temporaryOpacity" | "flash" | "offset" | "cycles" | "autoReverse"> & { target: string; paint?: { attribute: string; color: string }; grow?: Growth; preset?: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
@@ -58,6 +60,20 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
         ...(timing.autoReverse && {autoReverse:true}) };
+      if (timing.temporaryOpacity !== undefined && Object.keys(change).length === 1) {
+        effects.push({ ...track, group: flights.get(target)?.id, temporaryOpacity: timing.temporaryOpacity });
+        continue;
+      }
+      if (timing.rgb && change.style && Object.keys(change).every(key => key === "style" || key === "timing")) {
+        if (!ramp && timing.ease !== "linear") return;
+        const text = bases.get(target)?.content?.kind === "text";
+        for (const [field, color] of Object.entries(change.style)) {
+          const channel = paintChannels.find(c => c.field === field && c.text === text);
+          if (!channel || typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) return;
+          effects.push({ ...track, paint: { attribute: channel.attribute, color } });
+        }
+        continue;
+      }
       if (change.stretch) {
         const scale = growth.get(target);
         if (!scale || (!ramp && timing.ease !== "linear")) return;
@@ -141,6 +157,13 @@ function visibility(parent: Element, show: boolean) {
   add(parent, "strVal", { val: show ? "visible" : "hidden" });
 }
 
+function setAttributeValue(commands: Element, id: number, spid: number, period: number, name: string, value: string | number, hold: boolean) {
+  const set = add(commands, "set");
+  const { behavior } = behaviorFor(set, id, spid, period, hold ? "hold" : "remove");
+  add(add(behavior, "attrNameLst"), "attrName").textContent = name;
+  add(add(set, "to"), "strVal", { val: value });
+}
+
 function setVisibility(commands: Element, id: number, spid: number, show: boolean, delay: number, paragraph?: number, flashDuration?: number) {
   const set = add(commands, "set");
   const { behavior, duration } = behaviorFor(set, id, spid, flashDuration ?? 1, flashDuration ? "remove" : "hold", paragraph);
@@ -198,6 +221,29 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       if (effect.paragraph !== undefined) {
         text.add(id);
         clock.setAttribute("grpId", "0");
+      }
+      if (effect.paint || effect.temporaryOpacity !== undefined) {
+        clock.setAttribute("presetClass", "emph");
+        const channel = paintChannels.find(c => c.attribute === effect.paint?.attribute);
+        if (channel && effect.paint) {
+          clock.setAttribute("presetID", String(channel.preset));
+          clock.setAttribute("presetSubtype", "2");
+          const command = add(commands, "animClr", { clrSpc: "rgb", dir: "cw" });
+          const { behavior } = behaviorFor(command, next++, id, effect.period, "hold");
+          if (channel.text) behavior.setAttribute("override", "childStyle");
+          add(add(behavior, "attrNameLst"), "attrName").textContent = channel.attribute;
+          property(add(command, "to"), "srgbClr", []).setAttribute("val", effect.paint.color.slice(1));
+          for (const [name, value] of channel.enable) {
+            setAttributeValue(commands, next++, id, effect.period, name, value, true);
+          }
+        } else if (effect.temporaryOpacity !== undefined) {
+          clock.setAttribute("presetID", "9");
+          clock.removeAttribute("fill");
+          setAttributeValue(commands, next++, id, effect.period, "style.opacity", effect.temporaryOpacity, false);
+          const filter = add(commands, "animEffect", { filter: "image", prLst: "opacity: " + effect.temporaryOpacity });
+          behaviorFor(filter, next++, id, effect.period, "remove").behavior.setAttribute("rctx", "IE");
+        } else throw new Error("invalid_animation_color");
+        continue;
       }
       if (effect.preset || effect.flight || effect.zoom) {
         const transform = effect.preset && objectEffects[effect.preset];

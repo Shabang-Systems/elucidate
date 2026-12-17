@@ -148,3 +148,15 @@ test("editable slide export keeps exiting objects and offsets layers from the ca
   step.changes.c.x = 16;
   expect(nativeBuilds(data, "s")).toBeUndefined();
 });
+
+test("PowerPoint exports independently animated children at slide level and keeps group targets intact", () => {
+  const slide = {id:"s",kind:"slide" as const,x:0,y:0,width:1920,height:1080};
+  const objects = ["a","b"].map(id => ({ ...slide, id, kind:"object" as const, groups:["outer","pair"],content:{kind:"circle" as const} }));
+  for (const group of [undefined,"pair","outer"]) {
+    const effects = objects.map(({id}) => ({target:id,group,period:500,temporaryOpacity:.5}));
+    const page = editableSlide([slide,...objects],slide,[{automatic:false, delay:0, effects}]);
+    expect(page?.patch.insertions?.map(i => i.item.groups)).toEqual(objects.map(() =>
+      group === "outer" ? ["outer","pair"] : group === "pair" ? ["pair"] : []));
+  }
+  expect(objects[0].groups).toEqual(["outer","pair"]);
+});

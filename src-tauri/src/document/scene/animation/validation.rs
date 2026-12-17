@@ -271,6 +271,10 @@ impl Scene {
                                 | "bezier"
                         )
                     ) || timing.get("spin").is_some_and(|v| !v.is_boolean())
+                        || timing.get("rgb").is_some_and(|v| !v.is_boolean())
+                        || timing
+                            .get("temporaryOpacity")
+                            .is_some_and(|v| !v.as_f64().is_some_and(|n| (0.0..=1.).contains(&n)))
                         || timing.get("autoReverse").is_some_and(|v| !v.is_boolean())
                         || timing.get("offset").is_some_and(|v| {
                             !v.as_f64().is_some_and(|n| (0.0..=86400.).contains(&n))

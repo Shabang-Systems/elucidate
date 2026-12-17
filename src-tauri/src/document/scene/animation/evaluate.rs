@@ -310,6 +310,26 @@ impl Animation {
                     let t = transition.map_or(t, |step| step.progress(id, t, span));
                     let t = change.map_or(t, |patch| super::motion::progress(&patch["motion"], t));
                     let mut sample = mix(old, value, t);
+                    if let Some(patch) = change
+                        && t > 0.
+                        && t < 1.
+                    {
+                        if let Some(alpha) = patch["timing"]["temporaryOpacity"].as_f64() {
+                            sample["opacity"] =
+                                json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
+                        }
+                        if patch["timing"]["rgb"] == true {
+                            for field in ["fill", "stroke"] {
+                                if let Some(color) = super::interpolate::mix_rgb(
+                                    &old["style"][field],
+                                    &patch["style"][field],
+                                    t,
+                                ) {
+                                    sample["style"][field] = color;
+                                }
+                            }
+                        }
+                    }
                     if widgets.contains(id) && t > 0. {
                         sample["locks"] = value["locks"].clone();
                     }

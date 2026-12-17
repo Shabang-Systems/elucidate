@@ -15,7 +15,7 @@ export class Drawing {
   // can be edited separately once imported.
   readonly labels = new Map<string, string>();
   readonly identities = new Map<string, string>();
-  constructor(private theme:Element, private master:Element, private layout:Element, private palette:Palette,
+  constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
     private pictures:Pictures, private links: Map<string,string>, private slide:number) {}
 
   async layers(tree: Element, matrix: DOMMatrix, groups: string[] = []): Promise<Layer[]> {

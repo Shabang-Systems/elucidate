@@ -15,10 +15,18 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
       Math.abs(page.width / page.height - first.width / first.height) > 1e-6) return;
   const scale = page.width / 12192000;
   const targets = new Set<string>();
+  // PowerPoint skips effects aimed inside a group. Expose the targeted
+  // member or subgroup at slide level without changing the editor hierarchy.
+  const chains = new Map(objects.map(item => [item.id, item.groups ?? []]));
+  const split = new Set<string>();
   const paragraphs = new Map<string, Set<number>>();
   for (const { effects } of builds ?? []) {
-    for (const { target, paragraph } of effects) {
+    for (const { target, paragraph, group } of effects) {
       targets.add(target);
+      for (const ancestor of chains.get(target) ?? []) {
+        if (ancestor === group) break;
+        split.add(ancestor);
+      }
       if (paragraph === undefined) continue;
       const rows = paragraphs.get(target) ?? new Set<number>();
       rows.add(paragraph);
@@ -30,6 +38,7 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
     if (!targets.delete(layer.id) && (layer.show === false || layer.opacity === 0)) continue;
     if (!layer.content) return;
     const item = { ...layer, show: true, parent: page.id, content: layer.content, x: layer.x - page.x, y: layer.y - page.y };
+    if (item.groups?.some(key => split.has(key))) item.groups = item.groups.filter(key => !split.has(key));
     const rows = paragraphs.get(layer.id);
     if (rows) {
       // Only the targeted rows have native timing. A permanently hidden

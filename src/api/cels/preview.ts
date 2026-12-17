@@ -48,7 +48,10 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
       const start = objects[id];
-      const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p) };
+      const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb) };
+      if (_timing?.temporaryOpacity !== undefined && p > 0 && p < 1) {
+        item.opacity = (start.opacity ?? 1) * _timing.temporaryOpacity;
+      }
       if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
         const end = { ...start, ...mergeFields(properties(start), change) };
         Object.assign(item, interpolateLine(start, end, p));

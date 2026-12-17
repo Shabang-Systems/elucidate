@@ -1,3 +1,4 @@
+import { paintChannels } from "./emphasis";
 import { objectEffects } from "../cels/object-effects";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { zoomEffects } from "../cels/zoom";
@@ -44,7 +45,12 @@ export function builds(data: Animation, page: Page, root: Element) {
     const targets = page.drawing.targets.get(target?.getAttribute("spid") ?? "");
     const range = first(target,"pRg");
     const background = child(target,"bg");
-    const layers = range ? targets?.filter(layer => layer.content.kind === "text")
+    const kind = node.getAttribute("presetClass");
+    const color = kind === "emph" ? first(node, "animClr") : undefined;
+    const attribute = first(color, "attrName")?.textContent;
+    const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
+    const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
+      : range ? targets?.filter(layer => layer.content.kind === "text")
       : background ? targets?.filter(layer => layer.content.kind !== "text") : targets;
     if (targets?.length && !layers?.length) continue;
     if (!layers?.length) throw new Error("missing_animation_target");
@@ -59,12 +65,11 @@ export function builds(data: Animation, page: Page, root: Element) {
     const source = node.getAttribute("id");
     if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && { spin: true }), targets: layers.map(layer => layer.id) });
     const step = entrance(data,frame.id);
-    const kind = node.getAttribute("presetClass");
     const repeat = num(node,"repeatCount",1000)/1000;
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
-    const transform = kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
+    const transform = !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
     const reverse = transform && ["1","true"].includes(node.getAttribute("autoRev") ?? "");
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
     const preset = num(node,"presetID");
@@ -74,6 +79,23 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
     if (transform && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
     if (reverse) travel.autoReverse = true;
+    if (channel) {
+      const paint = page.drawing.palette.paint(child(color, "to"), "");
+      if (!paint) throw new Error("invalid_animation_color");
+      for (const {id} of layers) {
+        const style = { ...step.changes[id]?.style as object, [channel.field]: paint };
+        step.changes[id] = combineEffect(step.changes[id], { style, timing: { ...travel, rgb: true } });
+      }
+      continue;
+    }
+    if (kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity") {
+      const temporaryOpacity = num(first(node, "strVal"), "val", -1);
+      if (!(temporaryOpacity >= 0 && temporaryOpacity <= 1)) throw new Error("invalid_animation_opacity");
+      for (const {id} of layers) {
+        step.changes[id] = combineEffect(step.changes[id], {timing: {...travel, temporaryOpacity}});
+      }
+      continue;
+    }
     const by = child(first(node, "animScale"), "by");
     if (kind === "emph" && by) {
       const factor: Growth = [num(by, "x", 100000)/100000, num(by, "y", 100000)/100000];
