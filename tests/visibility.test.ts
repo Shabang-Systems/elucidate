@@ -44,13 +44,13 @@ test("only crowded overviews simplify slides, preserving active artwork", () => 
   expect(visible.compact.has("7")).toBe(false);
 });
 
-test("tiny slides detach child renderers until selected, moving or zoomed in", () => {
+test("tiny slides request snapshots until selected, moving or zoomed in", () => {
   const items = [page, art];
   const index = indexArtwork(items);
   const tiny = visibleArtwork(index, page, [], undefined, 0, .025);
-  expect(tiny.items).toEqual([page]);
+  expect(tiny.items).toBe(items);
   expect(tiny.thumbnails.get(page.id)).toEqual([art]);
-  expect(visibleArtwork(index, page, [art.id], undefined, 0, .025).items).toBe(items);
-  expect(visibleArtwork(index, page, [], new Set([page.id]), 0, .025).items).toBe(items);
-  expect(visibleArtwork(index, page, [], undefined, 0, .5).items).toBe(items);
+  expect(visibleArtwork(index, page, [art.id], undefined, 0, .025).thumbnails.size).toBe(0);
+  expect(visibleArtwork(index, page, [], new Set([page.id]), 0, .025).thumbnails.size).toBe(0);
+  expect(visibleArtwork(index, page, [], undefined, 0, .5).thumbnails.size).toBe(0);
 });

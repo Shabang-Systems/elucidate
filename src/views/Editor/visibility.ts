@@ -62,8 +62,7 @@ export function visibleArtwork(index: ReturnType<typeof indexArtwork>, view: Box
   selected.forEach(pin);
   moving?.forEach(pin);
   return {
-    items: !thumbnails.size && keep.size === units.size ? items : items.filter(item =>
-      keep.has(roots.get(item.id)!) && !(item.parent && thumbnails.has(item.parent))),
+    items: keep.size === units.size ? items : items.filter(item => keep.has(roots.get(item.id)!)),
     thumbnails,
     peripheral, compact,
   };

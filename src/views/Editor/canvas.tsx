@@ -1,3 +1,4 @@
+import { useSlideSnapshots } from "./use-slide-snapshots";
 import { SlideConnections } from "../../components/slide-connections";
 import { useSolved } from "./useSolved";
 import { useSheets } from "../../components/cels/use-sheets";
@@ -60,11 +61,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const step = tile / detail;
   const left = Math.round(-x / zoom / step) * step, top = Math.round(-y / zoom / step) * step;
   const artwork = useMemo(() => enabled ? null : indexArtwork(items), [items, enabled]);
+  const snapshots = useSlideSnapshots(placement ? null : artwork);
   const moving = placement?.moving;
-  const { items: visible, peripheral, compact, thumbnails } = useMemo(() => artwork ? visibleArtwork(artwork, {
+  const { items: visible, peripheral, thumbnails } = useMemo(() => artwork ? visibleArtwork(artwork, {
     x: left, y: top,
     width: size.width / detail, height: size.height / detail,
-  }, selection.ids, moving, 1.5 * step, detail) : { items, peripheral: undefined, compact: undefined, thumbnails: undefined }, [artwork, items, left, top, size, detail, step, selection.ids, moving]);
+  }, selection.ids, moving, 1.5 * step, detail) : { items, peripheral: undefined, thumbnails: undefined }, [artwork, items, left, top, size, detail, step, selection.ids, moving]);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
@@ -200,7 +202,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={visible} thumbnails={thumbnails} compact={detail < .2 ? compact : undefined} peripheral={peripheral} transition={sheets.motion} zoom={detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene items={visible} thumbnails={thumbnails} snapshots={snapshots} peripheral={peripheral} transition={sheets.motion} zoom={detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && visible.map(({ id, content, x, y, width, height }) => {
@@ -258,7 +260,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
         interactive={!placing && !pan && !editingPath && !dragging && !marquee && tool === "select"} />}
       {showControls && hint && <div className="pointer-events-none absolute top-10 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
-      {artwork && minimapOpen && <Minimap pages={artwork.slides} size={size} home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
+      {artwork && minimapOpen && <Minimap pages={artwork.slides} snapshots={snapshots} size={size} home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
     </>
   );
 }

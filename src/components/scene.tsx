@@ -7,7 +7,7 @@ import { PageTurn } from "./cels/page-turn";
 import type { SlideEffect, Change, Morph, Pose, Timing } from "../api/animation";
 import type { ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
-import { memo, useId, type CSSProperties } from "react";
+import { memo, useCallback, useId, useState, type CSSProperties } from "react";
 import { useAppSelector } from "../api/store";
 import type { Box, Content } from "../api/scene";
 import SlideLabel from "./slide-label";
@@ -31,7 +31,7 @@ const ArtworkPose = memo(ScenePose);
 
 type SceneProps = {
   thumbnails?: ReadonlyMap<string, Item[]>;
-  compact?: ReadonlySet<string>;
+  snapshots?: ReadonlyMap<string, string>;
   peripheral?: ReadonlySet<string>;
   ghost?: boolean;
   transition?: SceneTransition;
@@ -68,12 +68,22 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
   if (!copying || !movingIds) return <SceneLayer items={items} movingIds={movingIds} {...props} />;
   const copies = items.filter(item => movingIds.has(item.id) || (item.parent != null && movingIds.has(item.parent)));
   return <>
-    <SceneLayer items={items} zoom={props.zoom} thumbnails={props.thumbnails} />
-    <SceneLayer items={copies} zoom={props.zoom} movingIds={movingIds} thumbnails={props.thumbnails} />
+    <SceneLayer items={items} zoom={props.zoom} thumbnails={props.thumbnails} snapshots={props.snapshots} />
+    <SceneLayer items={copies} zoom={props.zoom} movingIds={movingIds} thumbnails={props.thumbnails} snapshots={props.snapshots} />
   </>;
 });
 
-function SceneLayer({ items, thumbnails, compact, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+  const [covered, cover] = useState(() => new Set<string>());
+  const settle = useCallback((id: string, ready: boolean) => cover(old => {
+    if (old.has(id) === ready) return old;
+    const updated = new Set(old);
+    if (ready) updated.add(id);
+    else updated.delete(id);
+    return updated;
+  }), []);
+  const items = covered.size && thumbnails?.size ? source.filter(item => !item.parent ||
+    !covered.has(item.parent) || !thumbnails.has(item.parent) || !snapshots?.has(item.parent)) : source;
   const before = new Map(transition?.before.map(item => [item.id, item]));
   const after = new Map(transition?.after.map(item => [item.id, item]));
   const morphs = new Map(transition?.morphs.filter(m => before.has(m.from) && after.has(m.to)).map(m => [m.to, m]));
@@ -132,12 +142,12 @@ function SceneLayer({ items, thumbnails, compact, peripheral, zoom, interactive,
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
         <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ArtworkPose item={item} compact={!!item.parent && compact?.has(item.parent)} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
+        <ArtworkPose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
           zoom={zoom && item.content?.kind !== "path" ? 1 : zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
         </g>
       </g>);
     }
-    const thumbnail = thumbnails?.get(id);
+
     const box = { x, y, width, height };
     const draft = !ghost ? preview?.[id] : undefined;
     const fill = draft?.fill ?? item.background ?? undefined;
@@ -145,11 +155,10 @@ function SceneLayer({ items, thumbnails, compact, peripheral, zoom, interactive,
     const paint = gradient && gradient.kind !== "none" ? prefix + "-paint-" + id : undefined;
     return (
       <g key={id} style={{ transform }}>
-        {zoom && (!thumbnail || width * zoom >= 120) && !ghost && <SlideLabel id={id} name={name} box={box} interactive={interactive} />}
+        {zoom && width * zoom >= 120 && !ghost && <SlideLabel id={id} name={name} box={box} interactive={interactive} />}
         {paint && gradient && <GradientPaint box={box} id={paint} start={fill ?? "#FFFFFF"} gradient={gradient}/>}
         <rect id={prefix+"-art-"+id} {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: paint ? `url(#${paint})` : fill }} pointerEvents={interactive ? "all" : "none"}
           className={zoom && !(zoom < .2 && peripheral?.has(id)) ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
-        {thumbnail && <SlideThumbnail page={item} children={thumbnail} />}
         {zoom && !ghost && (
           <rect {...box} data-slide={id} fill="none" stroke="transparent" strokeWidth={5}
             vectorEffect="non-scaling-stroke" pointerEvents={interactive ? "stroke" : "none"} className="peer cursor-grab active:cursor-grabbing" />
@@ -171,6 +180,11 @@ function SceneLayer({ items, thumbnails, compact, peripheral, zoom, interactive,
           style={{ transform: movingIds?.has(id) ? "translate(var(--drag-x), var(--drag-y))" : undefined }} />
       </clipPath>)}</defs>
     {layer}
+    {!!snapshots?.size && items.map(page => {
+      if (page.kind !== "slide") return null;
+      const src = snapshots.get(page.id);
+      return src && <SlideThumbnail key={page.id} page={page} src={src} reduced={!!thumbnails?.has(page.id)} settle={settle}/>;
+    })}
     {zoom && !ghost && frames.map(({ id, x, y, width, height, content, show }) => show !== false && content?.kind === "frame" &&
       clipped(id, <g key={id} style={{ transform: movingIds?.has(id) ? "translate(var(--drag-x), var(--drag-y))" : undefined }}>
         <rect x={x} y={y} width={width} height={height} rx={content.layout.radius}
