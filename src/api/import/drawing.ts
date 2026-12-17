@@ -7,7 +7,7 @@ import type { Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
-import { child, first, num } from "./xml";
+import { child, first, num, relationship } from "./xml";
 import { shapeLayers } from "./shapes";
 import { typeLayer } from "./text";
 
@@ -98,7 +98,7 @@ export class Drawing {
           const fallback = child(node.parentElement.parentElement ?? undefined, "Fallback");
           const other = Array.from(fallback?.children ?? []).find(el => first(el,"cNvPr")?.getAttribute("id") === id);
           const image = child(child(other,"spPr"), "blipFill");
-          const ref = this.links.get(first(image,"blip")?.getAttribute("r:embed") ?? "");
+          const ref = this.links.get(relationship(first(image,"blip"), "embed") ?? "");
           const rect = first(image,"fillRect");
           const bounds = artworkBox(box, text, ["l","t","r","b"].map(k => num(rect,k)/100000));
           if (image && bounds && ref?.toLowerCase().endsWith(".png") && !child(image,"tile")) {

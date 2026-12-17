@@ -7,7 +7,7 @@ import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
 import { motionTravel, readMotionPath } from "./motion";
-import { child, first, num } from "./xml";
+import { child, first, num, timingNamespace } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
 
@@ -264,7 +264,7 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   // A missing speed denotes fast, including Morph. New transitions created
   // by the PowerPoint UI may use a different, explicitly stored duration.
   const speed = to.transition?.getAttribute("spd");
-  const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
+  const duration = num(to.transition, "dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500, timingNamespace) / 1000;
   const span = morph || fade || (kind && (!cut || throughBlack)) ? duration : 0;
   // A plain fade follows a half cosine. The editable cubic differs by
   // less than 0.00022 in opacity. Through-black already shapes its own fade.

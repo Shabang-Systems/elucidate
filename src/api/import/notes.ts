@@ -1,9 +1,8 @@
 import type { JSZip } from "../../../vendor/export/pptxgen.mjs";
-import { child, first, type Parts } from "./xml";
+import { child, first, officeRelationships, type Parts } from "./xml";
 
 const presentation = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
-const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
 function body(root: Element) {
   for (const shape of root.getElementsByTagNameNS("*", "sp")) {
@@ -33,7 +32,7 @@ async function relate(zip: JSZip, parts: Parts, key: string, type: string, targe
     "http://schemas.openxmlformats.org/package/2006/relationships", "Relationships").documentElement;
   const rel = links.ownerDocument.createElementNS(links.namespaceURI, "Relationship");
   rel.setAttribute("Id", "r" + crypto.randomUUID());
-  rel.setAttribute("Type", office + "/" + type);
+  rel.setAttribute("Type", officeRelationships + "/" + type);
   rel.setAttribute("Target", "/" + target);
   links.append(rel);
   zip.file(path, new XMLSerializer().serializeToString(links));
@@ -42,15 +41,14 @@ async function relate(zip: JSZip, parts: Parts, key: string, type: string, targe
 // A notes page can contain a preview, a date, page numbers and custom artwork.
 // Replace only the speaker's paragraphs, leaving all those other shapes alone.
 export async function writeNotes(zip: JSZip, parts: Parts, key: string, notes: string) {
-  let path = (await parts.relations(key, "notesSlide")).values().next().value;
+  let path = await parts.related(key, "notesSlide");
   const xml = new XMLSerializer();
   if (!path) {
     if (!notes) return;
     path = "ppt/notesSlides/notesSlide-" + crypto.randomUUID() + ".xml";
     await relate(zip, parts, key, "notesSlide", path);
     await relate(zip, parts, path, "slide", key);
-    const masters = await parts.relations("ppt/presentation.xml", "notesMaster");
-    const master = masters.values().next().value;
+    const master = await parts.related(await parts.presentation(), "notesMaster");
     if (master) await relate(zip, parts, path, "notesMaster", master);
     const types = await parts.xml("[Content_Types].xml");
     const entry = types.ownerDocument.createElementNS(types.namespaceURI, "Override");

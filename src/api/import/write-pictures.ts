@@ -1,11 +1,10 @@
 import type { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import { readAsset } from "../media/assets";
-import { child, type Parts } from "./xml";
+import { child, officeRelationships, type Parts } from "./xml";
 import { property } from "./write-paint";
 import type { SlidePatch } from "./write-slide";
 
 export const supportedPicture = /\.(png|jpe?g|gif|bmp)$/i;
-export const imageRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
 export function setPictureOpacity(image: Element, opacity: number) {
   if (opacity === 1) child(image, "alphaModFix")?.remove();
@@ -36,7 +35,7 @@ export class PictureParts {
       const link = "rId" + id++;
       const rel = rels.ownerDocument.createElementNS(rels.namespaceURI, "Relationship");
       rel.setAttribute("Id", link);
-      rel.setAttribute("Type", imageRelationship + "/image");
+      rel.setAttribute("Type", officeRelationships + "/image");
       rel.setAttribute("Target", "/" + file);
       rels.append(rel);
       links.set(src, link);

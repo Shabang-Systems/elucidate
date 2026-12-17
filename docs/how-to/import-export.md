@@ -8,7 +8,7 @@
 
 **PDF.** File import creates a slide for each page. Double-click a group to reach its members. Rectangular clips aligned to an image become editable crops. Filled shapes cut by curved masks keep their visible contours as editable Bézier paths. Letters drawn as outlines remain paths. An embedded font subset may lack characters you add later. If a replacement character appears, choose a font that includes it. To put a PDF on the canvas as artwork instead, choose **PDF** from the multimedia tool family.
 
-**PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts.
+**PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts. If another editor created the PPTX, you can leave its internal filenames intact. Elucidate follows the links in the file to find slides, layouts, themes and embedded pictures. External media stays offline.
 
 To adjust fixed PowerPoint line spacing, select the text box and edit **Line height**. Elucidate shows the spacing as a percentage of the font size. For example, 36 pt spacing on 20 pt text appears as 180%. When exporting edits to the original paragraph, Elucidate converts the percentage back to points. One text box shares the first paragraph’s line height.
 

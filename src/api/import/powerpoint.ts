@@ -2,7 +2,7 @@ import { readNotes } from "./notes";
 import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import type { Animation } from "../animation";
-import { Parts, child, first, num } from "./xml";
+import { Parts, child, first, num, relationship } from "./xml";
 import { Drawing } from "./drawing";
 import { Palette } from "./paint";
 import { pictureLayer, Pictures } from "./picture";
@@ -13,22 +13,24 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
   const parts = new Parts(await JSZip.loadAsync(await file.arrayBuffer()));
   await Promise.all([document.fonts.load("16px Carlito"),document.fonts.load("bold 16px Carlito")]);
   const pictures = new Pictures(parts);
-  const path = "ppt/presentation.xml";
+  const path = await parts.presentation();
   const presentation = await parts.xml(path), rels = await parts.relations(path);
   const size = first(presentation,"sldSz");
   const scale = 1920/num(size,"cx",12192000);
   const height = num(size,"cy",6858000)*scale;
-  const stylePart = (await parts.relations(path, "tableStyles")).values().next().value;
+  const stylePart = await parts.related(path, "tableStyles");
   const tableStyles = stylePart && await parts.xml(stylePart);
   const pages: Page[] = [];
   for (const ref of first(presentation,"sldIdLst")?.children ?? []) {
-    const key = rels.get(ref.getAttribute("r:id")!)!;
+    const key = rels.get(relationship(ref, "id") ?? "");
+    if (!key) throw new Error("invalid_part");
     const root = await parts.xml(key), links = await parts.relations(key);
-    const layout = [...links.values()].find(k => k.includes("/slideLayouts/"))!;
+    const layout = await parts.related(key, "slideLayout");
+    const master = layout && await parts.related(layout, "slideMaster");
+    const theme = master && await parts.related(master, "theme");
+    if (!layout || !master || !theme) throw new Error("invalid_part");
     const layoutLinks = await parts.relations(layout);
-    const master = [...layoutLinks.values()].find(k => k.includes("/slideMasters/"))!;
     const masterLinks = await parts.relations(master);
-    const theme = [...masterLinks.values()].find(k => k.includes("/theme/"))!;
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
     const palette = new Palette(themeRoot, masterRoot);
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,tableStyles || undefined);
@@ -58,7 +60,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     for (const [shape,layers] of drawing.targets) {
       for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id),cell:drawing.cells.get(layer.id)};
     }
-    const notePart = (await parts.relations(key, "notesSlide")).values().next().value;
+    const notePart = await parts.related(key, "notesSlide");
     const notes = notePart && readNotes(await parts.xml(notePart));
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
       width:1920,height,x:0,y:0,items,background, ...(notes && { notes }), ...(gradient && { gradient })};

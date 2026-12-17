@@ -196,7 +196,7 @@ export async function originalPresentation(scene: Scene) {
   const parts = new Parts(zip);
   const pictures = new PictureParts(zip, parts);
   const scale = [...slides.values()].some(s => s.insertions?.length || s.replacements?.size)
-    ? 1920 / num(first(await parts.xml("ppt/presentation.xml"), "sldSz"), "cx", 12192000) : 1;
+    ? 1920 / num(first(await parts.xml(await parts.presentation()), "sldSz"), "cx", 12192000) : 1;
   for (const key of new Set([...slides.keys(), ...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);
     const slide = slides.get(key);

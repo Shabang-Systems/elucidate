@@ -6,7 +6,7 @@ import type { SlideLink } from "../api/animation";
 import { slideDuration, slideEffect } from "../api/cels/timing";
 import { presentationNode } from "../api/import/insert-shape";
 import { writeTiming } from "../api/import/write-timing";
-import { child } from "../api/import/xml";
+import { child, timingNamespace } from "../api/import/xml";
 
 type PageTiming = { effect?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; morph?: string; black?: boolean };
 
@@ -57,7 +57,6 @@ export function presentationTimings(deck: Scene, split: boolean) {
 
 const compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 const morphNamespace = "http://schemas.microsoft.com/office/powerpoint/2015/09/main";
-const timingNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
 
 // Office selects the first supported branch. Older viewers still get a
 // timed dissolve and the same advance trigger.

@@ -1,5 +1,13 @@
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
+export const officeRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+export const timingNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
+
+export function relationship(node: Element | undefined, name: "id" | "embed") {
+  return node?.getAttributeNS(officeRelationships, name)
+    ?? node?.getAttributeNS("http://purl.oclc.org/ooxml/officeDocument/relationships", name);
+}
+
 export function child(node: Element | undefined, tag: string) {
   return node && Array.from(node.children).find(c => c.localName === tag);
 }
@@ -8,8 +16,8 @@ export function first(node: Element | undefined, tag: string): Element | undefin
   return node?.getElementsByTagNameNS("*", tag)[0];
 }
 
-export function num(node: Element | undefined, attr: string, fallback = 0) {
-  const value = node?.getAttribute(attr);
+export function num(node: Element | undefined, attr: string, fallback = 0, namespace?: string) {
+  const value = namespace ? node?.getAttributeNS(namespace, attr) : node?.getAttribute(attr);
   return value && Number.isFinite(Number(value)) ? Number(value) : fallback;
 }
 
@@ -34,8 +42,14 @@ export class Parts {
     this.documents.set(key, root);
     return root;
   }
+  async presentation() {
+    return await this.related("", "officeDocument") ?? "ppt/presentation.xml";
+  }
+  async related(key: string, type: string) {
+    return (await this.relations(key, type)).values().next().value;
+  }
   async relations(key: string, type?: string) {
-    const path = key.replace(/[^/]+$/, "_rels/$&.rels");
+    const path = key ? key.replace(/[^/]+$/, "_rels/$&.rels") : "_rels/.rels";
     const links = new Map<string, string>();
     if (!this.zip.file(path)) return links;
     for (const rel of (await this.xml(path)).children) {
@@ -43,7 +57,10 @@ export class Parts {
       const target = rel.getAttribute("Target");
       if (!target || rel.getAttribute("TargetMode") === "External") continue;
       const url = new URL(target, "https://package.invalid/" + key);
-      if (url.origin === "https://package.invalid") links.set(rel.getAttribute("Id")!, decodeURIComponent(url.pathname.slice(1)));
+      if (url.origin !== "https://package.invalid") continue;
+      // Some producers keep the escaped URI as the ZIP entry name.
+      const part = url.pathname.slice(1);
+      links.set(rel.getAttribute("Id")!, part.includes("%") && !this.zip.file(part) ? decodeURIComponent(part) : part);
     }
     return links;
   }

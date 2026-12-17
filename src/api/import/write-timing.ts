@@ -1,7 +1,7 @@
 import type { Animation, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
 import { equivalent } from "../equivalent";
-import { child, first } from "./xml";
+import { child, first, timingNamespace } from "./xml";
 
 type EffectEdit = { delay?: number; timing?: Timing };
 type SlideEdit = { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
@@ -118,7 +118,7 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     if (edit.duration) {
       entry.setAttribute("spd", edit.duration < .65 ? "fast" : edit.duration < .9 ? "med" : "slow");
       if (entry.parentElement?.localName !== "Fallback") {
-        entry.setAttributeNS("http://schemas.microsoft.com/office/powerpoint/2010/main", "p14:dur", milliseconds(edit.duration));
+        entry.setAttributeNS(timingNamespace, "p14:dur", milliseconds(edit.duration));
       }
     }
   }

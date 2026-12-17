@@ -1,3 +1,5 @@
+import { Parts, relationship } from "../src/api/import/xml";
+import { JSZip } from "../vendor/export/pptxgen.mjs";
 import { placeholderChain } from "../src/api/import/placeholder";
 import { zoomEffects, zoomPose } from "../src/api/cels/zoom";
 import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
@@ -13,7 +15,10 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
     localName, children,
     get attributes() { return Object.entries(attrs).map(([name, value]) => ({name, value})); },
     get firstElementChild() { return children[0] ?? null; },
-    getAttributeNS: (_: string, key: string) => attrs["m:"+key] ?? null,
+    getAttributeNS: (ns: string, key: string) => {
+      const prefix = ns.endsWith("/relationships") ? "r" : ns.endsWith("/2010/main") ? "p14" : "m";
+      return attrs[prefix+":"+key] ?? null;
+    },
     getAttribute: (key: string) => attrs[key] ?? null,
     setAttribute: (key: string, value: string) => { attrs[key] = value; },
     removeAttribute: (key: string) => { delete attrs[key]; },
@@ -1593,4 +1598,45 @@ test("missing operator properties default to integral and hidden bounds stay hid
   const props = node("naryPr", {}, node("subHide", {"m:val":"on"}));
   expect(latex(node("nary", {}, props, node("sub", {}, term("x")), node("sup", {}, term("b")),
     node("e", {}, term("y"))))).toBe("\\int^{b} y");
+});
+
+test("slide IDs, embedded pictures and exact durations follow namespaces regardless of prefix", async () => {
+  const ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const ref = Object.assign(node("sldId", {id:"256"}), {
+    getAttributeNS: (uri: string, name: string) => uri === ns && name === "id" ? "slide42" : null,
+  });
+  expect(relationship(ref, "id")).toBe("slide42");
+  const picture = Object.assign(node("blip"), {
+    getAttributeNS: (uri: string, name: string) =>
+      uri === "http://purl.oclc.org/ooxml/officeDocument/relationships" && name === "embed" ? "photo" : null,
+  });
+  const image = await pictureLayer(node("blipFill", {}, picture), {x:0,y:0,width:100,height:50},
+    new Map([["photo","photo.jpg"]]), {save:async src => src});
+  expect(image?.content.src).toBe("photo.jpg");
+  const transition = Object.assign(node("transition", {spd:"med", dur:"900"}, node("morph")), {
+    getAttributeNS: (uri: string, name: string) =>
+      uri === "http://schemas.microsoft.com/office/powerpoint/2010/main" && name === "dur" ? "700" : null,
+  });
+  const animation = structuredClone(emptyAnimation);
+  connect(animation, page("a", []), page("b", [], transition));
+  expect(linkTiming(Object.values(animation.transitions)[0], "b").duration).toBe(.7);
+});
+
+test("package relationships resolve renamed parts and both escaped and decoded media filenames", async () => {
+  const zip = new JSZip();
+  const rel = (Id: string, type: string, Target: string, TargetMode = "Internal") =>
+    node("Relationship", {Id, Type:"http://schemas.openxmlformats.org/officeDocument/2006/relationships/"+type, Target, TargetMode});
+  const xml = new Map([
+    ["_rels/.rels", node("Relationships", {}, rel("deck", "officeDocument", "talk/main.xml"))],
+    ["talk/_rels/main.xml.rels", node("Relationships", {},
+      rel("1", "theme", "external.xml", "External"), rel("2", "theme", "../styles/palette.xml"),
+      rel("3", "image", "a%20b.png"), rel("4", "image", "c%20d.png"))],
+  ]);
+  for (const key of [...xml.keys(), "talk/a%20b.png", "talk/c d.png"]) zip.file(key, "fixture");
+  const parts = new Parts(zip);
+  parts.xml = async key => xml.get(key)!;
+  const key = await parts.presentation();
+  expect(key).toBe("talk/main.xml");
+  expect(await parts.related(key, "theme")).toBe("styles/palette.xml");
+  expect([...await parts.relations(key, "image")]).toEqual([["3","talk/a%20b.png"],["4","talk/c d.png"]]);
 });

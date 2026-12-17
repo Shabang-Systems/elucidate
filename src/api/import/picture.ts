@@ -1,7 +1,7 @@
 import { labelBoundary, type MathLabel } from "./math-label";
 import type { Box, ImageCrop } from "../scene";
 import { saveAsset } from "../media/assets";
-import { child, first, num, type Parts } from "./xml";
+import { child, first, num, relationship, type Parts } from "./xml";
 
 function insets(rect: Element): ImageCrop {
   const edges = ["l","t","r","b"].map(key => {
@@ -34,7 +34,7 @@ function pictureAxis(origin: number, size: number, start: number, end: number, n
 export async function pictureLayer(fill: Element, box: Box, links: Map<string, string>,
   pictures: Pick<Pictures, "save">, mirror?: [boolean, boolean]) {
   const blip = child(fill, "blip");
-  const path = links.get(blip?.getAttribute("r:embed") ?? "");
+  const path = links.get(relationship(blip, "embed") ?? "");
   if (!path) return;
   let crop = pictureCrop(fill);
   const target = child(child(fill, "stretch"), "fillRect");

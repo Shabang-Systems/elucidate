@@ -7,9 +7,9 @@ import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
 import { writeEnds, writeShape, type Revision } from "./write-shape";
 import { picturePlacement } from "./placement";
-import { imageRelationship, setPictureOpacity, supportedPicture } from "./write-pictures";
+import { setPictureOpacity, supportedPicture } from "./write-pictures";
 import { writePageField } from "./page-field";
-import { child } from "./xml";
+import { child, officeRelationships } from "./xml";
 
 type Layer = Scene["objects"][string];
 
@@ -105,7 +105,7 @@ export function insertShape(tree: Element, { item, name, caption, pageNumber }: 
     if (!link) return false;
     const fill = presentationNode(shape, "blipFill");
     const image = property(fill, "blip", []);
-    image.setAttributeNS(imageRelationship, "r:embed", link);
+    image.setAttributeNS(officeRelationships, "r:embed", link);
     setPictureOpacity(image, item.opacity ?? 1);
     if (item.content.crop) {
       const rect = property(fill, "srcRect", ["blip"]);
