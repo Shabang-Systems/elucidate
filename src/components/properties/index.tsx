@@ -27,7 +27,7 @@ function PropertyTray({ children }: { children: ReactNode }) {
     <button type="button" aria-expanded={!collapsed} aria-label={label} title={label}
       className="absolute top-0 right-0 z-10 grid size-6 cursor-pointer place-items-center rounded-full text-control-muted hover:text-tool-active focus-visible:text-tool-active"
       onClick={() => setCollapsed(!collapsed)}>
-      <span className={`rounded-full bg-current transition-[width,height,color] duration-150 motion-reduce:transition-none ${collapsed ? "size-2 text-tool-active" : "h-0.5 w-3"}`} />
+      <span className={`rounded-full bg-current transition-[width,height,color] duration-150 motion-reduce:transition-none ${collapsed ? "size-3 text-tool-active" : "h-0.5 w-3"}`} />
     </button>
     <div hidden={collapsed} className="flex max-h-[calc(100dvh-8rem)] w-64 flex-col overflow-hidden rounded-lg border border-tray-edge bg-tray pt-6 shadow-tray transition-colors duration-100 group-data-[shortcut-active=true]:border-scope-focus group-focus-within:border-scope-focus">
       <div className="grid grid-cols-1 gap-3 overflow-auto overscroll-contain px-3 pb-3">
