@@ -93,6 +93,10 @@ pub(crate) enum Content {
         src: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crop: Option<ImageCrop>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mirror: Option<[bool; 2]>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        transpose: bool,
     },
     Html {
         source: String,

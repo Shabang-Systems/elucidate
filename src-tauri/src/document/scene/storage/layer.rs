@@ -18,6 +18,8 @@ pub(super) struct Layer {
     pub pdf_index: Option<usize>,
     #[serde(rename = "pdfPage")]
     pub pdf_page: Option<usize>,
+    pub mirror: Option<[bool; 2]>,
+    pub transpose: Option<bool>,
     pub crop: Option<super::super::ImageCrop>,
     pub artwork: Option<super::super::MathArtwork>,
     pub gradient: Option<super::super::style::Gradient>,
@@ -84,6 +86,8 @@ impl Field {
             Kind::Image => Content::Image {
                 src: self.text.clone(),
                 crop: l.crop,
+                mirror: l.mirror,
+                transpose: l.transpose.unwrap_or_default(),
             },
             Kind::Html => Content::Html {
                 source: self.text.clone(),

@@ -261,6 +261,14 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("[[file:assets/bands.png]]"));
     assert!(files.lisp.contains(":crop"));
+    f.edit(json!({"type":"transform","ids":[id],"action":"flipX"}));
+    assert_eq!(json!(f.0.history.current().scene.objects[&id].content)["mirror"], json!([true, false]));
+    f.edit(json!({"type":"transform","ids":[id],"action":"right"}));
+    let content = json!(f.0.history.current().scene.objects[&id].content);
+    assert_eq!(content["transpose"], true);
+    assert_eq!(content["mirror"], json!([true, true]));
+    assert_eq!(content["crop"], json!([0.125, -0.05, 0.125, 0.]));
+    assert_eq!(Files::read(&f.0.root).unwrap().org, files.org);
     let reopened = Session::open(f.0.root.clone(), 800.);
     assert_eq!(reopened.issue, None);
     assert_eq!(reopened.history.current().scene, f.0.history.current().scene);

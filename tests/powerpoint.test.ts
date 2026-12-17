@@ -1323,3 +1323,20 @@ test("converted motion presets are ordinary choices in the animation inspector",
     }
   }
 });
+
+test("picture flips and quarter turns write native axes around the original center", () => {
+  const tree = node("spTree"), root = node("sld", {}, node("cSld", {}, tree));
+  const src = "assets/bands.png";
+  const insertions = [false, true].map(transpose => ({ item: {
+    x: 100, y: 80, width: 200, height: 100, parent: "slide",
+    content: { kind: "image" as const, src, mirror: [true, false] as [boolean, boolean], transpose },
+  }}));
+  expect(writeSlide(root, {insertions}, 1, new Map([[src, "rId1"]]))).toBe(true);
+  const transforms = Array.from(root.getElementsByTagNameNS("*", "xfrm"));
+  expect(transforms.map(t => ["flipH","flipV","rot"].map(key => t.getAttribute(key)))).toEqual([
+    ["1","0",null], ["0","0","5400000"],
+  ]);
+  const [offset, size] = transforms[1].children;
+  expect([offset.getAttribute("x"), offset.getAttribute("y"), size.getAttribute("cx"), size.getAttribute("cy")])
+    .toEqual(["150", "30", "100", "200"]);
+});

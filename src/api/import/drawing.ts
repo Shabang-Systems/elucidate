@@ -48,11 +48,19 @@ export class Drawing {
         const scale = Math.hypot(matrix.a,matrix.b);
         const width = Math.max(.001,w*scale), height = Math.max(.001,h*Math.hypot(matrix.c,matrix.d));
         const box = {x:center.x-width/2,y:center.y-height/2,width,height};
-        const angle = rotation + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+        const reflected = matrix.a * matrix.d < matrix.b * matrix.c;
+        const angle = (reflected && node.localName === "pic" ? -rotation : rotation) + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
         const fill = first(node,"blipFill");
         const path = this.links.get(first(fill,"blip")?.getAttribute("r:embed") ?? "");
-        const shapes = fill && path ? [{ ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000, content:{kind:"image" as const,src:await this.pictures.save(path),crop:pictureCrop(fill)} }]
-          : shapeLayers(node,box,this.palette,scale);
+        const flipped = (axis: string) => ["1", "true"].includes(xfrm?.getAttribute(axis) ?? "");
+        // The group's first axis is already represented by angle. A negative
+        // determinant reverses its second axis and the child's local turn.
+        const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
+        const shapes = fill && path ? [{
+          ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000,
+          content: { kind:"image" as const, src:await this.pictures.save(path), crop:pictureCrop(fill),
+            ...(mirror.some(Boolean) && { mirror }) },
+        }] : shapeLayers(node,box,this.palette,scale);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
         if (label) delete text.label;

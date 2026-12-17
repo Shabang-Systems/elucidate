@@ -44,6 +44,10 @@ export function resizeGeometry(box: Box, kind: Content["kind"], handle: Handle, 
 
 export function reflectedContent(content: Content, [x, y]: [boolean, boolean]): Content {
   if (!x && !y) return content;
+  if (content.kind === "image") {
+    const [horizontal, vertical] = content.mirror ?? [false, false];
+    return { ...content, mirror: [horizontal !== x, vertical !== y] };
+  }
   if (content.kind === "path") return { ...content, nodes: content.nodes.map(node => ({
     ...node,
     x: x ? 1 - node.x : node.x, y: y ? 1 - node.y : node.y,

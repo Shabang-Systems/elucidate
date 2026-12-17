@@ -6,6 +6,7 @@ import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
 import { writeEnds, writeShape, type Revision } from "./write-shape";
+import { picturePlacement } from "./placement";
 import { imageRelationship, setPictureOpacity, supportedPicture } from "./write-pictures";
 import { writePageField } from "./page-field";
 import { child } from "./xml";
@@ -45,6 +46,7 @@ export function shapePlan(item: Layer, scale: number) {
   }
   if (content.kind === "image") {
     if (!supportedPicture.test(content.src)) return;
+    if (content.transpose || content.mirror) Object.assign(change, picturePlacement(box, content));
     change.fill = color(item.style?.fill ?? transparent);
     return { change, preset: style.radius ? "roundRect" : "rect", label: STRINGS.media.image,
       radius };

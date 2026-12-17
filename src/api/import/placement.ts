@@ -17,6 +17,20 @@ export function localBox(layer: Layer, axes: Space["axes"]) {
   };
 }
 
+// A diagonal transpose is a quarter turn with one axis reversed.
+// DrawingML applies the flips before rotating around the picture center.
+export function picturePlacement(box: Box & { rotation: number },
+  image: Extract<Layer["content"], { kind: "image" }>, reflected = false) {
+  const x = !!image.mirror?.[0], y = !!image.mirror?.[1] !== reflected;
+  const pictureAxes: [boolean, boolean] = image.transpose ? [y, !x] : [x, y];
+  if (!image.transpose) return { pictureAxes, box };
+  const shift = (box.width - box.height) / 2;
+  return { pictureAxes, box: {
+    x: Math.round(box.x + shift), y: Math.round(box.y - shift),
+    width: box.height, height: box.width, rotation: box.rotation + 90 * 60000,
+  } };
+}
+
 // Subtracting the two projections cancels group translation, text insets
 // and path normalization. Round once at the boundary to integer EMUs.
 export function placement(space: Space, before: Layer, after: Layer) {

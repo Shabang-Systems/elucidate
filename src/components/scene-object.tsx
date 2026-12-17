@@ -55,7 +55,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
       {content.kind !== "math" && <rect rx={style?.radius} width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
       {!!style?.radius && <clipPath id={clip}><rect width={width} height={height} rx={style.radius} /></clipPath>}
       <g pointerEvents="none" clipPath={style?.radius ? `url(#${clip})` : undefined}>
-        {content.kind === "image" ? <ImageObject src={content.src} crop={content.crop} width={width} height={height} />
+        {content.kind === "image" ? <ImageObject {...content} width={width} height={height} />
           : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
           : <MathObject artwork={content.artwork} source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}
       </g>

@@ -1,4 +1,4 @@
-import type { ImageCrop } from "../../api/scene";
+import type { Content } from "../../api/scene";
 import { useEffect, useState, type ReactNode } from "react";
 import { ImageOff } from "lucide-react";
 import { embeddedAssets, readAsset } from "../../api/media/assets";
@@ -48,14 +48,24 @@ export function PreloadImage({ src }: { src: string }) {
   return null;
 }
 
-export function ImageObject({ src, width, height, crop, fallback }: { src: string; crop?: ImageCrop; width: number; height: number; fallback?: ReactNode }) {
+type ImageProps = Omit<Extract<Content, {kind:"image"}>, "kind"> & {
+  width: number; height: number; fallback?: ReactNode;
+};
+
+export function ImageObject({ src, width, height, crop, mirror, transpose, fallback }: ImageProps) {
   const { url, setLoaded } = useImageSource(src);
   if (url === null) return fallback ?? <ImageOff data-asset-failed="" x={width/2-12} y={height/2-12} className="text-control-muted" />;
   if (!url) return <g data-asset-pending=""/>;
+  // Crop in source coordinates, then orient the visible rectangle.
+  const [mx, my] = mirror ?? [];
+  const transform = mx || my || transpose
+    ? `translate(${mx ? width : 0} ${my ? height : 0}) scale(${mx ? -1 : 1} ${my ? -1 : 1})${transpose ? " matrix(0 1 1 0 0 0)" : ""}`
+    : undefined;
+  if (transpose) [width, height] = [height, width];
   const image = <image href={url} width={crop ? 1 : width} height={crop ? 1 : height}
     preserveAspectRatio="none" onError={() => setLoaded({src,url:null})} />;
-  if (!crop) return image;
-  const [left, top, right, bottom] = crop;
-  return <svg width={width} height={height} overflow="hidden" preserveAspectRatio="none"
+  const [left, top, right, bottom] = crop ?? [0, 0, 0, 0];
+  const visible = !crop ? image : <svg width={width} height={height} overflow="hidden" preserveAspectRatio="none"
     viewBox={`${left} ${top} ${1-left-right} ${1-top-bottom}`}>{image}</svg>;
+  return transform ? <g transform={transform}>{visible}</g> : visible;
 }

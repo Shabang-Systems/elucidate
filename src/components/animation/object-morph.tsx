@@ -50,9 +50,11 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   else if (!moveArtwork && mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
     body = <MathMorph from={from} to={to} progress={t} />;
   } else if (mode === "move" && from.content?.kind === "image" && to.content?.kind === "image" &&
-      from.content.src === to.content.src && (from.content.crop || to.content.crop) && samePaint(from, to)) {
+      from.content.src === to.content.src && !!from.content.transpose === !!to.content.transpose &&
+      !!from.content.mirror?.[0] === !!to.content.mirror?.[0] && !!from.content.mirror?.[1] === !!to.content.mirror?.[1] &&
+      (from.content.crop || to.content.crop) && samePaint(from, to)) {
     const width = mix(from.width, to.width, t), height = mix(from.height, to.height, t);
-    const crop = mixCrop(from, to, t, from.content.crop, to.content.crop);
+    const crop = mixCrop(from, to, t, from.content.crop, to.content.crop, from.content.transpose);
     body = <SceneObject ghost item={{ ...from, x:x-width/2, y:y-height/2, width, height,
       content: { ...from.content, crop } }} />;
   } else if (mode === "move" && from.content?.kind === "path" && from.content.tool === "line" &&

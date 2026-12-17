@@ -67,6 +67,10 @@ export function transformObjects(scene: Scene, ids: string[], action: Transform)
         [f.gapX, f.gapY] = [f.gapY, f.gapX];
       }
     }
+    if (rotate && content.kind === "image") {
+      content.transpose = !content.transpose;
+      if (content.mirror) content.mirror = [content.mirror[1], content.mirror[0]];
+    }
     if (rotate && content.kind === "path") {
       content.nodes = content.nodes.map(({ x, y, handle, incoming, straight }) => ({
         incoming: incoming && { x: incoming.y, y: incoming.x },

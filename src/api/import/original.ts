@@ -6,7 +6,7 @@ import { timingEdits, writeTiming } from "./write-timing";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Scene } from "../scene";
 import { writeShape, type Revision } from "./write-shape";
-import { placement, type Space } from "./placement";
+import { picturePlacement, placement, type Space } from "./placement";
 import { slideEdits, writeSlide } from "./write-slide";
 import { PictureParts } from "./write-pictures";
 import { first, num, Parts } from "./xml";
@@ -92,6 +92,11 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
         const [a, b] = address.space.axes;
         change.lettering ??= { type, previous: type, fill: style.fill, scale: Math.hypot(a, b) };
       }
+    } else if (previous.kind === "image" && content.kind === "image") {
+      if (!address.space || previous.src !== content.src || !equivalent(previous.crop, content.crop)) return false;
+      const [a, b, c, d] = address.space.axes;
+      Object.assign(change, picturePlacement(placement(address.space, before, after), content, a*d < b*c));
+      return true;
     } else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") change.curve = content;
     else return false;
   }

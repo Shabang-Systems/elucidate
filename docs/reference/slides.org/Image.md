@@ -26,7 +26,9 @@ The body holds one relative file link. Supply the image bytes under the package'
 
 ```lisp
 ("d38265de-0597-4f6e-a7cf-71ad39952416"
- (:x 96 :y 96 :crop (0.1 0 0.1 0)))
+ (:x 96 :y 96 :crop (0.1 0 0.1 0) :mirror (t nil)))
 ```
+
+The example crops 10% from each side and flips the result horizontally. The two `:mirror` flags are horizontal and vertical, in that order. With `:transpose t`, the image swaps axes before applying the flips. Both options default to no change. The image file stays intact.
 
 Crop fractions run left, top, right, bottom. Negative fractions add space. Opposing edges must sum to less than one. Omitting crop uses the entire source. See [media](../storage.md#media-and-source-files) for formats and file names.

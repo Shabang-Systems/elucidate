@@ -26,7 +26,7 @@ export function writeEnds(line: Element, ends: LineEnds) {
   }
 }
 
-export type Revision = { gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   const props = child(shape, "spPr");
@@ -43,6 +43,12 @@ export function writeShape(shape: Element, change: Revision) {
     if (change.stroke) writeFill(line, change.stroke);
     if (change.ends) writeEnds(line, change.ends);
     if (change.weight !== undefined) line.setAttribute("w", String(change.weight));
+  }
+  if (change.pictureAxes) {
+    const transform = property(props, "xfrm", []);
+    const [horizontal, vertical] = change.pictureAxes;
+    transform.setAttribute("flipH", horizontal ? "1" : "0");
+    transform.setAttribute("flipV", vertical ? "1" : "0");
   }
   if (change.box) {
     const box = change.box;

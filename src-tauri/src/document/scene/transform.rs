@@ -169,6 +169,12 @@ impl Scene {
                     arc.start = 90. - arc.start;
                     arc.sweep = -arc.sweep;
                 }
+                Content::Image { mirror, transpose, .. } if rotate => {
+                    *transpose = !*transpose;
+                    if let Some(axes) = mirror {
+                        axes.swap(0, 1);
+                    }
+                }
                 Content::Text { .. } if rotate => {
                     let style = o
                         .style

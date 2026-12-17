@@ -55,7 +55,11 @@ impl From<&Document> for Layout {
                 Content::Text {
                     auto_size: true, ..
                 } => layer.auto_size = Some(true),
-                Content::Image { crop, .. } => layer.crop = *crop,
+                Content::Image { crop, mirror, transpose, .. } => {
+                    layer.crop = *crop;
+                    layer.mirror = *mirror;
+                    layer.transpose = transpose.then_some(true);
+                }
                 Content::Math { artwork, .. } => layer.artwork = artwork.clone(),
                 Content::Frame { layout } => layer.layout = Some(layout.clone()),
                 Content::Circle { arc } => layer.arc = *arc,

@@ -11,6 +11,9 @@ impl Object {
                 value["style"][key] = json!(default);
             }
         }
+        if let Content::Image { transpose, .. } = self.content {
+            value["content"]["transpose"] = json!(transpose);
+        }
         if let Content::Circle { arc: None } = self.content {
             value["content"]["arc"] = json!({"start":0.,"sweep":360.,"ratio":0.});
         }

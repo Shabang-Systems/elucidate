@@ -54,6 +54,10 @@ impl Object {
                 arc.start = ((if axis == 0 { 180. } else { 0. }) - arc.start).rem_euclid(360.);
                 arc.sweep = -arc.sweep;
             }
+            Content::Image { mirror, .. } => {
+                let axes = mirror.get_or_insert([false; 2]);
+                axes[axis] = !axes[axis];
+            }
             Content::Text { .. } => {
                 let style = self
                     .style
