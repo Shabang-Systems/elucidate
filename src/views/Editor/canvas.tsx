@@ -46,6 +46,17 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const forecast = useForecast(placement);
   const solved=useSolved(committed,placement);
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
+  // Retain whole PDF groups for the page compositor, even at the viewport edge.
+  const tileX = Math.floor(-x/512), tileY = Math.floor(-y/512);
+  const visible = useMemo(() => {
+    if (enabled || items.length < 200 || placement) return items;
+    const left = (tileX-1)*512, top = (tileY-1)*512;
+    const right = left + innerWidth + 1536, bottom = top + innerHeight + 1536;
+    const pages = new Set(items.filter(o => o.pdf && o.parent).map(o => o.parent));
+    for (const o of items) if (o.kind === "slide" && pages.has(o.id) &&
+        ((o.x+o.width)*zoom < left || (o.y+o.height)*zoom < top || o.x*zoom > right || o.y*zoom > bottom)) pages.delete(o.id);
+    return items.filter(item => !item.pdf || !item.parent || pages.has(item.parent) || selection.ids.includes(item.id));
+  }, [enabled, items, placement, zoom, tileX, tileY, selection.ids]);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
@@ -181,7 +192,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={items} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene items={visible} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && items.map(({ id, content, x, y, width, height }) => {

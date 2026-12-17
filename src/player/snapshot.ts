@@ -1,3 +1,4 @@
+import officeFonts from "../carlito.css?inline";
 import { htmlSource } from "../components/media/html";
 import { dataUrl } from "../api/media/assets";
 
@@ -56,6 +57,11 @@ export async function snapshot(original: SVGSVGElement, width: number, height: n
       if (!node.style.fill.startsWith("url(")) copy.style.fill = style.fill;
       copy.style.fontFamily = style.fontFamily;
     }
+  }
+  if (svg.querySelector('[style*="Carlito"]')) {
+    const fonts = document.createElementNS(svg.namespaceURI!,"style");
+    fonts.textContent = officeFonts;
+    svg.prepend(fonts);
   }
   svg.removeAttribute("class");
   return raster(svg, Math.max(1,width), Math.max(1,height));

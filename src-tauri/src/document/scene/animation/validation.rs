@@ -262,7 +262,8 @@ impl Scene {
                                 | "spring"
                                 | "bezier"
                         )
-                    ) || timing
+                    ) || timing.get("blinks").is_some_and(|v| !v.as_f64().is_some_and(|n| (0.0..=1000.0).contains(&n)))
+                    || timing
                         .get("duration")
                         .is_some_and(|v| !v.as_f64().is_some_and(|d| (0.0..=86400.).contains(&d)))
                         || timing

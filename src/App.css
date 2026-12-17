@@ -1,5 +1,6 @@
 @import "tailwindcss" source("./");
 @import "./colors.css";
+@import "./carlito.css";
 
 @font-face {
   font-family: "Switzer";

@@ -135,7 +135,7 @@ export const STRINGS = {
     play: "Play", pause: "Pause", ghosts: "Show shadows",
     group: "Group", frame: "Keyframe", transition: "Transition", textTransition: "Text transition",
     linkLabel: (from, to) => `${from} → ${to}`,
-    delay: "Delay", duration: "Duration", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",
+    blinks: "Blinks", delay: "Delay", duration: "Duration", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",
     eases: { cut: "Cut", linear: "Linear", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", spring: "Spring", bezier: "Bézier" },
     modes: { move: "Move", morph: "Morph", crossfade: "Crossfade", typewriter: "Typewriter" },
     units: { textbox: "Textbox", paragraph: "Paragraph", line: "Line", word: "Word", character: "Character", glyph: "Glyph", custom: "Custom" },

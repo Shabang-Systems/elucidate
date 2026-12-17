@@ -8,7 +8,7 @@ const pageKey = (item: Item) => JSON.stringify([item.pdf, item.pdfPage ?? 1]);
 
 export function usePdfLayers(
   items: Item[],
-  zoom: number,
+  zoom: number | undefined,
   moving?: ReadonlySet<string>,
   interactive?: boolean,
   excluded?: Set<string>,

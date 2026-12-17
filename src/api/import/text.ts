@@ -5,6 +5,7 @@ import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 import { latex } from "./equation";
 
+const faces = new Map<string,string>();
 const measure = document.createElement("canvas").getContext("2d")!;
 export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number): Artwork | undefined {
   const body = child(chain[0],"txBody");
@@ -26,8 +27,18 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const bold = attr(runs,"b") === "1", italic = attr(runs,"i") === "1";
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = attr(bodyProps,"anchor");
-  const font = family && document.fonts.check('16px "' + CSS.escape(family) + '"') ? family : "Calibri";
+  const requested = family || "Calibri";
+  if (!faces.has(requested)) {
+    // FontFaceSet.check also returns true for an unknown system family.
+    const widths = ["monospace","serif"].map(base => {
+      measure.font = "48px " + JSON.stringify(requested) + ", " + base;
+      return measure.measureText("MWim.01234").width;
+    });
+    faces.set(requested, widths[0] === widths[1] ? requested : "Carlito");
+  }
+  const font = faces.get(requested)!;
   const type: Typography = { ...defaultType, size, face, font,
+    strikethrough: attr(runs,"strike") === "sngStrike",
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",
     vertical: anchor === "ctr" ? "middle" : anchor === "b" ? "bottom" : "top",
     lineHeight: Math.min(500,Math.max(50,120*num(first(para.find(n => first(n,"lnSpc")),"spcPct"),"val",100000)/100000)),
@@ -37,7 +48,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const area = {x:box.x+l,y:box.y+t,width,height};
   if (first(body,"oMath")) {
     const source = paragraphs.map(p => Array.from(p.children).map(n => n.localName === "r" ?
-      (first(n,"t")?.textContent ? "\\text{"+latex(n)+"}" : "") : latex(n)).join("")).join(" ");
+      (first(n,"t")?.textContent ? "\\text{"+latex(n)+"}" : "") : latex(n)).join("")).join("\\\\ ");
     if (source) return {...area,content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
   }
   let text = "";

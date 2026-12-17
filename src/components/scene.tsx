@@ -59,7 +59,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     }
     return node;
   };
-  const pdf = usePdfLayers(items,zoom ?? 1,movingIds,interactive,new Set([...morphs.keys(),...consumed]));
+  const pdf = usePdfLayers(items,zoom,movingIds,interactive,new Set([...morphs.keys(),...consumed]));
   const layer = items.map((item, index) => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));

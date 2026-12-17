@@ -7,9 +7,10 @@ type Page = { layout: Layout; url: string };
 type Entry = { ready: Promise<Page>; users: number; expiry?: number };
 const cache = new Map<string, Entry>();
 
-export function usePdfPages(sources: string, zoom: number) {
+export function usePdfPages(sources: string, zoom: number | undefined) {
   const [pages, setPages] = useState(new Map<string, Page>());
-  const resolution = Math.max(2, Math.min(4, Math.ceil(zoom * devicePixelRatio)));
+  // The overview needs thumbnails. Bound aggregate memory on large decks.
+  const resolution = zoom === undefined ? .125 : Math.min(4, Math.max(.25, Math.ceil(zoom * devicePixelRatio * 2)/2));
   useEffect(() => {
     const names: string[] = JSON.parse(sources);
     const retained = new Set(names);
@@ -28,7 +29,7 @@ export function usePdfPages(sources: string, zoom: number) {
         const ready = import("../../api/media/pdf").then(async ({ pdfSource }) => {
           const { page, layout } = await pdfSource(src, number);
           const scale = Math.min(
-            resolution * Math.min(1440 / layout.width, 864 / layout.height),
+            resolution * Math.min(1920 / layout.width, 1920 / layout.height),
             6144 / Math.max(layout.width, layout.height),
             Math.sqrt(16_777_216 / (layout.width * layout.height)),
           );
@@ -65,7 +66,7 @@ export function usePdfPages(sources: string, zoom: number) {
               (page) => URL.revokeObjectURL(page.url),
               () => {},
             );
-          }, 15000);
+          }, cache.size > 12 ? 500 : 15000);
       };
     });
     return () => {

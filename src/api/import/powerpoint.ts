@@ -9,14 +9,15 @@ import { builds, connect, type Page } from "./timing";
 export async function decodePowerPoint(file: File, data: Animation) {
   if (file.size > 256*1024*1024) throw new Error("deck_size");
   const parts = new Parts(await JSZip.loadAsync(await file.arrayBuffer()));
+  await Promise.all([document.fonts.load("16px Carlito"),document.fonts.load("bold 16px Carlito")]);
   const pictures = new Pictures(parts);
   const path = "ppt/presentation.xml";
-  const document = await parts.xml(path), rels = await parts.relations(path);
-  const size = first(document,"sldSz");
+  const presentation = await parts.xml(path), rels = await parts.relations(path);
+  const size = first(presentation,"sldSz");
   const scale = 1920/num(size,"cx",12192000);
   const height = num(size,"cy",6858000)*scale;
   const pages: Page[] = [];
-  for (const ref of first(document,"sldIdLst")?.children ?? []) {
+  for (const ref of first(presentation,"sldIdLst")?.children ?? []) {
     const key = rels.get(ref.getAttribute("r:id")!)!;
     const root = await parts.xml(key), links = await parts.relations(key);
     const layout = [...links.values()].find(k => k.includes("/slideLayouts/"))!;
