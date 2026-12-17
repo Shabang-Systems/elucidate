@@ -23,6 +23,7 @@ impl Scene {
         }
         let inserted: Vec<_> = match &edit {
             Edit::AddObject { id, .. } => vec![id.clone()],
+            Edit::Paste { fragment } if fragment.order.is_empty() => fragment.object_order.clone(),
             Edit::ImportPdf { pages, .. } => pages
                 .iter()
                 .flat_map(|p| p.items.iter().map(|i| i.id.clone()))

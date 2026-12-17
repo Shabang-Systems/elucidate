@@ -83,11 +83,11 @@ export class InlineDraft {
     return start !== end;
   }
 
-  replace(from: number, to: number, insert: string) {
+  replace(from: number, to: number, insert: string, runs?: TextRun[]) {
     const marks = to > from ? this.marks(from + 1) : this.marks(from);
     const end = from + insert.length;
-    this.runs = replaceRuns(this.runs, from, to, insert.length, [{ ...marks, start: from, end }]);
-    this.typing = { offset: end, marks };
+    this.runs = replaceRuns(this.runs, from, to, insert.length, runs ?? [{ ...marks, start: from, end }]);
+    this.typing = { offset: end, marks: runs?.[runs.length-1] ?? marks };
     this.text = this.text.slice(0, from) + insert + this.text.slice(to);
   }
 

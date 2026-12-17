@@ -42,6 +42,8 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             clipboard::write_clipboard,
             #[cfg(target_os = "macos")]
+            clipboard::edit_clipboard,
+            #[cfg(target_os = "macos")]
             color_panel::color_panel,
             export::choose_export,
             export::write_export,

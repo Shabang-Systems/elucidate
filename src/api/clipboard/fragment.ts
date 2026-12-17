@@ -112,6 +112,18 @@ export function preparePaste(scene: Scene, source: Scene, point: Point, parent: 
   if (!bounds) return { fragment, ids: [] };
   const delta = { x: point.x - bounds.x - bounds.width / 2, y: point.y - bounds.y - bounds.height / 2 };
   const slide = parent ? scene.slides[parent] : undefined;
+  // Give repeated pastes a visible displacement even at the slide center.
+  const occupied = new Set<string>();
+  for (const other of source.order.length ? Object.values(scene.slides) :
+    Object.values(scene.objects).filter(o => o.parent === parent)) {
+    occupied.add(Math.round(other.x) + "," + Math.round(other.y));
+  }
+  const left = bounds.x + delta.x - (source.order.length ? 0 : slide?.x ?? 0);
+  const top = bounds.y + delta.y - (source.order.length ? 0 : slide?.y ?? 0);
+  let shift = 0;
+  while (occupied.has(Math.round(left + shift) + "," + Math.round(top + shift))) shift += 24;
+  delta.x += shift;
+  delta.y += shift;
   const offset = { x: delta.x - (slide?.x ?? 0), y: delta.y - (slide?.y ?? 0) };
   const ids = new Map<string, string>();
   const fresh = (id: string) => {

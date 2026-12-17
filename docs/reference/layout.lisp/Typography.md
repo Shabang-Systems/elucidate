@@ -11,4 +11,4 @@ The seven typography fields before `:runs` are required. Font is a nonblank fami
 
 Optional fields include finite `:letter-spacing`, booleans `:underline :strikethrough :transpose`, `:mirror` as two booleans, `:bullet` (`none number disc ring square dash diamond`) and `:bullet-gap` (0–1024). The gap is horizontal.
 
-A run covers `[start, end)` in UTF-16 code units. Runs must have positive length and be sorted without overlap. Optional `:fill :size :bold :italic :underline :strikethrough` override only those attributes. An emoji outside the basic multilingual plane counts as two code units.
+A run covers `[start, end)` in UTF-16 code units. Runs must have positive length and be sorted without overlap. Optional `:font :fill :size :bold :italic :underline :strikethrough` override only those attributes. An emoji outside the basic multilingual plane counts as two code units.

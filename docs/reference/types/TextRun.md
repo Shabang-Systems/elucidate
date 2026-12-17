@@ -6,6 +6,7 @@ Start is inclusive and end exclusive, in UTF-16 code units. Keep runs sorted and
 | --- | --- |
 | `:start` | `number` |
 | `:end` | `number` |
+| `:font` | `string` |
 | `:fill` | `string` |
 | `:size` | `number` |
 | `:bold` | `t` or `nil` |

@@ -1,0 +1,49 @@
+import type { TextRun, Typography } from "../style";
+import { hasFormat } from "../text-format";
+import { runType, textParts } from "../text-runs";
+
+// Resolve inherited marks before leaving the source box. Explicit false values
+// matter when regular text is pasted into a bold or underlined paragraph.
+export function richText(text: string, type: Typography, fill: string, start = 0, end = text.length) {
+  const container = document.createElement("span");
+  container.style.whiteSpace = "pre-wrap";
+  for (const part of textParts(type.runs, start, end)) {
+    const face = runType(type, part);
+    const span = document.createElement("span");
+    span.dataset.font = face.font;
+    span.dataset.fill = part.fill ?? fill;
+    span.style.fontFamily = face.font;
+    span.style.color = span.dataset.fill;
+    span.style.fontSize = face.size + "px";
+    span.style.fontWeight = hasFormat(face,"bold") ? "bold" : "normal";
+    span.style.fontStyle = hasFormat(face,"italic") ? "italic" : "normal";
+    span.style.textDecorationLine = [face.underline && "underline", face.strikethrough && "line-through"].filter(Boolean).join(" ") || "none";
+    span.textContent = text.slice(part.start,part.end);
+    container.append(span);
+  }
+  return container.outerHTML;
+}
+
+// Read only recognized marks from an inert template. Never mount clipboard HTML.
+export function pastedRuns(html: string, text: string, offset: number) {
+  if (!html.includes("data-font=")) return;
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const runs: TextRun[] = [];
+  let cursor = 0;
+  for (const span of template.content.querySelectorAll<HTMLElement>("span[data-font][data-fill]")) {
+    const { font, fill } = span.dataset;
+    const value = span.textContent ?? "";
+    const style = span.style;
+    const size = Number(style.fontSize.replace(/px$/, ""));
+    if (!font?.trim() || /[\x00-\x1f\x7f-\x9f]/.test(font) || new TextEncoder().encode(font).length > 1024 ||
+        !fill || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(fill) || !(size >= 1 && size <= 1024) ||
+        !value || !text.startsWith(value,cursor)) return;
+    runs.push({ start: offset + cursor, end: offset + cursor + value.length, font, fill, size,
+      bold: style.fontWeight === "bold" || Number(style.fontWeight) >= 600,
+      italic: style.fontStyle === "italic", underline: style.textDecorationLine.includes("underline"),
+      strikethrough: style.textDecorationLine.includes("line-through") });
+    cursor += value.length;
+  }
+  return cursor === text.length && runs.length ? runs : undefined;
+}

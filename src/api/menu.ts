@@ -41,7 +41,25 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       if (title !== STRINGS.menu.edit) continue;
       viewIndex = index + 1;
 
-      // Replace Tauri's text-only Undo and Redo, preserving the other native items.
+      // Native Edit commands can consume the accelerator before WebKit sees keydown.
+      // Keep native editing in text inputs and route canvas actions through the same handlers.
+      if (navigator.platform.startsWith("Mac")) {
+        for (const [offset, command] of (["cut","copy","paste"] as const).entries()) {
+          await item.removeAt(3 + offset);
+          await item.insert({
+            text: STRINGS.editor[command],
+            accelerator: accelerator(SHORTCUTS.views.editor[command]),
+            action: () => {
+              const field = document.activeElement;
+              if (field instanceof HTMLElement && (field.isContentEditable || field.matches("input, textarea"))) {
+                void invoke("edit_clipboard", { command });
+              } else {
+                window.dispatchEvent(new Event(command, { cancelable: true }));
+              }
+            },
+          }, 3 + offset);
+        }
+      }
       const commands = (["undo", "redo"] as const).map(command => {
         const binding = SHORTCUTS.views.editor[command];
         return {

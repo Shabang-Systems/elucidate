@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { richText, pastedRuns } from "../api/clipboard/text";
 import type { Typography } from "../api/style";
 import type { TextFormat } from "../api/text-format";
 import { beforeHistory, beforeSelection } from "../api/history";
@@ -11,7 +12,7 @@ import { SHORTCUTS } from "../shotcuts.js";
 
 // Native controls can borrow focus without dismissing the text draft.
 export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivElement | null>, editing: boolean,
-  type: Typography, autoSize: boolean, caret: RefObject<number>, onDraft: (value: string, type: Typography) => void) {
+  type: Typography, fill: string, autoSize: boolean, caret: RefObject<number>, onDraft: (value: string, type: Typography) => void) {
   const dispatch = useAppDispatch();
   const finished = useRef(false);
   const inTray = useRef(false);
@@ -110,7 +111,25 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     };
   }, [editing, id, text, type]);
 
+  const copySelection = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    const field = event.currentTarget;
+    const range = readSelection(field);
+    if (!field.isContentEditable || !range || range.start === range.end) return;
+    const { start, end } = range;
+    const draft = local.current;
+    event.preventDefault();
+    event.clipboardData.setData("text/plain", draft.text.slice(start,end));
+    event.clipboardData.setData("text/html", richText(draft.text, { ...type, runs: draft.runs }, fill, start, end));
+    if (event.type === "cut") {
+      draft.replace(start, end, "");
+      draft.paint(field, type, start);
+      changed();
+    }
+  };
+
   return {
+    onCopy: copySelection,
+    onCut: copySelection,
     onInput(event: React.FormEvent<HTMLDivElement>) {
       window.clearTimeout(timer.current);
       if ((event.nativeEvent as InputEvent).isComposing) return;
@@ -127,7 +146,9 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
       const range = readSelection(event.currentTarget);
       if (!range) return;
       const insert = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
-      local.current.replace(range.start, range.end, insert);
+      if (!insert) return;
+      const runs = pastedRuns(event.clipboardData.getData("text/html"), insert, range.start);
+      local.current.replace(range.start, range.end, insert, runs);
       local.current.paint(event.currentTarget, type, range.start + insert.length);
       changed();
     },

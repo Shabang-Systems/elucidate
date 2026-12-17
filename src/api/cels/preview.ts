@@ -145,6 +145,16 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
   }
   const animation = scene.animation ??= structuredClone(emptyAnimation);
   const id = animation.sequences[edit.owner]?.[edit.index - 1]?.id ?? edit.owner;
+  if (edit.edit.type === "paste") {
+    editScene(scene, { payload: edit.edit, type: "edit" });
+    const groups = Object.values(base.objects).find(o => o.groups?.includes(edit.owner))?.groups;
+    for (const key of edit.edit.fragment.objectOrder) {
+      const item = scene.objects[key];
+      if (groups) scene.objects[key] = { ...item, groups: [...groups.slice(0, groups.indexOf(edit.owner)+1), ...item.groups ?? []] };
+      if (edit.index && (groups || item.parent === edit.owner)) animation.introduced[key] = id;
+    }
+    return scene;
+  }
   if (edit.edit.type === "importPdf") {
     editScene(scene, { payload: edit.edit, type: "edit" });
     if (edit.index) for (const page of edit.edit.pages) for (const item of page.items)

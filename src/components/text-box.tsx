@@ -70,7 +70,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   const textHeight = (value: string, typography: typeof type) => pdf
     ? value.split("\n").length * typography.size * typography.lineHeight / 100
     : measureTextHeight(value, box.width, typography);
-  const edit = useTextEdit(id, text, field, editing, type, !!autoSize, caret, (value, typography) => {
+  const edit = useTextEdit(id, text, field, editing, type, appearance.fill, !!autoSize, caret, (value, typography) => {
     setDraft(value);
     setMeasured(textHeight(value, typography));
   });

@@ -225,6 +225,7 @@ export const STRINGS = {
     selectionTools: "Selection tools", select: "Select",
     resize: "Resize",
     pan: "Pan",
+    cut: "Cut", copy: "Copy", paste: "Paste",
     undo: "Undo",
     redo: "Redo",
   },

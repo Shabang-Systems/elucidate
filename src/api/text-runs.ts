@@ -4,10 +4,10 @@ import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 export type Marks = Omit<TextRun, "start" | "end">;
 const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough"];
 
-const attributes = [...formats, "fill", "size"] as const;
+const attributes = [...formats, "fill", "size", "font"] as const;
 
 export function runType(base: Typography, marks: Marks): Typography {
-  let type = base;
+  let type = marks.font || marks.size ? { ...base, font: marks.font ?? base.font, size: marks.size ?? base.size } : base;
   for (const key of formats) {
     const value = marks[key];
     if (value !== undefined) type = { ...type, ...toggleFormat(type, key, value) };
@@ -20,8 +20,7 @@ export function runPaint(style: ObjectStyle, offset?: number) {
   const base = style.typography ?? defaultType;
   const marks = offset === undefined ? undefined : base.runs?.find(r => r.start <= offset && offset < r.end);
   if (!marks) return { fill: style.fill, type: base };
-  const face = runType(base,marks);
-  return { fill: marks.fill ?? style.fill, type: marks.size ? { ...face, size: marks.size } : face };
+  return { fill: marks.fill ?? style.fill, type: runType(base, marks) };
 }
 
 // Include unstyled gaps so a selection can cross any number of style boundaries.
@@ -43,7 +42,7 @@ export function selectionType(base: Typography, runs: TextRun[], start: number, 
   const parts = textParts(runs, start, end);
   return formats.reduce((type, key) => ({
     ...type, ...toggleFormat(type, key, parts.every(part => part[key] ?? hasFormat(base, key))),
-  }), base);
+  }), { ...base, font: parts[0]?.font ?? base.font, size: parts[0]?.size ?? base.size });
 }
 
 // Both typing and formatting replace one interval. Split touching runs and

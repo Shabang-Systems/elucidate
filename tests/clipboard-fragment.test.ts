@@ -94,3 +94,14 @@ test("only internal routes, objects, widgets and wires survive slide capture", (
   expect(scene.slides[one].children).toEqual([a, child, b]);
   expect(scene.animation?.start).toBe("one");
 });
+
+test("a repeated paste on the same slide is visibly offset", () => {
+  const scene = deck();
+  const source = captureFragment(scene, ["b"]);
+  const point = { x: 1300, y: 400 };
+  const first = preparePaste(scene, source, point, "two");
+  applyPaste(scene, first.fragment);
+  const next = preparePaste(scene, source, point, "two");
+  const a = scene.objects[first.ids[0]];
+  expect(next.fragment.objects[next.ids[0]]).toMatchObject({parent:"two",x:a.x+24,y:a.y+24});
+});

@@ -33,13 +33,17 @@ export function fontSources(objects: Scene["objects"], animation: Scene["animati
     const src = font && reference.exec(font)?.[1];
     if (src) sources.add(src);
   };
+  const collect = (type?: { font?: string; runs?: {font?: string}[] }) => {
+    add(type?.font);
+    for (const run of type?.runs ?? []) add(run.font);
+  };
   for (const object of Object.values(objects)) {
     if (object.pdf) sources.add(object.pdf);
-    add(object.style?.typography?.font);
+    collect(object.style?.typography ?? undefined);
   }
   for (const transition of Object.values(animation?.transitions ?? {}))
     for (const change of Object.values(transition.changes))
-      add((change.style as { typography?: { font?: string } } | undefined)?.typography?.font);
+      collect((change.style as { typography?: import("../style").Typography } | undefined)?.typography);
   return [...sources].sort();
 }
 

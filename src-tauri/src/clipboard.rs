@@ -5,11 +5,12 @@ use tauri::ipc::{InvokeBody, Request, Response};
 
 // Each field crosses IPC as a little-endian u32 byte count followed by its raw
 // bytes. The native pasteboard stores ordinary representations, never this frame.
-fn formats() -> [&'static NSString; 3] {
+fn formats() -> [&'static NSString; 4] {
     [
         ns_string!("io.shabang.elucidate.selection"),
         ns_string!("public.utf8-plain-text"),
         ns_string!("public.png"),
+        ns_string!("public.html"),
     ]
 }
 
@@ -63,6 +64,23 @@ pub(crate) fn read_clipboard() -> Result<Response, &'static str> {
     read(&NSPasteboard::generalPasteboard()).map(Response::new)
 }
 
+// Give the first responder its real AppKit command when a text field owns focus.
+#[tauri::command]
+pub(crate) fn edit_clipboard(command: &str) -> Result<(), &'static str> {
+    use objc2::{MainThreadMarker, sel};
+    use objc2_app_kit::NSApplication;
+    let action = match command {
+        "cut" => sel!(cut:),
+        "copy" => sel!(copy:),
+        "paste" => sel!(paste:),
+        _ => return Err("clipboard_command"),
+    };
+    let main = MainThreadMarker::new().ok_or("clipboard_thread")?;
+    // These standard edit selectors take a single nullable sender.
+    unsafe { NSApplication::sharedApplication(main).sendAction_to_from(action, None, None) };
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,18 +91,18 @@ mod tests {
         let text = "Déjà vu 🦜";
         let png = include_bytes!("../icons/32x32.png");
         let mut packet = Vec::new();
-        for bytes in [b"{}".as_slice(), text.as_bytes(), png] {
+        for bytes in [b"{}".as_slice(), text.as_bytes(), png, b"<b>Hello</b>"] {
             packet.extend((bytes.len() as u32).to_le_bytes());
             packet.extend(bytes);
         }
         write(&board, &packet).unwrap();
         let other = NSPasteboard::pasteboardWithName(&board.name());
-        let [_, plain, image] = formats();
+        let [_, plain, image, _] = formats();
         assert_eq!(other.stringForType(plain).unwrap().to_string(), text);
         assert_eq!(other.dataForType(image).unwrap().to_vec(), png);
         assert!(write(&other, &packet[1..]).is_err());
         assert_eq!(read(&other).unwrap(), packet);
         board.clearContents();
-        assert_eq!(read(&other).unwrap(), [0; 12]);
+        assert_eq!(read(&other).unwrap(), [0; 16]);
     }
 }

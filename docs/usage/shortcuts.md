@@ -9,7 +9,7 @@
 | Mod+N · Mod+O | New deck · Open |
 | Mod+Shift+N | New window |
 | Mod+Alt+E | Export HTML |
-| Mod+C · Mod+V | Copy · Paste |
+| Mod+X · Mod+C · Mod+V | Cut · Copy · Paste |
 | Mod+Z | Undo |
 | Mod+Shift+Z · Ctrl+Y | Redo |
 | Mod+Shift+U | Undo Tree |

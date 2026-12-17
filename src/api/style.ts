@@ -5,6 +5,7 @@ export type CapSize = { width: "sm" | "med" | "lg"; length: "sm" | "med" | "lg" 
 export type TextRun = {
   start: number;
   end: number;
+  font?: string;
   fill?: string;
   size?: number;
   bold?: boolean;

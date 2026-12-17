@@ -1,3 +1,7 @@
+import { defaultType, defaultText } from "../../api/style";
+import { richText } from "../../api/clipboard/text";
+import { useEffect } from "react";
+import { selectIndex, selectOwner } from "../../api/cels/studio";
 import { useHotkeys } from "react-hotkeys-hook";
 import { captureFragment, preparePaste } from "../../api/clipboard/fragment";
 import { encodeSelection, decodeSelection } from "../../api/clipboard/package";
@@ -12,16 +16,16 @@ import { createCapture } from "../../components/capture";
 import { SHORTCUTS } from "../../shotcuts.js";
 import { selectItems } from "./layout";
 
-export function useClipboard(report: (status:string) => void) {
+export function useClipboard(report: (status:string) => void, slideUnderPointer: (canvasOnly: boolean) => string | null) {
   const keys = SHORTCUTS.views.editor;
   const options = { useKey:true, ignoreEventWhen:(event:KeyboardEvent) => event.defaultPrevented ||
     event.isComposing || !!document.querySelector("dialog[open], :popover-open") };
   const failed = (error:unknown) => { console.error(error); report(STRINGS.clipboardFailed); };
 
-  useHotkeys(keys.copy, event => {
+  const copy = (event: Event, cut: boolean) => {
     const state = store.getState();
     const { ids,editing } = state.slides.viewport.selection;
-    if (!ids.length || editing || state.studio.link || state.workspace.presenting) return;
+    if (!ids.length || editing || state.studio.link || state.studio.playing || state.workspace.presenting || state.focus.gesture) return;
     event.preventDefault();
     const source = ids.some(id => state.slides.slides[id]) ? state.studio.base : state.slides;
     const scene = captureFragment(source, ids);
@@ -30,32 +34,49 @@ export function useClipboard(report: (status:string) => void) {
     if (!box) return;
     const text = items.every(item => item.content?.kind === "text")
       ? items.map(item => item.content?.kind === "text" && item.content.text).join("\n") : undefined;
+    const html = text && items.length === 1
+      ? richText(text, items[0].style?.typography ?? defaultType, items[0].style?.fill ?? defaultText.fill) : undefined;
     const pad = Math.ceil(Math.max(0,...items.map(o => o.style?.strokeWidth ?? 0))/2);
     box.x -= pad; box.y -= pad;
     box.width += 2*pad; box.height += 2*pad;
     const capture = createCapture();
     const pixels = capture.render(items,box,Math.min(2,4096/Math.max(box.width,box.height)))
       .then(url => fetch(url)).then(response => response.blob()).finally(capture.dispose);
-    void writeClipboard(Promise.all([encodeSelection(scene),pixels]).then(([json,png]) => ({json,png,text}))).catch(failed);
-  },options);
+    void writeClipboard(Promise.all([encodeSelection(scene),pixels]).then(([json,png]) => ({json,png,text,html}))).then(() => {
+      if (!cut) return;
+      const now = store.getState();
+      if (now.workspace.path !== state.workspace.path || now.studio.enabled !== state.studio.enabled ||
+          selectOwner(now) !== selectOwner(state) || selectIndex(now) !== selectIndex(state) ||
+          now.slides.viewport.selection.editing || ids.some(id =>
+            now.slides.objects[id] !== state.slides.objects[id] || now.slides.slides[id] !== state.slides.slides[id])) return;
+      store.dispatch(editScene({ type: "deleteItems", ids }));
+    }).catch(failed);
+  };
 
-  useHotkeys(keys.paste, async event => {
-    const { slides, studio, workspace } = store.getState();
-    if (slides.viewport.selection.editing || studio.enabled || workspace.presenting) return;
+  const paste = async (event: Event) => {
+    const state = store.getState();
+    const { slides, studio, workspace } = state;
+    if (slides.viewport.selection.editing || studio.link || studio.playing || workspace.presenting || state.focus.gesture) return;
+    const hovered = slideUnderPointer(true);
     event.preventDefault();
     try {
       const {json,png,text} = await readClipboard();
       const {x,y,zoom,selection} = slides.viewport;
       const selected = selection.ids[0];
       const center = {x:(innerWidth/2-x)/zoom, y:(innerHeight/2-y)/zoom};
-      const parent = (slides.slides[selected] && selected) || slides.objects[selected]?.parent || slideAt(slides,center);
+      const parent = studio.enabled ? studio.slide :
+        hovered ?? (slides.slides[selected] ? selected : slides.objects[selected]?.parent ?? slideAt(slides,center));
       const page = parent && slides.slides[parent];
       const point = page ? {x:page.x+page.width/2, y:page.y+page.height/2} : center;
-      const current = () => store.getState().workspace.path === workspace.path && !store.getState().studio.enabled;
+      const current = () => {
+        const now = store.getState();
+        return now.workspace.path === workspace.path && now.studio.enabled === studio.enabled &&
+          !now.studio.link && !now.studio.playing && selectOwner(now) === selectOwner(state) && selectIndex(now) === selectIndex(state);
+      };
       if (json) {
         const source = await decodeSelection(json);
-        if (!current()) return;
-        const {fragment,ids} = preparePaste(slides,source,point,parent);
+        if (!current() || (studio.enabled && source.order.length)) return;
+        const {fragment,ids} = preparePaste(store.getState().slides,source,point,parent);
         if (!ids.length) return;
         store.dispatch(editScene({type:"paste",fragment}));
         store.dispatch(setSelection(ids));
@@ -69,5 +90,21 @@ export function useClipboard(report: (status:string) => void) {
         store.dispatch(setSelection([edit.id]));
       }
     } catch (error) { failed(error); }
-  },options);
+  };
+
+  useHotkeys(keys.cut, event => copy(event,true), options);
+  useHotkeys(keys.copy, event => copy(event,false), options);
+  useHotkeys(keys.paste, paste, options);
+  useEffect(() => {
+    const handle = (event: Event) => {
+      const field = document.activeElement;
+      if (event.defaultPrevented || document.querySelector("dialog[open], :popover-open") ||
+          (field instanceof HTMLElement && (field.isContentEditable || field.matches("input, textarea")))) return;
+      if (event.type === "paste") void paste(event);
+      else copy(event,event.type === "cut");
+    };
+    const events = ["cut", "copy", "paste"];
+    for (const type of events) window.addEventListener(type,handle);
+    return () => { for (const type of events) window.removeEventListener(type,handle); };
+  }, [copy,paste]);
 }

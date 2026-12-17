@@ -54,8 +54,8 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         if (type.letterSpacing !== format.previous?.letterSpacing) {
           props.setAttribute("spc", String(Math.round((type.letterSpacing ?? 0) / (127 * scale))));
         }
-        if (type.font !== format.previous?.font) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
-          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", type.font);
+        if (part.font || type.font !== format.previous?.font) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
+          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", part.font ?? type.font);
         run.before(piece);
       }
       run.remove();

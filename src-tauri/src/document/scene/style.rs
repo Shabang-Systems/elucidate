@@ -168,6 +168,8 @@ pub(crate) struct TextRun {
     pub(super) start: usize,
     pub(super) end: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
+    font: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     fill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     size: Option<f64>,
@@ -239,6 +241,9 @@ impl Object {
             (Content::Text { .. }, Some(t))
                 if t.runs.iter().all(|r| {
                     r.start < r.end
+                        && r.font.as_ref().is_none_or(|f| {
+                            !f.trim().is_empty() && f.len() <= 1024 && !f.chars().any(char::is_control)
+                        })
                         && r.fill.as_deref().is_none_or(valid_color)
                         && r.size.is_none_or(|n| (1.0..=1024.0).contains(&n))
                 })

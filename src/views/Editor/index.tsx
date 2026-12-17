@@ -75,7 +75,7 @@ export default function Editor() {
   const dispatch = useAppDispatch();
   const { enabled, toggle, notice, slideUnderPointer } = useDesk();
   const media = useMedia();
-  useClipboard(media.setStatus);
+  useClipboard(media.setStatus, slideUnderPointer);
   const original = useAppSelector(state => media.editor?.id ? state.slides.objects[media.editor.id] : undefined);
   const toolOptions = { ...options, enabled: !enabled };
   const previewing = useAppSelector(state => state.studio.progress !== undefined);
