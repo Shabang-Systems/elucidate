@@ -2,23 +2,23 @@
   font-family: "Carlito";
   font-weight: 400;
   font-style: normal;
-  src: url("../vendor/carlito/carlito-latin-400-normal.woff2?inline") format("woff2");
+  src: url("../vendor/carlito/carlito-400-normal.woff2?inline") format("woff2");
 }
 @font-face {
   font-family: "Carlito";
   font-weight: 400;
   font-style: italic;
-  src: url("../vendor/carlito/carlito-latin-400-italic.woff2?inline") format("woff2");
+  src: url("../vendor/carlito/carlito-400-italic.woff2?inline") format("woff2");
 }
 @font-face {
   font-family: "Carlito";
   font-weight: 700;
   font-style: normal;
-  src: url("../vendor/carlito/carlito-latin-700-normal.woff2?inline") format("woff2");
+  src: url("../vendor/carlito/carlito-700-normal.woff2?inline") format("woff2");
 }
 @font-face {
   font-family: "Carlito";
   font-weight: 700;
   font-style: italic;
-  src: url("../vendor/carlito/carlito-latin-700-italic.woff2?inline") format("woff2");
+  src: url("../vendor/carlito/carlito-700-italic.woff2?inline") format("woff2");
 }
