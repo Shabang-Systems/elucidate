@@ -4,6 +4,7 @@ import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 import { naturalTextSize } from "../../components/text-metrics";
+import { readBullet } from "./list";
 import { latex } from "./equation";
 
 const attr = (list: (Element|undefined)[], key:string) => list.find(n => n?.hasAttribute(key))?.getAttribute(key);
@@ -61,7 +62,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",
     vertical: anchor === "ctr" ? "middle" : anchor === "b" ? "bottom" : "top",
     lineHeight: Math.min(500,Math.max(50,120*num(first(para.find(n => first(n,"lnSpc")),"spcPct"),"val",100000)/100000)),
-    bullet: first(p,"buAutoNum") ? "number" : first(p,"buChar") ? "disc" : "none",
+    bullet: readBullet(para[0]),
   };
   if (type.bullet !== "none" && para[0]?.hasAttribute("indent")) {
     type.bulletGap = Math.max(0, Math.min(1024, -num(para[0], "indent") * scale - size));
@@ -79,6 +80,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const marks: TextRun[] = [];
   for (const [i, paragraph] of paragraphs.entries()) {
     if (i) text += "\n";
+    if (type.bullet !== "none") text += "\t".repeat(Math.max(0, Math.min(8, num(child(paragraph, "pPr"), "lvl"))));
     for (const run of paragraph.children) {
       if (run.localName === "br") text += "\n";
       const start = text.length;
@@ -96,7 +98,9 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const single = (font === "Carlito" || font === "Calibri") && fontScale === 1 &&
     !text.includes("\n") && !marks.some(mark => mark.size);
   const { width: measured, height: line, baseline } = naturalTextSize(text, type, single);
-  if (measured > width && (measured < 1.1*width || attr(bodyProps,"wrap") === "none")) {
+  const wrap = attr(bodyProps, "wrap");
+  const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
+  if (measured > width && (!fixed && measured < 1.1*width || wrap === "none")) {
     area.width = measured + size*.1;
     area.x -= (area.width-width)*(type.align === "center" ? .5 : type.align === "right" ? 1 : 0);
   }

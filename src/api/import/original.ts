@@ -51,10 +51,10 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     if (!scale) return false;
     const { fill, stroke, strokeWidth, typography: type } = style;
     if (content.kind === "text" && type && saved.typography) {
-      const { font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing } = type;
-      const editable = { ...saved.typography, font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing };
+      const { font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap } = type;
+      const editable = { ...saved.typography, font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap };
       if (!equivalent({ ...saved, fill }, { ...style, typography: saved.typography }) ||
-          !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing })) return false;
+          !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing, bullet, bulletGap })) return false;
       change.text = content.text;
       change.lettering = { fill, type, scale, previous: saved.typography };
     } else {
@@ -66,8 +66,14 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     }
   }
   if (!equivalent(previous, content)) {
-    if (previous.kind === "text" && content.kind === "text") change.text = content.text;
-    else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") change.curve = content;
+    if (previous.kind === "text" && content.kind === "text") {
+      change.text = content.text;
+      const type = style?.typography;
+      if (style && type?.bullet && type.bullet !== "none" && address.space) {
+        const [a, b] = address.space.axes;
+        change.lettering ??= { type, previous: type, fill: style.fill, scale: Math.hypot(a, b) };
+      }
+    } else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") change.curve = content;
     else return false;
   }
   if (!address.space) return equivalent([ox, oy, ow, oh, angle], [x, y, width, height, rotation]);

@@ -237,7 +237,7 @@ test("native edits preserve fields and carry UTF-16 text across original runs", 
 });
 
 import { shapePlan } from "../src/api/import/insert-shape";
-import { defaultCircle, defaultPath } from "../src/api/style";
+import { defaultCircle, defaultPath, defaultType } from "../src/api/style";
 import type { Scene } from "../src/api/scene";
 
 test("new native shapes retain direction, scale and alpha", () => {
@@ -406,4 +406,20 @@ test("native slide transitions span split builds, share Morph identities and adv
     writeTransition(black, pages.get(at + 2)!);
     expect(Array.from(black.getElementsByTagNameNS("*", "fade"), n => n.getAttribute("thruBlk"))).toEqual(["1", "1"]);
   }
+});
+
+import { readBullet, writeBullet } from "../src/api/import/list";
+
+test("native list paragraphs preserve every marker and hanging indent in slide units", () => {
+  for (const bullet of ["number", "disc", "ring", "diamond", "square", "dash"] as const) {
+    const p = node("p");
+    const type = { ...defaultType, size: 34, bulletGap: 18, bullet };
+    writeBullet(p, 1, { type, fill: "#123456", scale: .5 });
+    const props = p.children[0];
+    expect(readBullet(props)).toBe(bullet);
+    expect(props.getAttribute("lvl")).toBe("1");
+    expect(props.getAttribute("marL")).toBe("208");
+    expect(props.getAttribute("indent")).toBe("-104");
+  }
+  expect(readBullet(node("pPr", {}, node("buNone")))).toBe("none");
 });

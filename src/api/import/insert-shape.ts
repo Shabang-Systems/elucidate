@@ -62,7 +62,7 @@ export function shapePlan(item: Layer, scale: number) {
   }
   if (content.kind !== "text" || !style.typography || style.strokeWidth) return;
   const type = style.typography;
-  if (type.transpose || type.mirror?.some(Boolean) || type.casing !== "normal" || (type.bullet && type.bullet !== "none") || type.font.startsWith("pdf:")) return;
+  if (type.transpose || type.mirror?.some(Boolean) || type.casing !== "normal" || type.font.startsWith("pdf:")) return;
   change.fill = color(style.background ?? transparent);
   change.text = content.text;
   change.lettering = { scale, fill: color(style.fill), type: { ...type, font: type.font.replace(/^system:/, ""),
@@ -105,6 +105,7 @@ export function insertShape(tree: Element, { item, name }: Insertion, id: number
     const body = presentationNode(shape, "txBody");
     const settings = property(body, "bodyPr", []);
     for (const inset of ["lIns", "tIns", "rIns", "bIns"]) settings.setAttribute(inset, "0");
+    settings.setAttribute("wrap", "square");
     property(settings, "noAutofit", []);
     property(body, "p", ["bodyPr"]);
   }

@@ -1,4 +1,5 @@
-import { child } from "./xml";
+import { writeBullet } from "./list";
+import { child, num } from "./xml";
 import { property } from "./write-paint";
 import { writeLine, type Lettering } from "./write-text";
 
@@ -19,7 +20,9 @@ export function writeParagraphs(body: Element, text: string, format?: Lettering)
   const nodes = Array.from(body.children).filter(p => p.localName === "p");
   if (!nodes.length || nodes.some(p => child(p, "fld") || child(p, "br"))) return false;
   const before = nodes.map(p => Array.from(p.children).map(run => child(run, "t")?.textContent ?? "").join(""));
-  const sources = paragraphSources(before, lines);
+  const list = format?.type.bullet && format.type.bullet !== "none";
+  const levels = lines.map(line => list ? Math.min(8, line.match(/^\t*/)?.[0].length ?? 0) : 0);
+  const sources = paragraphSources(before, lines.map((line, i) => line.slice(levels[i])));
   let offset = 0;
   for (const [i, line] of lines.entries()) {
     const source = sources[i];
@@ -38,7 +41,14 @@ export function writeParagraphs(body: Element, text: string, format?: Lettering)
         property(r, "t", ["rPr"]);
       }
     }
-    if (!writeLine(paragraph, line, offset, format)) return false;
+    const depth = levels[i];
+    if (format) {
+      const { type, previous } = format;
+      const changed = (type.bullet ?? "none") !== (previous?.bullet ?? "none");
+      if (changed || (list && (source < 0 || previous?.size !== type.size || previous.bulletGap !== type.bulletGap ||
+          depth !== num(child(paragraph, "pPr"), "lvl")))) writeBullet(paragraph, depth, format);
+    }
+    if (!writeLine(paragraph, line.slice(depth), offset + depth, format)) return false;
     body.append(paragraph);
     offset += line.length + 1;
   }
