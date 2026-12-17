@@ -17,11 +17,14 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
   const all = new Set(Object.values(data.sequences).flatMap(list => list.map(f => f.id)));
   const ids = [owner, ...(data.sequences[owner] ?? []).slice(0, index).map(f => f.id)];
   const target = ids[index];
+  const scopes = ids.map((_, at) => ({ owner, at }));
   for (const slide of base.order) {
     if (slide === owner) continue;
     const frames = data.sequences[slide] ?? [];
     const at = frames.findIndex(f => f.id === positions[slide]) + 1;
-    ids.push(slide, ...frames.slice(0, at).map(f => f.id));
+    const keys = [slide, ...frames.slice(0, at).map(f => f.id)];
+    ids.push(...keys);
+    scopes.push(...keys.map((_, at) => ({ owner: slide, at })));
   }
   for (const [id, intro] of Object.entries(data.introduced)) {
     if (objects[id] && all.has(intro)) objects[id] = { ...objects[id], show: false };
@@ -60,7 +63,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
         item.y += motionOffset(motion, p, "y");
       }
     }
-    if (at <= index) solveWidgets(data, owner, at, objects, raw);
+    solveWidgets(data, scopes[at].owner, scopes[at].at, objects, raw);
   }
   return { ...base, objects, slides, alignment: undefined };
 }
@@ -90,8 +93,9 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       const object = scene.objects[id];
       const owner = object?.groups?.includes(cursor.owner) ? cursor.owner : object ? object.parent : id;
       if (!owner) continue;
+      const initial = animation.transitions[owner]?.changes;
       const key = animation.sequences[owner]?.find(f => f.id === positions[owner])?.id ??
-        (animation.transitions[owner]?.changes[id] ? owner : undefined);
+        (initial && (initial[id] || Object.values(initial).some(p => p.widget === "handle" && p.object === id)) ? owner : undefined);
       if (!key) continue;
       const previous = before.objects[id] ?? before.slides[id];
       if (!previous) {

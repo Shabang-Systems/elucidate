@@ -31,6 +31,26 @@ export function solveWidgets(data: Animation, owner: string, index: number, obje
     return !!patch && (patch.x !== undefined || patch.y !== undefined);
   };
   const ordered = [...widgets.keys()].sort();
+  // Match Rust's projection order along chains of rigid spans and joins.
+  const depth = new Map<string, number>();
+  const edges = new Map<string, string[]>();
+  for (const [id, h] of widgets) {
+    const locked = (key: string) => h.locks[key] || driven(id, key);
+    if (locked("x") && locked("y")) depth.set(id, 0);
+    if (!h.a || !h.b || !locked("distance") || !(locked("angle") || h.distance === 0)) continue;
+    for (const [a, b] of [
+      [h.a, h.b],
+      [h.b, h.a],
+    ]) {
+      const neighbors = edges.get(a) ?? [];
+      neighbors.push(b);
+      edges.set(a, neighbors);
+    }
+  }
+  // Map iteration visits newly appended entries in breadth-first order.
+  for (const [id, level] of depth) {
+    for (const next of edges.get(id) ?? []) if (!depth.has(next)) depth.set(next, level + 1);
+  }
   const attachments = new Map<string, Widget[]>();
   for (const id of ordered) {
     const h = widgets.get(id)!;
@@ -71,12 +91,15 @@ export function solveWidgets(data: Animation, owner: string, index: number, obje
       const a = widgets.get(m.a!),
         b = widgets.get(m.b!);
       if (!a || !b) continue;
+      const da = depth.get(m.a!) ?? Infinity,
+        db = depth.get(m.b!) ?? Infinity;
+      const reverse = db < da || (da === db && moved(b, m.b!) && !moved(a, m.a!));
       const angle = (m.angle! * Math.PI) / 180;
       for (const k of axes) {
         const delta = a[k] + m.distance! * (k === "x" ? Math.cos(angle) : Math.sin(angle)) - b[k];
         const freeA = !a.locks[k] && !driven(m.a!, k);
         const freeB = !b.locks[k] && !driven(m.b!, k);
-        if (freeA && (!freeB || (moved(b, m.b!) && !moved(a, m.a!)))) a[k] -= delta;
+        if (freeA && (!freeB || reverse)) a[k] -= delta;
         else if (freeB) b[k] += delta;
         error = Math.max(error, Math.abs(delta));
       }

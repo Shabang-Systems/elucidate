@@ -18,7 +18,14 @@ impl View {
             && !animation
                 .transitions
                 .get(owner)
-                .is_some_and(|t| t.changes.contains_key(id))
+                // Keep the edited endpoint identifiable after release, even
+                // on the slide itself where ordinary edits go into layout.
+                .is_some_and(|t| {
+                    t.changes.contains_key(id)
+                        || t.changes
+                            .values()
+                            .any(|p| p["widget"] == "handle" && p["object"] == id)
+                })
         {
             return None;
         }

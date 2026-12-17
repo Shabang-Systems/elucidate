@@ -1,6 +1,6 @@
 use super::Connection;
 use serde_json::{Value, json};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 type Values = HashMap<String, Value>;
 
@@ -99,6 +99,35 @@ pub(super) fn solve(
             .iter()
             .any(|l| l.target == id && l.target_property() == key)
     };
+    // A pinned endpoint fixes the far end of a rigid span. Project away
+    // from pins before honoring drag direction, including zero-length joins.
+    let mut edges: HashMap<&str, Vec<&str>> = HashMap::new();
+    let mut depth = HashMap::new();
+    let mut queue = VecDeque::new();
+    for id in ids {
+        let v = &values[id];
+        let locked = |key: &str| v["locks"][key] == true || driven(id, key);
+        if locked("x") && locked("y") {
+            depth.insert(id.clone(), 0usize);
+            queue.push_back(id.clone());
+        }
+        if locked("distance")
+            && (locked("angle") || v["distance"].as_f64() == Some(0.))
+            && let Some((a, b, _, _)) = endpoints(v, values)
+        {
+            edges.entry(a).or_default().push(b);
+            edges.entry(b).or_default().push(a);
+        }
+    }
+    while let Some(id) = queue.pop_front() {
+        for &next in edges.get(id.as_str()).into_iter().flatten() {
+            if !depth.contains_key(next) {
+                depth.insert(next.to_owned(), depth[&id] + 1);
+                queue.push_back(next.to_owned());
+            }
+        }
+    }
+    let rank = |id: &str| depth.get(id).copied().unwrap_or(usize::MAX);
     for _ in 0..12 {
         for id in ids {
             let Some(p) = anchor(&values[id], values) else {
@@ -142,7 +171,7 @@ pub(super) fn solve(
                 step.and_then(|t| t.changes.get(values[id]["object"].as_str().unwrap_or(id)))
                     .is_some_and(|p| p.get("x").is_some() || p.get("y").is_some())
             };
-            let reverse = moved(b) && !moved(a);
+            let reverse = rank(b) < rank(a) || (rank(a) == rank(b) && moved(b) && !moved(a));
             let (a, b) = (a.to_owned(), b.to_owned());
             for (key, delta) in [("x", ax + r * cos - bx), ("y", ay + r * sin - by)] {
                 if delta.abs() < 1e-8 {
@@ -201,4 +230,37 @@ fn handles_transform_the_box_without_mutating_the_curve() {
     assert_eq!(path["width"], json!(200.));
     assert_eq!(path["height"], json!(40.));
     assert_eq!(path["content"], original);
+}
+
+#[test]
+fn pulling_on_a_join_cannot_break_a_pinned_rigid_span() {
+    for (rope, join) in [("first", "last"), ("last", "first")] {
+        let mut values = Values::from([
+            (
+                "top".into(),
+                json!({"x":1500,"y":310,"locks":{"x":true,"y":true}}),
+            ),
+            ("tip".into(), json!({"x":1500,"y":480})),
+            ("hook".into(), json!({"x":1500,"y":800})),
+            (
+                rope.into(),
+                json!({"a":"top","b":"tip","distance":170,"angle":90,"locks":{"distance":true,"angle":true}}),
+            ),
+            (
+                join.into(),
+                json!({"a":"tip","b":"hook","distance":0,"locks":{"distance":true}}),
+            ),
+        ]);
+        let mut step = super::Transition::default();
+        step.changes.insert("hook".into(), json!({"y":800}));
+        solve(
+            &values.keys().cloned().collect(),
+            &mut values,
+            &[],
+            Some(&step),
+        )
+        .unwrap();
+        assert_eq!(position(&values["hook"]), Some([1500., 480.]));
+        assert_eq!(position(&values["tip"]), position(&values["hook"]));
+    }
 }

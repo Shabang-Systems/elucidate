@@ -349,3 +349,35 @@ test("two handles rotate and scale around the stationary endpoint",()=>{
   expect(pose.x+pose.width/2).toBeCloseTo(20);
   expect(pose.y+pose.height/2).toBeCloseTo(260);
 });
+
+test("Design uses the displayed slide's pinned span even when another slide owns the animation cursor", () => {
+  const animation=structuredClone(emptyAnimation);
+  entrance(animation,"s").changes={
+    top:{widget:"handle",x:120,y:10,locks:{x:true,y:true}},
+    tip:{widget:"handle",x:120,y:60,locks:{}},
+    hook:{widget:"handle",object:"a",u:.5,v:.5,x:120,y:60,locks:{}},
+    rope:{widget:"measure",a:"top",b:"tip",x:120,y:35,distance:50,angle:90,locks:{distance:true,angle:true}},
+    join:{widget:"measure",a:"tip",b:"hook",x:120,y:60,distance:0,angle:0,locks:{distance:true}},
+  };
+  insertCel(animation,"s",0,false,"lift").changes.a={y:330};
+  const base={...document(),animation};
+  const shown=previewScene(base,{owner:"other",index:0},1,{s:"lift"});
+  expect(shown.objects.a.y).toBeCloseTo(10);
+});
+
+test("Design preserves a drag from the second handle on a free rigid pair at frame zero", () => {
+  const animation=structuredClone(emptyAnimation);
+  const base={...document(),animation};
+  base.objects.b={...base.objects.a,x:320};
+  base.objectOrder.push("b");
+  entrance(animation,"s").changes={
+    left:{widget:"handle",object:"a",u:.5,v:.5,x:120,y:60,locks:{}},
+    right:{widget:"handle",object:"b",u:.5,v:.5,x:420,y:60,locks:{}},
+    bridge:{widget:"measure",a:"left",b:"right",x:270,y:60,distance:300,angle:0,locks:{distance:true,angle:true}},
+  };
+  const edited=browserEdit(base,{type:"moveObjects",ids:["b"],delta:{x:0,y:75}});
+  const shown=previewScene(edited,{owner:"",index:0});
+  expect(shown.objects.a.y).toBeCloseTo(85);
+  expect(shown.objects.b.y).toBeCloseTo(85);
+  expect(edited.animation?.transitions.s.changes.a).toBeUndefined();
+});
