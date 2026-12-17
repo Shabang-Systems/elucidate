@@ -16,6 +16,8 @@ To force two shapes to morph, give them the same unique name beginning with `!!`
 
 On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns.
 
+To adjust artwork in a flipped PowerPoint group, double-click the group and select the child. Rotate it or drag a curve handle directly. Leave the group intact to keep the parent reflection when exporting the edited curve.
+
 Double-click an imported table to edit its labels, cell backgrounds and borders. A shared border is one line. Move the whole group to keep the table intact on PPTX export. Moving individual cells can turn it into grouped shapes. Check theme-only table styles and patterned borders against the original.
 
 **Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML + CSS** to edit a responsive object with a live preview. Double-click it to return to its source.

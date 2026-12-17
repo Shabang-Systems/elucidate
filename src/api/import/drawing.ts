@@ -1,3 +1,4 @@
+import { reflectedContent } from "../selection";
 import { Table } from "./table";
 import type { CellAddress } from "./table-grid";
 import { placeholderChain } from "./placeholder";
@@ -19,7 +20,7 @@ export class Drawing {
   readonly labels = new Map<string, string>();
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
-    private pictures:Pictures, private links: Map<string,string>, private slide:number, private tableStyles?: Element) {}
+    private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element) {}
 
   async layers(tree: Element, matrix: DOMMatrix, groups: string[] = []): Promise<Layer[]> {
     const items:Layer[] = [];
@@ -39,6 +40,7 @@ export class Drawing {
       const off = child(xfrm,"off"), ext = child(xfrm,"ext");
       const x = num(off,"x"), y = num(off,"y"), w = num(ext,"cx"), h = num(ext,"cy");
       const rotation = num(xfrm,"rot")/60000;
+      const flipped = (axis: string) => ["1", "true"].includes(xfrm?.getAttribute(axis) ?? "");
       let layers:Layer[];
       if (grid) {
         const local = matrix.translate(x+w/2, y+h/2).rotate(rotation).translate(-w/2,-h/2);
@@ -58,7 +60,7 @@ export class Drawing {
         const base = child(xfrm,"chOff"), size = child(xfrm,"chExt");
         const group = crypto.randomUUID();
         const local = matrix.translate(x+w/2,y+h/2).rotate(rotation)
-          .scale(num(xfrm,"flipH") ? -1 : 1,num(xfrm,"flipV") ? -1 : 1).translate(-w/2,-h/2)
+          .scale(flipped("flipH") ? -1 : 1,flipped("flipV") ? -1 : 1).translate(-w/2,-h/2)
           .scale(w/(num(size,"cx") || w || 1),h/(num(size,"cy") || h || 1)).translate(-num(base,"x"),-num(base,"y"));
         layers = await this.layers(node,local,[...groups,group]);
       } else {
@@ -67,10 +69,9 @@ export class Drawing {
         const width = Math.max(.001,w*scale), height = Math.max(.001,h*Math.hypot(matrix.c,matrix.d));
         const box = {x:center.x-width/2,y:center.y-height/2,width,height};
         const reflected = matrix.a * matrix.d < matrix.b * matrix.c;
-        const angle = (reflected && node.localName === "pic" ? -rotation : rotation) + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+        const angle = (reflected ? -rotation : rotation) + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
         const fill = first(node,"blipFill");
         const path = this.links.get(first(fill,"blip")?.getAttribute("r:embed") ?? "");
-        const flipped = (axis: string) => ["1", "true"].includes(xfrm?.getAttribute(axis) ?? "");
         // The group's first axis is already represented by angle. A negative
         // determinant reverses its second axis and the child's local turn.
         const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
@@ -110,7 +111,9 @@ export class Drawing {
           if (off && ext) this.spaces.set(key, {
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });
-          layers.push({...art,id:key,groups:membership,rotation:angle});
+          const content = reflected && art.content.kind === "path"
+            ? reflectedContent(art.content, [false, true]) : art.content;
+          layers.push({...art,content,id:key,groups:membership,rotation:angle});
           const name = meta.getAttribute("name") ?? "";
           const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;
           // Explicit Morph names span shape types. A separate label on

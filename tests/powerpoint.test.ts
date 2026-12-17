@@ -749,9 +749,31 @@ test("editable fractions, scripts and colored terms round-trip through native Of
   expect(markup).toContain('mathcolor="#B9314F"');
 });
 
+import { Drawing } from "../src/api/import/drawing";
 import { shapeLayers } from "../src/api/import/shapes";
 import { tableCells } from "../src/api/import/table-grid";
 import { writeEnds, writeShape } from "../src/api/import/write-shape";
+
+test("a reflected parent reverses child turns, arrow direction and local rotation edits", async () => {
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
+    {save: async () => { throw Error("Unexpected image"); }}, new Map(), 1);
+  const matrix = { a:1, b:0, c:0, d:-1,
+    transformPoint: ({x, y}: DOMPoint) => ({ x, y:400-y }) } as DOMMatrix;
+  for (const flipV of ["0", "true"]) {
+    const transform = node("xfrm", {rot:"1200000", flipV},
+      node("off", {x:"50", y:"100"}), node("ext", {cx:"200", cy:"100"}));
+    const line = node("cxnSp", {}, node("cNvPr", {id:"3"}),
+      node("spPr", {}, transform, node("ln", {}, node("tailEnd", {type:"triangle"}))));
+    const [layer] = await drawing.layers(node("spTree", {}, line), matrix);
+    expect(layer).toMatchObject({ x:50, y:200, rotation:-20, style:{endCap:"triangle"} });
+    if (layer.content.kind !== "path") throw Error("expected path");
+    expect(layer.content.nodes.map(p => p.y)).toEqual(flipV === "0" ? [1,0] : [0,1]);
+    const before = {...layer, parent:"slide"};
+    const local = placement(drawing.spaces.get(layer.id)!, before, {...before, y:220, rotation:-5});
+    expect(local).toMatchObject({x:50, y:80, rotation:300000});
+  }
+});
 
 test("PowerPoint markers retain independent dimensions and clear an existing end", () => {
   const palette = new Palette(node("theme"), node("master"));

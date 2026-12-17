@@ -13,7 +13,8 @@ export function localBox(layer: Layer, axes: Space["axes"]) {
   return {
     x: (d * cx - c * cy) / determinant - width / 2,
     y: (a * cy - b * cx) / determinant - height / 2,
-    width, height, rotation: layer.rotation ?? 0,
+    // A reflection reverses the direction of a turn in slide space.
+    width, height, rotation: (layer.rotation ?? 0) * (determinant < 0 ? -1 : 1),
   };
 }
 

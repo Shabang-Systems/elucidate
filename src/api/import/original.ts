@@ -1,6 +1,7 @@
 import type { CellAddress } from "./table-grid";
 import { writeNotes } from "./notes";
 import { formula } from "./write-equation";
+import { reflectedContent } from "../selection";
 import { equivalent } from "../equivalent";
 import type { EffectMap } from "./timing";
 import { timingEdits, writeTiming } from "./write-timing";
@@ -86,20 +87,24 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     }
   }
   if (!math && !equivalent(previous, content)) {
+    const [a, b, c, d] = address.space?.axes ?? [1, 0, 0, 1];
+    const reflected = a*d < b*c;
     if (previous.kind === "text" && content.kind === "text") {
       change.text = content.text;
       const type = style?.typography;
       if (style && type?.bullet && type.bullet !== "none" && address.space) {
-        const [a, b] = address.space.axes;
         change.lettering ??= { type, previous: type, fill: style.fill, scale: Math.hypot(a, b) };
       }
     } else if (previous.kind === "image" && content.kind === "image") {
       if (!address.space || previous.src !== content.src || !equivalent(previous.crop, content.crop)) return false;
-      const [a, b, c, d] = address.space.axes;
-      Object.assign(change, picturePlacement(placement(address.space, before, after), content, a*d < b*c));
+      Object.assign(change, picturePlacement(placement(address.space, before, after), content, reflected));
       return true;
-    } else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") change.curve = content;
-    else return false;
+    } else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") {
+      // The original parent still supplies its reflection on playback.
+      const local = reflectedContent(content, [false, reflected]);
+      if (local.kind !== "path") return false;
+      change.curve = local;
+    } else return false;
   }
   if (!address.space) return equivalent([ox, oy, ow, oh, angle], [x, y, width, height, rotation]);
   const box = placement(address.space, before, after);
