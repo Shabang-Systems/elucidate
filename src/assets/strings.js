@@ -1,6 +1,7 @@
 export const STRINGS = {
   clipboardFailed: "Couldn’t transfer the selection.",
   player: {
+    presenterView: "Presenter view",
     slides: "Slides", showSlides: "Show slides", hideSlides: "Hide slides",
     playing: "Transition playing", settled: "Transition complete",
     notes: "Presenter notes", preview: "Preview",

@@ -32,7 +32,7 @@ A standalone page number can remain a live PPTX field when its route number matc
 
 ## Use the HTML player on two displays
 
-Open the HTML file. Choose what the presenter sees, then click **Present**.
+Open the HTML file and check the cover and filename. Under **Presenter view**, choose what you want on your screen, then click **Present**.
 
 ![Current and next selected in the presenter layout](../assets/controls/presenter.png){ width="334" }
 

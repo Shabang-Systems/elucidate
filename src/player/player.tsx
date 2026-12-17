@@ -1,3 +1,5 @@
+import { Stage } from "./stage";
+import { beginning } from "./sequence";
 import { Preload } from "./preload";
 import { useCallback, useEffect, useState } from "react";
 import { isTauri, invoke } from "@tauri-apps/api/core";
@@ -14,7 +16,9 @@ const title = STRINGS.player.presenter;
 
 export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onExit?: () => void }) {
   const [layout, choose] = useState<PresenterLayout>("both");
-  const name = deck.slides[deck.animation?.start ?? deck.order[0]]?.name || file?.replace(/\.(elucidation|html)$/i, "") || STRINGS.files.name;
+  const cue = beginning(deck);
+  const cover = deck.slides[cue.owner];
+  const name = cover?.name || file?.replace(/\.(elucidation|html)$/i, "") || STRINGS.files.name;
   useEffect(() => {
     if (file) document.title = name;
   }, [name, file]);
@@ -76,29 +80,36 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
       <PanelsTopLeft size={18}/>
     </button>}
   </>;
-  return <main className="grid h-dvh place-items-center bg-canvas">
-    <Preload deck={deck} owner={deck.animation?.start ?? deck.order[0]}/>
-    <section className="grid w-80 max-w-[90vw] gap-6 text-tray-icon">
+  return <main className="grid h-dvh place-items-center overflow-y-auto bg-canvas py-6">
+    <Preload deck={deck} owner={cue.owner}/>
+    <section className="grid w-80 max-w-[90vw] grid-cols-1 gap-5 text-tray-icon">
+      {cover && <div aria-hidden="true" className="pointer-events-none max-h-[35dvh] w-full overflow-hidden rounded-sm bg-tray shadow-tray ring-1 ring-tray-edge"
+        style={{ aspectRatio: cover.width / cover.height }}>
+        <Stage deck={deck} cue={cue}/>
+      </div>}
       <div>
         <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
         {file && <div className="mt-1 truncate text-sm text-control-muted" title={file}>{file}</div>}
       </div>
-      <div className="flex rounded-lg bg-tool-hover p-0.5" role="group" aria-label={title}>
-        {(["current", "both", "next"] as const).map(value =>
-          <button key={value} aria-pressed={layout === value} onClick={() => choose(value)}
-            className="grow cursor-pointer rounded-md px-2 py-2 text-xs font-medium aria-pressed:bg-white aria-pressed:text-ocean aria-pressed:shadow-xs">
-            {STRINGS.player[value]}
-          </button>)}
-      </div>
-    <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
-      onClick={() => {
-        // Opening the presenter cancels an active fullscreen session.
-        // Start it first and request fullscreen if activation remains.
-        openPresenter();
-        start(true);
-        if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
-          void document.documentElement.requestFullscreen().catch(() => {});
-      }}><Presentation size={20}/>{STRINGS.player.present}</button>
+      <fieldset className="min-w-0">
+        <legend className="mb-2 text-xs font-medium text-control-muted">{STRINGS.player.presenterView}</legend>
+        <div className="flex rounded-lg bg-tool-hover p-0.5">
+          {(["current", "both", "next"] as const).map(value =>
+            <button key={value} aria-pressed={layout === value} onClick={() => choose(value)}
+              className="grow cursor-pointer rounded-md px-2 py-2 text-xs font-medium aria-pressed:bg-white aria-pressed:text-ocean aria-pressed:shadow-xs">
+              {STRINGS.player[value]}
+            </button>)}
+        </div>
+      </fieldset>
+      <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
+        onClick={() => {
+          // Opening the presenter cancels an active fullscreen session.
+          // Start it first and request fullscreen if activation remains.
+          openPresenter();
+          start(true);
+          if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
+            void document.documentElement.requestFullscreen().catch(() => {});
+        }}><Presentation size={20}/>{STRINGS.player.present}</button>
     </section>
   </main>;
 }
