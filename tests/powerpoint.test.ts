@@ -292,7 +292,7 @@ test("quadratics convert to cubic tangents without changing the curve", () => {
   expect(readCurve(node("path", {w:"10",h:"10"}, node("arcTo")))).toBeUndefined();
 });
 
-import { writeBuilds, visibilityBuilds } from "../src/player/powerpoint-builds";
+import { writeBuilds, nativeBuilds } from "../src/player/powerpoint-builds";
 
 test("PowerPoint reads back a shared entrance click, repeated blink and exit", () => {
   const xml = node("sld");
@@ -304,7 +304,7 @@ test("PowerPoint reads back a shared entrance click, repeated blink and exit", (
   writeBuilds(xml, steps, new Map([["a", 5], ["b", 12]]));
   const imported = structuredClone(emptyAnimation);
   builds(imported, page("slide", ["5", "12"]), xml);
-  const result = visibilityBuilds(imported, "slide")!;
+  const result = nativeBuilds(imported, "slide")!;
   expect(result.map(step => step.delay)).toEqual([100, 0, 0]);
   expect(result[0].effects.map(effect => effect.target)).toEqual(["5", "12"]);
   expect(result[1].effects).toEqual([{ target: "5", blinks: 5, period: 200 }]);
@@ -338,7 +338,7 @@ test("each paragraph build targets only rows changed on that click", () => {
   const data = structuredClone(emptyAnimation);
   builds(data, slide, xml);
   expect(data.transitions.slide.changes["10"].paragraphs).toEqual([0, 0, 0]);
-  expect(visibilityBuilds(data, "slide")).toEqual(steps);
+  expect(nativeBuilds(data, "slide")).toEqual(steps);
   expect(xml.getElementsByTagNameNS("*", "bldP").length).toBe(1);
 });
 
@@ -446,6 +446,17 @@ test("PowerPoint paths retain absolute offsets across clicks without hiding thei
   const { nodes } = motionPath({x:688,y:510}, {x:976,y:240}, c.motion);
   expect(nodes).toHaveLength(2);
   expect(nodes[0]).toMatchObject({x:400,y:240,handle:{x:192,y:-270}});
+
+  const steps = nativeBuilds(data, "slide", [
+    { id:"slide", x:2500, y:-400, width:1920, height:1080 },
+    { id:"a", x:2900, y:-160, width:500, height:500 },
+  ])!;
+  const xml = node("sld");
+  writeBuilds(xml, steps, new Map([["a", 9]]));
+  const again = structuredClone(emptyAnimation);
+  slide.drawing.targets.set("9", slide.sheet.items);
+  builds(again, slide, xml);
+  expect(again.sequences.slide.map(f => again.transitions[f.id].changes.a)).toEqual([a,b,c]);
 });
 
 test("relative path segments close in slide space and reject incomplete commands", () => {

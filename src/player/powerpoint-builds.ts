@@ -1,14 +1,18 @@
+import { writeMotionPath } from "../api/import/motion";
+import type { Box, Point } from "../api/scene";
 import type { Animation } from "../api/animation";
 import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; path?: string; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
-// Include only intervals that can be faithfully expressed by native visibility
-// commands. Geometry changes must still render from the requested playback pose.
-export function visibilityBuilds(animation: Animation, owner: string) {
+// If any interval cannot be represented, let the caller render the final pose.
+export function nativeBuilds(animation: Animation, owner: string, initial: (Box & { id: string })[] = []) {
+  const [slide, ...objects] = initial;
+  const bases = new Map(objects.map(item => [item.id, item]));
+  const offsets = new Map<string, Point>();
   const builds: Build[] = [];
   const rows = new Map<string, number[]>();
   for (const frame of animation.sequences[owner] ?? []) {
@@ -16,9 +20,23 @@ export function visibilityBuilds(animation: Animation, owner: string) {
     if (!step || step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
     for (const [target, change] of Object.entries(step.changes)) {
+      const timing = linkTiming(step, target);
+      if (change.motion || change.x !== undefined || change.y !== undefined) {
+        const base = bases.get(target);
+        if (!base || timing.ease !== "linear" || timing.blinks ||
+            Object.keys(change).some(k => !["x", "y", "motion", "timing"].includes(k))) return;
+        const start = offsets.get(target) ?? { x: 0, y: 0 };
+        const end = {
+          x: typeof change.x === "number" ? change.x - (base.x - slide.x) : start.x,
+          y: typeof change.y === "number" ? change.y - (base.y - slide.y) : start.y,
+        };
+        const path = writeMotionPath(start, end, slide, change.motion);
+        effects.push({ target, path, period: Math.max(1, Math.round(1000 * (timing.duration ?? .6))) });
+        offsets.set(target, end);
+        continue;
+      }
       if (Object.keys(change).some(key => !["show", "appear", "disappear", "timing", "paragraphs"].includes(key))) return;
       const { show } = change;
-      const timing = linkTiming(step, target);
       if (change.paragraphs) {
         if (show !== undefined || timing.blinks || timing.ease !== "cut") return;
         const prior = rows.get(target) ?? animation.transitions[owner]?.changes[target]?.paragraphs;
@@ -68,14 +86,22 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay);
       clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
-      clock.setAttribute("presetClass", effect.blinks ? "emph" : effect.show ? "entr" : "exit");
-      clock.setAttribute("presetID", effect.blinks ? "35" : "1");
+      clock.setAttribute("presetClass", effect.path ? "path" : effect.blinks ? "emph" : effect.show ? "entr" : "exit");
+      clock.setAttribute("presetID", effect.path ? "0" : effect.blinks ? "35" : "1");
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
-      const command = effect.blinks ? add(commands, "anim", { calcmode: "discrete", valueType: "str" }) : add(commands, "set");
+      const command = effect.path
+        ? add(commands, "animMotion", { origin: "layout", path: effect.path, pathEditMode: "relative" })
+        : effect.blinks ? add(commands, "anim", { calcmode: "discrete", valueType: "str" }) : add(commands, "set");
       const behavior = add(command, "cBhvr");
       const duration = add(behavior, "cTn", { id: next++, dur: effect.period, fill: "hold" });
       const target = add(add(behavior, "tgtEl"), "spTgt", { spid: id });
+      if (effect.path) {
+        behavior.setAttribute("additive", "base");
+        const attributes = add(behavior, "attrNameLst");
+        for (const axis of ["ppt_x", "ppt_y"]) add(attributes, "attrName").textContent = axis;
+        continue;
+      }
       if (effect.paragraph !== undefined) {
         text.add(id);
         clock.setAttribute("grpId", "0");

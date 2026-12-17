@@ -1,4 +1,4 @@
-import { saveMotion, type MotionKnot } from "../cels/motion";
+import { motionPath, saveMotion, type Motion, type MotionKnot } from "../cels/motion";
 import type { Box, Point } from "../scene";
 
 const difference = (a: Point, b: Point, factor = 1) => ({ x: (a.x-b.x)*factor, y: (a.y-b.y)*factor });
@@ -59,4 +59,22 @@ export function motionTravel(nodes: MotionKnot[], size: Pick<Box, "width" | "hei
   const motion = saveMotion(nodes, times, previous);
   samples.forEach((pace, i) => { if (pace.length > 2) motion.nodes[i].pace = pace; });
   return motion;
+}
+
+// PPTX retains the original shape origin through successive click effects.
+export function writeMotionPath(start: Point, end: Point, size: Pick<Box, "width" | "height">, motion?: Motion) {
+  const { nodes } = motionPath(start, end, motion);
+  const point = (p: Point, h?: Point) => [
+    +((p.x + (h?.x ?? 0)) / size.width).toFixed(10),
+    +((p.y + (h?.y ?? 0)) / size.height).toFixed(10),
+  ].join(" ");
+  const commands = ["M", point(nodes[0])];
+  for (let i = 1; i < nodes.length; i++) {
+    const a = nodes[i-1], b = nodes[i];
+    const straight = (["x", "y"] as const).every(k =>
+      Math.abs(3*a.handle[k] - (b[k]-a[k])) < 1e-7 && Math.abs(3*b.incoming[k] + (b[k]-a[k])) < 1e-7);
+    if (straight) commands.push("L", point(b));
+    else commands.push("C", point(a, a.handle), point(b, b.incoming), point(b));
+  }
+  return [...commands, "E"].join(" ");
 }
