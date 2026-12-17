@@ -5,16 +5,14 @@
   <key>CFBundleDocumentTypes</key>
   <array><dict>
     <key>CFBundleTypeName</key><string>Elucidate presentation</string>
-    <key>CFBundleTypeIconFile</key><string>ElucidatePresentation.icns</string>
     <key>CFBundleTypeRole</key><string>Editor</string>
     <key>LSHandlerRank</key><string>Owner</string>
     <key>LSTypeIsPackage</key><true/>
-    <key>LSItemContentTypes</key><array><string>io.shabang.elucidate.elucidation</string></array>
+    <key>LSItemContentTypes</key><array><string>io.shabang.elucidate.document</string></array>
   </dict></array>
   <key>UTExportedTypeDeclarations</key>
   <array><dict>
-    <key>UTTypeIdentifier</key><string>io.shabang.elucidate.elucidation</string>
-    <key>UTTypeIconFile</key><string>ElucidatePresentation.icns</string>
+    <key>UTTypeIdentifier</key><string>io.shabang.elucidate.document</string>
     <key>UTTypeDescription</key><string>Elucidate presentation</string>
     <key>UTTypeConformsTo</key><array><string>com.apple.package</string></array>
     <key>UTTypeTagSpecification</key><dict>
