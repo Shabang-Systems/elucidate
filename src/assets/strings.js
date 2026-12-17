@@ -11,7 +11,8 @@ export const STRINGS = {
   },
   gradient: { title: "Gradient", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },
   templates: { title: "Templates", search: "Find or create a template", remove: "Delete template" },
-  files: { name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
+  files: {
+    import: "Import…", importError: "Couldn’t import this presentation.", name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
   media: {
     title: "Multimedia", html: "HTML + CSS", pdf: "PDF", image: "Image", loading: "Importing…",
     failed: "Couldn’t import this file. Choose a supported image or an unencrypted PDF up to 64 MB.",

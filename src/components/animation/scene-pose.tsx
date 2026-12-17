@@ -13,7 +13,9 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
   const { id, x, y, width, height } = item;
   const object = <SceneObject {...props} />;
   if (transition && from && to) {
-    const progress = linkProgress(transition.timings?.get(id), transition.progress, transition.duration);
+    const timing = transition.timings?.get(id);
+    const progress = linkProgress(timing, transition.progress, transition.duration);
+    if (timing?.blinks && progress > 0 && progress < 1 && (progress * timing.blinks) % 1 < .5) return null;
     if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };

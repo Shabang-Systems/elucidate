@@ -20,7 +20,7 @@ async function raster(svg: SVGSVGElement, width: number, height: number) {
   return pixels;
 }
 
-export async function snapshot(original: SVGSVGElement) {
+export async function snapshot(original: SVGSVGElement, width: number, height: number) {
   const svg = original.cloneNode(true) as SVGSVGElement;
   const source = original.querySelectorAll<HTMLElement | SVGElement>("*");
   const copies = svg.querySelectorAll<HTMLElement | SVGElement>("*");
@@ -58,5 +58,5 @@ export async function snapshot(original: SVGSVGElement) {
     }
   }
   svg.removeAttribute("class");
-  return raster(svg, 1920, 1080);
+  return raster(svg, Math.max(1,width), Math.max(1,height));
 }

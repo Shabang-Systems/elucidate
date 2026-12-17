@@ -37,11 +37,18 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   } else if (t === 0 || t === 1) body = t === 0 ? source : target;
   else if (mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
     body = <MathMorph from={from} to={to} progress={t} />;
+  } else if (mode === "move" && from.content?.kind === to.content?.kind &&
+      JSON.stringify(from.content) === JSON.stringify(to.content) && JSON.stringify(from.style) === JSON.stringify(to.style)) {
+    const sx = mix(from.width, to.width, t) / from.width;
+    const sy = mix(from.height, to.height, t) / from.height;
+    body = <g transform={`translate(${x} ${y}) scale(${sx} ${sy}) translate(${-start.x} ${-start.y})`}>{source}</g>;
   } else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
     const move = mode === "move";
+    const place = (item: Item, center: {x:number;y:number}) => move ?
+      `translate(${x} ${y}) scale(${mix(from.width,to.width,t)/item.width} ${mix(from.height,to.height,t)/item.height}) translate(${-center.x} ${-center.y})` : undefined;
     body = <>
-      <g opacity={1 - t} transform={move ? `translate(${x-start.x} ${y-start.y})` : undefined}>{source}</g>
-      <g opacity={t} transform={move ? `translate(${x-end.x} ${y-end.y})` : undefined}>{target}</g>
+      <g opacity={1 - t} transform={place(from, start)}>{source}</g>
+      <g opacity={t} transform={place(to, end)}>{target}</g>
     </>;
   } else if (a && b) body = <TextMorph leftText={left} rightText={right} from={from} to={to} morph={morph} progress={t} />;
   else body = <OutlineMorph morph={morph} progress={t}

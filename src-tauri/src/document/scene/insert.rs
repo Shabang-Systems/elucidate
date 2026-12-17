@@ -9,6 +9,19 @@ pub(crate) struct Page {
     pub items: Vec<Item>,
 }
 
+#[derive(Deserialize)]
+pub(crate) struct Sheet {
+    pub id: String,
+    #[serde(flatten)]
+    pub origin: Point,
+    pub width: f64,
+    pub height: f64,
+    pub name: Option<String>,
+    pub background: Option<String>,
+    pub pdf: Option<String>,
+    pub items: Vec<Item>,
+}
+
 #[derive(Deserialize, Default)]
 pub(crate) struct Item {
     pub id: String,
@@ -18,6 +31,8 @@ pub(crate) struct Item {
     pub height: f64,
     pub content: Content,
     pub style: Option<Style>,
+    #[serde(default)]
+    pub groups: Vec<String>,
     pub rotation: Option<f64>,
     pub opacity: Option<f64>,
 }
@@ -38,6 +53,7 @@ impl Scene {
             height,
             content,
             style,
+            groups,
             rotation,
             opacity,
         } = item;
@@ -47,6 +63,7 @@ impl Scene {
             || !height.is_finite()
             || width <= 0.
             || height <= 0.
+            || groups.iter().any(|g| uuid::Uuid::try_parse(g).is_err())
             || self.slides.contains_key(&id)
             || self.objects.contains_key(&id)
             || opacity.is_some_and(|a| !(0.0..=1.).contains(&a))
@@ -80,7 +97,7 @@ impl Scene {
             pdf,
             pdf_index,
             pdf_page,
-            groups: vec![],
+            groups,
             style: None,
             frame: None,
             sizing: None,

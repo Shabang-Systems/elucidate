@@ -1,0 +1,36 @@
+import { JSZip } from "../../../vendor/export/pptxgen.mjs";
+import type { Animation } from "../animation";
+import { Parts, first, num } from "./xml";
+import { Drawing } from "./drawing";
+import { Palette } from "./paint";
+import { Pictures } from "./picture";
+import { builds, connect, type Page } from "./timing";
+
+export async function decodePowerPoint(file: File, data: Animation) {
+  if (file.size > 256*1024*1024) throw new Error("deck_size");
+  const parts = new Parts(await JSZip.loadAsync(await file.arrayBuffer()));
+  const pictures = new Pictures(parts);
+  const path = "ppt/presentation.xml";
+  const document = await parts.xml(path), rels = await parts.relations(path);
+  const size = first(document,"sldSz");
+  const scale = 1920/num(size,"cx",12192000);
+  const height = num(size,"cy",6858000)*scale;
+  const pages: Page[] = [];
+  for (const ref of first(document,"sldIdLst")?.children ?? []) {
+    const key = rels.get(ref.getAttribute("r:id")!)!;
+    const root = await parts.xml(key), links = await parts.relations(key);
+    const layout = [...links.values()].find(k => k.includes("/slideLayouts/"))!;
+    const master = [...(await parts.relations(layout)).values()].find(k => k.includes("/slideMasters/"))!;
+    const theme = [...(await parts.relations(master)).values()].find(k => k.includes("/theme/"))!;
+    const palette = new Palette(await parts.xml(theme),await parts.xml(master));
+    const drawing = new Drawing(await parts.xml(theme),await parts.xml(master),await parts.xml(layout),palette,pictures,links,pages.length+1);
+    const items = await drawing.layers(first(root,"spTree")!,new DOMMatrix().scale(scale));
+    const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
+      width:1920,height,x:0,y:0,items,background:palette.paint(first(root,"bgPr"),"#FFFFFF")};
+    const page = {sheet,drawing,transition:first(root,"transition")};
+    builds(data,page,root);
+    if (pages.length) connect(data,pages[pages.length-1],page);
+    pages.push(page);
+  }
+  return pages.map(p => p.sheet);
+}

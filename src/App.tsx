@@ -6,13 +6,13 @@ import { isTauri } from "@tauri-apps/api/core";
 import { HashRouter, Route, Routes } from "react-router";
 import Welcome from "./views/Welcome";
 import { useAppSelector, useAppDispatch } from "./api/store";
-import { choosing, exporting, present } from "./api/workspace";
+import { importing, choosing, exporting, present } from "./api/workspace";
 import { STRINGS } from "./assets/strings.js";
 import Editor from "./views/Editor";
 import "./App.css";
 
 function App() {
-  const { path, failed, format, presenting, exporting: status } = useAppSelector(state => state.workspace);
+  const { path, failed, importing: load, format, presenting, exporting: status } = useAppSelector(state => state.workspace);
   const dispatch = useAppDispatch();
   const deck = useAppSelector(state => presenting ? state.studio.base : undefined);
   const exit = useCallback(() => { dispatch(present(false)); }, [dispatch]);
@@ -26,6 +26,8 @@ function App() {
         <Route path="/welcome" element={<Welcome />} />
       </Routes>
       {format && <ExportOptions format={format}/>}
+      {load === "busy" && <div className="fixed inset-0 z-50 grid cursor-progress place-items-center bg-canvas/50"><progress className="w-36 accent-ocean" aria-label={STRINGS.media.loading}/></div>}
+      {load === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(importing("idle"))}>{STRINGS.files.importError}</button>}
       {status === "busy" && <progress aria-label={STRINGS.player.export} className="fixed inset-x-0 top-0 z-50 h-1 w-full accent-ocean"/>}
       {status === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(exporting("idle"))}>{STRINGS.player.failed}</button>}
       {failed && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(choosing(false))}>{STRINGS.files.error}</button>}

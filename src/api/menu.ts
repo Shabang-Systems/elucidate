@@ -1,3 +1,4 @@
+import { chooseImport } from "./import/picker";
 import { groupItem, viewCommands, insertMenu } from "./tool-menu";
 import { runPresentation } from "./presentation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -132,6 +133,7 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
         },
       })),
     }));
+    await file.prepend({ text: STRINGS.files.import, action: chooseImport });
     for (const key of ["open", "window", "create"] as const) {
       await file.prepend({
         text: STRINGS.files[key], accelerator: accelerator(SHORTCUTS.views.files[key]),

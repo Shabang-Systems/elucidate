@@ -1,0 +1,91 @@
+import { entrance, type Animation, type Keyframe } from "../animation";
+import type { Sheet } from "./deck";
+import type { Drawing } from "./drawing";
+import { child, first, num } from "./xml";
+
+export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
+
+export function builds(data: Animation, page: Page, root: Element) {
+  const owner = page.sheet.id;
+  let frame: Keyframe | undefined;
+  const paragraphs = new Set<string>();
+  for (const node of root.getElementsByTagNameNS("*","cTn")) {
+    const type = node.getAttribute("nodeType");
+    if (!type?.endsWith("Effect")) continue;
+    const target = first(node,"spTgt");
+    const layers = page.drawing.targets.get(target?.getAttribute("spid") ?? "");
+    if (!layers?.length) throw new Error("missing_animation_target");
+    if (!frame || type !== "withEffect") {
+      frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",
+        delay:num(first(child(node,"stCondLst"),"cond"),"delay")/1000};
+      (data.sequences[owner] ??= []).push(frame);
+    }
+    const step = entrance(data,frame.id);
+    const range = first(target,"pRg");
+    const kind = node.getAttribute("presetClass");
+    const repeat = num(node,"repeatCount",1000)/1000;
+    const duration = num(first(first(node,"cBhvr"),"cTn"),"dur",1)*repeat/1000;
+    const preset = num(node,"presetID");
+    for (const {id,content} of layers) {
+      if (kind === "emph" && preset === 35) {
+        step.changes[id] = {timing:{ease:"linear",duration,blinks:repeat}};
+        continue;
+      }
+      const show = kind !== "exit";
+      const timing = {ease:duration <= .001 ? "cut" : "linear",duration};
+      if (range) {
+        if (content.kind !== "text") continue;
+        const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
+        const initial = entrance(data,owner).changes[id] ??= {paragraphs:rows.map(() => 1)};
+        for (let i=num(range,"st");i<=Math.min(rows.length-1,num(range,"end"));i++) {
+          if (show) initial.paragraphs![i]=0;
+          rows[i]=Number(show);
+        }
+        paragraphs.add(id);
+        step.changes[id]={paragraphs:[...rows], timing};
+      } else {
+        if (show) entrance(data,owner).changes[id]={show:false};
+        const effect = preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade";
+        step.changes[id]={show,timing,[show?"appear":"disappear"]:effect};
+      }
+    }
+  }
+  // A later paragraph entrance must already be hidden on preceding builds.
+  for (const id of paragraphs.keys()) {
+    const rows = [...data.transitions[owner].changes[id].paragraphs!];
+    for (const frame of data.sequences[owner]) {
+      const patch = data.transitions[frame.id].changes[id];
+      if (!patch?.paragraphs) continue;
+      const next = patch.paragraphs;
+      patch.paragraphs = rows.map((v,i) => next[i] === -1 ? v : next[i]);
+      rows.splice(0,rows.length,...patch.paragraphs);
+    }
+  }
+}
+
+export function connect(data: Animation, from: Page, to: Page) {
+  const key = crypto.randomUUID(), target = to.sheet.id;
+  const advance = from.transition;
+  (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,
+    automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
+  const step = entrance(data,key);
+  const morph = first(to.transition,"morph");
+  const duration = num(to.transition,"p14:dur",morph ? 2000 : to.transition?.getAttribute("spd")==="slow" ? 1000 : 500)/1000;
+  step.duration = morph || first(to.transition,"fade") ? duration : 0;
+  step.ease = morph ? "ease" : step.duration ? "linear" : "cut";
+  step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
+  if (!morph) return;
+  const candidates = new Set(from.sheet.items);
+  for (const item of to.sheet.items) {
+    const identity = to.drawing.identities.get(item.id);
+    const exact = [...candidates].find(a => identity && from.drawing.identities.get(a.id) === identity);
+    const b = item.content;
+    const same = exact ?? [...candidates].filter(({content:a,style}) =>
+      a.kind === b.kind && (b.kind === "image" ? a.kind === "image" && a.src === b.src :
+        b.kind === "text" ? a.kind === "text" && a.text === b.text : style?.fill === item.style?.fill))
+      .sort((a,b) => Math.hypot(a.x-item.x,a.y-item.y)-Math.hypot(b.x-item.x,b.y-item.y))[0];
+    if (!same) continue;
+    candidates.delete(same);
+    step.morphs.push({from:same.id,to:item.id,mode:"move",matching:"content",unit:"textbox"});
+  }
+}

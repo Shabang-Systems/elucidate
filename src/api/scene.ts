@@ -1,4 +1,5 @@
 import { editLibrary, libraryEdit, type Library, type LibraryEdit } from "./templates";
+import type { SlideImport } from "./import/deck";
 import type { PdfImport } from "./media/import";
 import { transformSelection, type GroupResize, type SelectionTransform } from "./group-resize";
 import type { Animation, Pose } from "./animation";
@@ -36,7 +37,7 @@ export type Scene = {
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
-export type SceneEdit = LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
@@ -56,6 +57,22 @@ export type SceneEdit = LibraryEdit | { type: "setGradient"; id: string; gradien
 // Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
 export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
   if (libraryEdit(payload)) return editLibrary(state, payload);
+  if (payload.type === "importSlides") {
+    for (const [page, { id, items, pdf, ...slide }] of payload.pages.entries()) {
+      state.order.push(id);
+      state.slides[id] = { ...slide, children: items.map(item => item.id) };
+      for (const [index, { id: key, ...item }] of items.entries()) {
+        state.objectOrder.push(key);
+        state.objects[key] = { ...item, parent: id, ...(pdf && { pdf, pdfPage: page + 1, pdfIndex: index }) };
+      }
+    }
+    const animation = state.animation ??= structuredClone(payload.animation);
+    Object.assign(animation.sequences, payload.animation.sequences);
+    Object.assign(animation.transitions, payload.animation.transitions);
+    Object.assign(animation.introduced, payload.animation.introduced);
+    Object.assign(animation.slideLinks ??= {}, payload.animation.slideLinks);
+    return;
+  }
   if (payload.type === "importPdf") {
     for (const [pageNumber, page] of payload.pages.entries()) {
       for (const [pdfIndex, {id, ...item}] of page.items.entries()) {

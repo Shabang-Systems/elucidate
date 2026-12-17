@@ -137,6 +137,10 @@ pub(crate) enum Edit {
         size: Option<[f64; 2]>,
         source: String,
     },
+    ImportSlides {
+        pages: Vec<insert::Sheet>,
+        animation: animation::Animation,
+    },
     ImportPdf {
         src: String,
         pages: Vec<insert::Page>,
@@ -557,6 +561,56 @@ impl Scene {
                 absolute,
                 None,
             ),
+            Edit::ImportSlides { pages, animation } if !pages.is_empty() => {
+                for (index, page) in pages.into_iter().enumerate() {
+                    let origin = page.origin;
+                    if !origin.valid()
+                        || !Slide::valid_size(page.width, page.height)
+                        || page.name.as_ref().is_some_and(|n| n.contains(['\n', '\r']))
+                        || page
+                            .background
+                            .as_deref()
+                            .is_some_and(|c| !style::valid_color(c))
+                        || page
+                            .pdf
+                            .as_deref()
+                            .is_some_and(|s| !storage::valid_asset(s, true))
+                        || self.slides.contains_key(&page.id)
+                        || self.objects.contains_key(&page.id)
+                        || uuid::Uuid::try_parse(&page.id).is_err()
+                    {
+                        return Err("invalid_import");
+                    }
+                    self.order.push(page.id.clone());
+                    self.slides.insert(
+                        page.id,
+                        Arc::new(Slide {
+                            width: page.width,
+                            height: page.height,
+                            name: page.name,
+                            background: page.background,
+                            ..Slide::new(origin)
+                        }),
+                    );
+                    for (i, mut item) in page.items.into_iter().enumerate() {
+                        item.origin.x += origin.x;
+                        item.origin.y += origin.y;
+                        self.insert_item(
+                            item,
+                            origin,
+                            true,
+                            page.pdf.clone().map(|src| (src, index + 1, i)),
+                        )?;
+                    }
+                }
+                self.animation.sequences.extend(animation.sequences);
+                self.animation.transitions.extend(animation.transitions);
+                self.animation.slide_links.extend(animation.slide_links);
+                self.animation.introduced.extend(animation.introduced);
+                self.prune_groups();
+                self.validate_animation()?;
+                Ok(Change::AddSlide)
+            }
             Edit::ImportPdf { src, pages }
                 if storage::valid_asset(&src, true) && !pages.is_empty() =>
             {

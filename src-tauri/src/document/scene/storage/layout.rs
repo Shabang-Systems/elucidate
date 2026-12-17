@@ -111,7 +111,7 @@ impl Layout {
             .sections
             .iter()
             .filter_map(|s| layers.get(s.id.as_ref()?))
-            .map(|l| l.x.unwrap_or_default() + Slide::WIDTH + 120.)
+            .map(|l| l.x.unwrap_or_default() + l.width.unwrap_or(Slide::WIDTH) + 120.)
             .fold(0., f64::max);
         let mut scene = Scene {
             canvas_id: outline.canvas_id.clone(),
@@ -146,7 +146,8 @@ impl Layout {
             }
             if let Some(id) = &section.id {
                 let origin = if let Some(l) = layers.get(id) {
-                    if l.width != Some(Slide::WIDTH) || l.height != Some(1080.) {
+                    if !Slide::valid_size(l.width.unwrap_or_default(), l.height.unwrap_or_default())
+                    {
                         return Err(format!("layout.lisp: invalid slide size for {id}"));
                     }
                     Point {
@@ -159,6 +160,10 @@ impl Layout {
                     Point { x, y: 0. }
                 };
                 let mut slide = Slide::new(origin);
+                if let Some(layer) = layers.get(id) {
+                    slide.width = layer.width.unwrap_or(slide.width);
+                    slide.height = layer.height.unwrap_or(slide.height);
+                }
                 slide.opacity = layers.get(id).and_then(|l| l.opacity).unwrap_or(1.);
                 if !(0.0..=1.0).contains(&slide.opacity) {
                     return Err("invalid_opacity".into());

@@ -82,7 +82,7 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
   if (edit.type === "animate") return { ...base, animation: edit.animation };
   const scene = structuredClone(base);
   if (edit.type !== "pose") {
-    if (libraryEdit(edit) || !scene.animation || ["group", "ungroup", "stack", "deleteItems", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
+    if (libraryEdit(edit) || !scene.animation || ["group", "ungroup", "stack", "deleteItems", "importSlides", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
       editScene(scene, { payload: edit, type: "edit" });
       return scene;
     }

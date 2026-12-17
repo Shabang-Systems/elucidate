@@ -4,11 +4,14 @@ import { Provider } from "react-redux";
 import type { Scene } from "../api/scene";
 import { store } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
+import { readAsset } from "../api/media/assets";
+import { pageTransform } from "../api/media/pdf-layout";
+import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
 import { Stage } from "./stage";
 
-async function* pages(deck: Scene, builds: boolean) {
+async function* pages(deck: Scene, builds: boolean, vector: boolean) {
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-2000px;top:0;width:1920px;height:1080px;pointer-events:none";
   document.body.append(host);
@@ -18,6 +21,25 @@ async function* pages(deck: Scene, builds: boolean) {
       const last = deck.animation?.sequences[owner]?.length ?? 0;
       for (let index = builds ? 0 : last; index <= last; index++) {
         const cue = { ...beginning(deck), owner, index };
+        const slide = deck.slides[owner];
+        const { x, y, width, height } = slide;
+        // A source page with its original members and placement can travel
+        // through PDF export without flattening glyphs, profiles or vectors.
+        if (vector && !slide.background && !slide.gradient && deck.objects[slide.children[0]]?.pdf) {
+          const layers = playbackPose(deck, cue, owner)().slice(1);
+          const { pdf, pdfPage = 1 } = layers[0] ?? {};
+          if (pdf && layers.every(o => o.pdf === pdf && (o.pdfPage ?? 1) === pdfPage)) {
+            const { pdfSource } = await import("../api/media/pdf");
+            const { layout } = await pdfSource(pdf, pdfPage);
+            const m = pageTransform(layout, layers);
+            if (m && Math.abs(m.a-1)+Math.abs(m.b)+Math.abs(m.e-x)+Math.abs(m.f-y)+
+                Math.abs(width-layout.width)+Math.abs(height-layout.height) < .001) {
+              yield { pdf, pdfPage };
+              continue;
+            }
+          }
+        }
+        host.style.height = 1920 * height / width + "px";
         flushSync(() => root.render(<Provider store={store}><Stage deck={deck} cue={cue}/></Provider>));
         await document.fonts.ready;
         const deadline = performance.now() + 30000;
@@ -26,7 +48,8 @@ async function* pages(deck: Scene, builds: boolean) {
           if (performance.now() > deadline) throw new Error("asset_timeout");
         } while (host.querySelector("[data-asset-pending]"));
         if (host.querySelector("[data-asset-failed]")) throw new Error("asset_missing");
-        yield await snapshot(host.querySelector("svg")!);
+        const scale = Math.min(1920/width, 1920/height);
+        yield { width, height, data: await snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale)) };
       }
     }
   } finally {
@@ -39,18 +62,37 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
   if (format === "pdf") {
     const { PDFDocument } = await import("../../vendor/export/pdf-lib.mjs");
     const doc = await PDFDocument.create();
-    for await (const page of pages(deck, builds)) {
-      const art = await doc.embedPng(page);
-      doc.addPage([960, 540]).drawImage(art, { width: 960, height: 540 });
+    const sources = new Map<string, InstanceType<typeof PDFDocument>>();
+    for await (const page of pages(deck, builds, true)) {
+      if (page.pdf) {
+        let original = sources.get(page.pdf);
+        if (!original) {
+          original = await PDFDocument.load(await (await readAsset(page.pdf)).arrayBuffer());
+          sources.set(page.pdf, original);
+        }
+        const [copy] = await doc.copyPages(original,[page.pdfPage-1]);
+        doc.addPage(copy);
+        continue;
+      }
+      if (!page.data) throw new Error("empty_page");
+      const art = await doc.embedPng(page.data);
+      const {width,height} = page;
+      doc.addPage([width,height]).drawImage(art, {width,height});
     }
     return doc.save();
   }
   const { default: Presentation } = await import("../../vendor/export/pptxgen.mjs");
   const doc = new Presentation();
   doc.author = STRINGS.files.name;
-  doc.layout = "LAYOUT_WIDE";
-  for await (const data of pages(deck, builds)) {
-    doc.addSlide().addImage({ data, x: 0, y: 0, w: 40 / 3, h: 7.5 });
+  const first = deck.slides[deck.order[0]];
+  const width = 40/3, height = width*first.height/first.width;
+  doc.defineLayout({name:"deck",width,height});
+  doc.layout = "deck";
+  for await (const page of pages(deck, builds, false)) {
+    if (!page.data) throw new Error("empty_page");
+    const scale = Math.min(width/page.width,height/page.height);
+    const w = page.width*scale, h = page.height*scale;
+    doc.addSlide().addImage({ data: page.data, x: (width-w)/2, y: (height-h)/2, w, h });
   }
   return new Uint8Array(await doc.write({ outputType: "arraybuffer" }));
 }

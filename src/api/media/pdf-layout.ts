@@ -29,6 +29,8 @@ export function pageTransform(layout: Layout, members: Item[]) {
     if (
       item.pdfIndex !== i ||
       item.show === false ||
+      style?.radius || (style?.effect && style.effect !== "none") || (style?.blend && style.blend !== "normal") ||
+      (style?.gradient && style.gradient.kind !== "none") ||
       item.frame ||
       item.content?.kind !== ref.content.kind ||
       !near(item.width, scale * ref.width) ||

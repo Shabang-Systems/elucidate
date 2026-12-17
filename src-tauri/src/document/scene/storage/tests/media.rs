@@ -13,7 +13,10 @@ fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
     let raw = Files::read(&f.0.root).unwrap();
     assert!(raw.org.contains("[[file:assets/still.png]]"));
     assert!(raw.org.contains("#+begin_src html\n<style>\n,*"));
-    assert!(raw.org.contains(&format!("\\begin{{equation*}}\n{math}\n\\end{{equation*}}")));
+    assert!(
+        raw.org
+            .contains(&format!("\\begin{{equation*}}\n{math}\n\\end{{equation*}}"))
+    );
     assert!(!raw.lisp.contains("<style>"));
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
@@ -140,4 +143,56 @@ fn existing_pdf_members_keep_source_indices_when_restacked() {
     let scene = &loaded.history.current().scene;
     assert_eq!(scene.object_order[0], ids[1]);
     assert_eq!(scene.objects[&ids[1]].pdf_index, Some(1));
+}
+
+#[test]
+fn imported_sheets_round_trip_as_one_edit() {
+    let mut f = Fixture::new();
+    let id = Uuid::new_v4().to_string();
+    let object = Uuid::new_v4().to_string();
+    let edit = json!({"type":"importSlides","animation":{"sequences":{},"transitions":{},"introduced":{}},
+        "pages":[{"id":id,"x":100,"y":100,"width":612,"height":792,"pdf":"assets/file.pdf",
+        "items":[{"id":object,"x":12,"y":30,"width":25,"height":40,"content":{"kind":"rectangle"}}]}]});
+    f.edit(edit);
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    assert_eq!(scene.slides[&id].height, 792.);
+    assert_eq!(scene.objects[&object].local.x, 12.);
+    assert_eq!(scene.objects[&object].pdf_page, Some(1));
+    f.0.history.undo();
+    assert!(f.0.history.current().scene.order.is_empty());
+}
+
+#[test]
+fn local_import_fixture() {
+    let Ok(file) = std::env::var("ELUCIDATE_IMPORT_FIXTURE") else {
+        return;
+    };
+    let mut f = Fixture::new();
+    f.edit(serde_json::from_slice(&fs::read(file).unwrap()).unwrap());
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    let source = &f.0.history.current().scene;
+    assert_eq!(scene.order, source.order);
+    assert_eq!(scene.object_order.len(), source.object_order.len());
+    assert_eq!(
+        scene.animation.sequences.len(),
+        source.animation.sequences.len()
+    );
+    assert_eq!(
+        scene.animation.slide_links.len(),
+        source.animation.slide_links.len()
+    );
+    for (id, step) in &source.animation.transitions {
+        assert_eq!(
+            scene.animation.transitions[id].morphs.len(),
+            step.morphs.len()
+        );
+        assert_eq!(
+            scene.animation.transitions[id].changes.len(),
+            step.changes.len()
+        );
+    }
 }

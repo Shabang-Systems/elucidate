@@ -42,6 +42,12 @@ impl Slide {
         }
     }
 
+    pub fn valid_size(width: f64, height: f64) -> bool {
+        [width, height]
+            .into_iter()
+            .all(|n| (1.0..=100000.0).contains(&n))
+    }
+
     pub fn contains(&self, point: Point) -> bool {
         (self.origin.x..self.origin.x + self.width).contains(&point.x)
             && (self.origin.y..self.origin.y + self.height).contains(&point.y)

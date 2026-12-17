@@ -65,6 +65,7 @@ impl Scene {
             | Edit::Ungroup { .. }
             | Edit::Stack { .. }
             | Edit::DeleteItems { .. }
+            | Edit::ImportSlides { .. }
             | Edit::AddSlide { .. }
             | Edit::MoveSlide { .. }
             | Edit::RenameSlide { .. } => return self.apply(edit),

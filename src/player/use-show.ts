@@ -9,6 +9,7 @@ export function useShow(deck: Scene, exit: () => void) {
   const [history, visit] = useState(() => [beginning(deck)]);
   const [branch, choose] = useState(0);
   const [black, blank] = useState(false);
+  const [review, hold] = useState(false);
   const [progress, seek] = useState(1);
   const current = history[history.length - 1];
   const options = useMemo(() => successors(deck, current), [deck, current]);
@@ -19,6 +20,7 @@ export function useShow(deck: Scene, exit: () => void) {
     if (command === "blackout") return blank(value => !value);
     if (command === "branch" && running) return;
     if (command === "branch") return choose(i => (i + 1) % Math.max(1, options.length));
+    hold(command === "previous");
     blank(false);
     seek(1);
     if (command === "next" && running) return;
@@ -26,13 +28,13 @@ export function useShow(deck: Scene, exit: () => void) {
     if (command === "restart") visit([beginning(deck)]);
     else if (command === "previous") visit(h => h.length > 1 ? h.slice(0, -1) : h);
     else if (next) {
-      visit(h => [...h, next]);
+      visit(h => [...h.slice(-4095), next]);
       if (next.duration || next.delay) seek(0);
     }
   }, [deck, exit, next, running, options.length]);
   useEffect(() => {
     if (!running) {
-      if (!next?.automatic || black || options.length !== 1) return;
+      if (review || !next?.automatic || black || options.length !== 1) return;
       const timer = setTimeout(() => send("next"), 16);
       return () => clearTimeout(timer);
     }
@@ -45,7 +47,7 @@ export function useShow(deck: Scene, exit: () => void) {
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [current, running, next, send, running ? false : black, options.length]);
+  }, [current, running, next, send, review, running ? false : black, options.length]);
   const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
     [current, next, options, black, history.length]);
   return { monitor, progress, send };
