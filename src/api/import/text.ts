@@ -33,8 +33,10 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const l = inset("lIns",91440), t = inset("tIns",45720);
   const width = Math.max(1,box.width-l-inset("rIns",91440));
   const height = Math.max(1,box.height-t-inset("bIns",45720));
+  const autoFit = child(bodyProps.find(Boolean), "normAutofit");
+  const fontScale = scale * num(autoFit, "fontScale", 100000) / 100000;
   const fallback = palette.paint(first(chain[0],"fontRef"),palette.paint(first(theme,"dk1"),"#000000"));
-  const base = readRun(runs, scale, palette, fallback);
+  const base = readRun(runs, fontScale, palette, fallback);
   const { size, fill, bold, italic, underline, strikethrough } = base;
   const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
   const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
@@ -77,7 +79,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       if (text.length === start) continue;
       const props = child(run,"rPr");
       const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
-      const current = readRun(inherited, scale, palette, fallback);
+      const current = readRun(inherited, fontScale, palette, fallback);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
       if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
     }

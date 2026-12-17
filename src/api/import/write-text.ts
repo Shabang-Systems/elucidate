@@ -1,0 +1,49 @@
+import type { Typography } from "../style";
+import { hasFormat } from "../text-format";
+import { textParts } from "../text-runs";
+import { child } from "./xml";
+import { property, writeFill } from "./write-paint";
+
+export type Lettering = { scale: number; type: Typography; fill: string; font?: string };
+
+// Preserve paragraph offsets in UTF-16, but never break an inserted
+// supplementary character across two XML nodes.
+export function runEnd(line: string, start: number, length: number) {
+  const edge = Math.min(line.length, start + length);
+  return edge > start && /[\uD800-\uDBFF]/.test(line[edge - 1]) && /[\uDC00-\uDFFF]/.test(line[edge])
+    ? edge + 1 : edge;
+}
+
+// Split at the union of the original and edited run boundaries. Keep language,
+// hyperlink and proofing properties on each piece of the original run.
+export function writeLine(paragraph: Element, line: string, offset: number, format?: Lettering) {
+  const runs = Array.from(paragraph.children).filter(n => n.localName === "r");
+  if (child(paragraph, "fld") || child(paragraph, "br") || (!runs.length && line)) return false;
+  let start = 0;
+  for (const [index, run] of runs.entries()) {
+    const text = child(run, "t");
+    if (!text) return false;
+    const end = index === runs.length - 1 ? line.length : runEnd(line, start, text.textContent?.length ?? 0);
+    if (!format) text.textContent = line.slice(start, end);
+    else {
+      const { type, scale } = format;
+      for (const part of textParts(type.runs, offset + start, offset + end)) {
+        const piece = run.cloneNode(true) as Element;
+        child(piece, "t")!.textContent = line.slice(part.start - offset, part.end - offset);
+        const props = property(piece, "rPr", []);
+        props.setAttribute("b", (part.bold ?? hasFormat(type, "bold")) ? "1" : "0");
+        props.setAttribute("i", (part.italic ?? hasFormat(type, "italic")) ? "1" : "0");
+        props.setAttribute("u", (part.underline ?? type.underline) ? "sng" : "none");
+        props.setAttribute("strike", (part.strikethrough ?? type.strikethrough) ? "sngStrike" : "noStrike");
+        props.setAttribute("sz", String(Math.round((part.size ?? type.size) / (127 * scale))));
+        writeFill(props, part.fill ?? format.fill);
+        if (format.font) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
+          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", format.font);
+        run.before(piece);
+      }
+      run.remove();
+    }
+    start = end;
+  }
+  return true;
+}

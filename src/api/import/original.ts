@@ -40,9 +40,30 @@ type Layer = Scene["objects"][string];
 
 
 function revise(change: Revision, address: Address, before: Layer, after: Layer) {
-  const { x, y, width, height, rotation, content, ...rest } = after;
-  const { x: ox, y: oy, width: ow, height: oh, rotation: angle, content: previous, ...original } = before;
+  const { x, y, width, height, rotation, content, style, ...rest } = after;
+  const { x: ox, y: oy, width: ow, height: oh, rotation: angle, content: previous, style: saved, ...original } = before;
   if (!equivalent(original, rest)) return false;
+  if (!equivalent(saved, style)) {
+    if (!style || !saved || !address.space) return false;
+    const [a, b] = address.space.axes;
+    const scale = Math.hypot(a, b);
+    if (!scale) return false;
+    const { fill, stroke, strokeWidth, typography: type } = style;
+    if (content.kind === "text" && type && saved.typography) {
+      const { font, face, size, underline, strikethrough, runs } = type;
+      const editable = { ...saved.typography, font, face, size, underline, strikethrough, runs };
+      if (!equivalent({ ...saved, fill }, { ...style, typography: saved.typography }) ||
+          !equivalent(editable, { ...type, runs, underline, strikethrough })) return false;
+      change.text = content.text;
+      change.lettering = { fill, type, scale, font: font === saved.typography.font ? undefined : font };
+    } else {
+      if (!["rectangle", "path", "circle"].includes(content.kind) ||
+          !equivalent({ ...saved, fill, stroke, strokeWidth }, style)) return false;
+      if (saved.fill !== fill) change.fill = fill;
+      if (saved.stroke !== stroke || (!saved.strokeWidth && strokeWidth)) change.stroke = stroke;
+      if (saved.strokeWidth !== strokeWidth) change.weight = Math.round(strokeWidth / scale);
+    }
+  }
   if (!equivalent(previous, content)) {
     if (previous.kind !== "text" || content.kind !== "text") return false;
     change.text = content.text;

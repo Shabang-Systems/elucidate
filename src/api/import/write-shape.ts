@@ -1,21 +1,24 @@
+import { writeLine, type Lettering } from "./write-text";
+import { property, writeFill } from "./write-paint";
 import { child } from "./xml";
 import type { placement } from "./placement";
 
-export type Revision = { box?: ReturnType<typeof placement>; text?: string };
+export type Revision = { box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
+  const props = child(shape, "spPr");
+  if (!props) return false;
+  if (change.fill) writeFill(props, change.fill);
+  if (change.stroke || change.weight !== undefined) {
+    const line = property(props, "ln", ["xfrm", "prstGeom", "custGeom", "solidFill", "gradFill", "noFill", "pattFill", "blipFill", "grpFill"]);
+    if (change.stroke) writeFill(line, change.stroke);
+    if (change.weight !== undefined) line.setAttribute("w", String(change.weight));
+  }
   if (change.box) {
     const box = change.box;
-    const props = child(shape, "spPr");
-    if (!props) return false;
-    const drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
-    const element = (name: string) => shape.ownerDocument!.createElementNS(drawing, "a:" + name);
-    const transform = child(props, "xfrm") ?? element("xfrm");
-    const offset = child(transform, "off") ?? element("off");
-    const extent = child(transform, "ext") ?? element("ext");
-    if (!transform.parentNode) props.prepend(transform);
-    if (!offset.parentNode) transform.prepend(offset);
-    if (!extent.parentNode) transform.append(extent);
+    const transform = property(props, "xfrm", []);
+    const offset = property(transform, "off", []);
+    const extent = property(transform, "ext", ["off"]);
     offset.setAttribute("x", String(box.x));
     offset.setAttribute("y", String(box.y));
     extent.setAttribute("cx", String(box.width));
@@ -25,18 +28,20 @@ export function writeShape(shape: Element, change: Revision) {
   if (change.text === undefined) return true;
   const body = child(shape,"txBody");
   if (!body) return false;
+  // Edited runs already carry their effective point size. PowerPoint would
+  // apply the original fitting reduction a second time when reopening.
+  if (change.lettering) {
+    const bodyProps = child(body, "bodyPr");
+    const fit = child(bodyProps, "normAutofit");
+    if (fit) fit.replaceWith(body.ownerDocument.createElementNS(fit.namespaceURI, "a:noAutofit"));
+  }
   const lines = change.text.split("\n");
   const paragraphs = Array.from(body.children).filter(p=>p.localName==="p");
   if (lines.length!==paragraphs.length) return false;
-  for (const [i,p] of paragraphs.entries()) {
-    const runs = Array.from(p.getElementsByTagNameNS("*","t"));
-    if (!runs.length && lines[i]) return false;
-    let start = 0;
-    for (const [j,run] of runs.entries()) {
-      const end = j===runs.length-1 ? lines[i].length : start+(run.textContent?.length ?? 0);
-      run.textContent = lines[i].slice(start,end);
-      start=end;
-    }
+  let offset = 0;
+  for (const [i, paragraph] of paragraphs.entries()) {
+    if (!writeLine(paragraph, lines[i], offset, change.lettering)) return false;
+    offset += lines[i].length + 1;
   }
   return true;
 }

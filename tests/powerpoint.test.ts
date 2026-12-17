@@ -83,3 +83,17 @@ test("group axes convert slide deltas back into local units, retaining shape ins
   });
   expect(placement(space, before, { ...before, x: 10, width: 480 })).toMatchObject({ x: 75, y: 100, width: 250 });
 });
+
+import { runEnd } from "../src/api/import/write-text";
+import { textParts } from "../src/api/text-runs";
+
+test("PowerPoint runs preserve emoji and inline emphasis across source run boundaries", () => {
+  const line = "a🙂bcd";
+  const edge = runEnd(line, 0, 2);
+  expect(line.slice(0, edge)).toBe("a🙂");
+  expect(runEnd(line, edge, 20)).toBe(line.length);
+  const marks = [{ start: 1, end: 4, fill: "#3E7CB1", size: 40, underline: true }];
+  const pieces = [...textParts(marks, 0, edge), ...textParts(marks, edge, line.length)];
+  expect(pieces.map(p => line.slice(p.start, p.end))).toEqual(["a", "🙂", "b", "cd"]);
+  expect(pieces.filter(p => p.underline).map(p => p.size)).toEqual([40, 40]);
+});
