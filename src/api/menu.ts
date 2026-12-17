@@ -1,8 +1,8 @@
 import { chooseImport } from "./import/picker";
-import { groupItem, viewCommands, insertMenu } from "./tool-menu";
+import { editorCommand, groupItem, viewCommands, insertMenu } from "./tool-menu";
 import { chooseExport } from "./presentation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { chooseDecks, showTemplates } from "./workspace";
+import { chooseDecks } from "./workspace";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { setDesk } from "./cels/studio";
 import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
@@ -90,10 +90,11 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
         action: joinSelection,
       });
       await item.insert(join, 3);
-      await item.insert({ text: STRINGS.templates.title, action: () => {
-        const { slides, studio } = store.getState();
-        if (!studio.enabled && slides.viewport.selection.ids.length === 1) store.dispatch(showTemplates(slides.viewport.selection.ids[0]));
-      } }, 4);
+      await item.insert({
+        text: STRINGS.templates.title,
+        accelerator: accelerator(SHORTCUTS.views.editor.templates),
+        action: () => window.dispatchEvent(new CustomEvent(editorCommand, { detail: "templates" })),
+      }, 4);
       await item.insert(await groupItem("group"), 5);
       await item.insert(await groupItem("ungroup"), 6);
       let enabled = false;

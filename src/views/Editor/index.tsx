@@ -99,26 +99,28 @@ export default function Editor() {
 
   useHotkeys(SHORTCUTS.views.editor.present, () => void runPresentation("present"), options);
   useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
+  const openTemplates = (event: Event) => {
+    if (templateTarget || gesture || selection.ids.length > 1 || document.querySelector("dialog[open], :popover-open")) return;
+    const target = selection.ids[0] ?? slideUnderPointer(true);
+    if (!target) return;
+    event.preventDefault();
+    dispatch(showTemplates(target));
+  };
   useEffect(() => {
     const run = (event: Event) => {
       const action = (event as CustomEvent).detail;
       if (action === "animation") toggle();
+      else if (action === "templates") openTemplates(event);
       else if (action === "present") void runPresentation(action);
       else if (!enabled) media.choose(action);
     };
     window.addEventListener(editorCommand, run);
     return () => window.removeEventListener(editorCommand, run);
-  }, [media, toggle, enabled]);
-  useHotkeys(SHORTCUTS.views.editor.templates, event => {
-    const target = selection.ids[0] ?? slideUnderPointer(true);
-    if (!target) return;
-    event.preventDefault();
-    dispatch(showTemplates(target));
-  }, {
+  }, [media, toggle, enabled, openTemplates]);
+  useHotkeys(SHORTCUTS.views.editor.templates, openTemplates, {
     ...options, preventDefault: false, enableOnContentEditable: !!selection.ids.length, enableOnFormTags: !!selection.ids.length,
-    enabled: !templateTarget && !gesture && selection.ids.length <= 1,
-    ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey || !!document.querySelector("dialog[open], :popover-open"),
-  }, [selection.ids, slideUnderPointer]);
+    ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey,
+  }, [openTemplates]);
   useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });
   useHotkeys(SHORTCUTS.views.editor.toggleTree, () => dispatch(showTree(!treeOpen)), { ...options, enabled: isTauri() });
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {

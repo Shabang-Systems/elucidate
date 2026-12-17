@@ -64,7 +64,7 @@ export function Templates({ id }: { id: string }) {
     className="m-auto w-[32rem] max-w-[92vw] rounded-xl border border-tray-edge bg-tray text-sm text-tray-icon shadow-tray backdrop:bg-black/10">
     <div className="flex items-center gap-2 border-b border-control-edge px-3 py-2">
       <input autoFocus role="combobox" aria-controls="templates" aria-expanded aria-label={s.title} placeholder={s.search}
-        className="min-w-0 flex-1 outline-none" value={query} onChange={e => { search(e.target.value); select(0); }}
+        className="min-w-0 flex-1 font-semibold outline-none" value={query} onChange={e => { search(e.target.value); select(0); }}
         onKeyDown={e => {
           if (e.nativeEvent.isComposing || !count) return;
           const keys = SHORTCUTS.components.templates;
