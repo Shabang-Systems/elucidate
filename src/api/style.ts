@@ -4,6 +4,8 @@ export type Cap = "flat" | "round" | "square" | "arrow" | "triangle" | "dot" | "
 export type TextRun = {
   start: number;
   end: number;
+  fill?: string;
+  size?: number;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;

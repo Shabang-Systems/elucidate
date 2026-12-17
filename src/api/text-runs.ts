@@ -4,6 +4,8 @@ import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 export type Marks = Omit<TextRun, "start" | "end">;
 const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough"];
 
+const attributes = [...formats, "fill", "size"] as const;
+
 export function runType(base: Typography, marks: Marks): Typography {
   let type = base;
   for (const key of formats) {
@@ -41,9 +43,9 @@ export function replaceRuns(runs: TextRun[], start: number, end: number, length:
   const result: TextRun[] = [];
   const delta = length - (end - start);
   const append = (part: TextRun) => {
-    if (part.end <= part.start || !formats.some(k => part[k] !== undefined)) return;
+    if (part.end <= part.start || !attributes.some(k => part[k] !== undefined)) return;
     const last = result[result.length - 1];
-    if (last?.end === part.start && formats.every(k => last[k] === part[k])) last.end = part.end;
+    if (last?.end === part.start && attributes.every(k => last[k] === part[k])) last.end = part.end;
     else result.push({ ...part });
   };
   for (const run of runs) if (run.start < start) append({ ...run, end: Math.min(run.end, start) });

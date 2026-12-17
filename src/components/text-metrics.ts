@@ -51,6 +51,8 @@ export function renderRuns(parent: HTMLElement, text: string, type: Typography, 
     const span = document.createElement("span");
     const face = runType(type, part);
     Object.assign(span.style, fontFace(face), { textDecorationLine: textDecorationLine(face) });
+    if (part.fill) span.style.color = part.fill;
+    if (part.size) span.style.fontSize = part.size + "px";
     span.textContent = text.slice(part.start - offset, part.end - offset);
     return span;
   });

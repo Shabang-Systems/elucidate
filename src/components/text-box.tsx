@@ -134,9 +134,9 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
               const face = runType(type, part);
               const value = visible.slice(part.start, part.end);
               const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
-              return <span key={part.start} style={{ ...fontFace(face), textDecorationLine: textDecorationLine(face) }}>
+              return <span key={part.start} style={{ ...fontFace(face), color: part.fill, fontSize: part.size, textDecorationLine: textDecorationLine(face) }}>
                 {paragraphs?.length ? value.split("\n").map((line, index) =>
-                  <span key={index} style={textPaint(appearance, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
+                  <span key={index} style={textPaint(part.fill ? { ...appearance, fill: part.fill } : appearance, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
               </span>;
             }) : STRINGS.editor.text}
           </div>

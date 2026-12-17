@@ -127,6 +127,10 @@ pub(crate) struct TextRun {
     pub(super) start: usize,
     pub(super) end: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
+    fill: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    size: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     bold: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     italic: Option<bool>,
@@ -189,7 +193,11 @@ impl Object {
         }
         match (&self.content, &style.typography) {
             (Content::Text { .. }, Some(t))
-                if t.runs.iter().all(|r| r.start < r.end)
+                if t.runs.iter().all(|r| {
+                    r.start < r.end
+                        && r.fill.as_deref().is_none_or(valid_color)
+                        && r.size.is_none_or(|n| (1.0..=1024.0).contains(&n))
+                })
                     && t.runs.windows(2).all(|w| w[0].end <= w[1].start)
                     && !t.font.trim().is_empty()
                     && t.font.len() <= 1024

@@ -18,3 +18,10 @@ test("selection across an unstyled gap keeps only shared formatting", () => {
   expect(selectionType(type, runs, 0, 4).face).toBe("regular");
   expect(selectionType(type, runs, 0, 4).underline).toBe(false);
 });
+
+test("replacing text preserves distinct imported color and size runs", () => {
+  const runs = [{ start: 0, end: 2, fill: "#B9314F" }, { start: 2, end: 4, size: 24 }];
+  expect(replaceRuns(runs, 1, 3, 2, [
+    { start: 1, end: 2, fill: "#B9314F" }, { start: 2, end: 3, size: 24 },
+  ])).toEqual(runs);
+});
