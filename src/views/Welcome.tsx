@@ -20,7 +20,7 @@ export default function Welcome() {
   },[]);
   return <main className="grid h-dvh place-items-center overflow-auto bg-canvas px-6 py-12 text-ink">
     <section className="w-full max-w-[30rem]">
-      <h1 className="mb-7 text-[2rem] font-semibold tracking-tight">{labels.name}</h1>
+      <h1 className="mb-7 flex items-center gap-3 text-[2rem] font-semibold tracking-tight"><span aria-hidden="true" className="size-4 bg-ocean" />{labels.name}</h1>
       <div className="grid grid-cols-2 gap-3">
         {([FilePlus2, FolderOpen] as const).map((Icon,i) => <button key={i} disabled={busy}
           onClick={() => dispatch(chooseDecks(!i))}
