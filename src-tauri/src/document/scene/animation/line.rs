@@ -38,6 +38,15 @@ impl Line {
 // Normalized corners can swap in both axes. Interpolating them independently
 // collapses the shaft at halfway, leaving a floating arrowhead.
 pub(super) fn interpolate(start: &Value, end: &Value, t: f64, sample: &mut Value) {
+    // Moving an unchanged shaft needs no refit, especially for subpixel lines.
+    if t == 0.
+        || t == 1.
+        || (start["width"] == end["width"]
+            && start["height"] == end["height"]
+            && start["content"]["nodes"] == end["content"]["nodes"])
+    {
+        return;
+    }
     let (Some(a), Some(b)) = (Line::read(start), Line::read(end)) else {
         return;
     };

@@ -14,6 +14,9 @@ function linePose(item: Item) {
 
 // Browser preview follows the native line sampler, including fixed-end pivots.
 export function interpolateLine(start: Item, end: Item, t: number) {
+  if (t === 0 || t === 1) return;
+  if (start.width === end.width && start.height === end.height && start.content.kind === "path" &&
+    end.content.kind === "path" && start.content.nodes === end.content.nodes) return;
   const a = linePose(start), b = linePose(end);
   if (!a || !b) return;
   const tailFixed = a.tail.x === b.tail.x && a.tail.y === b.tail.y;

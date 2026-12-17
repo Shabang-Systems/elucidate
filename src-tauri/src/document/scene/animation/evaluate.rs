@@ -232,6 +232,7 @@ impl Animation {
             }
             Connection::solve(&links, values)?;
             if let Some(prev) = prev {
+                let centers = super::group_motion::centers(&prev, values, transition, t);
                 for (id, value) in values.iter_mut() {
                     let old = &prev[id];
                     let change = transition.and_then(|step| step.changes.get(id));
@@ -241,6 +242,10 @@ impl Animation {
                     }
                     let mut sample = mix(old, value, t);
                     super::line::interpolate(old, value, t, &mut sample);
+                    if let Some(p) = centers.get(id) {
+                        sample["x"] = json!(p.x - sample["width"].as_f64().unwrap() / 2.);
+                        sample["y"] = json!(p.y - sample["height"].as_f64().unwrap() / 2.);
+                    }
                     *value = sample;
                     if let Some(patch) = change {
                         for axis in ["x", "y"] {

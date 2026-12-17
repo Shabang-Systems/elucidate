@@ -22,34 +22,44 @@ impl Transform {
     }
 }
 
+pub(super) fn bounds_of(boxes: impl Iterator<Item = (Point, f64, f64, f64)>) -> [f64; 4] {
+    let (mut left, mut top, mut right, mut bottom) = (
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    );
+    for (p, width, height, angle) in boxes {
+        let (sin, cos) = angle.to_radians().sin_cos();
+        let w = cos.abs() * width + sin.abs() * height;
+        let h = sin.abs() * width + cos.abs() * height;
+        left = left.min(p.x + (width - w) / 2.);
+        top = top.min(p.y + (height - h) / 2.);
+        right = right.max(p.x + (width + w) / 2.);
+        bottom = bottom.max(p.y + (height + h) / 2.);
+    }
+    [left, top, right, bottom]
+}
+
 impl Scene {
     pub(super) fn selection_bounds(&self, ids: &HashSet<String>) -> Result<[f64; 4], &'static str> {
         if ids.is_empty() {
             return Err("invalid_selection");
         }
-        let (mut left, mut top, mut right, mut bottom) = (
-            f64::INFINITY,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::NEG_INFINITY,
-        );
-        for id in ids {
-            let o = self.objects.get(id).ok_or("unknown_object")?;
-            let p = self.world_origin(o, Point::default());
-            let angle = if matches!(o.content, Content::Circle { .. }) {
-                0.
-            } else {
-                o.playback.rotation
-            };
-            let (sin, cos) = angle.to_radians().sin_cos();
-            let w = cos.abs() * o.width + sin.abs() * o.height;
-            let h = sin.abs() * o.width + cos.abs() * o.height;
-            left = left.min(p.x + (o.width - w) / 2.);
-            top = top.min(p.y + (o.height - h) / 2.);
-            right = right.max(p.x + (o.width + w) / 2.);
-            bottom = bottom.max(p.y + (o.height + h) / 2.);
-        }
-        Ok([left, top, right, bottom])
+        let boxes = ids
+            .iter()
+            .map(|id| {
+                let o = self.objects.get(id).ok_or("unknown_object")?;
+                let p = self.world_origin(o, Point::default());
+                let angle = if matches!(o.content, Content::Circle { .. }) {
+                    0.
+                } else {
+                    o.playback.rotation
+                };
+                Ok((p, o.width, o.height, angle))
+            })
+            .collect::<Result<Vec<_>, &'static str>>()?;
+        Ok(bounds_of(boxes.into_iter()))
     }
 
     // Translation and rotation are deltas. Opacity sets a common value even for a mixed selection.

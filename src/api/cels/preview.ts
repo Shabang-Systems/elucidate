@@ -2,6 +2,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { connections, emptyAnimation, entrance, type Animation } from "../animation";
 import { editScene, type Scene, type SceneEdit } from "../scene";
 import { assignField, changedFields, field, mergeFields, properties } from "./values";
+import { groupCenters } from "./group-motion";
 import { interpolateLine } from "./line";
 import type { Cursor } from "./studio";
 
@@ -33,6 +34,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
       if (objects[m.to]) objects[m.to] = { ...objects[m.to], show: true };
     }
     const p = key === target ? progress : 1;
+    const centers = groupCenters(objects, t, p);
     for (const [id, { motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
@@ -42,6 +44,11 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
       if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
         const end = { ...start, ...mergeFields(properties(start), change) };
         Object.assign(item, interpolateLine(start, end, p));
+      }
+      const center = centers.get(id);
+      if (center) {
+        item.x = center.x - item.width / 2;
+        item.y = center.y - item.height / 2;
       }
       if (motion) {
         item.x += 2 * p * (1 - p) * motion.x;

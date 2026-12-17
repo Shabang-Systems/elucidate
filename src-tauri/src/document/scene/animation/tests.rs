@@ -420,3 +420,48 @@ fn selection_turns_about_its_center_and_opacity_is_keyed_independently() {
     assert_eq!(end.slides["s"].opacity, 0.2);
     assert_eq!(scene.slides["s"].opacity, 1.);
 }
+
+#[test]
+fn grouped_tick_stays_on_the_rim_through_a_turn() {
+    let (mut scene, [key, ..]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"tick","origin":{"x":149.75,"y":95},
+        "width":0.5,"height":10,"content":{"kind":"path","tool":"line","closed":false,
+        "nodes":[{"x":0.5,"y":0},{"x":0.5,"y":1}]}}),
+    );
+    apply(
+        &mut scene,
+        json!({"type":"group","id":Uuid::new_v4().to_string(),"ids":["a","tick"]}),
+    );
+    apply(
+        &mut scene,
+        json!({"type":"pose","owner":"s","index":1,
+        "edit":{"type":"transformSelection","ids":["a","tick"],"field":"rotation","value":-94}}),
+    );
+    for i in 0..=20 {
+        let t = i as f64 / 20.;
+        let frame = scene.evaluate("s", 1, t).unwrap();
+        let ring = &frame.objects["a"];
+        let tick = &frame.objects["tick"];
+        assert_eq!(tick.width, 0.5);
+        let x = tick.local.x + tick.width / 2. - ring.local.x - 50.;
+        let y = tick.local.y + tick.height / 2. - ring.local.y - 50.;
+        let angle = (-94. * t).to_radians();
+        assert!((x - 50. * angle.sin()).abs() < 1e-8);
+        assert!((y + 50. * angle.cos()).abs() < 1e-8);
+    }
+    // A separate edit to the tick must not be forced back onto the circle.
+    let patch = scene
+        .animation
+        .transitions
+        .get_mut(&key)
+        .unwrap()
+        .changes
+        .get_mut("tick")
+        .unwrap();
+    patch["x"] = json!(180.);
+    let mid = scene.evaluate("s", 1, 0.5).unwrap();
+    let tick = &mid.objects["tick"];
+    assert!((tick.local.x + tick.width / 2. - (150. + 180.25) / 2.).abs() < 1e-8);
+}

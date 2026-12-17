@@ -183,3 +183,25 @@ test("a reversing arrow keeps its length and pivots around a fixed endpoint", ()
   expect(pivot.x + pivot.width).toBeCloseTo(150);
   expect(pivot.y).toBeCloseTo(140);
 });
+
+test("a nested group turns and scales together while its neighbor stays still", () => {
+  const scene = document();
+  scene.objects.a.groups = ["outer"];
+  for (const [id, x] of [["left", 0], ["right", 100]] as const) {
+    scene.objects[id] = { parent: "s", x, y: 0, width: 20, height: 20, rotation: 0,
+      groups: ["outer", "inner"], content: { kind: "circle" } };
+    scene.objectOrder.push(id);
+  }
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  const step = entrance(animation, animation.sequences.s[0].id);
+  step.changes.left = { x: 40, y: -110, width: 40, height: 40, rotation: 90 };
+  step.changes.right = { x: 40, y: 90, width: 40, height: 40, rotation: 90 };
+  const cursor = { owner: "s", index: 1 };
+  const { left, right, a } = previewScene({ ...scene, animation }, cursor, 0.5).objects;
+  expect(Math.hypot(right.x - left.x, right.y - left.y)).toBeCloseTo(150);
+  expect(left.rotation).toBe(45);
+  expect(a).toEqual(scene.objects.a);
+  step.changes.left.x = 140;
+  expect(previewScene({ ...scene, animation }, cursor, 0.5).objects.left.x).toBe(70);
+});

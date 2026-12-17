@@ -6,10 +6,13 @@ type Span = [Point[], Point[]];
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export const mix = (a: number, b: number, t: number) => a + t * (b - a);
 
-export function mixAngle(from: number, to: number, t: number) {
-  if (t === 1) return to;
+export function shortestTurn(from: number, to: number) {
   const delta = (to - from) % 360;
-  return from + t * (Math.abs(delta) > 180 ? delta - Math.sign(delta) * 360 : delta);
+  return Math.abs(delta) > 180 ? delta - Math.sign(delta) * 360 : delta;
+}
+
+export function mixAngle(from: number, to: number, t: number) {
+  return t === 1 ? to : from + t * shortestTurn(from, to);
 }
 
 // Uniform arc-length correspondence keeps long straight edges from collapsing

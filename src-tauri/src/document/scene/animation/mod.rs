@@ -22,6 +22,7 @@ pub(crate) struct Keyframe {
 mod author;
 mod copies;
 mod evaluate;
+mod group_motion;
 mod interpolate;
 mod line;
 mod links;

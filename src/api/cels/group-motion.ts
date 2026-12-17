@@ -1,0 +1,58 @@
+import type { Transition } from "../animation";
+import { groupBounds } from "../group-resize";
+import { shortestTurn } from "../morph/contour";
+import type { Box, Point, Scene } from "../scene";
+
+function center(item: Box) {
+  return { x: item.x + item.width / 2, y: item.y + item.height / 2 };
+}
+
+function rotate(item: Box, pivot: Point, degrees: number, scale: number) {
+  const angle = degrees * Math.PI / 180;
+  const p = center(item), x = p.x - pivot.x, y = p.y - pivot.y;
+  return {
+    x: pivot.x + scale * (x * Math.cos(angle) - y * Math.sin(angle)),
+    y: pivot.y + scale * (x * Math.sin(angle) + y * Math.cos(angle)),
+  };
+}
+
+// Match Rust's shared turn only when every member reaches its authored end pose.
+export function groupCenters(start: Scene["objects"], step: Transition, t: number) {
+  const result = new Map<string, Point>();
+  if (t === 0 || t === 1 || !Object.values(step.changes).some(c => c.rotation !== undefined)) return result;
+  const groups = new Map<string, string[]>();
+  for (const [id, item] of Object.entries(start)) {
+    for (const group of item.groups ?? []) {
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group)!.push(id);
+    }
+  }
+  for (const ids of groups.values()) {
+    if (ids.length < 2 || result.has(ids[0])) continue;
+    const members = ids.sort().map(id => {
+      const from = start[id], change = step.changes[id];
+      const to = { ...from, ...change };
+      const angle = from.rotation ?? 0;
+      const turn = shortestTurn(angle, to.rotation ?? 0);
+      return { id, from, to, turn, change };
+    });
+    const { from, to, turn } = members[0];
+    if (Math.abs(turn) < 1e-8) continue;
+    const scale = to.width / from.width;
+    const pivot = center(groupBounds(ids.map(id => start[id]))!);
+    const target = rotate(from, pivot, turn, scale);
+    const dx = center(to).x - target.x, dy = center(to).y - target.y;
+    if (!members.every(m => {
+      const p = rotate(m.from, pivot, turn, scale), end = center(m.to);
+      return !m.change?.motion && !m.change?.unlinked && m.from.parent === from.parent &&
+        Math.hypot(p.x + dx - end.x, p.y + dy - end.y) < 1e-5 &&
+        Math.abs(m.from.width * scale - m.to.width) < 1e-5 &&
+        Math.abs(m.from.height * scale - m.to.height) < 1e-5 && Math.abs(m.turn - turn) < 1e-5;
+    })) continue;
+    for (const member of members) {
+      const p = rotate(member.from, pivot, turn * t, 1 + (scale - 1) * t);
+      result.set(member.id, { x: p.x + dx * t, y: p.y + dy * t });
+    }
+  }
+  return result;
+}
