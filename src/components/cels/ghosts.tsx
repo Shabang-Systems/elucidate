@@ -10,7 +10,7 @@ type Props = {
 function Onion({ items, zoom, depth }: { items: Item[]; zoom: number; depth: "before" | "earlier" }) {
   const id = useId().replace(/:/g, "");
   if (!items.length) return null;
-  return <g opacity={depth === "before" ? 0.14 : 0.06} filter={`url(#${id})`} data-onion={depth}>
+  return <g opacity={depth === "before" ? 0.14 : 0.03} filter={`url(#${id})`} data-onion={depth}>
     <defs><filter id={id} colorInterpolationFilters="sRGB">
       <feFlood floodColor="var(--color-slide-label)" />
       <feComposite in2="SourceAlpha" operator="in" />
