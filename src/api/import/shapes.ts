@@ -40,5 +40,5 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
     return {...box,style,content:{kind:"path",tool:"pen",closed:true,nodes}};
   }
   if (preset === "roundRect") style.radius = Math.min(width,height)*Math.min(.5, Number(first(props,"gd")?.getAttribute("fmla")?.split(" ")[1] ?? 16667)/100000);
-  return {...box,style,content:{kind:"rectangle"},opacity:num(first(child(props,"solidFill"),"alpha"),"val",100000)/100000};
+  return {...box,style,content:{kind:"rectangle"}};
 }

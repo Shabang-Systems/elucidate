@@ -6,7 +6,7 @@ import type { Scene } from "../scene";
 import { writeShape, type Revision } from "./write-shape";
 import { placement, type Space } from "./placement";
 import { slideEdits, writeSlide } from "./write-slide";
-import { Parts } from "./xml";
+import { first, num, Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
 type Address = { part: string; shape: string; space?: Space; effects?: EffectMap };
@@ -83,12 +83,12 @@ export async function originalPresentation(scene: Scene) {
   if (!metadata) return;
   const {original,addresses}=metadata;
   const slides = slideEdits(original, scene, addresses);
-  if (!slides || !equivalent(original.objectOrder,scene.objectOrder)) return;
+  if (!slides || !equivalent(original.objectOrder, scene.objectOrder.filter(id => original.objects[id]))) return;
   const timings = timingEdits(original.animation, scene.animation, addresses);
   if (!timings) return;
   const edits = new Map<string, Map<string, Revision>>();
   const members = new Map<string, string[]>();
-  for (const id of scene.objectOrder) {
+  for (const id of original.objectOrder) {
     const address = addresses[id];
     if (!address) {
       if (!equivalent(original.objects[id], scene.objects[id])) return;
@@ -118,10 +118,12 @@ export async function originalPresentation(scene: Scene) {
   if (!slides.size && !edits.size && !timings.size) return new Uint8Array(bytes);
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Parts(zip);
+  const scale = [...slides.values()].some(s => s.insertions?.length)
+    ? 1920 / num(first(await parts.xml("ppt/presentation.xml"), "sldSz"), "cx", 12192000) : 1;
   for (const key of new Set([...slides.keys(), ...edits.keys(), ...timings.keys()])) {
     const doc = await parts.xml(key);
     const slide = slides.get(key);
-    if (slide && !writeSlide(doc, slide)) return;
+    if (slide && !writeSlide(doc, slide, scale)) return;
     const timing = timings.get(key);
     if (timing && !writeTiming(doc, timing)) return;
     const shapes = new Map(Array.from(doc.getElementsByTagNameNS("*","cNvPr"), meta =>

@@ -1,0 +1,97 @@
+import { STRINGS } from "../../assets/strings.js";
+import type { Scene } from "../scene";
+import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
+import { property } from "./write-paint";
+import { writeShape, type Revision } from "./write-shape";
+import { child } from "./xml";
+
+type Layer = Scene["objects"][string];
+
+export function presentationNode(parent: Element, tag: string) {
+  const node = parent.ownerDocument.createElementNS(parent.namespaceURI, "p:" + tag);
+  parent.append(node);
+  return node;
+}
+
+// All dimensions use the presentation's actual EMUs per canvas unit.
+// A line's ordered endpoints determine both its bounds and its arrow direction.
+export function shapePlan(item: Layer, scale: number) {
+  const { content, rotation = 0 } = item;
+  const style = item.style ?? (content.kind === "text" ? defaultText : content.kind === "path" ? defaultPath : defaultCircle);
+  if (item.frame || item.groups?.length || item.pdf || item.show === false || item.paragraphs?.length ||
+      (style.effect && style.effect !== "none") || (style.blend && style.blend !== "normal") ||
+      (style.gradient && style.gradient.kind !== "none")) return;
+  const color = (value: string) => {
+    if (item.opacity == null || item.opacity === 1) return value;
+    const alpha = Math.round(parseInt(value.slice(7) || "ff", 16) * item.opacity);
+    return value.slice(0, 7) + alpha.toString(16).padStart(2, "0");
+  };
+  const emu = (n: number) => Math.round(n / scale);
+  const box = { x: emu(item.x), y: emu(item.y), width: emu(item.width), height: emu(item.height), rotation: Math.round(rotation * 60000) };
+  const change: Revision = { box, fill: color(style.fill), stroke: style.strokeWidth ? color(style.stroke) : transparent, weight: emu(style.strokeWidth) };
+  if (content.kind === "circle") {
+    if (content.arc && (content.arc.ratio || Math.abs(content.arc.sweep) !== 360)) return;
+    return { change, preset: "ellipse", label: STRINGS.editor.circle };
+  }
+  if (content.kind === "rectangle") {
+    const radius = Math.min(.5, (style.radius ?? 0) / Math.min(item.width, item.height));
+    return { change, preset: radius ? "roundRect" : "rect", radius, label: STRINGS.editor.rectangle };
+  }
+  if (content.kind === "path" && content.tool === "line" && content.nodes.length === 2) {
+    const [a, b] = content.nodes;
+    change.fill = transparent;
+    box.x += emu(Math.min(a.x, b.x) * item.width);
+    box.y += emu(Math.min(a.y, b.y) * item.height);
+    box.width = emu(Math.abs(a.x - b.x) * item.width);
+    box.height = emu(Math.abs(a.y - b.y) * item.height);
+    return { change, preset: "line", flipH: a.x > b.x, flipV: a.y > b.y, label: STRINGS.editor.line };
+  }
+  if (content.kind !== "text" || !style.typography || style.strokeWidth) return;
+  const type = style.typography;
+  if (type.transpose || type.mirror?.some(Boolean) || type.casing !== "normal" || (type.bullet && type.bullet !== "none") || type.font.startsWith("pdf:")) return;
+  change.fill = color(style.background ?? transparent);
+  change.text = content.text;
+  change.lettering = { scale, fill: color(style.fill), type: { ...type, font: type.font.replace(/^system:/, ""),
+    runs: type.runs?.map(run => run.fill ? { ...run, fill: color(run.fill) } : run) } };
+  return { change, preset: "rect", label: STRINGS.editor.text };
+}
+
+export function insertShape(tree: Element, item: Layer, id: number, scale: number, before?: Element) {
+  const plan = shapePlan(item, scale);
+  if (!plan) return false;
+  const shape = presentationNode(tree, "sp");
+  tree.insertBefore(shape, before ?? child(tree, "extLst") ?? null);
+  const nv = presentationNode(shape, "nvSpPr");
+  const meta = presentationNode(nv, "cNvPr");
+  meta.setAttribute("id", String(id));
+  meta.setAttribute("name", plan.label + " " + id);
+  const flags = presentationNode(nv, "cNvSpPr");
+  presentationNode(nv, "nvPr");
+  const props = presentationNode(shape, "spPr");
+  const geometry = property(props, "prstGeom", []);
+  geometry.setAttribute("prst", plan.preset);
+  const adjustments = property(geometry, "avLst", []);
+  if (plan.radius) {
+    const guide = property(adjustments, "gd", []);
+    guide.setAttribute("name", "adj");
+    guide.setAttribute("fmla", "val " + Math.round(plan.radius * 100000));
+  }
+  if (plan.change.lettering) {
+    flags.setAttribute("txBox", "1");
+    const body = presentationNode(shape, "txBody");
+    const settings = property(body, "bodyPr", []);
+    for (const inset of ["lIns", "tIns", "rIns", "bIns"]) settings.setAttribute(inset, "0");
+    property(settings, "noAutofit", []);
+    property(body, "p", ["bodyPr"]);
+  }
+  if (!writeShape(shape, plan.change)) return false;
+  if (plan.flipH) child(props, "xfrm")!.setAttribute("flipH", "1");
+  if (plan.flipV) child(props, "xfrm")!.setAttribute("flipV", "1");
+  if (plan.preset === "line") {
+    const line = child(props, "ln")!;
+    for (const [tag, cap] of [["headEnd", item.style?.startCap], ["tailEnd", item.style?.endCap]] as const) {
+      if (cap && cap !== "flat") property(line, tag, ["noFill", "solidFill", "headEnd"]).setAttribute("type", cap === "dot" ? "oval" : cap);
+    }
+  }
+  return true;
+}

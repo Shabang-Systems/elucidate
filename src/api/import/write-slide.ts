@@ -2,9 +2,11 @@ import type { Scene } from "../scene";
 import type { Addresses } from "./original";
 import { equivalent } from "./equivalent";
 import { property, writeFill } from "./write-paint";
+import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
-type SlidePatch = { name?: string | null; background?: string };
+type Insertion = { item: Scene["objects"][string]; before?: string };
+type SlidePatch = { name?: string | null; background?: string; insertions?: Insertion[] };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
 // in slide coordinates, so moving a page never moves the shapes in its XML.
@@ -15,8 +17,25 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
     const before = original.slides[id], after = scene.slides[id];
     if (!before || !after || !addresses[id]) return;
     const { x, y, name, background } = after;
-    if (!equivalent({ ...before, x, y, name, background }, { ...after, background })) return;
+    const children = after.children.filter(key => original.objects[key]);
+    if (!equivalent({ ...before, x, y, name, background }, { ...after, background, children })) return;
     const patch: SlidePatch = {};
+    if (children.length !== after.children.length) {
+      const insertions: Insertion[] = [];
+      let anchor: string | undefined;
+      for (let i = after.children.length - 1; i >= 0; i--) {
+        const key = after.children[i];
+        if (original.objects[key]) {
+          anchor = addresses[key]?.shape;
+          if (!anchor) return;
+        } else {
+          const item = scene.objects[key];
+          if (!item || item.parent !== id) return;
+          insertions.push({ item, before: anchor });
+        }
+      }
+      patch.insertions = insertions.reverse();
+    }
     if (name !== before.name) patch.name = name;
     if (background !== before.background) {
       if (!background) return;
@@ -27,7 +46,7 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
   return edits;
 }
 
-export function writeSlide(doc: Element, slide: SlidePatch) {
+export function writeSlide(doc: Element, slide: SlidePatch, scale = 1) {
   const surface = child(doc, "cSld");
   if (!surface) return false;
   if (slide.name === null) surface.removeAttribute("name");
@@ -36,6 +55,25 @@ export function writeSlide(doc: Element, slide: SlidePatch) {
     const background = property(surface, "bg", []);
     child(background, "bgRef")?.remove();
     writeFill(property(background, "bgPr", []), slide.background);
+  }
+  if (slide.insertions) {
+    const tree = child(surface, "spTree");
+    if (!tree) return false;
+    // IDs are local to a slide and include non-rendering placeholders.
+    const nodes = new Map<string, Element>();
+    let next = 1;
+    for (const meta of tree.getElementsByTagNameNS("*", "cNvPr")) {
+      const id = meta.getAttribute("id");
+      const shape = meta.parentElement?.parentElement;
+      if (!id || !shape) continue;
+      next = Math.max(next, Number(id) + 1);
+      if (shape.parentElement === tree) nodes.set(id, shape);
+    }
+    for (const addition of slide.insertions) {
+      const before = addition.before ? nodes.get(addition.before) : undefined;
+      if (addition.before && !before) return false;
+      if (!insertShape(tree, addition.item, next++, scale, before)) return false;
+    }
   }
   return true;
 }

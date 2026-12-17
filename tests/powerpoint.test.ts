@@ -227,3 +227,32 @@ test("native edits preserve fields and carry UTF-16 text across original runs", 
   expect(writeParagraphs(node("txBody", {}, paragraph, field), "first\nsecond")).toBe(false);
   expect(left.textContent).toBe("a🙂");
 });
+
+import { shapePlan } from "../src/api/import/insert-shape";
+import { defaultCircle, defaultPath } from "../src/api/style";
+import type { Scene } from "../src/api/scene";
+
+test("new native shapes retain direction, scale and alpha", () => {
+  const box = { x: 12, y: 34, width: 200, height: 100, parent: "slide" };
+  const arrow = shapePlan({ ...box, style: { ...defaultPath, endCap: "arrow" },
+    content: { kind: "path", tool: "line", closed: false, nodes: [{ x: 1, y: .5 }, { x: 0, y: .5 }] } }, .01);
+  expect(arrow).toMatchObject({ preset: "line", flipH: true, flipV: false,
+    change: { box: { x: 1200, y: 8400, width: 20000, height: 0 }, weight: 500 } });
+  const rectangle = shapePlan({ ...box, opacity: .5, style: { ...defaultCircle, radius: 20, fill: "#12345680" },
+    content: { kind: "rectangle" } }, .01);
+  expect(rectangle).toMatchObject({ preset: "roundRect", radius: .2, change: { fill: "#12345640" } });
+});
+
+test("new artwork is inserted in slide order without renumbering the old animation targets", () => {
+  const item = { x: 0, y: 0, width: 100, height: 100, parent: "a", content: { kind: "circle" as const } };
+  const slide = { ...item, name: null, children: ["old"] };
+  const original: Scene = { ...emptyScene, order: ["a"], slides: { a: slide }, objectOrder: ["old"], objects: { old: item } };
+  const next = structuredClone(original);
+  next.slides.a.children = next.objectOrder = ["behind", "old", "front"];
+  next.objects.behind = next.objects.front = item;
+  const source = { a: { part: "slide.xml", shape: "" }, old: { part: "slide.xml", shape: "42" } };
+  const patch = slideEdits(original, next, source)?.get("slide.xml");
+  expect(patch?.insertions?.map(layer => layer.before)).toEqual(["42", undefined]);
+  next.objects.behind = { ...item, parent: null };
+  expect(slideEdits(original, next, source)).toBeUndefined();
+});

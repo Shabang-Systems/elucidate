@@ -34,7 +34,7 @@ export function writeShape(shape: Element, change: Revision) {
   if (change.lettering) {
     const bodyProps = property(body, "bodyPr", []);
     const { type, previous } = change.lettering;
-    if (type.vertical !== previous.vertical) {
+    if (type.vertical !== previous?.vertical) {
       bodyProps.setAttribute("anchor", { top: "t", middle: "ctr", bottom: "b" }[type.vertical]);
     }
     const fit = child(bodyProps, "normAutofit");
