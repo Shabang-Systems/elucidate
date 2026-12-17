@@ -12,6 +12,8 @@
 
 To force two shapes to morph, give them the same unique name beginning with `!!` in the PowerPoint Selection Pane. An unmatched forced name keeps a shape separate even if another object occupies the same position. When rebuilding a PPTX, Elucidate writes these names for Morph partners.
 
+On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns.
+
 Double-click an imported table to edit its labels, cell backgrounds and borders. A shared border is one line. Move the whole group to keep the table intact on PPTX export. Moving individual cells can turn it into grouped shapes. Check theme-only table styles and patterned borders against the original.
 
 **Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML + CSS** to edit a responsive object with a live preview. Double-click it to return to its source.

@@ -1,3 +1,4 @@
+import { equationLabel, equationLines } from "./equation-lines";
 import { mathML } from "../../../vendor/mathjax/tex.js";
 import { equation } from "../media/math";
 import type { Box } from "../scene";
@@ -32,12 +33,13 @@ function mathNode(parent: Element, name: string, value?: string) {
   return node;
 }
 
-function lettering(parent: Element, { size, fill }: Format) {
+function lettering(parent: Element, { size, fill }: Format, font = "Cambria Math") {
   const props = parent.ownerDocument.createElementNS("http://schemas.openxmlformats.org/drawingml/2006/main", "a:rPr");
   parent.append(props);
   props.setAttribute("sz", String(size));
   writeFill(props, fill);
-  property(props, "latin", ["solidFill", "noFill"]).setAttribute("typeface", "Cambria Math");
+  property(props, "latin", ["solidFill", "noFill"]).setAttribute("typeface", font);
+  return props;
 }
 
 function token(parent: Element, element: Element, format: Format) {
@@ -117,10 +119,33 @@ export function writeEquation(body: Element, value: Formula) {
   child(settings, "normAutofit")?.remove();
   property(settings, "noAutofit", []);
   for (const node of Array.from(body.children)) if (node.localName === "p") node.remove();
-  const paragraph = property(body, "p", ["bodyPr", "lstStyle"]);
-  property(paragraph, "pPr", []).setAttribute("algn", "ctr");
-  const wrapper = body.ownerDocument.createElementNS("http://schemas.microsoft.com/office/drawing/2010/main", "a14:m");
-  paragraph.append(wrapper);
-  expression(mathNode(mathNode(wrapper, "oMathPara"), "oMath"), value.root, value);
-  property(paragraph, "endParaRPr", ["pPr", "m"]).setAttribute("sz", String(value.size));
+  const { lines, align } = equationLines(value.root);
+  const labels = lines.map(parts => parts.map(equationLabel));
+  const hasMath = labels.some(row => row.some(label => !label));
+  for (const [i, parts] of lines.entries()) {
+    const paragraph = body.ownerDocument.createElementNS("http://schemas.openxmlformats.org/drawingml/2006/main", "a:p");
+    body.append(paragraph);
+    property(paragraph, "pPr", []).setAttribute("algn", align);
+    const mixed = hasMath && labels[i].some(Boolean);
+    let math: Element | undefined;
+    for (const [index, part] of parts.entries()) {
+      const label = mixed && labels[i][index];
+      if (label) {
+        math = undefined;
+        const run = body.ownerDocument.createElementNS(paragraph.namespaceURI, "a:r");
+        paragraph.append(run);
+        const props = lettering(run, value, "Arial");
+        if (label.bold) props.setAttribute("b", "1");
+        property(run, "t", ["rPr"]).textContent = label.text;
+        continue;
+      }
+      if (!math) {
+        const wrapper = body.ownerDocument.createElementNS("http://schemas.microsoft.com/office/drawing/2010/main", "a14:m");
+        paragraph.append(wrapper);
+        math = mathNode(mixed ? wrapper : mathNode(wrapper, "oMathPara"), "oMath");
+      }
+      expression(math, part, value);
+    }
+    property(paragraph, "endParaRPr", ["pPr", "m", "r"]).setAttribute("sz", String(value.size));
+  }
 }

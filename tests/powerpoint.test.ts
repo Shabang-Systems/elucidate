@@ -1394,3 +1394,38 @@ test("one editable border retains both adjacent cell addresses and the stronger 
     row:0,column:1,part:"lnL",opposite:{row:0,column:0,part:"lnR"},
   });
 });
+
+import { equationLines } from "../src/api/import/equation-lines";
+
+test("adjacent sans-serif labels share an inline Office equation without adding display leading", () => {
+  const label = Object.assign(node("mtext", {mathvariant:"sans-serif"}), {textContent:"\u00a0= 0"});
+  const term = Object.assign(node("mi"), {textContent:"x"});
+  for (const parts of [[term,label], [label,term], [term,label,term]]) {
+    const body = node("txBody");
+    writeEquation(body, { root:node("math", {}, ...parts), fill:"#0D1821", size:2800 });
+    const paragraph = body.children.find(e => e.localName === "p")!;
+    expect(paragraph.getElementsByTagNameNS("*","oMathPara")).toHaveLength(0);
+    expect(paragraph.getElementsByTagNameNS("*","oMath")).toHaveLength(parts.length - 1);
+    expect(latex(paragraph)).toBe(parts.map(p => p === label ? "\\textsf{ = 0}" : "x").join(""));
+  }
+});
+
+test("one-sided aligned labels use paragraphs and two-sided equations keep their cells", () => {
+  const word = Object.assign(node("mi", {mathvariant:"bold-sans-serif"}), {textContent:"Case"});
+  const term = Object.assign(node("mi"), {textContent:"x"});
+  for (const side of [0,1]) {
+    const rows = [node("mrow", {}, word), term].map(part => {
+      const cells = [node("mtd"), node("mtd")];
+      cells[side].append(part);
+      return node("mtr", {}, ...cells);
+    });
+    const root = node("math", {}, node("mtable", {columnalign:"right left"}, ...rows));
+    const body = node("txBody");
+    writeEquation(body, { root, fill:"#0D1821", size:2800 });
+    const paragraphs = body.children.filter(e => e.localName === "p");
+    expect(paragraphs.map(p => latex(p))).toEqual(["\\mathbfsf{Case}", "x"]);
+    expect(paragraphs[0].children[0].getAttribute("algn")).toBe(side ? "l" : "r");
+    rows[0].children[1-side].append(term);
+    expect(equationLines(root).lines).toEqual([Array.from(root.children)]);
+  }
+});
