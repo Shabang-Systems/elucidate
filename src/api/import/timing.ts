@@ -256,7 +256,7 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,
     ...(kind && { effect: { kind, ...(variant && { variant }), ...(dir && { dir }), ...(orient && { orient }),
       ...(Number.isInteger(spokes) && spokes > 0 && spokes <= 0xffffffff && { spokes }) } }),
-    ...(morph ? { stagedFade: true } : {}),
+    ...(morph ? { stagedFade: true, effect: { kind: "morph" as const } } : {}),
     ...(throughBlack ? { throughBlack: true } : {}),
     automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
   const step = entrance(data,key);
@@ -265,7 +265,7 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   const speed = to.transition?.getAttribute("spd");
   const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
   step.duration = morph || fade || (kind && (!cut || throughBlack)) ? duration : 0;
-  step.ease = morph ? "morph" : step.duration ? "linear" : "cut";
+  step.ease = morph ? "glide" : kind === "push" ? "quadratic" : step.duration ? "linear" : "cut";
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
   if (!morph) return;
   // Reserve explicit identities before a nearby lookalike can claim a layer.

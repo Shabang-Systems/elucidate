@@ -8,7 +8,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 
 | Field | Domain and use |
 | --- | --- |
-| `:ease` | `cut linear ease ease-in ease-out smooth spring bezier morph` |
+| `:ease` | `cut linear ease ease-in ease-out smooth spring bezier glide quadratic` |
 | `:curve` | Four cubic Bézier controls in X₁ Y₁ X₂ Y₂ order, normalized time and progress |
 | `:duration` | Seconds from 0 to 86400. Inherits the transition duration. |
 | `:offset` | Track start offset in seconds from 0 to 86400. Default 0. |

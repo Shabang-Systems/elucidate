@@ -7,6 +7,7 @@ import { snapLink, objectLink } from "../../api/cels/links";
 import { setDesk } from "../../api/cels/studio";
 import { STRINGS } from "../../assets/strings.js";
 import type { Item } from "../scene";
+import { linkTiming, setLinkTiming } from "../../api/cels/timing";
 import { useCel } from "./use-cel";
 
 const s = STRINGS.animation;
@@ -67,7 +68,14 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
       if (target && Math.hypot(event.clientX - gesture.px, event.clientY - gesture.py) >= 4 &&
           (target.id !== gesture.start.id || target.content?.kind === "text")) {
         const link = objectLink(gesture.start, target);
-        modify((_, step) => {
+        modify((data, step, key) => {
+          const route = data.slideLinks?.[key];
+          if (route) {
+            route.effect = { kind: "morph" };
+            if (linkTiming(step, route.to).ease === "cut") {
+              setLinkTiming(step, route.to, {ease: "ease", duration: .6}, route.to);
+            }
+          }
           step.morphs = step.morphs.filter(m => m.to !== link.to && (m.from !== link.from || m.copy));
           step.morphs.push(link);
           if (step.changes[link.to]) delete step.changes[link.to].unlinked;

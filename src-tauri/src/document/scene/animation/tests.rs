@@ -808,7 +808,7 @@ fn morph_motion_matches_recorded_positions() {
     let step = scene.animation.transitions.entry(key).or_default();
     step.changes.insert(
         "a".into(),
-        json!({"x":1700,"timing":{"ease":"morph","duration":0.7}}),
+        json!({"x":1700,"timing":{"ease":"glide","duration":0.7}}),
     );
     scene.validate_animation().unwrap();
     for (ms, distance) in [(66., 114.36), (231., 790.57), (429., 1383.09)] {

@@ -27,8 +27,7 @@ export function PageTurn({ box, effect, before, after }: Props) {
   if (kind === "push" || kind === "cover" || kind === "pull") {
     const dx = dir.includes("l") ? -w : dir.includes("r") ? w : 0;
     const dy = dir.includes("u") ? -h : dir.includes("d") ? h : 0;
-    const p = kind === "cover" ? displacement(cover,t) : kind === "pull" ? displacement(pull,t)
-      : t < .5 ? 2*t*t : 1-2*(1-t)**2;
+    const p = kind === "cover" ? displacement(cover,t) : kind === "pull" ? displacement(pull,t) : t;
     const leave = <g transform={`translate(${dx*p} ${dy*p})`}>{source}</g>;
     const enter = <g transform={`translate(${dx*(p-1)} ${dy*(p-1)})`}>{target}</g>;
     pages = kind === "pull" ? <>{target}{leave}</> : <>{kind === "push" ? leave : source}{enter}</>;

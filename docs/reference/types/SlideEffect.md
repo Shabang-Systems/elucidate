@@ -4,7 +4,7 @@ The kind selects the transition. Additional direction, orientation, variant and 
 
 | Field | Value |
 | --- | --- |
-| `:kind` | [slideEffects](slideEffects.md) |
+| `:kind` | [slideEffects](slideEffects.md) or `"morph"` or `"fade"` |
 | `:variant` | [slideEffects](slideEffects.md) |
 | `:dir` | `string` |
 | `:orient` | `string` |

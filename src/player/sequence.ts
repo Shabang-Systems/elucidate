@@ -1,5 +1,5 @@
 import { routeMarkers } from "../api/slide-route";
-import { intervalSteps, playbackDuration } from "../api/cels/timing";
+import { intervalSteps, playbackDuration, slideDuration } from "../api/cels/timing";
 import type { Cursor } from "../api/cels/studio";
 import type { Scene } from "../api/scene";
 
@@ -34,7 +34,7 @@ export function successors(deck: Scene, current: Cursor): Cue[] {
   if (links.length) return links.filter(([, route]) => route.from === owner && deck.slides[route.to])
     .sort(([, a], [, b]) => deck.order.indexOf(a.to) - deck.order.indexOf(b.to))
     .map(([link, route]) => ({ link, owner: route.to, index: 0, delay: route.delay,
-      automatic: route.automatic, duration: playbackDuration(data?.transitions[link]) }));
+      automatic: route.automatic, duration: slideDuration(route, data?.transitions[link]) }));
   const next = deck.order[deck.order.indexOf(owner) + 1];
   return next ? [{ ...beginning(deck), owner: next }] : [];
 }

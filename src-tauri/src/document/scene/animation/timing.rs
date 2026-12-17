@@ -96,7 +96,14 @@ impl Transition {
             "" | "ease" if t == 0.5 => return t,
             "cut" => return 0.,
             "linear" => return t,
-            "morph" => {
+            "quadratic" => {
+                return if t < 0.5 {
+                    2. * t * t
+                } else {
+                    1. - 2. * (1. - t).powi(2)
+                };
+            }
+            "glide" => {
                 let travel = t * t * (10. - 2. * t);
                 let remaining = (1. - t).powi(2) * (1. + 4. * t);
                 return travel / (travel + remaining);

@@ -112,7 +112,7 @@ test("sparse handle edits preserve other nodes and all but the unlocked inset", 
 test("easing is seekable in both directions and cut holds until the boundary", () => {
   const t = { ease: "cut" };
   expect(eased(t,0.99)).toBe(0);
-  for (const ease of ["linear","spring","morph","ease","ease-in","ease-out","bezier"]) {
+  for (const ease of ["linear","spring","quadratic","glide","ease","ease-in","ease-out","bezier"]) {
     t.ease = ease;
     const forward = [0,0.3,0.9,1].map(p=>eased(t,p));
     expect(forward[0]).toBe(0);

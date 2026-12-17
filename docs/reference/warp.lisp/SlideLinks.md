@@ -18,4 +18,6 @@ A pair in `:slide-links` contains a fresh link UUID and the route. Each ordered 
 | `:effect` | Optional effect record with required `:kind`, optional `:variant :dir :orient :spokes`. Spokes is an unsigned integer. |
 | Transition fields | Duration, easing, curve, changes and morphs. A morph spans the two slides. Changes target incoming artwork. |
 
-Kind and variant accept `push cover pull wipe split blinds checker comb randomBar dissolve random cut wheel strips diamond plus circle zoom wedge newsflash`. Preserve direction and orientation codes from the editor for the chosen variant. See [route defaults and numbering](../animation.md#slide-routes).
+Kind accepts `fade morph push cover pull wipe split blinds checker comb randomBar dissolve random cut wheel strips diamond plus circle zoom wedge newsflash`. A random transition stores its chosen variant from the same list except Fade and Morph. Use `:dir` with `l r u d` for Push and Wipe. Cover and Pull also support `lu ru ld rd`. Strips uses those diagonals. Split and Zoom use `in out`. Split takes `:orient` of `horz vert`. Blinds, Checkerboard, Comb and Random bars use `horz vert` in `:dir`. Wheel takes `:spokes`.
+
+Morph pairs matching pictures independently of the speed curve. Older links with `:ease "morph"` are rewritten on first open as `:effect (:kind "morph")` and `:ease "glide"`. Choosing a whole-slide effect keeps existing pairs for the next time you choose Morph. See [route defaults and numbering](../animation.md#slide-routes).

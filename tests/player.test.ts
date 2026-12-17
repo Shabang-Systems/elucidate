@@ -90,7 +90,12 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   }
   step.morphs.push({ from: "x", to: "y", mode: "move", matching: "content", unit: "textbox" });
   expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBeUndefined();
-  expect(slideTransition(push, step, from, to, .5).motion.page).toBeUndefined();
+  step.changes.y = { timing: { ease:"linear", duration:3 } };
+  const pushed = slideTransition(push, step, from, to, .5).motion;
+  expect(pushed.page).toEqual({kind:"push",dir:"l",t:.5});
+  expect(pushed.duration).toBe(.6);
+  expect(pushed.morphs).toHaveLength(0);
+  expect(slideTransition(route, step, from, to, .5).motion.morphs).toHaveLength(1);
 });
 
 test("PowerPoint Morph starts behind the original foreground and lands in the new stack", () => {
@@ -208,13 +213,13 @@ test("offline playback includes images introduced by sparse and repeated keyfram
 });
 
 test("slide Morph moves matching images once while respecting explicit pairs and exclusions", () => {
-  const route = { from:"a", to:"b", automatic:false, delay:0 };
+  const route = { from:"a", to:"b", automatic:false, delay:0, effect:{kind:"morph" as const} };
   const step = entrance(structuredClone(emptyAnimation), "link");
   const page = { kind:"slide" as const, id:"b", x:0, y:0, width:400, height:300 };
   const photo = (id:string) => ({...page, id, kind:"object" as const, content:{kind:"image" as const, src:"assets/shared.png"}});
   const from = [page,photo("x"),photo("y"),photo("z")];
   const to = [page,photo("r"),photo("s"),photo("t")];
-  step.changes.b = { timing:{ ease:"morph", duration:1.4 } };
+  step.changes.b = { timing:{ ease:"linear", duration:1.4 } };
   step.changes.t = { unlinked:true };
   step.morphs.push({from:"x",to:"s",mode:"crossfade",matching:"position",unit:"textbox"});
   const { motion } = slideTransition(route,step,from,to,.5);

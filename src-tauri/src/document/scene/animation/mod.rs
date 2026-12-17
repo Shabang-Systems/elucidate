@@ -30,6 +30,8 @@ pub(crate) struct Keyframe {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum SlideEffectKind {
+    Morph,
+    Fade,
     Push,
     Cover,
     Pull,

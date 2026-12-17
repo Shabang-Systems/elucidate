@@ -1,5 +1,5 @@
 import type { SlideLink, Transition } from "../../api/animation";
-import { linkProgress, linkTiming, playbackDuration } from "../../api/cels/timing";
+import { linkProgress, linkTiming, slideDuration, slideEffect } from "../../api/cels/timing";
 import type { Scene } from "../../api/scene";
 import { sceneItems } from "../../views/Editor/layout";
 import type { Item, SceneTransition } from "../scene";
@@ -16,15 +16,16 @@ export function slidePose(scene: Scene, id: string, destination: string, deck = 
 }
 
 export function slideTransition(route: SlideLink, step: Transition, before: Item[], after: Item[], progress: number) {
-  const duration = playbackDuration(step);
+  const duration = slideDuration(route, step);
+  const kind = slideEffect(route, step);
   const timings = new Map(after.map(item => [item.id, linkTiming(step, item.id)]));
-  const t = linkProgress(timings.get(route.to), progress, duration);
+  const t = Math.max(0, Math.min(1, linkProgress(timings.get(route.to), progress, duration)));
   const visible = new Set([...before, ...after].filter(item => item.show !== false).map(item => item.id));
-  const morphs = step.morphs.filter(m => visible.has(m.from) && visible.has(m.to));
+  const morphs = kind !== "morph" ? [] : step.morphs.filter(m => visible.has(m.from) && visible.has(m.to));
   // A shared image asset keeps its identity even when a slide copy gets new IDs.
   // Reserve authored endpoints first. Repeated images pair in stacking order.
   const clock = timings.get(route.to);
-  if (clock?.ease === "morph") {
+  if (clock && kind === "morph") {
     const reserved = new Set(step.morphs.flatMap(pair => [pair.from, pair.to]));
     const available = new Map<string, string[]>();
     for (const item of before) {
@@ -44,13 +45,13 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   }
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
-  if (!route.stagedFade && !morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
+  if (kind !== "morph" && (kind !== "fade" || (b.opacity ?? 1) === 1)) {
     if (route.effect?.kind === "cut") {
       motion.dissolve = t >= 1 ? 1 : 0;
       motion.blackout = route.throughBlack && t >= .5 && t < 1 ? 1 : 0;
     } else if (route.effect?.kind === "random") {
       motion.page = { kind: route.effect.variant ?? "wheel", spokes: 1, t };
-    } else if (route.effect) motion.page = { ...route.effect, t };
+    } else if (route.effect && kind !== "fade") motion.page = { ...route.effect, t };
     else if (route.throughBlack) {
       // Swap pages at the single fully black midpoint.
       motion.blackout = Math.sin(Math.PI * t) ** 2;
@@ -61,8 +62,9 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const background = `color-mix(in srgb, ${a.background ?? "var(--color-slide)"} ${100*(1-t)}%, ${b.background ?? "var(--color-slide)"})`;
   // Only unmatched objects use this envelope. Linked pairs take their
   // individual clocks from motion.timings and the original endpoint poses.
-  const outgoing = route.stagedFade ? Math.max(0, 1 - 3*t) : 1-t;
-  const incoming = route.stagedFade ? Math.max(0, 3*t - 2) : t;
+  const staged = kind === "morph" && route.stagedFade;
+  const outgoing = staged ? Math.max(0, 1 - 3*t) : 1-t;
+  const incoming = staged ? Math.max(0, 3*t - 2) : t;
   const sample = [
     { ...b, background, opacity: (a.opacity ?? 1)*(1-t) + (b.opacity ?? 1)*t },
     ...before.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*outgoing })),
@@ -70,7 +72,7 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   ];
   // Preserve occlusion while objects leave the original stack. The renderer
   // draws linked objects at the destination ID, even at the first tick.
-  if (route.stagedFade && t < .5 && morphs.length) {
+  if (staged && t < .5 && morphs.length) {
     const depth = new Map(before.map((item, index) => [item.id, index]));
     for (const pair of morphs) depth.set(pair.to, depth.get(pair.from)!);
     sample.sort((a, b) => (depth.get(a.id) ?? before.length) - (depth.get(b.id) ?? before.length));

@@ -528,3 +528,35 @@ fn page_field_survives_org_and_keeps_its_text_formatting() {
     assert_eq!(object["content"]["text"], "{{{page}}}");
     assert_eq!(object["style"]["typography"]["runs"], runs);
 }
+
+#[test]
+fn legacy_morph_links_rewrite_once_without_changing_object_pairs() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* From\n** Circle\n* To\n** Circle\n");
+    let scene = &f.0.history.current().scene;
+    let slides = &scene.order;
+    let objects = &scene.object_order;
+    let id = Uuid::new_v4().to_string();
+    let mut data = json!(scene.animation);
+    data["slideLinks"][&id] = json!({"from":slides[0],"to":slides[1],"delay":0.25});
+    data["transitions"][&id] = json!({"duration":0.7,"ease":"glide",
+        "changes":{(slides[1].clone()):{"timing":{"ease":"glide","duration":0.7}}},
+        "morphs":[{"from":objects[0],"to":objects[1],"mode":"morph"}]});
+    f.edit(json!({"type":"animate","animation":data}));
+    let original = Files::read(&f.0.root).unwrap().warp;
+    let legacy = original.replace("\"glide\"", "\"morph\"");
+    assert_ne!(legacy, original);
+    fs::write(f.0.root.join("warp.lisp"), legacy).unwrap();
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let fixed = Files::read(&f.0.root).unwrap().warp;
+    assert!(fixed.contains(":kind \"morph\""));
+    assert!(fixed.contains(":mode \"morph\""));
+    assert_eq!(fixed.matches(":ease \"glide\"").count(), 2);
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(
+        loaded.history.current().scene,
+        reopened.history.current().scene
+    );
+    assert_eq!(Files::read(&f.0.root).unwrap().warp, fixed);
+}

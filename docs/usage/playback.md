@@ -24,7 +24,7 @@ Hover over an object to reveal its visibility controls. They stay available acro
 
 ### Appear and Disappear
 
-The incoming and outgoing visibility effects can differ. A change to visibility alone defaults to **Cut**. Choose an easing with a duration to see the effect unfold. Available presets include the following families.
+Click the object’s animation anchor or motion arrow to set **Appear** and **Disappear**. A fade uses the visible pose’s size, position and styling throughout. A change to visibility alone defaults to **Cut**. Choose an easing with a duration to see the effect unfold. Available presets include the following families.
 
 | Family | Choices |
 | --- | --- |
@@ -44,7 +44,7 @@ The line from an earlier position to the destination opens the movement settings
 
 ### Easing and duration
 
-A link’s **Duration** sets its running time in seconds. **Cut** is instantaneous. **Linear** advances uniformly. **Ease**, **Ease in** and **Ease out** change speed. **Smooth** controls acceleration and deceleration, **Bézier** exposes the timing curve and **Spring** provides spring motion. A slide transition can use **Morph**. The longest participating track determines when the next automatic interval can begin.
+A link’s **Duration** sets its running time in seconds. **Cut** is instantaneous. **Linear** advances uniformly. **Ease**, **Ease in** and **Ease out** change speed. **Smooth** controls acceleration and deceleration, **Bézier** exposes the timing curve and **Spring** provides spring motion. **Glide** accelerates early and settles gradually. **Quadratic** accelerates and decelerates symmetrically. The longest participating track determines when the next automatic interval can begin.
 
 Additional controls depend on what changes in the link.
 
@@ -81,7 +81,9 @@ The triangle selects the first slide and the square selects the end. With no pin
 
 ### Connector
 
-In Design, hover over a slide to see its incoming and outgoing arrows. Both stay visible across empty canvas until you hover over another slide. Move along an arrow and click it for its trigger, delay, easing, duration and **Disconnect slides**. Use **View → Slide Connections** to show all arrows. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
+In Design, hover over a slide to see its incoming and outgoing arrows. Both stay visible across empty canvas until you hover over another slide. Move along an arrow and click it for its trigger, delay, transition, easing, duration and **Disconnect slides**. Use **View → Slide Connections** to show all arrows. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
+
+Choose **Transition → Push** and a direction to move both slides together. **Left** moves the outgoing slide left and brings the next slide in from the right. Choose **Easing → Linear** for constant speed. **Cut** switches slides instantly.
 
 With **Morph**, visible images that use the same asset on both slides move and resize together. Explicit links take priority. Repeated copies pair in stacking order.
 
@@ -97,7 +99,7 @@ At a slide with several exits, **Tab** cycles the next destination in outline or
 
 ### Audience
 
-Press **F5** to preview the slide with the largest visible area. When no slide is visible, preview starts at the start marker. In Animate, preview opens the active slide.
+Press **Cmd+Enter** on macOS, **Ctrl+Enter** on Windows or **F5** to preview the slide with the largest visible area. Press the same shortcut again to save any pending presenter notes and return to the editor. When no slide is visible, preview starts at the start marker. In Animate, preview opens the active slide.
 
 The list on the left follows deck order. Click a thumbnail to jump to its first pose and pause automatic playback. **Previous** takes you back to the cue you left. Use the top-left button to hide or reopen the list.
 

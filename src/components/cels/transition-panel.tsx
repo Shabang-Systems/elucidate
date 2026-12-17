@@ -5,14 +5,14 @@ import { setDesk } from "../../api/cels/studio";
 import type { Keyframe } from "../../api/animation";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
-import { LinkTiming } from "./link-timing";
+import { SlideFields } from "./slide-fields";
 import { useCel } from "./use-cel";
 
 type Anchor = { id: string; x: number; y: number; dismiss: () => void; animate: () => void };
 
 const s = STRINGS.animation;
 export function TransitionPanel({ at, anchor }: { at: number; anchor?: Anchor }) {
-  const { data, link, owner, frame, modify } = useCel(at, anchor?.id);
+  const { link, owner, frame, modify } = useCel(at, anchor?.id);
   const dispatch = useAppDispatch();
   const [draft, setDraft] = useState<number>();
   const close = () => dispatch(setDesk({ inspect: undefined }));
@@ -75,7 +75,7 @@ export function TransitionPanel({ at, anchor }: { at: number; anchor?: Anchor })
           if (!preview) update({ delay: value });
         }} />
     </div>
-    {link && <LinkTiming id={data.slideLinks![link].to} routeId={link} />}
+    {link && <SlideFields id={link} />}
     {link && <div className={anchor ? "grid grid-cols-[1fr_1.75rem] gap-1" : "grid"}>
       <button className="control flex cursor-pointer items-center gap-2" onClick={() => {
         anchor?.dismiss();

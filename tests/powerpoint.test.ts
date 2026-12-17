@@ -215,6 +215,8 @@ test("untimed Morph uses half a second and shortening the slide also retimes inh
   const animation = structuredClone(emptyAnimation);
   connect(animation, page("a", ["x"]), page("b", ["y"], node("transition", {}, node("morph"))));
   const [step] = Object.values(animation.transitions);
+  expect(Object.values(animation.slideLinks!)[0].effect?.kind).toBe("morph");
+  expect(linkTiming(step, "b").ease).toBe("glide");
   expect(playbackDuration(step)).toBe(.5);
   // Distances in pixels from a 1600 px PowerPoint Morph at 33 ms intervals.
   for (const id of ["b", "y"]) {

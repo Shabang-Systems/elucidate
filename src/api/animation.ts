@@ -30,7 +30,7 @@ export const slideEffects = [
   "wheel", "strips", "diamond", "plus", "circle", "zoom", "wedge", "newsflash",
 ] as const;
 export type SlideEffect = {
-  kind: typeof slideEffects[number];
+  kind: typeof slideEffects[number] | "morph" | "fade";
   variant?: typeof slideEffects[number];
   dir?: string;
   orient?: string;

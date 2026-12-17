@@ -1,7 +1,7 @@
 import { routeMarkers } from "../api/slide-route";
 import type { Scene } from "../api/scene";
 import type { SlideLink } from "../api/animation";
-import { playbackDuration } from "../api/cels/timing";
+import { slideDuration, slideEffect } from "../api/cels/timing";
 import { presentationNode } from "../api/import/insert-shape";
 import { writeTiming } from "../api/import/write-timing";
 import { child } from "../api/import/xml";
@@ -28,10 +28,10 @@ export function presentationTimings(deck: Scene, split: boolean) {
     const { key, route } = link;
     if (route.automatic) pages.set(page, { ...pages.get(page), advance: route });
     const step = deck.animation?.transitions[key];
-    const duration = playbackDuration(step);
+    const duration = slideDuration(route, step);
     if (!step || (!duration && route.effect?.kind !== "cut")) continue;
     const timing: PageTiming = { duration, black: route.throughBlack };
-    if (route.stagedFade || step.morphs.length) {
+    if (slideEffect(route, step) === "morph") {
       const units = new Set(step.morphs.map(m => m.unit));
       timing.morph = units.has("character") ? "byChar" : units.has("word") ? "byWord" : "byObject";
       for (const pair of step.morphs) {
@@ -39,7 +39,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
         names.set(pair.from, name);
         names.set(pair.to, name);
       }
-    } else timing.effect = route.effect;
+    } else if (route.effect?.kind !== "fade") timing.effect = route.effect;
     pages.set(page + 1, timing);
   }
   return { pages, names };

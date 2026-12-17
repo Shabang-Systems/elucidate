@@ -55,13 +55,13 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
     </div>}
     <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.ease}</span>
-      <select className="control cursor-pointer" value={timing.ease}
+      <select aria-label={s.ease} className="control cursor-pointer" value={timing.ease}
         onChange={event => {
           const ease = event.target.value;
           if (ease === "bezier") update({ ...timing, ease, curve: timing.curve ?? [0.25, 0.1, 0.25, 1] });
           else update({ ...timing, ease });
         }}>
-        {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        {Object.entries(s.eases).filter(([key]) => !routeId || key !== "cut").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
     {!rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
@@ -80,7 +80,7 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
       </div>}
     {timing.ease !== "cut" && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.duration}</span>
-      <NumberField label={s.duration} unit={s.seconds} min={0} max={86400} value={draft ?? timing.duration ?? 0.6}
+      <NumberField label={s.duration} unit={s.seconds} min={routeId ? 0.01 : 0} max={86400} value={draft ?? timing.duration ?? 0.6}
         onChange={(value, preview) => {
           setDraft(preview ? value : undefined);
           if (!preview) update({ ...timing, duration: value, ease: value ? timing.ease : "cut" });

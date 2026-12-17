@@ -1,6 +1,6 @@
 // The disk form uses association lists so UUIDs never become Lisp symbols.
 use super::{
-    super::animation::{Handle, SlideLink, Transition},
+    super::animation::{Handle, SlideEffect, SlideEffectKind, SlideLink, Transition},
     Document, Scene,
     outline::check_id,
     sexp,
@@ -188,6 +188,33 @@ impl Warp {
                     .is_some()
                 {
                     return Err(format!("warp.lisp: duplicate change for {object}"));
+                }
+            }
+            // Old files used one name for both image matching and the travel curve.
+            // Leave the parsed Warp intact so the normal checked save rewrites it.
+            if let Some(link) = scene.animation.slide_links.get_mut(id)
+                && (transition.ease == "morph"
+                    || transition
+                        .changes
+                        .get(&link.to)
+                        .is_some_and(|c| c["timing"]["ease"] == "morph"))
+            {
+                link.effect = Some(SlideEffect {
+                    kind: SlideEffectKind::Morph,
+                    variant: None,
+                    dir: None,
+                    orient: None,
+                    spokes: None,
+                });
+            }
+            if transition.ease == "morph" {
+                transition.ease = "glide".into();
+            }
+            for patch in transition.changes.values_mut() {
+                for field in ["timing", "rotationTiming"] {
+                    if patch[field]["ease"] == "morph" {
+                        patch[field]["ease"] = Value::from("glide");
+                    }
                 }
             }
             if transitions.insert(id.clone(), transition).is_some() {

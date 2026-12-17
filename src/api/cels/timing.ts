@@ -1,6 +1,6 @@
 import { equivalent } from "../equivalent";
 import { flightGroups, type FlightLayer } from "./flight";
-import type { Timing, Transition } from "../animation";
+import type { SlideLink, Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
 
@@ -36,6 +36,19 @@ export function setLinkTiming(step: Transition, id: string, timing: Timing, slid
   step.duration = timing.ease === "cut" ? 0 : timing.duration ?? 0.6;
   if (timing.curve) step.curve = timing.curve;
   else delete step.curve;
+}
+
+export function slideEffect(route: SlideLink, step?: Transition) {
+  return route.effect?.kind ?? (route.stagedFade || step?.morphs.length ? "morph"
+    : linkTiming(step, route.to).ease === "cut" ? "cut" : "fade");
+}
+
+// Page effects suspend object clocks without destroying authored matches.
+export function slideDuration(route: SlideLink, step?: Transition) {
+  if (!step) return 0;
+  if (slideEffect(route, step) === "morph") return playbackDuration(step);
+  const clock = linkTiming(step, route.to);
+  return (clock.offset ?? 0) + (clock.ease === "cut" ? 0 : clock.duration ?? step.duration);
 }
 
 export function playbackDuration(step?: Transition) {
@@ -84,7 +97,8 @@ export function eased(t: Timing | undefined, progress: number) {
   if (!t || t.ease === "cut" || progress <= 0) return 0;
   if (t.ease === "ease" && progress === 0.5) return progress;
   if (t.ease === "linear") return progress;
-  if (t.ease === "morph") {
+  if (t.ease === "quadratic") return progress < .5 ? 2*progress*progress : 1-2*(1-progress)**2;
+  if (t.ease === "glide") {
     // Fit to PowerPoint's normalized travel at 0.5, 0.7 and 2 seconds.
     const travel = progress ** 2 * (10 - 2 * progress);
     const remaining = (1 - progress) ** 2 * (1 + 4 * progress);
