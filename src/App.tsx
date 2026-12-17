@@ -24,8 +24,8 @@ function App() {
         <Route path="/" element={<>
           {isTauri() && !path ? <Welcome /> : <Editor />}
           {isTauri() && navigator.platform.startsWith("Mac") && (
-            <header data-tauri-drag-region className="fixed inset-x-0 top-0 flex h-8 select-none items-center justify-center px-20">
-              {path && <span className="pointer-events-none truncate rounded bg-canvas/90 px-1.5 text-xs font-medium text-control-muted">
+            <header data-tauri-drag-region className={`fixed inset-x-0 top-0 flex h-8 select-none items-center justify-center px-20 ${path ? "border-b border-tray-edge bg-tray" : ""}`}>
+              {path && <span className="pointer-events-none truncate text-xs font-medium text-control-muted">
                 {deckName(path)}
               </span>}
             </header>
