@@ -29,6 +29,7 @@ export type SceneTransition = {
 const ArtworkPose = memo(ScenePose);
 
 type SceneProps = {
+  compact?: ReadonlySet<string>;
   peripheral?: ReadonlySet<string>;
   ghost?: boolean;
   transition?: SceneTransition;
@@ -70,7 +71,7 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
   </>;
 });
 
-function SceneLayer({ items, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+function SceneLayer({ items, compact, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
   const before = new Map(transition?.before.map(item => [item.id, item]));
   const after = new Map(transition?.after.map(item => [item.id, item]));
   const morphs = new Map(transition?.morphs.filter(m => before.has(m.from) && after.has(m.to)).map(m => [m.to, m]));
@@ -129,8 +130,8 @@ function SceneLayer({ items, peripheral, zoom, interactive, movingIds, ghost, tr
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
         <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ArtworkPose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
-          zoom={zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
+        <ArtworkPose item={item} compact={!!item.parent && compact?.has(item.parent)} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={before.get(morph?.from ?? id)} to={after.get(id)}
+          zoom={zoom && item.content?.kind !== "path" ? 1 : zoom} interactive={interactive} ghost={ghost} morph={morph} transition={transition} />
         </g>
       </g>);
     }

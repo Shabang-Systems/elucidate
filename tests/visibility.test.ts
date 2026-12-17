@@ -33,3 +33,13 @@ test("central, selected and moving slides receive full detail", () => {
   expect(visibleArtwork(index, overview, [near.id]).peripheral.size).toBe(0);
   expect(visibleArtwork(index, overview, [], new Set([near.id])).peripheral.size).toBe(0);
 });
+
+test("only crowded overviews simplify slides, preserving active artwork", () => {
+  const slides = Array.from({length:12}, (_,i) => ({...page, id:String(i), x:i*100}));
+  const index = indexArtwork(slides);
+  expect(visibleArtwork(index, view, [], undefined, 1600).compact.size).toBe(0);
+  const visible = visibleArtwork(index, {...view,width:1200}, ["3"], new Set(["7"]));
+  expect(visible.compact.size).toBe(10);
+  expect(visible.compact.has("3")).toBe(false);
+  expect(visible.compact.has("7")).toBe(false);
+});

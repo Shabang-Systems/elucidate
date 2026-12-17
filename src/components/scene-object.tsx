@@ -1,3 +1,4 @@
+import { textLayout, textStyle } from "./text-metrics";
 import { useId } from "react";
 import { GradientPaint } from "./gradient";
 import { fontStack, resolvedFont } from "../api/media/document-fonts";
@@ -6,13 +7,14 @@ import { HtmlObject } from "./media/html";
 import { MathObject } from "./media/math";
 import { arcData } from "../api/arc";
 import { VectorPath } from "./vector-path";
-import { transparent, defaultCircle, defaultFrame, defaultPath, defaultText } from "../api/style";
+import { defaultType, transparent, defaultCircle, defaultFrame, defaultPath, defaultText } from "../api/style";
 import TextBox from "./text-box";
 import { useAppSelector } from "../api/store";
 import type { Item } from "./scene";
 
 export type SceneObjectProps = {
   item: Item;
+  compact?: boolean;
   zoom?: number;
   interactive?: boolean;
   ghost?: boolean;
@@ -38,7 +40,7 @@ export function SceneObject(props: SceneObjectProps) {
   </g> : body;
 }
 
-function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & { style: Item["style"] }) {
+function Artwork({ item, compact, interactive, zoom, ghost, style }: SceneObjectProps & { style: Item["style"] }) {
   const { id } = item;
   const clip = useId().replace(/:/g, "");
   const tint = style?.effect === "glass" ? .16 : undefined;
@@ -90,10 +92,21 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
     const sy = my !== !!preview?.flip?.[1] ? -1 : 1;
     const transpose = style?.typography?.transpose;
     const box = { x: 0, y: 0, width: transpose ? height : width, height: transpose ? width : height };
+    const type = style?.typography ?? defaultType;
+    // Overview text still wraps and takes clicks. Skip measurement, rich editing
+    // and subscriptions until the slide becomes active.
+    const simple = compact && !item.pdf && !item.paragraphs && !type.runs?.length &&
+      (!type.bullet || type.bullet === "none") && !content.text.includes("[[id:");
     const matrix = transpose ? `0 ${sy} ${sx} 0` : `${sx} 0 0 ${sy}`;
     return <g transform={`matrix(${matrix} ${sx < 0 ? x + width : x} ${sy < 0 ? y + height : y})`}>
       <rect {...box} rx={style?.radius} fill={style?.background ?? transparent} pointerEvents="none" />
-      {zoom ? <TextBox ghost={ghost} pdf={item.pdf} pdfPage={item.pdfPage} pdfIndex={item.pdfIndex} paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
+      {simple ? <foreignObject {...box} overflow="visible">
+        <div data-object={id} className={`${textStyle} grid min-h-full cursor-text ${interactive ? "pointer-events-auto" : ""}`}
+          style={{ ...textLayout(type), color: style?.fill ?? defaultText.fill,
+            alignItems: type.vertical === "middle" ? "center" : type.vertical === "bottom" ? "end" : "start" }}>
+          {content.text}
+        </div>
+      </foreignObject> : zoom ? <TextBox ghost={ghost} pdf={item.pdf} pdfPage={item.pdfPage} pdfIndex={item.pdfIndex} paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
         : <text x={0} y={0} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
             fontFamily={fontStack(resolvedFont(item, style?.typography?.font ?? defaultText.typography!.font))} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
     </g>;

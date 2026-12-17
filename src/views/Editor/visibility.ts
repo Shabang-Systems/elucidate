@@ -6,8 +6,10 @@ import type { Item } from "../../components/scene";
 // backdrops intact. Loose artwork belongs to its outermost frame.
 export function indexArtwork(items: Item[]) {
   const roots = new Map<string, string>();
+  const slides = new Set<string>();
   const units = new Map<string, Box>();
   for (const item of items) {
+    if (item.kind === "slide") slides.add(item.id);
     const root = item.parent ?? (item.frame && roots.get(item.frame)) ?? item.groups?.[0] ?? item.id;
     roots.set(item.id, root);
     const box = groupBounds([item]) ?? item;
@@ -20,12 +22,13 @@ export function indexArtwork(items: Item[]) {
       width: Math.max(old ? old.x + old.width : -Infinity, box.x + box.width + pad) - x,
       height: Math.max(old ? old.y + old.height : -Infinity, box.y + box.height + pad) - y });
   }
-  return { items, roots, units };
+  return { items, roots, units, slides };
 }
 
 export function visibleArtwork(index: ReturnType<typeof indexArtwork>, view: Box,
   selected: readonly string[], moving?: ReadonlySet<string>, margin = 0) {
   const { units, roots, items } = index;
+  const compact = new Set<string>();
   const keep = new Set<string>();
   const peripheral = new Set<string>();
   const intersects = (box: Box, dx: number, dy: number) =>
@@ -34,19 +37,23 @@ export function visibleArtwork(index: ReturnType<typeof indexArtwork>, view: Box
   for (const [id, box] of units) {
     if (!intersects(box, margin, margin)) continue;
     keep.add(id);
+    if (index.slides.has(id) && intersects(box, 0, 0)) compact.add(id);
     if (!intersects(box, -view.width / 4, -view.height / 4)) peripheral.add(id);
   }
+  if (compact.size < 12) compact.clear();
+  else for (const id of keep) if (index.slides.has(id)) compact.add(id);
   const pin = (id: string) => {
     const root = roots.get(id);
     if (root !== undefined) {
       keep.add(root);
       peripheral.delete(root);
+      compact.delete(root);
     }
   };
   selected.forEach(pin);
   moving?.forEach(pin);
   return {
     items: keep.size === units.size ? items : items.filter(item => keep.has(roots.get(item.id)!)),
-    peripheral,
+    peripheral, compact,
   };
 }

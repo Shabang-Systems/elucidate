@@ -58,10 +58,10 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const left = Math.round(-x / tile) * tile, top = Math.round(-y / tile) * tile;
   const artwork = useMemo(() => enabled ? null : indexArtwork(items), [items, enabled]);
   const moving = placement?.moving;
-  const { items: visible, peripheral } = useMemo(() => artwork ? visibleArtwork(artwork, {
+  const { items: visible, peripheral, compact } = useMemo(() => artwork ? visibleArtwork(artwork, {
     x: left / zoom, y: top / zoom,
     width: size.width / zoom, height: size.height / zoom,
-  }, selection.ids, moving, 1.5 * tile / zoom) : { items, peripheral: undefined }, [artwork, items, left, top, size, zoom, selection.ids, moving]);
+  }, selection.ids, moving, 1.5 * tile / zoom) : { items, peripheral: undefined, compact: undefined }, [artwork, items, left, top, size, zoom, selection.ids, moving]);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
@@ -197,7 +197,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={visible} peripheral={peripheral} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene items={visible} compact={zoom < .2 ? compact : undefined} peripheral={peripheral} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && visible.map(({ id, content, x, y, width, height }) => {
