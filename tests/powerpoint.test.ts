@@ -19,7 +19,7 @@ function page(id: string, names: string[], transition?: Element) {
   const items = names.map((name, x) => ({ id: name, x, y: 0, content: {kind: "rectangle"} }));
   return {
     sheet: { id, items }, transition,
-    drawing: { targets: new Map(items.map(item => [item.id, [item]])), identities: new Map() },
+    drawing: { targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
   } as unknown as Page;
 }
 
@@ -35,6 +35,20 @@ test("Morph reserves a named target even when a closer shape occurs first", () =
   const step = animation.transitions[key];
   expect(playbackDuration(step)).toBe(.7);
   expect(step.morphs.map(m => [m.from,m.to])).toEqual([["other","near"], ["named","far"]]);
+});
+
+test("Morph keeps the backing with its label when a nearby box is inserted", () => {
+  const animation = structuredClone(emptyAnimation);
+  const from = page("a", ["old"]);
+  const to = page("b", ["empty", "new", "copy"], node("transition", {}, node("morph")));
+  from.drawing.labels.set("old", "Heading");
+  to.drawing.labels.set("new", "Other");
+  to.drawing.labels.set("copy", "Heading");
+  from.drawing.identities.set("old", "rectangle:1");
+  to.drawing.identities.set("empty", "rectangle:1");
+  connect(animation, from, to);
+  expect(Object.values(animation.slideLinks!)[0].stagedFade).toBe(true);
+  expect(Object.values(animation.transitions)[0].morphs.map(m => m.to)).toEqual(["copy"]);
 });
 
 test("simultaneous appearances share one click and the next blink lasts five cycles", () => {

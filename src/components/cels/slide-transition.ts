@@ -23,7 +23,7 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const morphs = step.morphs.filter(m => visible.has(m.from) && visible.has(m.to));
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
-  if (!morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
+  if (!route.stagedFade && !morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
     if (route.throughBlack) {
       // Swap pages at the single fully black midpoint.
       motion.blackout = Math.sin(Math.PI * t) ** 2;
@@ -32,10 +32,14 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
     return { motion, sample: after };
   }
   const background = `color-mix(in srgb, ${a.background ?? "var(--color-slide)"} ${100*(1-t)}%, ${b.background ?? "var(--color-slide)"})`;
+  // Only unmatched objects use this envelope. Linked pairs take their
+  // individual clocks from motion.timings and the original endpoint poses.
+  const outgoing = route.stagedFade ? Math.max(0, 1 - 3*t) : 1-t;
+  const incoming = route.stagedFade ? Math.max(0, 2*t - 1) : t;
   const sample = [
     { ...b, background, opacity: (a.opacity ?? 1)*(1-t) + (b.opacity ?? 1)*t },
-    ...before.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*(1-t) })),
-    ...after.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*t })),
+    ...before.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*outgoing })),
+    ...after.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*incoming })),
   ];
   return { motion, sample };
 }

@@ -422,6 +422,7 @@ fn slide_links_round_trip_without_adding_outline_frames() {
             json!({"from":slides[0],"to":to,"automatic":true,"delay":0.2});
         animation["transitions"][id] = json!({"duration":0.6});
     }
+    animation["slideLinks"][&a]["stagedFade"] = json!(true);
     animation["slideLinks"][&b]["throughBlack"] = json!(true);
     animation["transitions"][&a]["morphs"] =
         json!([{"from": objects[0],"to": objects[1],"mode":"morph"}]);

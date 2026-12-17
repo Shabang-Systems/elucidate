@@ -31,6 +31,8 @@ pub(crate) struct SlideLink {
     pub to: String,
     #[serde(default, rename = "throughBlack", skip_serializing_if = "std::ops::Not::not")]
     pub through_black: bool,
+    #[serde(default, rename = "stagedFade", skip_serializing_if = "std::ops::Not::not")]
+    pub staged_fade: bool,
     #[serde(default)]
     pub automatic: bool,
     #[serde(default)]

@@ -80,13 +80,14 @@ export function builds(data: Animation, page: Page, root: Element) {
 export function connect(data: Animation, from: Page, to: Page) {
   const key = crypto.randomUUID(), target = to.sheet.id;
   const advance = from.transition;
+  const morph = first(to.transition,"morph");
   const fade = first(to.transition, "fade");
   const black = fade?.getAttribute("thruBlk");
   (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,
+    ...(morph ? { stagedFade: true } : {}),
     ...(black === "1" || black === "true" ? { throughBlack: true } : {}),
     automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
   const step = entrance(data,key);
-  const morph = first(to.transition,"morph");
   // A missing speed denotes fast, including Morph. New transitions created
   // by the PowerPoint UI may use a different, explicitly stored duration.
   const speed = to.transition?.getAttribute("spd");
@@ -99,6 +100,7 @@ export function connect(data: Animation, from: Page, to: Page) {
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration,curve:step.curve}};
   if (!morph) return;
   // Reserve explicit identities before a nearby lookalike can claim a layer.
+  const left = from.drawing.labels, right = to.drawing.labels;
   const candidates = new Set(from.sheet.items);
   const sources = new Map<string, Layer>();
   for (const item of candidates) {
@@ -108,14 +110,17 @@ export function connect(data: Animation, from: Page, to: Page) {
   const pairs = new Map<string, Layer>();
   for (const item of to.sheet.items) {
     const identity = to.drawing.identities.get(item.id);
-    const source = identity && sources.get(identity);
-    if (source && candidates.delete(source)) pairs.set(item.id, source);
+    if (!identity) continue;
+    const source = sources.get(identity);
+    if (!source) continue;
+    if (left.has(source.id) !== right.has(item.id) && !identity.includes(":!!")) continue;
+    if (candidates.delete(source)) pairs.set(item.id, source);
   }
   const option = morph.getAttribute("option");
   for (const item of to.sheet.items) {
     const b = item.content;
-    const same = pairs.get(item.id) ?? [...candidates].filter(({content:a,style}) =>
-      a.kind === b.kind && (b.kind === "image" ? a.kind === "image" && a.src === b.src :
+    const same = pairs.get(item.id) ?? [...candidates].filter(({id,content:a,style}) =>
+      left.get(id) === right.get(item.id) && a.kind === b.kind && (b.kind === "image" ? a.kind === "image" && a.src === b.src :
         b.kind === "text" ? a.kind === "text" && a.text === b.text : style?.fill === item.style?.fill))
       .sort((a,b) => Math.hypot(a.x-item.x,a.y-item.y)-Math.hypot(b.x-item.x,b.y-item.y))[0];
     if (!same) continue;

@@ -9,6 +9,9 @@ import { typeLayer } from "./text";
 export class Drawing {
   readonly spaces = new Map<string, Space>();
   readonly targets = new Map<string,Layer[]>();
+  // Preserve the association for Morph even though the backing and label
+  // can be edited separately once imported.
+  readonly labels = new Map<string, string>();
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, private palette:Palette,
     private pictures:Pictures, private links: Map<string,string>, private slide:number) {}
@@ -65,6 +68,7 @@ export class Drawing {
         for (const art of [shape,text]) {
           if (!art) continue;
           const key = crypto.randomUUID();
+          if (art === shape && text?.content.kind === "text") this.labels.set(key, text.content.text);
           if (off && ext) this.spaces.set(key, {
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });
