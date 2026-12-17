@@ -16,7 +16,8 @@ import { PathPreview } from "../../components/path-preview";
 import SelectionBox from "../../components/selection-box";
 import AlignmentGuides from "../../components/alignment-guides";
 import Scene, { type Translation } from "../../components/scene";
-import { indexArtwork, visibleArtwork } from "./visibility";
+import { useOverview } from "./use-overview";
+import { indexArtwork } from "./visibility";
 import { selectItems, selectItemMap } from "./layout";
 import { useGesture } from "@use-gesture/react";
 import { activate, release } from "../../api/focus";
@@ -54,19 +55,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const forecast = useForecast(placement);
   const solved=useSolved(committed,placement);
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
-  // The overscan absorbs small pans without reconciling the scene on every tick.
-  const tile = 128;
-  // Camera coordinates are exact. Quantize only the expensive mounted region.
-  const detail = enabled ? zoom : 2 ** (Math.floor(Math.log2(zoom) * 6) / 6);
-  const step = tile / detail;
-  const left = Math.round(-x / zoom / step) * step, top = Math.round(-y / zoom / step) * step;
-  const artwork = useMemo(() => enabled ? null : indexArtwork(items), [items, enabled]);
-  const snapshots = useSlideSnapshots(placement ? null : artwork);
+  const stable = useMemo(() => enabled ? null : indexArtwork(committed), [enabled, committed]);
+  const { snapshots, images, warming } = useSlideSnapshots(stable);
+  const artwork = useMemo(() => !stable || items === committed ? stable : indexArtwork(items), [stable,items,committed]);
   const moving = placement?.moving;
-  const { items: visible, peripheral, thumbnails } = useMemo(() => artwork ? visibleArtwork(artwork, {
-    x: left, y: top,
-    width: size.width / detail, height: size.height / detail,
-  }, selection.ids, moving, 1.5 * step, detail) : { items, peripheral: undefined, thumbnails: undefined }, [artwork, items, left, top, size, detail, step, selection.ids, moving]);
+  const {canvas,live,detail,peripheral} = useOverview(artwork,images,{x,y,zoom},size,selection.ids,moving);
+  const visible = live ?? items;
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
   const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
@@ -153,6 +147,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
 
   return (
     <>
+      {warming && <span role="progressbar" className="pointer-events-none absolute right-4 top-12 z-20 size-3.5 animate-spin rounded-full border-[1.5px] border-tray-edge border-t-tool-active" />}
       <div
         ref={target}
         {...focus}
@@ -192,7 +187,8 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
       >
         <svg
           aria-hidden
-          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible transition-[filter] duration-200"
+          style={{ filter: warming ? "blur(1px)" : undefined }}
         >
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
             {enabled && !sheets.motion ? <>
@@ -202,7 +198,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={visible} thumbnails={thumbnails} snapshots={snapshots} peripheral={peripheral} transition={sheets.motion} zoom={detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene items={visible} peripheral={peripheral} transition={sheets.motion} zoom={enabled ? zoom : detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && visible.map(({ id, content, x, y, width, height }) => {
@@ -247,17 +243,18 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
             {placement && !placement.target && (placing || dragging || placement.resizing) && <AlignmentGuides snap={placement.snap} box={placement.source} zoom={zoom} />}
           </g>
         </svg>
+        {!enabled && <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />}
         {marquee && (
           <div
             className="pointer-events-none absolute border border-selection-edge bg-selection-fill"
             style={{ left: marquee.x, top: marquee.y, width: marquee.width, height: marquee.height }}
           />
         )}
-      </div>
-      {!enabled && <SlideConnections items={items} camera={{ x, y, zoom }}
+        {!enabled && <SlideConnections items={items} camera={{ x, y, zoom }}
         moving={placement?.source.kind === "slide" && movingIds?.has(placement.source.id)
           ? { id: placement.source.id, origin: placement.copying ? placement.source : placement.snap.origin } : undefined}
         interactive={!placing && !pan && !editingPath && !dragging && !marquee && tool === "select"} />}
+      </div>
       {showControls && hint && <div className="pointer-events-none absolute top-10 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
       {artwork && minimapOpen && <Minimap pages={artwork.slides} snapshots={snapshots} size={size} home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}

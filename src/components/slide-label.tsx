@@ -29,7 +29,7 @@ export default function SlideLabel({ id, name, box, interactive }: LabelProps) {
 
   return (
     <foreignObject transform={`translate(${box.x} ${box.y}) scale(${1 / zoom})`}
-      y={-26} width={width} height={22} className="text-xs font-medium text-slide-label">
+      opacity={editing ? 1 : Math.min(1, Math.max(0, (width-120)/48))} y={-26} width={width} height={22} className="text-xs font-medium text-slide-label">
       {editing ? (
         <input data-rename autoFocus defaultValue={label} aria-label={STRINGS.editor.renameSlide}
           className="pointer-events-auto h-5 w-full rounded-sm border border-slide-focus bg-slide px-1 text-ink outline-none"

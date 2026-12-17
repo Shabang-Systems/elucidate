@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
-import { flushSync } from "react-dom";
-import { Provider } from "react-redux";
-import { store } from "../../api/store";
+import { cachedPreview } from "./snapshot-cache";
+import { createCapture } from "../../components/capture";
+import { useAppSelector } from "../../api/store";
+import type { Item } from "../../components/scene";
 import { equivalent } from "../../api/equivalent";
 import { useDocumentFonts } from "../../api/media/document-fonts";
-import Scene, { type Item } from "../../components/scene";
-import { snapshot } from "../../player/snapshot";
 import type { indexArtwork } from "./visibility";
 
 type Capture = { items: Item[]; image: HTMLImageElement; fonts: ReturnType<typeof useDocumentFonts> };
@@ -14,6 +12,8 @@ type Capture = { items: Item[]; image: HTMLImageElement; fonts: ReturnType<typeo
 // One off-screen renderer per document. Never read pixels or lay out a deck
 // in a camera input handler. A failed capture leaves its live slide intact.
 export function useSlideSnapshots(index: ReturnType<typeof indexArtwork> | null) {
+  const path = useAppSelector(state => state.workspace.path);
+  const [warming, setWarming] = useState(false);
   const fonts = useDocumentFonts();
   const cache = useRef(new Map<string, Capture>());
   const [revision, publish] = useState(0);
@@ -29,59 +29,64 @@ export function useSlideSnapshots(index: ReturnType<typeof indexArtwork> | null)
   }, [index, fonts]);
 
   useEffect(() => {
-    if (!pages.size) return;
+    if (!pages.size) { setWarming(false); return; }
     for (const id of cache.current.keys()) if (!pages.has(id)) cache.current.delete(id);
     const queue = [...pages].filter(([id, items]) => cache.current.get(id)?.items !== items);
+    const cold = queue.length >= 12 && !cache.current.size;
+    const spinner = cold ? setTimeout(() => setWarming(true), 180) : undefined;
+    if (!cold) setWarming(false);
     if (!queue.length) return;
-    const host = document.createElement("div");
-    host.style.cssText = "position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none;contain:strict";
-    document.body.append(host);
-    const root = createRoot(host);
+    const images = new Map<string,string>();
+    const capture = createCapture();
     let stopped = false;
-    const frame = () => new Promise(requestAnimationFrame);
     const render = async () => {
-      for (const [id, items] of queue) {
-        await frame();
+      const keys = [...fonts.keys()];
+      const pending = queue.map(([id,items]) => path
+        ? cachedPreview(path,id,[items,keys]).catch(() => undefined) : undefined);
+      for (const [i,[id,items]] of queue.entries()) {
+        const disk = await pending[i];
         if (stopped) break;
-        const { x,y,width,height } = items[0];
-        const scale = 384 / Math.max(width,height);
-        host.style.width = width+"px";
-        host.style.height = height+"px";
         try {
-          flushSync(() => root.render(<Provider store={store}>
-            <svg width={width} height={height} viewBox={`${x} ${y} ${width} ${height}`}>
-              <Scene items={items} ghost zoom={scale}/>
-            </svg>
-          </Provider>));
-          await document.fonts.ready;
-          const limit = performance.now() + 10000;
-          while (!stopped && host.querySelector("[data-asset-pending]") && performance.now() < limit) await frame();
-          if (stopped || host.querySelector("[data-asset-pending],[data-asset-failed]")) continue;
+          const page = items[0];
           const image = new Image();
-          image.src = await snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale));
+          if (disk?.src) image.src = disk.src;
+          else {
+            await new Promise(requestAnimationFrame);
+            if (stopped) break;
+            image.src = await capture.render(items,page,384 / Math.max(page.width,page.height),images);
+          }
           await image.decode();
           if (stopped) break;
           cache.current.set(id, { items, image, fonts });
-          publish(n => n + 1);
+          if (!disk?.src) disk?.save(image.src);
+          if (!disk?.src && i % 4 === 3) publish(n => n + 1);
         } catch (error) {
           if (!stopped) console.warn(error);
         }
       }
-      if (!stopped) root.render(null);
+      if (!stopped) {
+        clearTimeout(spinner);
+        setWarming(false);
+        publish(n => n + 1);
+        capture.dispose();
+      }
     };
     void render();
     return () => {
+      clearTimeout(spinner);
       stopped = true;
-      queueMicrotask(() => { root.unmount(); host.remove(); });
+      capture.dispose();
     };
-  }, [pages, fonts]);
+  }, [pages, fonts, path]);
 
-  return useMemo(() => {
-    const ready = new Map<string,string>();
+  const snapshots = useMemo(() => {
+    const ready = new Map<string,HTMLImageElement>();
     for (const [id, items] of pages) {
       const saved = cache.current.get(id);
-      if (saved?.items === items) ready.set(id, saved.image.src);
+      if (saved?.items === items) ready.set(id, saved.image);
     }
     return ready;
   }, [pages, revision]);
+  const urls = useMemo(() => new Map([...snapshots].map(([id,image]) => [id,image.src])), [snapshots]);
+  return { snapshots: urls, images:snapshots, warming };
 }

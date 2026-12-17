@@ -53,6 +53,7 @@ export function useCanvasDrag(pan: boolean) {
       const copying = !studio.enabled && event[SHORTCUTS.components.canvas.duplicate];
       if (element instanceof HTMLElement && element.closest("foreignObject") && !hit.object && !(copying && hit.slideLabel)) return "cancel";
       if (pan || buttons === 4) return "pan";
+      if (element instanceof Element && element.closest("[data-route], [data-port]")) return "cancel";
       if (studio.link || studio.tool || studio.progress !== undefined || (element instanceof Element && element.closest("[data-cel-control]"))) return "cancel";
       const handle = hit.handle && Object.prototype.hasOwnProperty.call(directions, hit.handle) ? hit.handle as Handle : undefined;
       const group = hit.object && handle && groups.members.has(hit.object) ? hit.object : undefined;

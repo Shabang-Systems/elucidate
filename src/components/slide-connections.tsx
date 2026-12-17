@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { createNextState } from "@reduxjs/toolkit";
 import { Play, Square } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -171,13 +172,13 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
     })}
     {drag && <Wire a={drag.start} b={drag.target ? nearest(drag.target,drag.start) : drag.point} active />}
   </svg>
-  {inspected && route && wire && <TransitionPanel key={inspected} at={1}
+  {inspected && route && wire && createPortal(<TransitionPanel key={inspected} at={1}
     anchor={{ id: inspected, x: (wire.a.x + wire.b.x)/2, y: (wire.a.y + wire.b.y)/2,
       dismiss: () => inspect(undefined),
       animate: () => {
         inspect(undefined);
         dispatch(setDesk({ enabled:true, slide:route.to, link:inspected, endpoint:1, progress:undefined, playing:false,
           inspect:undefined, tool:undefined, focused:false, turnSheet:false }));
-      } }} />}
+      } }} />, document.body)}
   </>;
 }
