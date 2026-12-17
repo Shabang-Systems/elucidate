@@ -446,3 +446,29 @@ fn slide_links_round_trip_without_adding_outline_frames() {
     assert!(data.slide_links.contains_key(&b));
     assert_eq!(data.ends, vec![slides[2].clone()]);
 }
+
+#[test]
+fn save_text_template_then_seek_preserves_the_outgoing_keyframe_on_disk() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Slide\n** Text\nFirst\n** Keyframe\n");
+    let base = f.0.history.current().scene.clone();
+    let owner = &base.order[0];
+    let label = &base.object_order[0];
+    let frame = &base.animation.sequences[owner][0].id;
+    f.0.remember(HashMap::from([(owner.clone(), frame.clone())]))
+        .unwrap();
+    f.edit(json!({"type":"pose","owner":owner,"index":1,
+        "edit":{"type":"setText","id":label,"text":"Second"}}));
+    f.edit(json!({"type":"saveTemplate","id":label,"name":"Heading"}));
+    f.0.remember(HashMap::new()).unwrap();
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let scene = &restored.history.current().scene;
+    assert_eq!(scene.objects, base.objects);
+    assert_eq!(
+        scene.animation.transitions[frame].changes[label]["content"]["text"],
+        "Second"
+    );
+    let template = json!(scene.library.templates[0]);
+    assert_eq!(template["objects"][0][1]["content"]["text"], "Second");
+}

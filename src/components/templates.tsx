@@ -10,6 +10,7 @@ import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS } from "../shotcuts.js";
 import { sceneItems } from "../views/Editor/layout";
 import Scene from "./scene";
+import { readSelection, writeSelection } from "./inline-editor";
 
 const s = STRINGS.templates;
 
@@ -17,6 +18,7 @@ export function Templates({ id }: { id: string }) {
   const dispatch = useAppDispatch();
   const scene = useAppSelector(state => state.slides);
   const dialog = useRef<HTMLDialogElement>(null);
+  const origin = useRef<{ field: HTMLElement; start: number; end: number } | null>(null);
   const [query, search] = useState("");
   const [index, select] = useState(0);
   const kind = templateKind(scene, id);
@@ -31,17 +33,34 @@ export function Templates({ id }: { id: string }) {
     return sceneItems(pose).filter(item => ids.has(item.id));
   }, [scene, active, id]);
   const root = preview.find(item => item.id === id);
-  const close = () => dispatch(showTemplates(false));
+  const close = () => {
+    dialog.current?.close();
+    dispatch(showTemplates(false));
+    const saved = origin.current;
+    if (saved?.field.isConnected) {
+      saved.field.focus({ preventScroll: true });
+      writeSelection(saved.field, saved.start, saved.end);
+    }
+  };
   const accept = (template?: string) => {
     if (!template && !create) return;
     dispatch(editScene({ type: template ? "applyTemplate" : "saveTemplate", name: template ?? name, id }));
     close();
   };
-  useLayoutEffect(() => { dialog.current?.showModal(); }, []);
+  useLayoutEffect(() => {
+    // The draft may repaint its spans on blur. Save text offsets before the
+    // dialog takes focus so the selection survives replacement DOM nodes.
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.isContentEditable && field.dataset.object === id) {
+      const range = readSelection(field);
+      if (range) origin.current = { field, ...range };
+    }
+    dialog.current?.showModal();
+  }, [id]);
   useLayoutEffect(() => {
     dialog.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [index]);
-  return <dialog ref={dialog} aria-label={s.title} onCancel={close} onClick={e => { if (e.target === dialog.current) close(); }}
+  return <dialog data-templates="" ref={dialog} aria-label={s.title} onCancel={close} onClick={e => { if (e.target === dialog.current) close(); }}
     className="m-auto w-[32rem] max-w-[92vw] rounded-xl border border-tray-edge bg-tray text-sm text-tray-icon shadow-tray backdrop:bg-black/10">
     <div className="flex items-center gap-2 border-b border-control-edge px-3 py-2">
       <input autoFocus role="combobox" aria-controls="templates" aria-expanded aria-label={s.title} placeholder={s.search}

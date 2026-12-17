@@ -1,7 +1,7 @@
-import { useLayoutEffect, useEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { Typography } from "../api/style";
 import type { TextFormat } from "../api/text-format";
-import { beforeHistory } from "../api/history";
+import { beforeHistory, beforeSelection } from "../api/history";
 import { measureTextSize } from "./text-metrics";
 import { editScene, editText, previewTextSize, setSelection } from "../api/slides";
 import { useAppDispatch } from "../api/store";
@@ -13,6 +13,7 @@ import { SHORTCUTS } from "../shotcuts.js";
 export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivElement | null>, editing: boolean,
   type: Typography, autoSize: boolean, caret: RefObject<number>, onDraft: (value: string, type: Typography) => void) {
   const dispatch = useAppDispatch();
+  const finished = useRef(false);
   const inTray = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const local = useRef(new InlineDraft(text, type.runs ?? []));
@@ -39,7 +40,8 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
   };
   const finish = () => {
     window.clearTimeout(timer.current);
-    if (!field.current) return;
+    if (finished.current || !field.current) return;
+    finished.current = true;
     if (!local.current.text.trim()) dispatch(editScene({ type: "deleteItems", ids: [id] }));
     else save();
     dispatch(editText(null));
@@ -48,6 +50,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
   useLayoutEffect(() => {
     const input = field.current;
     if (!editing || !input) return;
+    finished.current = false;
     local.current = new InlineDraft(text, type.runs ?? []);
     input.focus({ preventScroll: true });
     local.current.paint(input, type, caret.current);
@@ -77,15 +80,19 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     };
   }, [editing, id, text, type]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!editing) return;
     const settle = () => {
-      if (!text && !local.current.text.trim()) window.clearTimeout(timer.current);
-      else finish();
+      if (!text && !local.current.text.trim()) {
+        window.clearTimeout(timer.current);
+        dispatch(editText(null));
+      } else finish();
     };
+    window.addEventListener(beforeSelection, finish);
     window.addEventListener(beforeHistory, settle);
     const track = (event: PointerEvent) => {
       const target = event.target;
+      if (target instanceof Element && target.closest("[data-templates]")) return;
       inTray.current = target instanceof Element && !!target.closest("[data-properties]");
       if (target instanceof Element && target.closest("[data-handle]")) save();
       else if (!inTray.current && !field.current?.contains(target as Node) && document.activeElement !== field.current) finish();
@@ -95,6 +102,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     document.addEventListener("pointerup", release, true);
     document.addEventListener("pointercancel", release, true);
     return () => {
+      window.removeEventListener(beforeSelection, finish);
       window.removeEventListener(beforeHistory, settle);
       document.removeEventListener("pointerdown", track, true);
       document.removeEventListener("pointerup", release, true);
@@ -135,12 +143,14 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
         return;
       }
       const bullet = type.bullet && type.bullet !== "none";
-      if (event.key !== keys.nextItem && !(bullet && event.key === keys.indent)) return;
+      const nesting = bullet && (event.metaKey || event.ctrlKey) && !event.altKey &&
+        (event.key === keys.indent || event.key === keys.outdent);
+      if (event.key !== keys.nextItem && !nesting) return;
       const range = readSelection(input);
       if (!range) return;
       event.preventDefault();
       const { start, end } = range;
-      const action = event.key === keys.nextItem ? "enter" : event[keys.outdent] ? "outdent" : "indent";
+      const action = event.key === keys.nextItem ? "enter" : event.key === keys.outdent ? "outdent" : "indent";
       const change = bullet ? listEdit(draft.text, start, end, action) :
         { from: start, to: end, insert: "\n", start: start + 1, end: start + 1 };
       if (action === "enter") draft.replace(change.from, change.to, change.insert);
@@ -160,7 +170,9 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     },
     onFocus: () => { inTray.current = false; },
     onBlur: (event: React.FocusEvent<HTMLDivElement>) => {
-      if (!inTray.current && !event.relatedTarget?.closest("[data-properties]")) finish();
+      // A new, empty box can receive a template before its first keystroke.
+      if (event.relatedTarget?.closest("[data-templates]") || document.querySelector("[data-templates][open]")) save();
+      else if (!inTray.current && !event.relatedTarget?.closest("[data-properties]")) finish();
     },
   };
 }

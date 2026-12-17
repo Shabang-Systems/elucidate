@@ -107,7 +107,7 @@ export default function Editor() {
     return () => window.removeEventListener(editorCommand, run);
   }, [media, toggle, enabled]);
   useHotkeys(SHORTCUTS.views.editor.templates, () => dispatch(showTemplates(true)), {
-    ...options, enableOnContentEditable: true, enabled: !enabled && !templates && !gesture && selection.ids.length === 1,
+    ...options, enableOnContentEditable: true, enableOnFormTags: true, enabled: !templates && !gesture && selection.ids.length === 1,
     ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey || !!document.querySelector("dialog[open], :popover-open"),
   });
   useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });

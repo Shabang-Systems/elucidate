@@ -1,13 +1,13 @@
 import { authorEdit } from "./cels/edit";
 import { rebaseAnimation } from "./cels/rebase";
-import { animate, publish, setDesk, selectAnimation, selectOwner, selectIndex, type Desk } from "./cels/studio";
+import { animate, publish, seek, setDesk, selectAnimation, selectOwner, selectIndex, type Desk } from "./cels/studio";
 import { browserEdit, type AuthorEdit } from "./cels/preview";
 import { emptyAnimation } from "./animation";
 import type { Alignment } from "./alignment";
 import { createAction, isAnyOf, type Middleware } from "@reduxjs/toolkit";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emptyScene, type Scene } from "./scene";
-import { fitSlide, enterGroup, setSelection, clearObjectFocus, reportStorage, editScene, restoreScene, panBy, resetView, restoreCamera, slidesReducer, zoomAt, type Camera } from "./slides";
+import { fitSlide, enterGroup, leaveGroup, editPath, editText, setSelection, clearObjectFocus, reportStorage, editScene, restoreScene, panBy, resetView, restoreCamera, slidesReducer, zoomAt, type Camera } from "./slides";
 import { selectTreeRows, restoreTree, showTree, type Moment, type treeReducer } from "./tree";
 
 type Navigation = "previous" | "next" | "read" | "undo" | "redo" | { type: "select"; id: number };
@@ -18,6 +18,7 @@ const isEdit = isAnyOf(panBy, zoomAt);
 export const preview = createAction<Edit>("history/preview");
 export const finishGesture = createAction("history/finishGesture");
 export const settled = createAction("history/settled");
+export const beforeSelection = "elucidate:before-selection";
 export const beforeHistory = "elucidate:before-history";
 export const navigate = createAction<Navigation>("history/navigate");
 
@@ -104,8 +105,17 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
     });
   };
 
+  const leavesSelection = isAnyOf(setSelection, clearObjectFocus, enterGroup, leaveGroup, seek);
   const endsGesture = isAnyOf(finishGesture, navigate, animate, editScene, resetView, panBy, zoomAt);
   return next => action => {
+    // Toolbar buttons can replace the editor without a blur. Commit against
+    // the outgoing playhead before any reducer changes the selection or pose.
+    const editing = getState().slides.viewport.selection.editing;
+    if (editing && (leavesSelection(action) || (editPath.match(action) && action.payload) ||
+      (editText.match(action) && action.payload && action.payload !== editing) ||
+      (setDesk.match(action) && ("enabled" in action.payload || action.payload.playing)))) {
+      window.dispatchEvent(new Event(beforeSelection));
+    }
     if (settled.match(action)) return queue;
     if (showTree.match(action)) {
       const result = next(action);

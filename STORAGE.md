@@ -166,7 +166,7 @@ In `warp.lisp`, `:start` is the starting slide UUID and `:ends` lists terminal s
 
 ## Templates and swatches
 
-Select an object or slide in Design and press **Tab**. Type to filter compatible templates, hover to preview, and press **Enter** to apply one or save a new name. A text template keeps the target’s words. Slide templates include their objects and text. Applying one gives copied children fresh UUIDs.
+Select an object or slide in Design or Animate and press **Tab**. You can also press **Tab** while editing text. Closing Templates returns focus to the textbox. Type to filter compatible templates, hover to preview, and press **Enter** to apply one or save a new name. A text template keeps the target’s words. Slide templates include their objects and text. Applying one gives copied children fresh UUIDs.
 
 The library belongs to the deck. An empty `template.lisp` library has the form `(:swatches () :templates ())`. Use **+** in the color picker to save a swatch and right-click a swatch to delete it.
 

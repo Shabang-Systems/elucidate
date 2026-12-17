@@ -24,7 +24,9 @@ Design shows each slide at its saved keyframe. Dragging an object or group whose
 | Delete a selected cel | Remove its changes. Keep objects it introduced on the preceding cel. |
 | Delete a selected object | Same as turning off Show. Visibility carries forward until restored. Design mode deletes the underlying artwork. |
 | Double-click a group | Open its timeline. Escape returns to its parent. |
-| Shift+Tab | Change modes and keep your place. |
+| Tab | Open Templates for the selected object, including while typing. |
+| Shift+Tab | Save the current text edit and switch modes. |
+| ⌘+] or Ctrl+] | Indent a list item. Use ⌘+[ or Ctrl+[ to outdent. |
 | K or V | Switch to Resize or Select in either mode while keeping your selection. |
 
 A new cel remains provisional until its first edit. Motion defaults to **Ease** and visibility changes to **Cut**. Text edits use **Move** by word. A dot above a cel means playback waits for input.

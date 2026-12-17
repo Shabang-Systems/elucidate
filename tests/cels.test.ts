@@ -426,3 +426,19 @@ test("new objects can use emphasis without a source file and keep independent ed
   setEmphasis(step, "a");
   expect(step.changes.a).toEqual({x:30,timing:{ease:"ease",duration:2,offset:.3}});
 });
+
+test("a template captures text from the current keyframe without changing earlier text", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  const slide = browserEdit(document(), { type: "addObject", id: "label", origin: { x: 200, y: 120 },
+    width: 420, height: 80, content: { kind: "text", text: "First" } });
+  const cursor = { owner: "s", index: 1 };
+  const edited = browserEdit({ ...slide, animation }, { type: "pose", ...cursor,
+    edit: { type: "setText", id: "label", text: "Second" } });
+  const saved = browserEdit(edited, { type: "saveTemplate", id: "label", name: "Heading" },
+    { s: animation.sequences.s[0].id }, cursor);
+  expect(saved.library?.templates[0].objects[0][1].content).toMatchObject({ text: "Second" });
+  expect(saved.objects.label.content).toMatchObject({ text: "First" });
+  expect(previewScene(saved, cursor).objects.label.content).toMatchObject({ text: "Second" });
+  expect(saved.animation).toEqual(edited.animation);
+});
