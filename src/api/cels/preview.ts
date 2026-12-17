@@ -110,15 +110,15 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
     return scene;
   }
   if (edit.type !== "pose") {
-    if (libraryEdit(edit) || !scene.animation || ["group", "ungroup", "stack", "deleteItems", "importSlides", "paste", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
+    if (libraryEdit(edit) || !scene.animation || (edit.type === "paste" && edit.fragment.order.length) || ["group", "ungroup", "stack", "deleteItems", "importSlides", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
       editScene(scene, { payload: edit, type: "edit" });
       return scene;
     }
     const animation = scene.animation;
     const before = previewScene(base, cursor, 1, positions);
     Object.assign(scene, structuredClone(before));
-    editScene(scene, { payload: edit, type: "edit" });
     scene.animation = animation;
+    editScene(scene, { payload: edit, type: "edit" });
     for (const id of [...scene.order, ...scene.objectOrder]) {
       const object = scene.objects[id];
       const owner = object?.groups?.includes(cursor.owner) ? cursor.owner : object ? object.parent : id;
