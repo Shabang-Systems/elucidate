@@ -2,7 +2,15 @@ import { mathGlyphs, type Glyph } from "../../api/media/math";
 
 type Props = { source: string; width: number; height: number; fill: string };
 
-export function MathGlyph({ path, text, matrix, color }: Glyph) {
+export function MathGlyph({ path, text, matrix, color, clip }: Glyph) {
+  if (clip) {
+    const { x, y, width, height } = clip;
+    return <g transform={matrix.toString()}>
+      <svg {...clip} viewBox={`${x} ${y} ${width} ${height}`} overflow="hidden">
+        <path d={path} fill={color} />
+      </svg>
+    </g>;
+  }
   return text ? (
     <text transform={matrix.toString()} fontFamily="Arial, sans-serif" fontSize={884} fill={color}>
       {text}

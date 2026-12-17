@@ -80,7 +80,12 @@ export function MathMorph({ from, to, progress: t }: { from: Item; to: Item; pro
           );
         const fields = ["a", "b", "c", "d", "e", "f"] as const;
         const matrix = new DOMMatrix(fields.map((k) => mix(left.matrix[k], right.matrix[k], t)));
-        return <MathGlyph {...left} key={i} matrix={matrix} color={color} />;
+        const a = left.clip, b = right.clip;
+        const clip = a && b ? {
+          x: mix(a.x, b.x, t), y: mix(a.y, b.y, t),
+          width: mix(a.width, b.width, t), height: mix(a.height, b.height, t),
+        } : a;
+        return <MathGlyph {...left} key={i} matrix={matrix} color={color} clip={clip} />;
       })}
     </g>
   );

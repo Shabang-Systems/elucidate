@@ -7,6 +7,7 @@ export type Glyph = {
   text?: string;
   color?: string;
   matrix: DOMMatrix;
+  clip?: Box;
 };
 
 const cache = new Map<string, { width: number; height: number; glyphs: Glyph[] }>();
@@ -25,7 +26,7 @@ function equation(source: string) {
   const glyphs: Glyph[] = [];
   for (const node of svg.querySelectorAll<SVGGraphicsElement>("path,rect,text")) {
     let matrix = new DOMMatrix();
-    let color: string | undefined;
+    let color: string | undefined, clip: Box | undefined;
     for (
       let g: SVGGraphicsElement | null = node;
       g && g !== svg;
@@ -33,6 +34,20 @@ function equation(source: string) {
     ) {
       const fill = g.getAttribute("fill");
       if (fill && fill !== "currentColor" && CSS.supports("color", fill)) color ??= fill;
+      // MathJax joins tall delimiters and wide accents with clipped,
+      // axis-aligned pieces inside a second SVG viewport.
+      if (g instanceof SVGSVGElement) {
+        const view = g.viewBox.baseVal;
+        const w = g.width.baseVal.value, h = g.height.baseVal.value;
+        const scale = Math.min(w / view.width, h / view.height);
+        const inverse = matrix.inverse();
+        const a = inverse.transformPoint(view);
+        const b = inverse.transformPoint({ x: view.x + view.width, y: view.y + view.height });
+        clip = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x-a.x), height: Math.abs(b.y-a.y) };
+        matrix.preMultiplySelf(new DOMMatrix()
+          .translate(g.x.baseVal.value + (w - view.width*scale)/2, g.y.baseVal.value + (h - view.height*scale)/2)
+          .scale(scale).translate(-view.x, -view.y));
+      }
       const local = g.transform.baseVal.consolidate();
       if (local) matrix.preMultiplySelf(DOMMatrix.fromMatrix(local.matrix));
     }
@@ -45,7 +60,7 @@ function equation(source: string) {
     }
     const text = node.localName === "text" ? (node.textContent ?? "") : undefined;
     const key = node.getAttribute("data-c") ?? text ?? path;
-    glyphs.push({ symbol: key, path, text, matrix, color });
+    glyphs.push({ symbol: key, path, text, matrix, color, clip });
   }
   if (!glyphs.length) throw new Error("invalid_math");
   const result = { width, height, glyphs };
