@@ -41,6 +41,7 @@ pub fn run() {
             workspace::deck_path,
             workspace::recent_decks,
             workspace::choose_decks,
+            workspace::choose_import,
             document::powerpoint::archive_presentation,
             document::powerpoint::presentation_source,
             document::assets::save_asset,

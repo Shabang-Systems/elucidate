@@ -193,3 +193,22 @@ pub fn choose_decks(
     }
     Ok(())
 }
+
+#[tauri::command(async)]
+pub fn choose_import(label: String) -> Result<tauri::ipc::Response, &'static str> {
+    let Some(path) = rfd::FileDialog::new()
+        .add_filter(label, &["pdf", "pptx"])
+        .pick_file()
+    else {
+        return Ok(tauri::ipc::Response::new(Vec::new()));
+    };
+    let info = fs::metadata(&path).map_err(|_| "import_read")?;
+    if !info.is_file() || !(1..=256 * 1024 * 1024).contains(&info.len()) {
+        return Err("import_size");
+    }
+    let bytes = fs::read(path).map_err(|_| "import_read")?;
+    if !bytes.starts_with(b"PK\x03\x04") && !bytes.starts_with(b"%PDF-") {
+        return Err("import_format");
+    }
+    Ok(tauri::ipc::Response::new(bytes))
+}

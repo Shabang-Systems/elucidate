@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { ArrowUpRight, FilePlus2, FolderOpen, Presentation } from "lucide-react";
+import { ArrowUpRight, FilePlus2, FolderOpen, FileInput, Presentation } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../api/store";
+import { chooseImport } from "../api/import/picker";
 import { chooseDecks } from "../api/workspace";
 import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS, shortcutLabel } from "../shotcuts.js";
@@ -9,7 +10,7 @@ import { SHORTCUTS, shortcutLabel } from "../shotcuts.js";
 const labels = STRINGS.files;
 export default function Welcome() {
   const dispatch = useAppDispatch();
-  const busy = useAppSelector(state => state.workspace.busy);
+  const busy = useAppSelector(state => state.workspace.busy || state.workspace.importing === "busy");
   const [recent,setRecent] = useState<string[]>([]);
   useEffect(() => {
     if (!isTauri()) return;
@@ -21,13 +22,13 @@ export default function Welcome() {
   return <main className="grid h-dvh place-items-center overflow-auto bg-canvas px-6 py-12 text-ink">
     <section className="w-full max-w-[30rem]">
       <h1 className="mb-7 flex items-center gap-3 text-[2rem] font-semibold tracking-tight"><span aria-hidden="true" className="size-4 bg-ocean" />{labels.name}</h1>
-      <div className="grid grid-cols-2 gap-3">
-        {([FilePlus2, FolderOpen] as const).map((Icon,i) => <button key={i} disabled={busy}
-          onClick={() => dispatch(chooseDecks(!i))}
+      <div className="grid grid-cols-3 gap-3">
+        {([FilePlus2, FolderOpen, FileInput] as const).map((Icon,i) => <button key={i} disabled={busy}
+          onClick={i === 2 ? chooseImport : () => dispatch(chooseDecks(!i))}
           className="group flex cursor-pointer flex-col items-start gap-6 rounded-xl border border-tray-edge bg-tray p-4 text-sm font-medium shadow-tray transition-colors hover:border-slide-focus hover:text-slide-focus disabled:opacity-50">
           <Icon size={22} strokeWidth={1.6} />
-          <span className="flex w-full items-baseline justify-between">{i ? labels.open : labels.create}
-            <kbd className="text-xs font-medium text-control-muted">{shortcutLabel(i ? SHORTCUTS.views.files.open : SHORTCUTS.views.files.create)}</kbd>
+          <span className="flex w-full items-baseline justify-between">{[labels.create, labels.open, labels.import][i]}
+            {i < 2 && <kbd className="text-xs font-medium text-control-muted">{shortcutLabel(i ? SHORTCUTS.views.files.open : SHORTCUTS.views.files.create)}</kbd>}
           </span>
         </button>)}
       </div>
