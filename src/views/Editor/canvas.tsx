@@ -248,7 +248,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
         moving={placement?.source.kind === "slide" && movingIds?.has(placement.source.id)
           ? { id: placement.source.id, origin: placement.copying ? placement.source : placement.snap.origin } : undefined}
         interactive={!placing && !pan && !editingPath && !dragging && !marquee && tool === "select"} />}
-      {showControls && hint && <div className="pointer-events-none absolute top-4 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
+      {showControls && hint && <div className="pointer-events-none absolute top-10 left-1/2 w-max max-w-[calc(100%-3rem)] -translate-x-1/2 text-center text-balance rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray">{hint}</div>}
       {menu.panel}
       {!enabled && minimapOpen && <Minimap home={home} camera={{ x, y, zoom }} items={items} movingIds={movingIds} copying={placement?.copying} translation={translation} />}
     </>

@@ -6,7 +6,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { HashRouter, Route, Routes } from "react-router";
 import Welcome from "./views/Welcome";
 import { useAppSelector, useAppDispatch } from "./api/store";
-import { importing, choosing, exporting, present } from "./api/workspace";
+import { deckName, importing, choosing, exporting, present } from "./api/workspace";
 import { STRINGS } from "./assets/strings.js";
 import Editor from "./views/Editor";
 import "./App.css";
@@ -21,7 +21,16 @@ function App() {
   return (
     <HashRouter>
       <Routes>
-        <Route path="/" element={isTauri() && !path ? <Welcome /> : <Editor />} />
+        <Route path="/" element={<>
+          {isTauri() && !path ? <Welcome /> : <Editor />}
+          {isTauri() && navigator.platform.startsWith("Mac") && (
+            <header data-tauri-drag-region className="fixed inset-x-0 top-0 flex h-8 select-none items-center justify-center px-20">
+              {path && <span className="pointer-events-none truncate rounded bg-canvas/90 px-1.5 text-xs font-medium text-control-muted">
+                {deckName(path)}
+              </span>}
+            </header>
+          )}
+        </>} />
         <Route path="/presenter" element={<DesktopPresenter />} />
         <Route path="/welcome" element={<Welcome />} />
       </Routes>
@@ -31,9 +40,6 @@ function App() {
       {status === "busy" && <progress aria-label={STRINGS.player.export} className="fixed inset-x-0 top-0 z-50 h-1 w-full accent-ocean"/>}
       {status === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(exporting("idle"))}>{STRINGS.player.failed}</button>}
       {failed && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(choosing(false))}>{STRINGS.files.error}</button>}
-      {isTauri() && navigator.platform.startsWith("Mac") && (
-        <div data-tauri-drag-region className="fixed inset-x-0 top-0 h-8" />
-      )}
     </HashRouter>
   );
 }

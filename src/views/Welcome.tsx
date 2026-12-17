@@ -3,7 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { ArrowUpRight, FilePlus2, FolderOpen, FileInput, Presentation } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../api/store";
 import { chooseImport } from "../api/import/picker";
-import { chooseDecks } from "../api/workspace";
+import { chooseDecks, deckName } from "../api/workspace";
 import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS, shortcutLabel } from "../shotcuts.js";
 
@@ -37,7 +37,7 @@ export default function Welcome() {
         <div className="max-h-[36vh] overflow-auto border-t border-tray-edge">
           {recent.map(path => <button key={path} title={path} disabled={busy} onClick={() => dispatch(chooseDecks(false,path))}
             className="group flex w-full cursor-pointer items-center gap-3 border-b border-tray-edge py-3 text-left text-sm hover:text-slide-focus">
-            <Presentation size={16} /><span className="truncate">{path.split(/[\\/]/).pop()?.replace(/\.elucidation$/i,"")}</span>
+            <Presentation size={16} /><span className="truncate">{deckName(path)}</span>
             <ArrowUpRight className="ml-auto opacity-0 group-hover:opacity-100" size={15} />
           </button>)}
         </div>

@@ -195,7 +195,7 @@ export default function Editor() {
       {media.editor?.kind === "math" && <MathEditor source={media.editor.source} fill={original?.style?.fill}
         onSave={media.save} onClose={() => media.open(undefined)} />}
       {media.status && <button role="status" onClick={() => media.setStatus("")}
-        className="absolute top-6 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{media.status}</button>}
+        className="absolute top-10 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{media.status}</button>}
       {notice && <div role="status" className="absolute bottom-22 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{notice}</div>}
       {enabled ? <AnimationDesk toggle={toggle} /> : <Bottom toggle={toggle}
         label={STRINGS.editor.tools}

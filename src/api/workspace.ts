@@ -26,6 +26,10 @@ const workspace = createSlice({
 export const { importing, exportOptions, present, exporting, showTemplates, opened, choosing, failed } = workspace.actions;
 export const workspaceReducer = workspace.reducer;
 
+export function deckName(path: string) {
+  return path.split(/[\\/]/).pop()?.replace(/\.elucidation$/i, "");
+}
+
 export function chooseDecks(create: boolean, recent?: string) {
   return async (dispatch: (a: ReturnType<typeof choosing | typeof failed>) => void) => {
     dispatch(choosing(true));

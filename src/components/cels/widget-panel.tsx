@@ -52,7 +52,7 @@ export function WidgetPanel({ id, widget, close }: { id: string; widget: Widget;
       {measure && (
         <div
           data-animation="true"
-          className="pointer-events-none fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray"
+          className="pointer-events-none fixed top-10 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-1.5 text-xs font-medium text-control-muted shadow-tray"
         >
           {s.lockMeasure}
         </div>
