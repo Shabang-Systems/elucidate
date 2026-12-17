@@ -5,6 +5,7 @@ import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 import { naturalTextSize } from "../../components/text-metrics";
 import { readBullet } from "./list";
+import { equation } from "../media/math";
 import { latex } from "./equation";
 
 const attr = (list: (Element|undefined)[], key:string) => list.find(n => n?.hasAttribute(key))?.getAttribute(key);
@@ -69,12 +70,33 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   const area = {x:box.x+l,y:box.y+t,width,height};
   if (first(body,"oMath")) {
-    const lines = paragraphs.map(p => Array.from(p.children).map(n => n.localName === "r" ?
-      (first(n,"t")?.textContent ? "\\text{"+latex(n)+"}" : "") : latex(n)).join("")).filter(Boolean);
+    const lines = paragraphs.map(latex).filter(Boolean);
+    const aligned = type.align !== "center";
+    const env = aligned ? "aligned" : "gathered";
+    const rows = lines.map(line => !aligned ? line : type.align === "right" ? line + "&" : "&" + line);
     const source = lines.length > 1
-      ? "\\begin{gathered}" + lines.join("\\\\ ") + "\\end{gathered}"
+      ? "\\begin{" + env + "}" + rows.join("\\\\ ") + "\\end{" + env + "}"
       : lines[0];
-    if (source) return {...area,content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
+    if (source) {
+      // A single display equation includes line leading and side bearings.
+      // MathJax's viewBox is measured in thousandths of an em.
+      if (lines.length === 1 && first(body, "oMathPara")) {
+        const em = num(first(first(body, "oMath"), "rPr"), "sz", num(first(p, "endParaRPr"), "sz", 1800)) * 127 * scale;
+        try {
+          const layout = equation(source);
+          if (layout.height <= 1200 && em > 0) {
+            const unit = Math.min(em/1000, width/layout.width, height/layout.height);
+            area.width = unit * layout.width;
+            area.height = unit * layout.height;
+            area.x += (width - area.width)/2;
+            area.y += Math.max(0, Math.min(height - area.height, .95*em - unit*layout.baseline));
+          }
+        } catch {
+          // Keep unsupported source editable using its original text box.
+        }
+      }
+      return {...area,content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
+    }
   }
   let text = "";
   const marks: TextRun[] = [];

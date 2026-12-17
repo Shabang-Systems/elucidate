@@ -10,11 +10,11 @@ export type Glyph = {
   clip?: Box;
 };
 
-const cache = new Map<string, { width: number; height: number; glyphs: Glyph[] }>();
+const cache = new Map<string, { width: number; height: number; baseline: number; glyphs: Glyph[] }>();
 
 // Retain only geometry and literal colors. Nothing from the parsed tree is
 // inserted into the live document, including links and foreign attributes.
-function equation(source: string) {
+export function equation(source: string) {
   const saved = cache.get(source);
   if (saved) return saved;
   if (!source.trim() || source.length > 8192) throw new Error("invalid_math");
@@ -63,7 +63,7 @@ function equation(source: string) {
     glyphs.push({ symbol: key, path, text, matrix, color, clip });
   }
   if (!glyphs.length) throw new Error("invalid_math");
-  const result = { width, height, glyphs };
+  const result = { width, height, baseline: -y, glyphs };
   if (cache.size >= 96) cache.delete(cache.keys().next().value!);
   cache.set(source, result);
   return result;

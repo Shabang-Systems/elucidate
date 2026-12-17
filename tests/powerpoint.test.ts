@@ -516,3 +516,19 @@ test("wipes and fades release their masks before the next click on the same obje
   expect([a.appear,b.disappear,c.appear]).toEqual(["wipeTop","wipe","fade"]);
   expect(nativeBuilds(data, "s")).toEqual(steps);
 });
+
+import { latex } from "../src/api/import/equation";
+
+test("Office Math distinguishes DrawingML wrappers, upright variables and empty cells", () => {
+  const math = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+  const text = (textContent: string) => Object.assign(node("t"), { textContent });
+  const letter = Object.assign(node("r", {}, node("rPr", {}, Object.assign(node("sty"), {
+    getAttributeNS: () => "p",
+  })), text("w")), { namespaceURI: math });
+  const matrix = Object.assign(node("m", {}, node("mPr"), node("mr", {}, node("e", {}, letter),
+    node("e"), node("e", {}, text("x")))), { namespaceURI: math });
+  expect(latex(node("m", {}, node("oMath", {}, matrix)))).toBe("\\begin{matrix}\\mathrm{w} &  & x\\end{matrix}");
+  expect(latex(node("rad", {}, node("deg", {}, text("3")), node("e", {}, text("x"))))).toBe("\\sqrt[3]{x}");
+  expect(latex(node("r", {}, node("rPr", {b:"1"}), text("Choice 1:")))).toBe("\\mathbfsf{Choice~1:}");
+  expect(latex(text("a_b&c"))).toBe("a\\_b\\&c");
+});
