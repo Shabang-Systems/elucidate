@@ -22,7 +22,7 @@ async function raster(svg: SVGSVGElement, width: number, height: number) {
   return pixels;
 }
 
-export async function snapshot(original: SVGSVGElement, width: number, height: number) {
+export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>) {
   const svg = original.cloneNode(true) as SVGSVGElement;
   const families = new Set<string>();
   const source = original.querySelectorAll<HTMLElement | SVGElement>("*");
@@ -48,7 +48,23 @@ export async function snapshot(original: SVGSVGElement, width: number, height: n
       copy.parentElement!.replaceWith(image);
     } else if (node instanceof SVGImageElement) {
       const href = node.href.baseVal;
-      if (href.startsWith("blob:")) copy.setAttribute("href", await dataUrl(await (await fetch(href)).blob()));
+      if (images && href.startsWith("blob:")) {
+        let url = images.get(href);
+        if (!url) {
+          const image = new Image();
+          image.src = href;
+          await image.decode();
+          const ratio = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+          canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+          url = canvas.toDataURL();
+          canvas.width = canvas.height = 0;
+          images.set(href, url);
+        }
+        copy.setAttribute("href", url);
+      } else if (href.startsWith("blob:")) copy.setAttribute("href", await dataUrl(await (await fetch(href)).blob()));
     } else if (node instanceof HTMLElement) {
       const style = getComputedStyle(node);
       if (!node.closest('foreignObject[opacity="0"]')) {

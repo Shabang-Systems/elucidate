@@ -1,3 +1,4 @@
+import { useClipboard } from "./useClipboard";
 import { editorCommand } from "../../api/tool-menu";
 import { runPresentation } from "../../api/presentation";
 import { showTemplates } from "../../api/workspace";
@@ -74,6 +75,7 @@ export default function Editor() {
   const dispatch = useAppDispatch();
   const { enabled, toggle, notice } = useDesk();
   const media = useMedia();
+  useClipboard(media.setStatus);
   const original = useAppSelector(state => media.editor?.id ? state.slides.objects[media.editor.id] : undefined);
   const toolOptions = { ...options, enabled: !enabled };
   const previewing = useAppSelector(state => state.studio.progress !== undefined);

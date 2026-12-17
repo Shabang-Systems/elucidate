@@ -12,6 +12,7 @@ export const SHORTCUTS = /** @type {const} */ ({
       animation: "shift+tab", toggleMinimap: "mod+shift+m",
       toggleTree: "mod+shift+u",
       deleteSelection: ["delete", "backspace"],
+      copy: "mod+c", paste: "mod+v",
       group: "mod+g", ungroup: "mod+shift+g", leaveGroup: "escape",
       joinPaths: "mod+j",
       undo: "mod+z",

@@ -1,4 +1,5 @@
 export const STRINGS = {
+  clipboardFailed: "Couldn’t transfer the selection.",
   player: {
     present: "Present", export: "Export", html: "HTML…", pdf: "PDF…", pptx: "PPTX…", builds: "Export each keyframe", presenter: "Presenter", fullscreen: "Full screen",
     current: "Current", both: "Current and next", next: "Next", previous: "Previous", restart: "Restart", end: "End", exit: "Exit presentation",
