@@ -1,3 +1,4 @@
+import { RadialSweep } from "../animation/radial-sweep";
 import { ScatterMask } from "./scatter-mask";
 import { useId } from "react";
 import type { SlideEffect } from "../../api/animation";
@@ -30,19 +31,10 @@ export function PageMask({ box: { width: w, height: h }, effect }: Props) {
     const n = kind === "wheel" ? Math.min(64, effect.spokes || 4) : 1;
     // Spokes turn in normalized slide coordinates. Wedge sweeps both
     // directions with a feathered leading edge.
-    const layers = kind === "wedge" ? 20 : 1;
     const scale = kind === "wheel" ? w/h : Math.sqrt(w/h);
     const reach = Math.hypot(cx/scale,cy);
-    return <g transform={`translate(${cx} ${cy}) scale(${scale} 1)`}>
-      {Array.from({length:layers}, (_,i) => {
-        const p = layers === 1 ? t : Math.max(0,Math.min(1,1.36*t-.36*i/layers));
-        const angle = 2*Math.PI*p/n;
-        if (p === 1) return <circle key={i} r={reach} opacity={1/(layers-i)} />;
-        return <g key={i} opacity={1/(layers-i)} transform={`rotate(${layers === 1 ? 0 : -180*p})`}>
-          {Array.from({length:n}, (_,j) => <path key={j} transform={`rotate(${360*j/n})`}
-            d={`M0 0 V${-reach} A${reach} ${reach} 0 ${angle>Math.PI?1:0} 1 ${reach*Math.sin(angle)} ${-reach*Math.cos(angle)}Z`} />)}
-        </g>;
-      })}
+    return <g transform={`translate(${cx} ${cy}) scale(${reach*scale} ${reach})`}>
+      <RadialSweep fraction={t} spokes={n} wedge={kind === "wedge"} feather={kind === "wedge" ? .36 : 0} />
     </g>;
   }
   if (kind === "circle") {

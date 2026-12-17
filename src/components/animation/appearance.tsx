@@ -1,6 +1,7 @@
 import { zoomEffects, zoomPose } from "../../api/cels/zoom";
 import { flightEdges, flightOffset } from "../../api/cels/flight";
 import type { Box } from "../../api/scene";
+import { PatternMask } from "./pattern-mask";
 import { RevealMask } from "./reveal-mask";
 import { useId, type ReactNode } from "react";
 import type { Morph } from "../../api/animation";
@@ -46,7 +47,12 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
       </clipPath></defs>
       <g clipPath={`url(#${mask})`}>{children}</g>
     </>;
-  } else if (effect && /^(split|box|circle|diamond|checker)/.test(effect)) {
+  } else if (effect && /^(dissolve|randomBars|strips|wheel[12348]$|wedge)/.test(effect)) {
+    children = <>
+      <defs><PatternMask id={mask} effect={effect} exiting={exiting} progress={t} box={bounds} /></defs>
+      <g mask={`url(#${mask})`}>{children}</g>
+    </>;
+  } else if (effect && /^(split|box|circle|diamond|checker|plus)/.test(effect)) {
     children = <>
       <defs><RevealMask id={mask} effect={effect} exiting={exiting} progress={t} box={bounds} /></defs>
       <g mask={`url(#${mask})`}>{children}</g>

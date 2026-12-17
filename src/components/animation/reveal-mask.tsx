@@ -26,7 +26,8 @@ export function RevealMask({ id, box: { x, y, width, height }, effect, exiting, 
   const split = effect.startsWith("split");
   const circle = effect.startsWith("circle");
   const rotations = split ? (vertical ? [90,270] : [0,180]) : [0,90,180,270];
-  const sector = split ? "M0 0H1V.5H0Z" : diamond ? "M.5 0H1V.5H.5Z" : "M0 0H1L.5 .5Z";
+  const plus = effect.startsWith("plus");
+  const sector = plus ? "M0 0L.5 .5H0Z M1 0L.5 .5H1Z" : split ? "M0 0H1V.5H0Z" : diamond ? "M.5 0H1V.5H.5Z" : "M0 0H1L.5 .5Z";
   return <mask id={id} maskUnits="userSpaceOnUse" x={x} y={y} width={width} height={height}>
     <g transform={`translate(${x} ${y}) scale(${width} ${height})`}>
       {checker ? <g transform={checkerTransform}>

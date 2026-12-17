@@ -1,6 +1,21 @@
 // Each entry pairs the DrawingML filter with its PowerPoint preset and subtype.
 type Filter = [name: string, preset: number, subtype: number];
 const fixed: Record<string, Filter> = {
+  dissolve: ["dissolve", 9, 0],
+  plusIn: ["plus(in)", 13, 16],
+  plusOut: ["plus(out)", 13, 32],
+  randomBarsHorizontal: ["randombar(horizontal)", 14, 10],
+  randomBarsVertical: ["randombar(vertical)", 14, 5],
+  wedge: ["wedge", 20, 0],
+  stripsUpRight: ["strips(upRight)", 18, 3],
+  stripsUpLeft: ["strips(upLeft)", 18, 9],
+  stripsDownLeft: ["strips(downLeft)", 18, 12],
+  stripsDownRight: ["strips(downRight)", 18, 6],
+  wheel1: ["wheel(1)", 21, 1],
+  wheel2: ["wheel(2)", 21, 2],
+  wheel3: ["wheel(3)", 21, 3],
+  wheel4: ["wheel(4)", 21, 4],
+  wheel8: ["wheel(8)", 21, 8],
   fade: ["fade", 10, 0],
   blindsHorizontal: ["blinds(horizontal)", 3, 5],
   blindsVertical: ["blinds(vertical)", 3, 10],
