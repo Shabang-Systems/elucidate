@@ -23,6 +23,7 @@ const HTML: (&str, &str) = ("#+begin_src html", "#+end_src");
 pub(super) struct Outline {
     ids: HashSet<String>,
     pub animation: Animation,
+    pub annotations: Comments,
     pub preamble: String,
     pub sections: Vec<Section>,
     pub generated: bool,
@@ -177,8 +178,11 @@ impl Outline {
         if source.trim().is_empty() {
             return Err("slides.org is empty".into());
         }
-        let (active, _) = Comments::split(source)?;
-        let mut outline = Self::default();
+        let (active, annotations) = Comments::split(source)?;
+        let mut outline = Self {
+            annotations,
+            ..Self::default()
+        };
         let mut lines = active.iter().copied().peekable();
         while let Some(&line) = lines.peek().filter(|line| !heading(line)) {
             if !line.trim().is_empty() && !line.trim_start().starts_with('#') {

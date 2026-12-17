@@ -151,6 +151,42 @@ fn commenting_out_a_shape_preserves_its_layout() {
 }
 
 #[test]
+fn comment_block_keeps_geometry_and_sibling_order_through_edits() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Text\nHello\n** Rectangle\n** Circle\n",
+    );
+    let files = Files::read(&f.0.root).unwrap();
+    let scene = &f.0.history.current().scene;
+    let order = scene.object_order.clone();
+    let rect = scene.objects[&order[1]].clone();
+    let hidden = files
+        .org
+        .replace("** Rectangle", "#+BEGIN_COMMENT\n** Rectangle")
+        .replace("** Circle", "#+END_COMMENT\n** Circle");
+    f.replace("slides.org", &hidden);
+    assert_eq!(f.0.issue, None);
+    assert_eq!(Files::read(&f.0.root).unwrap().lisp, files.lisp);
+    f.edit(json!({"type":"setText","id":order[0],"text":"Updated"}));
+    let edited = Files::read(&f.0.root).unwrap().org;
+    f.replace(
+        "slides.org",
+        &edited
+            .replace("#+BEGIN_COMMENT\n", "")
+            .replace("#+END_COMMENT\n", ""),
+    );
+    assert_eq!(f.0.issue, None);
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.object_order, order);
+    assert_eq!(scene.objects[&order[1]], rect);
+    assert_eq!(
+        json!(scene.objects[&order[0]])["content"]["text"],
+        "Updated"
+    );
+}
+
+#[test]
 fn commented_siblings_stay_with_their_slide_after_edits() {
     let mut f = Fixture::new();
     f.replace(

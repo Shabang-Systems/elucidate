@@ -135,6 +135,7 @@ impl Session {
         let mut doc = local.clone();
         let mut notes = raw.notes.clone();
         let rewrite;
+        let mut annotations = comments::Comments::default();
         let mut warp = raw.warp.clone();
         let disk_constraints = Constraints::read(&raw.constraints)?;
         let mut disk_warp = None;
@@ -162,6 +163,7 @@ impl Session {
                     notes = after;
                 }
             }
+            annotations = outline.annotations;
             self.preamble = outline.preamble;
             rewrite = outline.generated || dirty;
         } else {
@@ -177,8 +179,7 @@ impl Session {
         let mut output = Layout::from(&doc);
         // When a layout run becomes Org markup, save both halves together.
         let rewrite = rewrite || (external && !layout.runs().eq(output.runs()));
-        let mut annotations = comments::Comments::default();
-        if rewrite || raw.org.contains(" COMMENT") {
+        if !external && (rewrite || layout.entries.len() > output.entries.len()) {
             annotations = comments::Comments::split(&raw.org)?.1;
         }
         let org = if rewrite {

@@ -27,6 +27,12 @@ pub(super) struct Comments {
     pub inactive: std::collections::HashSet<String>,
 }
 
+fn drawer_id(line: &str) -> Option<&str> {
+    line.get(..4)
+        .filter(|key| key.eq_ignore_ascii_case(":ID:"))
+        .map(|_| line[4..].trim())
+}
+
 impl Comments {
     pub fn split(source: &str) -> Result<(Vec<&str>, Self), String> {
         let mut clean = Vec::new();
@@ -53,11 +59,8 @@ impl Comments {
                     while let Some(next) =
                         lines.next_if(|next| !heading(next) || next.starts_with(&deeper))
                     {
-                        if next
-                            .get(..4)
-                            .is_some_and(|key| key.eq_ignore_ascii_case(":ID:"))
-                        {
-                            comments.inactive.insert(next[4..].trim().to_owned());
+                        if let Some(id) = drawer_id(next) {
+                            comments.inactive.insert(id.to_owned());
                         }
                         writeln!(comments.trailing, "{next}").unwrap();
                     }
@@ -67,10 +70,8 @@ impl Comments {
                 started = true;
             }
             if trimmed.eq_ignore_ascii_case("#+begin_comment") {
-                let block = comments
-                    .by_id
-                    .entry(current.unwrap_or("").to_owned())
-                    .or_default();
+                let mut block = String::new();
+                let mut subtree = false;
                 writeln!(block, "{line}").unwrap();
                 loop {
                     let next = lines.next().ok_or_else(|| {
@@ -81,10 +82,24 @@ impl Comments {
                             "missing #+end_comment",
                         )
                     })?;
+                    subtree |= heading(next);
+                    if subtree && let Some(id) = drawer_id(next) {
+                        comments.inactive.insert(id.to_owned());
+                    }
                     writeln!(block, "{next}").unwrap();
                     if next.trim().eq_ignore_ascii_case("#+end_comment") {
                         break;
                     }
+                }
+                // Keep hidden siblings between headings when the preceding text changes.
+                if subtree {
+                    comments.trailing.push_str(&block);
+                } else {
+                    comments
+                        .by_id
+                        .entry(current.unwrap_or("").to_owned())
+                        .or_default()
+                        .push_str(&block);
                 }
                 continue;
             }
@@ -107,11 +122,7 @@ impl Comments {
                 literal = Some("#+end_src");
             } else if trimmed == r"\begin{equation*}" {
                 literal = Some(r"\end{equation*}");
-            } else if line
-                .get(..4)
-                .is_some_and(|key| key.eq_ignore_ascii_case(":ID:"))
-            {
-                let id = line[4..].trim();
+            } else if let Some(id) = drawer_id(line) {
                 current = Some(id);
                 if !comments.trailing.is_empty() {
                     comments
