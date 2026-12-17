@@ -7,6 +7,7 @@ import { STRINGS } from "../../assets/strings.js";
 import { PathAnchors } from "../path-anchors";
 import type { Item } from "../scene";
 import { SelectableEdge } from "./edge";
+import { AppearanceFields } from "./appearance-fields";
 import { LinkTiming } from "./link-timing";
 import { useCel } from "./use-cel";
 
@@ -50,7 +51,7 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
     {controls}
   </g>;
   return <SelectableEdge orientMarker path={path} start={start} end={end} zoom={zoom} controls={controls}
-    label={STRINGS.animation.motion} fields={<LinkTiming id={item.id} />}
+    label={STRINGS.animation.motion} fields={<><LinkTiming id={item.id} /><AppearanceFields id={item.id} /></>}
     remove={() => modify((_, step) => {
       const patch = step.changes[item.id] ??= {};
       patch.unlinked = true;

@@ -7,15 +7,15 @@ import { toggleParagraph } from "../../api/cels/author";
 const s = STRINGS.animation;
 export function PoseFields({ id }: { id: string }) {
   const item = useAppSelector(state => state.slides.objects[id]);
-  const { change, index } = useCel();
+  const { change } = useCel();
   const content = item.content;
   const text = content.kind === "text";
+  if (!text && content.kind !== "path") return null;
   const lines = text ? content.text.split("\n") : [];
   const heading = <h2 className="flex items-center gap-1.5 font-semibold">
     {STRINGS.editor.text}
   </h2>;
   return <section className="grid gap-2" aria-label={s.properties}>
-    {!!index && !text && <AppearanceFields id={id} />}
     {text && heading}
     {lines.length > 1 && <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>
       <button key={i} aria-label={s.paragraph + " " + (i + 1)} aria-pressed={item.paragraphs?.[i] !== 0}
@@ -31,15 +31,4 @@ export function PoseFields({ id }: { id: string }) {
             ...["x", "y"].map(axis => <Property key={i + part + axis} id={id} path={`content.nodes.${i}.${part}${axis}`} />)]))}</div>
     </details>}
   </section>;
-}
-
-export function AppearanceFields({ id }: { id: string }) {
-  const { transition, change } = useCel();
-  const patch = transition?.changes[id];
-  return <div className="grid grid-cols-2 gap-1.5">{(["appear","disappear"] as const).map(effect =>
-      <label key={effect} className="grid grid-cols-1 gap-1 text-control-muted">{s[effect]}
-        <select className="control text-ink" value={patch?.[effect] ?? "fade"} onChange={e => change(id, { [effect]: e.target.value })}>
-          {Object.entries(s.effects).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-        </select>
-      </label>)}</div>;
 }

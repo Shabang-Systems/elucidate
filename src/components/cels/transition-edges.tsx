@@ -9,7 +9,7 @@ import { emphasisKind } from "../../api/cels/author";
 import { LinkTiming } from "./link-timing";
 import { Edge } from "./edge";
 import { MorphFields } from "./morph-fields";
-import { AppearanceFields } from "./pose-fields";
+import { AppearanceFields } from "./appearance-fields";
 import { useCel } from "./use-cel";
 
 const s = STRINGS.animation;
@@ -56,7 +56,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     const motion = !link && !patch?.unlinked && (ghosts || tool === "bend") && from.show !== false && to.show !== false &&
       (moved || patch?.motion) && <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
     if (motion && ((!text && !html) || tool === "bend")) return motion;
-    if (!link && (!ghosts || patch?.unlinked || (!patch && (from.show === false) === (to.show === false)))) return null;
+    if (!link && ((!ghosts && !selected.includes(to.id)) || patch?.unlinked || (!patch && (from.show === false) === (to.show === false)))) return null;
     const morph = link ?? objectLink(from, to);
     const end = { x: to.x - 12/zoom, y: to.y - 12/zoom };
     const rect = ink.get(from.id);
@@ -87,7 +87,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
         if (from.id === to.id) (t.changes[to.id] ??= {}).unlinked = true;
       })}>
       <LinkTiming id={to.id} />
-      {text && !route && <AppearanceFields id={to.id} />}
+      {to.content && <AppearanceFields id={to.id} />}
       {(text || html || link) && <MorphFields morph={morph} update={patch => modify((_, t) => {
         const current = t.morphs.find(m => m.to === to.id);
         if (current) Object.assign(current, patch);

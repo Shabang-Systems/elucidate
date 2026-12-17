@@ -37,9 +37,10 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
     const change = transition.changes[id];
     const visibility = (from.show === false) !== (to.show === false);
     const effect = change?.[from.show === false ? "appear" : "disappear"];
-    const textEntrance = visibility && !morph && !change?.unlinked && (!effect || effect === "fade") &&
-      from.content?.kind === "text" && to.content?.kind === "text" && from.content.text !== to.content.text;
-    if (morph?.mode === "move" || textEntrance) {
+    // Hidden artwork has no visible geometry or paint to interpolate from.
+    const fade = !change?.unlinked && (!effect || effect === "fade") &&
+      (visibility || from.opacity === 0 || to.opacity === 0);
+    if (morph?.mode === "move" || fade) {
       const left = hasMoveContent(from), right = hasMoveContent(to);
       if (!left && !right) return null;
       if (left !== right) {
