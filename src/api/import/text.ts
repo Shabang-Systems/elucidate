@@ -32,7 +32,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const p = paragraphs[0];
   const defaults = chain.map(n => first(n,"lvl1pPr"));
   const para = [child(p,"pPr"),...defaults];
-  const runs = [first(p,"rPr"),...para.map(n => child(n,"defRPr"))];
+  const runs = [Array.from(p?.getElementsByTagNameNS("*","rPr") ?? []).find(n => n.namespaceURI === p.namespaceURI),...para.map(n => child(n,"defRPr"))];
   const bodyProps = chain.map(n => first(n,"bodyPr"));
   const inset = (key:string, fallback:number) => Number(attr(bodyProps,key) ?? fallback)*scale;
   const l = inset("lIns",91440), t = inset("tIns",45720);
@@ -70,7 +70,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   const area = {x:box.x+l,y:box.y+t,width,height};
   if (first(body,"oMath")) {
-    const lines = paragraphs.map(latex).filter(Boolean);
+    const lines = paragraphs.map(line => latex(line, { palette, fill })).filter(Boolean);
     const aligned = type.align !== "center";
     const env = aligned ? "aligned" : "gathered";
     const rows = lines.map(line => !aligned ? line : type.align === "right" ? line + "&" : "&" + line);

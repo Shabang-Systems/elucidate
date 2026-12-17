@@ -1,0 +1,126 @@
+import { mathML } from "../../../vendor/mathjax/tex.js";
+import { equation } from "../media/math";
+import type { Box } from "../scene";
+import { property, writeFill } from "./write-paint";
+import { child } from "./xml";
+
+const office = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+const args: Record<string, [string, ...string[]]> = {
+  mfrac: ["f", "num", "den"],
+  msub: ["sSub", "e", "sub"], msup: ["sSup", "e", "sup"], msubsup: ["sSubSup", "e", "sub", "sup"],
+  mover: ["limUpp", "e", "lim"], munder: ["limLow", "e", "lim"],
+};
+type Format = { size: number; fill: string };
+export type Formula = Format & { root: Element };
+
+export function formula(source: string, box: Box, scale: number, fill: string): Formula | undefined {
+  try {
+    const { width, height } = equation(source);
+    const em = 1000 * Math.min(box.width / width, box.height / height);
+    const size = Math.min(400000, Math.max(100, Math.round(em / (127 * scale))));
+    const root = new DOMParser().parseFromString(mathML(source), "application/xml").documentElement;
+    if (root.localName === "math") return { root, size, fill };
+  } catch {
+    // Retain the normal rendered export for an unparseable formula.
+  }
+}
+
+function mathNode(parent: Element, name: string, value?: string) {
+  const node = parent.ownerDocument.createElementNS(office, "m:" + name);
+  if (value !== undefined) node.setAttributeNS(office, "m:val", value);
+  parent.append(node);
+  return node;
+}
+
+function lettering(parent: Element, { size, fill }: Format) {
+  const props = parent.ownerDocument.createElementNS("http://schemas.openxmlformats.org/drawingml/2006/main", "a:rPr");
+  parent.append(props);
+  props.setAttribute("sz", String(size));
+  writeFill(props, fill);
+  property(props, "latin", ["solidFill", "noFill"]).setAttribute("typeface", "Cambria Math");
+}
+
+function token(parent: Element, element: Element, format: Format) {
+  const run = mathNode(parent, "r");
+  const variant = element.getAttribute("mathvariant") ?? "";
+  const style = mathNode(run, "rPr");
+  if (element.localName === "mtext") mathNode(style, "nor");
+  else if (variant.includes("bold")) mathNode(style, "sty", variant.includes("italic") ? "bi" : "b");
+  else if (variant === "normal") mathNode(style, "sty", "p");
+  // The DrawingML run properties follow the Office Math style.
+  lettering(run, format);
+  mathNode(run, "t").textContent = element.textContent;
+}
+
+function expression(parent: Element, element: Element, format: Format) {
+  const name = element.localName, children = Array.from(element.children);
+  const color = element.getAttribute("mathcolor");
+  if (color && /^#[0-9a-f]{6}$/i.test(color)) format = { ...format, fill: color };
+  else if (color && CSS.supports("color", color)) {
+    const paint = document.createElement("canvas").getContext("2d")!;
+    paint.fillStyle = color;
+    if (paint.fillStyle.startsWith("#")) format = { ...format, fill: paint.fillStyle };
+  }
+  if (["mi","mn","mo","mtext","ms"].includes(name)) return token(parent, element, format);
+  if (name === "mspace") {
+    const space = element.cloneNode(false) as Element;
+    space.textContent = "\u2009";
+    return token(parent, space, format);
+  }
+  if (name === "mtable") {
+    const table = mathNode(parent, "m");
+    for (const row of children) {
+      const cells = mathNode(table, "mr");
+      for (const cell of row.children) expression(mathNode(cells, "e"), cell, format);
+    }
+    return;
+  }
+  if (name === "msqrt" || name === "mroot") {
+    const root = mathNode(parent, "rad");
+    const props = mathNode(root, "radPr");
+    mathNode(props, "degHide", name === "msqrt" ? "1" : "0");
+    lettering(mathNode(props, "ctrlPr"), format);
+    const degree = mathNode(root, "deg");
+    if (name === "mroot") expression(degree, children.pop()!, format);
+    parent = mathNode(root, "e");
+  } else if (name === "munderover") {
+    const upper = mathNode(parent, "limUpp");
+    const lower = mathNode(mathNode(upper, "e"), "limLow");
+    expression(mathNode(lower, "e"), children[0], format);
+    expression(mathNode(lower, "lim"), children[1], format);
+    expression(mathNode(upper, "lim"), children[2], format);
+    return;
+  } else if (args[name]) {
+    const [tag, ...slots] = args[name];
+    const node = mathNode(parent, tag);
+    lettering(mathNode(mathNode(node, tag + "Pr"), "ctrlPr"), format);
+    slots.forEach((slot, i) => expression(mathNode(node, slot), children[i], format));
+    return;
+  } else if (name === "mrow" && element.getAttribute("data-mjx-texclass") === "INNER") {
+    const fence = mathNode(parent, "d");
+    const props = mathNode(fence, "dPr");
+    const open = children[0]?.getAttribute("data-mjx-texclass") === "OPEN" ? children.shift() : undefined;
+    const close = children[children.length-1]?.getAttribute("data-mjx-texclass") === "CLOSE" ? children.pop() : undefined;
+    mathNode(props, "begChr", open?.textContent ?? "");
+    mathNode(props, "endChr", close?.textContent ?? "");
+    lettering(mathNode(props, "ctrlPr"), format);
+    parent = mathNode(fence, "e");
+  }
+  for (const part of children) expression(parent, part, format);
+}
+
+export function writeEquation(body: Element, value: Formula) {
+  const settings = property(body, "bodyPr", []);
+  settings.setAttribute("anchor", "ctr");
+  settings.setAttribute("wrap", "none");
+  child(settings, "spAutoFit")?.remove();
+  child(settings, "normAutofit")?.remove();
+  property(settings, "noAutofit", []);
+  for (const node of Array.from(body.children)) if (node.localName === "p") node.remove();
+  const paragraph = property(body, "p", ["bodyPr", "lstStyle"]);
+  property(paragraph, "pPr", []).setAttribute("algn", "ctr");
+  const wrapper = body.ownerDocument.createElementNS("http://schemas.microsoft.com/office/drawing/2010/main", "a14:m");
+  paragraph.append(wrapper);
+  expression(mathNode(mathNode(wrapper, "oMathPara"), "oMath"), value.root, value);
+  property(paragraph, "endParaRPr", ["pPr", "m"]).setAttribute("sz", String(value.size));
+}

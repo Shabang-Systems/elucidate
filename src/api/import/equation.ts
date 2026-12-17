@@ -1,3 +1,4 @@
+import type { Palette } from "./paint";
 import { child } from "./xml";
 
 const math = "http://schemas.openxmlformats.org/officeDocument/2006/math";
@@ -14,26 +15,32 @@ function value(node: Element | undefined, fallback = "") {
 }
 
 // Office Math stores nested expressions as arguments, including matrix cells.
-export function latex(node?: Element): string {
+export function latex(node?: Element, paint?: { palette: Palette; fill: string }): string {
   if (!node || node.localName.endsWith("Pr")) return "";
-  const arg = (name: string) => latex(child(node, name));
+  const read = (part: Element | undefined) => latex(part, paint);
+  const arg = (name: string) => read(child(node, name));
   const props = child(node, node.localName + "Pr");
   switch (node.localName) {
     case "t": return literal(node.textContent ?? "");
     case "r": {
-      const text = arg("t");
+      let text = arg("t");
       if (!text) return "";
+      const drawing = Array.from(node.children).find(c => c.localName === "rPr" && c.namespaceURI !== math);
       if (node.namespaceURI !== math) {
-        const bold = props?.getAttribute("b") === "1";
-        if (bold && /^[\w :.,-]+$/.test(text)) return "\\mathbfsf{" + text.replace(/ /g, "~") + "}";
-        return (bold ? "\\textbf{" : "\\textsf{") + text + "}";
+        const bold = drawing?.getAttribute("b") === "1";
+        text = bold && /^[\w :.,-]+$/.test(text) ? "\\mathbfsf{" + text.replace(/ /g, "~") + "}"
+          : (bold ? "\\textbf{" : "\\textsf{") + text + "}";
+      } else {
+        const style = value(child(props, "sty"));
+        if (child(props, "nor")) text = "\\text{" + text + "}";
+        else if (style === "p" && /[a-zA-Z]/.test(text)) text = "\\mathrm{" + text + "}";
+        else if (style === "b" || style === "bi") text = (style === "b" ? "\\mathbf{" : "\\mathbfit{") + text + "}";
       }
-      const style = value(child(props, "sty"));
-      if (child(props, "nor")) return "\\text{" + text + "}";
-      if (style === "p" && /[a-zA-Z]/.test(text)) return "\\mathrm{" + text + "}";
-      if (style === "b" || style === "bi") return (style === "b" ? "\\mathbf{" : "\\mathbfit{") + text + "}";
-      return text;
+      const color = paint?.palette.paint(drawing, paint.fill);
+      return color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + text + "}" : text;
     }
+    case "limLow": return "\\underset{" + arg("lim") + "}{" + arg("e") + "}";
+    case "limUpp": return "\\overset{" + arg("lim") + "}{" + arg("e") + "}";
     case "sSub": return "{"+arg("e")+"}_{"+arg("sub")+"}";
     case "sSup": return "{"+arg("e")+"}^{"+arg("sup")+"}";
     case "sSubSup": return "{"+arg("e")+"}_{"+arg("sub")+"}^{"+arg("sup")+"}";
@@ -47,10 +54,10 @@ export function latex(node?: Element): string {
       const right = literal(value(child(props, "endChr"), ")")) || ".";
       const sep = literal(value(child(props, "sepChr"), "|"));
       const entries = Array.from(node.children).filter(n => n.localName === "e");
-      return "\\left"+left+entries.map(latex).join("\\middle"+sep)+"\\right"+right;
+      return "\\left"+left+entries.map(read).join("\\middle"+sep)+"\\right"+right;
     }
   }
-  const parts = Array.from(node.children).map(latex);
+  const parts = Array.from(node.children).map(read);
   if (node.localName === "mr") return parts.join(" & ");
   if (node.namespaceURI === math && (node.localName === "m" || node.localName === "eqArr")) {
     const rows = parts.filter((_, i) => ["mr", "e"].includes(node.children[i].localName));

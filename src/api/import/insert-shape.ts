@@ -1,3 +1,4 @@
+import { formula } from "./write-equation";
 import { STRINGS } from "../../assets/strings.js";
 import type { Insertion } from "./write-slide";
 import type { Scene } from "../scene";
@@ -37,6 +38,12 @@ export function shapePlan(item: Layer, scale: number) {
     change.fill = color(item.style?.fill ?? transparent);
     return { change, preset: style.radius ? "roundRect" : "rect", label: STRINGS.media.image,
       radius: Math.min(.5, (style.radius ?? 0) / Math.min(item.width, item.height)) };
+  }
+  if (content.kind === "math") {
+    change.equation = formula(content.source, item, scale, color(item.style?.fill ?? defaultText.fill));
+    if (!change.equation) return;
+    change.fill = transparent;
+    return { change, preset: "rect", label: STRINGS.equation.label };
   }
   if (content.kind === "circle") {
     if (content.arc && (content.arc.ratio || Math.abs(content.arc.sweep) !== 360)) return;
@@ -100,7 +107,7 @@ export function insertShape(tree: Element, { item, name }: Insertion, id: number
     guide.setAttribute("name", "adj");
     guide.setAttribute("fmla", "val " + Math.round(plan.radius * 100000));
   }
-  if (plan.change.lettering) {
+  if (plan.change.lettering || plan.change.equation) {
     flags.setAttribute("txBox", "1");
     const body = presentationNode(shape, "txBody");
     const settings = property(body, "bodyPr", []);

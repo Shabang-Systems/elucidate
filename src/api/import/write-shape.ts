@@ -1,3 +1,4 @@
+import { writeEquation, type Formula } from "./write-equation";
 import type { PathContent } from "../path";
 import { setPictureOpacity } from "./write-pictures";
 import { writeCurve } from "./curve";
@@ -7,7 +8,7 @@ import { property, writeFill } from "./write-paint";
 import { child } from "./xml";
 import type { placement } from "./placement";
 
-export type Revision = { pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   const props = child(shape, "spPr");
@@ -34,6 +35,11 @@ export function writeShape(shape: Element, change: Revision) {
     extent.setAttribute("cx", String(box.width));
     extent.setAttribute("cy", String(box.height));
     if (box.rotation || transform.hasAttribute("rot")) transform.setAttribute("rot", String(box.rotation));
+  }
+  if (change.equation) {
+    const body = child(shape, "txBody");
+    if (!body) return false;
+    writeEquation(body, change.equation);
   }
   if (change.text === undefined) return true;
   const body = child(shape,"txBody");

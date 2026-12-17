@@ -1,3 +1,4 @@
+import { formula } from "./write-equation";
 import { equivalent } from "./equivalent";
 import type { EffectMap } from "./timing";
 import { timingEdits, writeTiming } from "./write-timing";
@@ -44,7 +45,13 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     delete rest.opacity;
   }
   if (!equivalent(original, rest)) return false;
-  if (!equivalent(saved, style)) {
+  const math = content.kind === "math" && previous.kind === "math";
+  if (math && (!equivalent(previous, content) || !equivalent(saved, style) || width !== ow || height !== oh)) {
+    if (!style || !saved || !address.space || !equivalent({ ...saved, fill: style.fill }, style)) return false;
+    const [a, b] = address.space.axes;
+    change.equation = formula(content.source, after, Math.hypot(a, b), style.fill);
+    if (!change.equation) return false;
+  } else if (!equivalent(saved, style)) {
     if (!style || !saved || !address.space) return false;
     const [a, b] = address.space.axes;
     const scale = Math.hypot(a, b);
@@ -65,7 +72,7 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
       if (saved.strokeWidth !== strokeWidth) change.weight = Math.round(strokeWidth / scale);
     }
   }
-  if (!equivalent(previous, content)) {
+  if (!math && !equivalent(previous, content)) {
     if (previous.kind === "text" && content.kind === "text") {
       change.text = content.text;
       const type = style?.typography;
@@ -140,12 +147,28 @@ export async function originalPresentation(scene: Scene) {
     if (slide && !writeSlide(doc, slide, scale, await pictures.attach(key, slide))) return;
     const timing = timings.get(key);
     if (timing && !writeTiming(doc, timing)) return;
-    const shapes = new Map(Array.from(doc.getElementsByTagNameNS("*","cNvPr"), meta =>
-      [meta.getAttribute("id"), meta.parentElement?.parentElement]));
-    for (const [id, change] of edits.get(key) ?? []) {
-      const shape = shapes.get(id);
-      if (!shape || !writeShape(shape, change)) return;
+    // AlternateContent repeats a shape ID in Choice and Fallback. Edit the
+    // same branch we read, and keep both transforms aligned on a move.
+    const pending = new Map(edits.get(key));
+    for (const meta of Array.from(doc.getElementsByTagNameNS("*","cNvPr"))) {
+      const id = meta.getAttribute("id") ?? "";
+      const shape = meta.parentElement?.parentElement;
+      const change = pending.get(id);
+      if (!shape || !change) continue;
+      const branch = shape.closest("Choice, Fallback");
+      if (branch?.localName === "Fallback" && branch.parentElement?.querySelector("Choice")) continue;
+      if (!writeShape(shape, change)) return;
+      pending.delete(id);
+      const alternate = branch?.parentElement;
+      if (!branch || alternate?.localName !== "AlternateContent") continue;
+      if (change.equation) alternate.replaceWith(...Array.from(branch.children));
+      else if (change.box) {
+        const fallback = Array.from(alternate.getElementsByTagNameNS("*","cNvPr"))
+          .find(n => n !== meta && n.getAttribute("id") === id)?.parentElement?.parentElement;
+        if (fallback && !writeShape(fallback, { box: change.box })) return;
+      }
     }
+    if (pending.size) return;
     zip.file(key,new XMLSerializer().serializeToString(doc));
   }
   return pictures.finish();

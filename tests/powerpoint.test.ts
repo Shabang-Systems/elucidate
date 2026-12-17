@@ -7,6 +7,8 @@ import { linkProgress, linkTiming, playbackDuration, setLinkTiming } from "../sr
 function node(localName: string, attrs: Record<string,string> = {}, ...children: Element[]): Element {
   return {
     localName, children,
+    get firstElementChild() { return children[0] ?? null; },
+    getAttributeNS: (_: string, key: string) => attrs["m:"+key] ?? null,
     getAttribute: (key: string) => attrs[key] ?? null,
     setAttribute: (key: string, value: string) => { attrs[key] = value; },
     setAttributeNS: (_: string, key: string, value: string) => { attrs[key] = value; },
@@ -15,7 +17,7 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
       if (children.includes(element)) children.splice(children.indexOf(element), 1);
       children.splice(before ? children.indexOf(before) : children.length, 0, element);
     },
-    ownerDocument: { createElementNS: (_: string, tag: string) => node(tag.split(":").pop()!) },
+    ownerDocument: { createElementNS: (namespaceURI: string, tag: string) => Object.assign(node(tag.split(":").pop()!), { namespaceURI }) },
     hasAttribute: (key: string) => key in attrs,
     getElementsByTagNameNS: (_: string, name: string) => children.flatMap(child => [
       ...(child.localName === name ? [child] : []), ...child.getElementsByTagNameNS("*", name),
@@ -531,4 +533,25 @@ test("Office Math distinguishes DrawingML wrappers, upright variables and empty 
   expect(latex(node("rad", {}, node("deg", {}, text("3")), node("e", {}, text("x"))))).toBe("\\sqrt[3]{x}");
   expect(latex(node("r", {}, node("rPr", {b:"1"}), text("Choice 1:")))).toBe("\\mathbfsf{Choice~1:}");
   expect(latex(text("a_b&c"))).toBe("a\\_b\\&c");
+});
+
+import { writeEquation } from "../src/api/import/write-equation";
+import { Palette } from "../src/api/import/paint";
+import { mathML } from "../vendor/mathjax/tex.js";
+
+test("editable fractions, scripts and colored terms round-trip through native Office Math", () => {
+  const token = (textContent: string) => Object.assign(node("mi"), { textContent });
+  const body = node("txBody");
+  const root = node("math", {},
+    node("mfrac", {}, node("msubsup", {}, token("x"), token("i"), token("2")),
+      node("mroot", {}, node("mrow", {}, token("a"), token("+"), token("b")), token("3"))),
+    token("+"), node("mstyle", {mathcolor:"#B9314F"}, token("c")));
+  writeEquation(body, { root, fill: "#0D1821", size: 3600 });
+  const math = body.getElementsByTagNameNS("*","oMath")[0];
+  expect(math.namespaceURI).toBe("http://schemas.openxmlformats.org/officeDocument/2006/math");
+  const source = latex(math, { palette: new Palette(node("theme"),node("master")), fill: "#0D1821" });
+  expect(source).toBe("\\frac{{x}_{i}^{2}}{\\sqrt[3]{a+b}}+{\\color{#B9314F}c}");
+  const markup = mathML(source);
+  for (const tag of ["mfrac", "mroot", "msubsup"]) expect(markup).toContain("<"+tag+">");
+  expect(markup).toContain('mathcolor="#B9314F"');
 });
