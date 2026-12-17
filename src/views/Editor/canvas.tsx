@@ -173,12 +173,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           className="pointer-events-none absolute inset-0 size-full overflow-visible"
         >
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
-            {enabled && !previewing ? <>
+            {enabled && !sheets.motion ? <>
               <Scene items={items.filter(item => item.kind === "slide")} zoom={zoom} />
-              <Ghosts items={items} destination={sheets.current} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts}
+              <Ghosts items={items} destination={sheets.current} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts && !previewing}
                 index={sheets.displayedIndex ?? index}>
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
-                  interactive={!pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
+                  interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
             </> : <Scene items={items} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&

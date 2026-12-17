@@ -31,10 +31,11 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   const x = mix(start.x, end.x, t), y = mix(start.y, end.y, t);
   const angle = mixAngle(from.rotation ?? 0, to.rotation ?? 0, t);
   let body: ReactNode;
-  if (t === 0 || t === 1) body = t === 0 ? source : target;
-  else if (mode !== "crossfade" && from.content?.kind === "html" && to.content?.kind === "html") {
+  // Keep both HTML documents mounted across the first and last ticks.
+  if (mode !== "crossfade" && from.content?.kind === "html" && to.content?.kind === "html") {
     body = <HtmlMorph from={{...from,source:from.content.source}} to={{...to,source:to.content.source}} progress={t} />;
-  } else if (mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
+  } else if (t === 0 || t === 1) body = t === 0 ? source : target;
+  else if (mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
     body = <MathMorph from={from} to={to} progress={t} />;
   } else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
     const move = mode === "move";

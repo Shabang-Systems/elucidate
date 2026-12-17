@@ -97,12 +97,13 @@ export function useSheets() {
     return { before, current, changes, morphs, timings, duration };
   }, [sheets, owner, index, base, transition]);
   const { before, current, changes, morphs } = stack;
-  const motion = progress !== undefined && sampled?.index === index && before && current ? {
-    before, after: current, progress: sampled.fraction, changes, morphs, timings: stack.timings, duration: stack.duration ?? 0,
+  const pose = sampled?.index === index ? sampled : undefined;
+  const motion = sampling && before && current ? {
+    before, after: current, progress: pose?.fraction ?? 0, changes, morphs, timings: stack.timings, duration: stack.duration ?? 0,
   } : undefined;
   // The destination can arrive before the first fractional IPC reply.
   // Hold the source pose until the renderer has a sample for this interval.
-  const sampleItems = motion && sampled ? sceneItems(sampled.scene) : sampling ? before : undefined;
+  const sampleItems = motion && pose ? sceneItems(pose.scene) : sampling ? before : undefined;
   return { before, current, earlier: before && earlier, motion, displayedIndex: sheets?.index, sample: enabled
     ? sampleItems?.filter(item => item.id === slide || item.parent === slide)
     : sampleItems };
