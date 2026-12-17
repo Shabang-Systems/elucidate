@@ -60,3 +60,15 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   step.morphs.push({ from: "x", to: "y", mode: "move", matching: "content", unit: "textbox" });
   expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBeUndefined();
 });
+
+import { cueProgress } from "../src/player/sequence";
+
+test("automatic transitions keep their clock across late frames, delays and cuts", () => {
+  const cue = { ...beginning(deck), duration: .7, delay: .3 };
+  expect(cueProgress(cue, 1000, 250)).toBe(0);
+  expect(cueProgress(cue, 1000, 650)).toBe(.5);
+  expect(cueProgress(cue, 1000, 1017)).toBe(1);
+  expect(cueProgress(cue, 2000, 1317)).toBeCloseTo(17 / 700);
+  expect(cueProgress({ ...cue, duration: 0 }, 2300, 2299)).toBe(0);
+  expect(cueProgress({ ...cue, duration: 0 }, 2300, 2300)).toBe(1);
+});

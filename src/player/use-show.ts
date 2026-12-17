@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
-import { beginning, successors, type Cue } from "./sequence";
+import { beginning, cueProgress, successors, type Cue } from "./sequence";
 
 export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch";
 export type Monitor = { current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
@@ -15,6 +15,12 @@ export function useShow(deck: Scene, exit: () => void) {
   const options = useMemo(() => successors(deck, current), [deck, current]);
   const next = options[branch];
   const running = progress < 1;
+  const deadline = useRef(0);
+  const advance = useCallback((cue: Cue, start: number, time: number) => {
+    deadline.current = start + (cue.delay + cue.duration) * 1000;
+    visit(h => [...h.slice(-4095), cue]);
+    seek(cueProgress(cue, deadline.current, time));
+  }, []);
   const send = useCallback((command: Action) => {
     if (command === "exit") return exit();
     if (command === "blackout") return blank(value => !value);
@@ -28,26 +34,27 @@ export function useShow(deck: Scene, exit: () => void) {
     if (command === "restart") visit([beginning(deck)]);
     else if (command === "previous") visit(h => h.length > 1 ? h.slice(0, -1) : h);
     else if (next) {
-      visit(h => [...h.slice(-4095), next]);
-      if (next.duration || next.delay) seek(0);
+      const now = performance.now();
+      advance(next, now, now);
     }
-  }, [deck, exit, next, running, options.length]);
+  }, [deck, exit, next, running, options.length, advance]);
   useEffect(() => {
-    if (!running) {
-      if (review || !next?.automatic || black || options.length !== 1) return;
-      const timer = setTimeout(() => send("next"), 16);
-      return () => clearTimeout(timer);
-    }
-    const start = performance.now() + current.delay * 1000;
+    const automatic = !review && next?.automatic && !black && options.length === 1;
+    if (!running && !automatic) return;
     let request = 0;
     const tick = (time: number) => {
-      const fraction = time < start ? 0 : current.duration ? Math.min(1, (time - start) / (1000 * current.duration)) : 1;
+      const fraction = running ? cueProgress(current, deadline.current, time) : 1;
+      if (fraction === 1 && automatic) {
+        // Zero-duration chains take at most one step per display refresh.
+        advance(next, running ? deadline.current : time, time);
+        return;
+      }
       seek(fraction);
       if (fraction < 1) request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [current, running, next, send, review, running ? false : black, options.length]);
+  }, [current, running, next, advance, review, black, options.length]);
   const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
     [current, next, options, black, history.length]);
   return { monitor, progress, send };

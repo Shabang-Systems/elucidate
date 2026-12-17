@@ -4,6 +4,14 @@ import type { Scene } from "../api/scene";
 
 export type Cue = Cursor & { link?: string; delay: number; automatic: boolean; duration: number };
 
+// RAF timestamps and performance.now share a time origin. Keeping the end
+// time fixed carries a late tick through automatic transitions without drift.
+export function cueProgress(cue: Cue, end: number, time: number) {
+  if (time >= end) return 1;
+  if (!cue.duration) return 0;
+  return Math.max(0, 1 - (end - time) / (cue.duration * 1000));
+}
+
 export function beginning(deck: Scene): Cue {
   const start = deck.animation?.start;
   return { owner: start && deck.slides[start] ? start : deck.order[0], index: 0, delay: 0, duration: 0, automatic: false };
