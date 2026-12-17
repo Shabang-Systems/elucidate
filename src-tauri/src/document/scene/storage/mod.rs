@@ -11,6 +11,7 @@ mod kind;
 mod layer;
 mod layout;
 mod lists;
+mod notes;
 mod outline;
 mod sexp;
 mod warp;
@@ -96,6 +97,7 @@ impl Session {
                 let files = Files {
                     templates: sexp::encode(&self.saved.scene.library)?,
                     org: self.saved.scene.outline(&self.preamble),
+                    notes: String::new(),
                     warp: String::new(),
                     constraints: String::new(),
                     lisp: Layout::from(&self.saved).source()?,
@@ -130,6 +132,7 @@ impl Session {
         }
         let layout: Layout = sexp::decode(&raw.lisp)?;
         let mut doc = local.clone();
+        let mut notes = raw.notes.clone();
         let mut org = raw.org.clone();
         let mut warp = raw.warp.clone();
         let disk_constraints = Constraints::read(&raw.constraints)?;
@@ -137,6 +140,10 @@ impl Session {
         if external {
             let outline = Outline::parse(&raw.org, &self.saved.scene)?.resolve()?;
             doc = layout.document(&outline)?;
+            let scene = Arc::make_mut(&mut doc.scene);
+            if scene.load_notes(&raw.notes, &outline.copies, &self.saved.scene)? {
+                notes = scene.notes_source();
+            }
             if !raw.templates.is_empty() {
                 let library: super::templates::Library = sexp::decode(&raw.templates)
                     .map_err(|e| e.replacen("layout.lisp", "template.lisp", 1))?;
@@ -147,7 +154,12 @@ impl Session {
             transitions.apply(&mut doc, &outline.copies, &disk_constraints)?;
             disk_warp = Some(transitions);
             if dirty {
+                let before = doc.scene.notes_source();
                 doc = self.saved.merge(local, &doc)?;
+                let after = doc.scene.notes_source();
+                if before != after {
+                    notes = after;
+                }
             }
             self.preamble = outline.preamble;
             if outline.generated || dirty {
@@ -157,6 +169,12 @@ impl Session {
             && doc.scene.outline("") != self.saved.scene.outline("")
         {
             org = doc.scene.outline(&self.preamble);
+        }
+        if !external && !doc.scene.note_entries().eq(self.saved.scene.note_entries()) {
+            notes = doc.scene.notes_source();
+        }
+        if notes.is_empty() && !raw.notes.is_empty() {
+            notes = notes::HEADER.into();
         }
         let output = Layout::from(&doc);
         let lisp = if layout == output {
@@ -188,6 +206,7 @@ impl Session {
         };
         let next = Files {
             templates,
+            notes,
             org,
             lisp,
             warp,
@@ -225,6 +244,11 @@ impl Document {
             local.scene.library.clone(),
             disk.scene.library.clone(),
         )?;
+        for (id, slide) in &mut Arc::make_mut(&mut doc.scene).slides {
+            let notes = |scene: &Scene| scene.slides.get(id).and_then(|s| s.notes.clone());
+            Arc::make_mut(slide).notes =
+                merge_file(notes(&self.scene), notes(&local.scene), notes(&disk.scene))?;
+        }
         warp.apply(&mut doc, &[], &constraints)?;
         Ok(doc)
     }

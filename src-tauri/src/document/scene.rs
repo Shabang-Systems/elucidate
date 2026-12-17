@@ -267,6 +267,10 @@ pub(crate) enum Edit {
         id: String,
         origin: Point,
     },
+    SetNotes {
+        id: String,
+        notes: String,
+    },
     RenameSlide {
         id: String,
         name: String,
@@ -453,6 +457,11 @@ impl Scene {
                 self.slides.insert(id, Arc::new(Slide::new(origin)));
                 Ok(Change::AddSlide)
             }
+            Edit::SetNotes { id, notes } => {
+                let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
+                Arc::make_mut(slide).notes = (!notes.is_empty()).then_some(notes);
+                return Ok(Change::SetNotes);
+            }
             Edit::RenameSlide { id, name } => {
                 let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;
                 let name = name.trim();
@@ -630,6 +639,7 @@ impl Scene {
                             width: page.width,
                             height: page.height,
                             name: page.name,
+                            notes: page.notes.filter(|s| !s.is_empty()),
                             background: page.background,
                             gradient: page.gradient,
                             ..Slide::new(origin)

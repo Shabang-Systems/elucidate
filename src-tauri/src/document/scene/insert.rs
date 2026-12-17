@@ -17,6 +17,7 @@ pub(crate) struct Sheet {
     pub width: f64,
     pub height: f64,
     pub name: Option<String>,
+    pub notes: Option<String>,
     pub background: Option<String>,
     pub gradient: Option<super::style::Gradient>,
     pub pdf: Option<String>,

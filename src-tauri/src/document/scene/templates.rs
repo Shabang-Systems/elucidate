@@ -57,7 +57,10 @@ impl Scene {
         name: String,
     ) -> Result<Change, &'static str> {
         let kind = self.template_kind(&id)?;
-        let slide = self.slides.get(&id).map(|slide| (**slide).clone());
+        let slide = self.slides.get(&id).map(|slide| Slide {
+            notes: None,
+            ..(**slide).clone()
+        });
         let objects: Vec<_> = self
             .object_order
             .iter()

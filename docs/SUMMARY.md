@@ -19,6 +19,7 @@
         - [Data types](reference/types.md)
         - [Data exchange](reference/api.md)
         - [slides.org](reference/slides.org/)
+        - [notes.org](reference/notes.org/)
         - [layout.lisp](reference/layout.lisp/)
         - [warp.lisp](reference/warp.lisp/)
         - [constraints.lisp](reference/constraints.lisp/)

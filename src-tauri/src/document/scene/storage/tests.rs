@@ -792,6 +792,7 @@ fn nested_groups_preserve_geometry_membership_and_history() {
 
 mod animation;
 mod media;
+mod notes;
 mod paste;
 
 #[test]

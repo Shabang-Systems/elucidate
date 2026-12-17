@@ -10,12 +10,13 @@ use uuid::Uuid;
 pub(super) struct Files {
     pub templates: String,
     pub org: String,
+    pub notes: String,
     pub lisp: String,
     pub constraints: String,
     pub warp: String,
 }
 
-pub(super) type Stamp = [(SystemTime, u64); 5];
+pub(super) type Stamp = [(SystemTime, u64); 6];
 
 impl Files {
     pub fn stamp(root: &Path) -> io::Result<Stamp> {
@@ -33,6 +34,7 @@ impl Files {
             optional("warp.lisp")?,
             optional("template.lisp")?,
             optional("constraints.lisp")?,
+            optional("notes.org")?,
         ])
     }
 
@@ -51,6 +53,7 @@ impl Files {
             templates: optional("template.lisp")?,
             constraints: optional("constraints.lisp")?,
             warp: optional("warp.lisp")?,
+            notes: optional("notes.org")?,
             org: fs::read_to_string(root.join("slides.org"))?,
             lisp: fs::read_to_string(root.join("layout.lisp"))?,
         })
@@ -72,6 +75,7 @@ impl Files {
                     expected.map(|f| &f.constraints),
                 ),
                 ("warp.lisp", &self.warp, expected.map(|f| &f.warp)),
+                ("notes.org", &self.notes, expected.map(|f| &f.notes)),
                 ("slides.org", &self.org, expected.map(|f| &f.org)),
             ] {
                 if Some(body) == old || old.is_none() && body.is_empty() {

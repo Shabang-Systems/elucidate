@@ -69,6 +69,7 @@ pub(crate) enum Change {
     SetBackground,
     MoveSlide,
     RenameSlide,
+    SetNotes,
     AddObject,
     AddCircle,
     AddLine,

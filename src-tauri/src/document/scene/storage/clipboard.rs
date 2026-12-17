@@ -7,6 +7,12 @@ use std::sync::Arc;
 pub(crate) struct Fragment {
     #[serde(rename = "slides.org")]
     org: String,
+    #[serde(
+        default,
+        rename = "notes.org",
+        skip_serializing_if = "String::is_empty"
+    )]
+    notes: String,
     #[serde(rename = "layout.lisp")]
     layout: String,
     #[serde(rename = "warp.lisp")]
@@ -27,6 +33,7 @@ pub(crate) fn encode_fragment(mut scene: Scene) -> Result<Fragment, String> {
     };
     Ok(Fragment {
         org: doc.scene.outline(""),
+        notes: doc.scene.notes_source(),
         layout: Layout::from(&doc).source()?,
         warp: Warp::from(&doc).source()?,
         constraints: Constraints::from(&doc).source()?,
@@ -44,6 +51,7 @@ pub(crate) fn decode_fragment(files: Fragment) -> Result<Scene, String> {
         &Constraints::read(&files.constraints)?,
     )?;
     let mut scene = Arc::unwrap_or_clone(doc.scene);
+    scene.load_notes(&files.notes, &outline.copies, &Scene::default())?;
     scene.validate_fragment()?;
     Ok(scene)
 }

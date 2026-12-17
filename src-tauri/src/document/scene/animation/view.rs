@@ -71,6 +71,7 @@ impl Scene {
             | Edit::ImportSlides { .. }
             | Edit::AddSlide { .. }
             | Edit::MoveSlide { .. }
+            | Edit::SetNotes { .. }
             | Edit::RenameSlide { .. } => return self.apply(edit),
             Edit::Paste { fragment } if !fragment.order.is_empty() => return self.apply(edit),
             Edit::Duplicate { copies, .. }
