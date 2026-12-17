@@ -68,6 +68,7 @@ export const STRINGS = {
     deleteItems: "Delete selection",
     resizeObject: "Resize object",
     duplicate: "Duplicate",
+    paste: "Paste",
     group: "Group", ungroup: "Ungroup",
     joinPaths: "Join Paths", transformObjects: "Transform objects", reorderObjects: "Reorder objects",
     alignObjects: "Align objects", distributeObjects: "Distribute objects",

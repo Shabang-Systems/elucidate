@@ -1,6 +1,6 @@
 mod scene;
 pub(crate) use scene::storage::Session;
-pub(crate) use scene::storage::{assets, powerpoint};
+pub(crate) use scene::storage::{assets, clipboard, powerpoint};
 mod slide;
 mod viewport;
 
@@ -83,6 +83,7 @@ pub(crate) enum Change {
     MoveObject,
     MoveObjects,
     Duplicate,
+    Paste,
     JoinPaths,
     Group,
     Ungroup,

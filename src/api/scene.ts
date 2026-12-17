@@ -7,6 +7,7 @@ import type { GroupEdit } from "./groups";
 import { frameChildren, subtree, type Layout, type Sizing, type LayoutEdit } from "./frame";
 import type { CircularArc } from "./arc";
 import type { PathContent } from "./path";
+import { applyPaste } from "./clipboard/fragment";
 import { duplicate, type Duplicate } from "./duplicate";
 import { placeObject } from "./membership";
 export { slideAt } from "./membership";
@@ -39,7 +40,7 @@ export type Scene = {
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
-export type SceneEdit = SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
@@ -58,6 +59,7 @@ export type SceneEdit = SlideImport | LibraryEdit | { type: "setGradient"; id: s
 
 // Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
 export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
+  if (payload.type === "paste") return applyPaste(state, payload.fragment);
   if (libraryEdit(payload)) return editLibrary(state, payload);
   if (payload.type === "importSlides") {
     for (const [page, { id, items, pdf, ...slide }] of payload.pages.entries()) {

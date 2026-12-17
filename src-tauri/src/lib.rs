@@ -55,6 +55,8 @@ pub fn run() {
             document::powerpoint::presentation_source,
             document::assets::save_asset,
             document::assets::read_asset,
+            document::clipboard::encode_fragment,
+            document::clipboard::decode_fragment,
             document::document,
             document::preview_layout,
             document::evaluate_animation,

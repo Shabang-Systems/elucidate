@@ -110,7 +110,7 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
     return scene;
   }
   if (edit.type !== "pose") {
-    if (libraryEdit(edit) || !scene.animation || ["group", "ungroup", "stack", "deleteItems", "importSlides", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
+    if (libraryEdit(edit) || !scene.animation || ["group", "ungroup", "stack", "deleteItems", "importSlides", "paste", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
       editScene(scene, { payload: edit, type: "edit" });
       return scene;
     }

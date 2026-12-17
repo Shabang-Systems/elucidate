@@ -1,6 +1,7 @@
 pub(crate) mod assets;
 pub(crate) mod powerpoint;
 pub(crate) use assets::valid_asset;
+pub(crate) mod clipboard;
 mod constraints;
 use constraints::Constraints;
 mod files;
