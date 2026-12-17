@@ -104,7 +104,13 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
-                    if (k == "rotation" || (k == "start" && a.contains_key("sweep")))
+                    if k == "nodes"
+                        && start["kind"] == "path"
+                        && start["closed"] == end["closed"]
+                        && let Some(nodes) = super::contour::mix(old, v, start["closed"] == true, t)
+                    {
+                        result.insert(k.clone(), nodes);
+                    } else if (k == "rotation" || (k == "start" && a.contains_key("sweep")))
                         && let (Some(from), Some(to)) = (old.as_f64(), v.as_f64())
                     {
                         let angle = mix_angle(from, to, t);

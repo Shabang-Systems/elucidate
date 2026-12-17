@@ -1,3 +1,4 @@
+import { mixContour } from "./contour";
 import type { Change } from "../animation";
 import type { Scene } from "../scene";
 import { savedStyle } from "../selection-style";
@@ -52,7 +53,10 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
     const prior = a[k] ?? (k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
     if (k === "runs" && p !== 1) continue;
-    if (typeof v === "number" && typeof prior === "number") {
+    if (k === "nodes" && a.kind === "path" && p > 0 && p < 1 && Array.isArray(v) && Array.isArray(prior)
+      && prior.length >= 2 && v.length >= 2 && prior.length !== v.length) {
+      next[k] = mixContour(prior, v, !!a.closed, p);
+    } else if (typeof v === "number" && typeof prior === "number") {
       if (k === "rotation") next[k] = mixAngle(prior, v, p);
       else if (k === "start" && "sweep" in a && p !== 1) next[k] = (mixAngle(prior, v, p) % 360 + 360) % 360;
       else next[k] = prior + (v - prior) * p;

@@ -22,7 +22,7 @@ Design shows each slide at its saved keyframe. Dragging an object or group whose
 | Drag along a line | Scrub through the transition. Escape returns to the authored pose. |
 | Double-click a line | Insert a pose sampled there. The first part keeps the original trigger and delay. The second advances automatically. |
 | Delete a selected cel | Remove its changes. Keep objects it introduced on the preceding cel. |
-| Delete a selected object | Hide it here. Design mode deletes the underlying artwork. |
+| Delete a selected object | Same as turning off Show. Visibility carries forward until restored. Design mode deletes the underlying artwork. |
 | Double-click a group | Open its timeline. Escape returns to its parent. |
 | Shift+Tab | Change modes and keep your place. |
 
@@ -49,7 +49,9 @@ In Design, click a curve with **Bend** (U) to reveal its anchors. Click a segmen
 
 In either editor, hold **Option** (Mac) or **Alt** (Windows) and drag a segment to create a point with mirrored handles. Hold the same modifier while dragging one handle to separate it from its partner. Double-click an interior anchor to switch between a corner and a smooth point. Shift constrains the drag angle to 45° increments.
 
-Each bulleted item has a blue visibility dot. Click it to show or hide the entire item, including its marker and wrapped lines. The other items keep their positions.
+Only the keyframe with the visibility edit shows a hidden outline. Shapes use a dotted stroke and text uses a fine glyph outline. Playback hides both.
+
+Each bulleted item has a visibility dot. Click it to show or hide the entire item, including its marker and wrapped lines. The other items keep their positions.
 
 ## Transforming one object into another
 

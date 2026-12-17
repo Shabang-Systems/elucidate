@@ -80,10 +80,22 @@ if (isTauri()) {
       view = await Submenu.new({ text: STRINGS.menu.view });
       await menu.insert(view, viewIndex);
     }
-    await view.prepend({
+    let animating = store.getState().studio.enabled;
+    const minimap = await MenuItem.new({
+      enabled: !animating,
       text: STRINGS.menu.minimap,
       accelerator: accelerator(SHORTCUTS.views.editor.toggleMinimap),
-      action: () => store.dispatch(showMinimap(!store.getState().slides.minimapOpen)),
+      action: () => {
+        const { studio, slides } = store.getState();
+        if (!studio.enabled) store.dispatch(showMinimap(!slides.minimapOpen));
+      },
+    });
+    await view.prepend(minimap);
+    store.subscribe(() => {
+      const next = store.getState().studio.enabled;
+      if (next === animating) return;
+      animating = next;
+      void minimap.setEnabled(!next).catch(console.error);
     });
     if (navigator.platform.startsWith("Mac")) await menu.setAsAppMenu();
     else await menu.setAsWindowMenu();

@@ -63,7 +63,7 @@ export default function Editor() {
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const active = heldKey ? "pan" : tool;
 
-  useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), options);
+  useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });
   useHotkeys(SHORTCUTS.views.editor.toggleTree, () => dispatch(showTree(!treeOpen)), { ...options, enabled: isTauri() });
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
     dispatch(editScene({ type: "deleteItems", ids: selection.ids }));

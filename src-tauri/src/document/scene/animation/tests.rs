@@ -552,3 +552,23 @@ fn motion_waypoints_sample_local_cubics_and_reject_duplicate_times() {
         .unwrap()["motion"]["nodes"][1]["at"] = json!(1);
     assert_eq!(scene.validate_animation(), Err("invalid_motion_path"));
 }
+
+#[test]
+fn inserted_path_anchors_interpolate_in_both_directions() {
+    let start = json!({"kind":"path","closed":true,"nodes":[
+        {"x":0,"y":0,"handle":{"x":0.3,"y":0.3}},
+        {"x":1,"y":0}, {"x":1,"y":1},{"x":0,"y":1}]});
+    let end = json!({"kind":"path","closed":true,"nodes":[
+        {"x":0,"y":0},{"x":0.25,"y":0.5},{"x":0.75,"y":0.5},
+        {"x":1,"y":0},{"x":1,"y":1},{"x":0,"y":1},{"x":0.2,"y":0.5}]});
+    for (a, b) in [(&start, &end), (&end, &start)] {
+        let mid = super::interpolate::mix(a, b, 0.5);
+        let nodes = mid["nodes"].as_array().unwrap();
+        assert_eq!(nodes.len(), 7);
+        assert!((nodes[1]["y"].as_f64().unwrap() - (0.25 + 0.3 * 2. / 9.)).abs() < 1e-8);
+        assert_eq!(nodes[3]["x"].as_f64(), Some(1.));
+        assert!((nodes[6]["x"].as_f64().unwrap() - 0.04375).abs() < 1e-8);
+        assert_eq!(super::interpolate::mix(a, b, 0.), *a);
+        assert_eq!(super::interpolate::mix(a, b, 1.), *b);
+    }
+}

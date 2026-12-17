@@ -20,6 +20,7 @@ pub(crate) struct Keyframe {
 }
 
 mod author;
+mod contour;
 mod copies;
 mod evaluate;
 mod group_motion;

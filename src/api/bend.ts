@@ -60,6 +60,10 @@ export function beginBend(nodes: Knot[], closed: boolean, start: Point) {
 export function splitSegment(nodes: Knot[], closed: boolean, point: Point) {
   const { first, t } = nearestSegment(nodes, closed, point);
   if (t < 0.001 || t > 0.999) return;
+  return splitAt(nodes, first, t);
+}
+
+export function splitAt(nodes: Knot[], first: number, t: number) {
   const second = (first + 1) % nodes.length;
   const a = nodes[first], b = nodes[second];
   const mix = (a: Point, b: Point) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });

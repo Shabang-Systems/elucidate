@@ -1,3 +1,4 @@
+import { mergeFields } from "../src/api/cels/values";
 import { expect, test } from "bun:test";
 import { beginBend, pullAnchor, splitSegment } from "../src/api/bend";
 import { motionOffset, motionPath, saveMotion } from "../src/api/cels/motion";
@@ -41,4 +42,23 @@ test("pulling a waypoint mirrors its handles and preserves later separation", ()
   expect(nodes[1].incoming).toEqual({ x: -30, y: -40 });
   nodes[1] = { ...nodes[1], independent: true, incoming: { x: -10, y: 25 } };
   expect(motionPath(start, end, saveMotion(nodes, times)).nodes[1]).toEqual(nodes[1]);
+});
+
+test("a changed anchor count keeps the old contour and reaches the new contour continuously", () => {
+  const a = { kind: "path", closed: true, nodes: [
+    { x: 0, y: 0, handle: { x: 0.3, y: 0.3 } }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 },
+  ] };
+  const b = { ...a, nodes: [
+    { x: 0, y: 0 }, { x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 },
+    { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }, { x: 0.2, y: 0.5 },
+  ] };
+  for (const [start, end] of [[a, b], [b, a]]) {
+    const nodes = mergeFields(start, end, 0.5).nodes as typeof b.nodes;
+    expect(nodes).toHaveLength(7);
+    expect(nodes[1].y).toBeCloseTo(0.25 + 0.3 * 2 / 9, 8);
+    expect(nodes[3].x).toBe(1);
+    expect(nodes[6].x).toBeCloseTo(0.04375, 8);
+    expect(mergeFields(start, end, 0)).toEqual(start);
+    expect(mergeFields(start, end, 1)).toEqual(end);
+  }
 });
