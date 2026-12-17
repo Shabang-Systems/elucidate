@@ -1,12 +1,13 @@
+import { RevealMask } from "./reveal-mask";
 import { useId, type ReactNode } from "react";
 import type { Morph } from "../../api/animation";
 import { TypedText } from "./text-morph";
 import { paint, vectorPath } from "../../api/morph/vector";
 import type { Item } from "../scene";
 
-type Props = { unit?: Morph["unit"]; item: Item; progress: number; effect?: string; children: ReactNode };
+type Props = { unit?: Morph["unit"]; item: Item; progress: number; effect?: string; exiting?: boolean; children: ReactNode };
 
-export function Appearance({ item, progress, effect, children, unit }: Props) {
+export function Appearance({ item, progress, effect, children, unit, exiting = false }: Props) {
   const mask = useId().replace(/:/g, "");
   const t = Math.max(0, Math.min(1, progress));
   if (!t) return null;
@@ -36,6 +37,11 @@ export function Appearance({ item, progress, effect, children, unit }: Props) {
           width={vertical ? t * width / 6 : width} height={vertical ? height : t * height / 6} />)}
       </clipPath></defs>
       <g clipPath={`url(#${mask})`}>{children}</g>
+    </>;
+  } else if (effect && /^(split|box|circle|diamond|checker)/.test(effect)) {
+    children = <>
+      <defs><RevealMask id={mask} effect={effect} exiting={exiting} progress={t} box={item} /></defs>
+      <g mask={`url(#${mask})`}>{children}</g>
     </>;
   } else if (effect?.startsWith("wipe")) {
     // The soft edge travels fully outside the object at either endpoint.

@@ -655,3 +655,30 @@ test("a substituted inline label needs clear space before the tall delimiter", (
   for (const pixel of [53,56]) data[pixel*4+3] = 1;
   expect(labelBoundary(image)).toBeUndefined();
 });
+
+test("PowerPoint reveal directions and preset metadata survive native rebuilds", () => {
+  const cases: [string, string, number, number][] = [
+    ["blindsHorizontal", "blinds(horizontal)", 3, 5], ["blindsVertical", "blinds(vertical)", 3, 10],
+    ["checkerAcross", "checkerboard(across)", 5, 10], ["checkerDown", "checkerboard(down)", 5, 5],
+    ["splitVerticalIn", "barn(inVertical)", 16, 21], ["splitVerticalOut", "barn(outVertical)", 16, 37],
+    ["splitHorizontalIn", "barn(inHorizontal)", 16, 26], ["splitHorizontalOut", "barn(outHorizontal)", 16, 42],
+    ["boxIn", "box(in)", 4, 16], ["boxOut", "box(out)", 4, 32],
+    ["circleIn", "circle(in)", 6, 16], ["circleOut", "circle(out)", 6, 32],
+    ["diamondIn", "diamond(in)", 8, 16], ["diamondOut", "diamond(out)", 8, 32],
+  ];
+  for (const [name, filter, preset, subtype] of cases) {
+    const steps = [true, false].map(show => ({
+      automatic: false, delay: 0, effects: [{ target: "9", period: 750, show, filter }],
+    }));
+    const xml = node("sld");
+    writeBuilds(xml, steps, new Map([["9", 9]]));
+    const clocks = Array.from(xml.getElementsByTagNameNS("*","cTn")).filter(el => el.hasAttribute("presetID"));
+    expect(clocks.map(el => [el.getAttribute("presetID"), el.getAttribute("presetSubtype")]))
+      .toEqual(steps.map(() => [String(preset), String(subtype)]));
+    const data = structuredClone(emptyAnimation);
+    builds(data, page("s", ["9"]), xml);
+    const [start, end] = data.sequences.s.map(f => data.transitions[f.id].changes["9"]);
+    expect([start.appear, end.disappear]).toEqual([name, name]);
+    expect(nativeBuilds(data, "s")).toEqual(steps);
+  }
+});

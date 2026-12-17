@@ -90,7 +90,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
         const filter = first(node, "animEffect")?.getAttribute("filter");
-        const mapped = Object.entries(appearanceFilters(show)).find(([, value]) => value === filter);
+        const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
         const effect = mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
         step.changes[id]={...step.changes[id],show,timing,[show?"appear":"disappear"]:effect};
       }

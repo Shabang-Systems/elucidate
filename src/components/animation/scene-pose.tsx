@@ -34,7 +34,7 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
     if ((from.show === false) !== (to.show === false)) {
       const entering = from.show === false;
       const effect = transition.changes[id]?.[entering ? "appear" : "disappear"];
-      return <Appearance item={item} effect={effect}
+      return <Appearance item={item} effect={effect} exiting={!entering}
         progress={entering ? progress : 1 - progress}>{object}</Appearance>;
     }
   }

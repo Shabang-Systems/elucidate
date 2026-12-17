@@ -64,7 +64,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: (Box 
         effects.push({ target, show, period: 1 });
       } else if (show !== undefined && (timing.ease === "linear" || ramp)) {
         const name = change[show ? "appear" : "disappear"] ?? "fade";
-        const filter = appearanceFilters(show)[name];
+        const filter = appearanceFilters(show)[name]?.[0];
         if (typeof filter !== "string") return;
         effects.push({ target, show, filter, period, ramp });
       } else return;
@@ -129,9 +129,10 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
       if (effect.filter) {
-        const blinds = effect.filter.startsWith("blinds(");
-        clock.setAttribute("presetID", blinds ? "2" : effect.filter === "fade" ? "10" : "22");
-        if (blinds) clock.setAttribute("presetSubtype", effect.filter === "blinds(horizontal)" ? "5" : "10");
+        const preset = Object.values(appearanceFilters(!!effect.show)).find(([name]) => name === effect.filter);
+        if (!preset) throw new Error("unknown_animation_filter");
+        clock.setAttribute("presetID", String(preset[1]));
+        clock.setAttribute("presetSubtype", String(preset[2]));
         setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period);
         const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
         // Holding the filter masks subsequent builds on the same object.
