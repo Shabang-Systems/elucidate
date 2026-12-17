@@ -1,6 +1,6 @@
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
-import { beginning, previewHistory, successors } from "../src/player/sequence";
+import { beginning, buildsLeft, previewHistory, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
 const deck = { order: ["a", "b", "c"], slides: { a: {}, b: {}, c: {} }, objects: {}, animation: {
@@ -14,7 +14,10 @@ test("flags, keyframe timing and deterministic branches", () => {
   expect(first.owner).toBe("b");
   const [frame] = successors(deck, first);
   expect(frame).toMatchObject({ index: 1, delay: 2, duration: 1.2, automatic: true });
+  expect(buildsLeft(deck, first)).toBe(1);
+  expect(buildsLeft(deck, frame)).toBe(0);
   const choices = successors(deck, frame);
+  expect(buildsLeft(deck, choices[0])).toBe(0);
   expect(choices.map(c => c.owner)).toEqual(["a", "c"]);
   expect(successors(deck, choices[0])).toEqual([]);
   expect(successors(deck, choices[1])).toEqual([]);
@@ -258,4 +261,16 @@ test("a new textbox and its first visible paragraph fade with the complete desti
     step.changes.title.appear = "wipe";
     expect(fadePose(before[1],after[1],{...motion,progress:.5})).toBeUndefined();
   }
+});
+
+import { visibleSlide } from "../src/api/visible-slide";
+
+test("Preview breaks near ties under the pointer using visible area at the current zoom", async () => {
+  const slide = {width:200,height:200,y:0,name:null,children:[]};
+  const view = { ...deck, order:["a","b"], slides:{a:{...slide,x:0},b:{...slide,x:220}}, viewport:{x:-10,y:0,zoom:.5} };
+  expect(await visibleSlide(view,240,100,{x:20,y:10})).toBe("a");
+  expect(await visibleSlide(view,240,100,{x:95,y:10})).toBe("b");
+  view.viewport.x = -12;
+  expect(await visibleSlide(view,240,100,{x:20,y:10})).toBe("b");
+  expect(await visibleSlide(view,240,100)).toBe("b");
 });

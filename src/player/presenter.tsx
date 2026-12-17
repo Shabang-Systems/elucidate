@@ -1,3 +1,4 @@
+import { buildsLeft } from "./sequence";
 import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, SkipBack, X } from "lucide-react";
@@ -40,7 +41,7 @@ export function Presenter({ send, deck, monitor, layout = "next", progress }: Co
     <main className="grid min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 p-5 pt-10 select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <TransitionStatus running={monitor.running}/>
+          <TransitionStatus running={monitor.running} remaining={buildsLeft(deck, current)}/>
           <Timer/>
         </div>
         <div className="flex items-center gap-2">

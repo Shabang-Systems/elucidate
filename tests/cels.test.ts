@@ -493,3 +493,21 @@ test("defaults follow the tool and never change earlier instances", () => {
   expect(scene.objects.d.opacity ?? 1).toBe(1);
   expect(scene.library?.defaults?.rectangle).toBeUndefined();
 });
+
+import { hiddenObjects } from "../src/api/cels/author";
+
+test("explicit hides persist across unrelated builds until shown or consumed", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data, "s", 0, false, "first");
+  insertCel(data, "s", 1, false, "second");
+  data.introduced.future = "second";
+  data.transitions.first.changes.label = { show:false };
+  expect([...hiddenObjects(data, "s", 0)]).toEqual([]);
+  expect([...hiddenObjects(data, "s", 1)]).toEqual(["label"]);
+  expect([...hiddenObjects(data, "s", 2)]).toEqual(["label"]);
+  data.transitions.second.changes.label = { show:true };
+  expect([...hiddenObjects(data, "s", 2)]).toEqual([]);
+  data.transitions.second.changes.label = { show:false };
+  data.transitions.second.morphs.push({ from:"label", to:"future", mode:"move", matching:"position", unit:"textbox" });
+  expect([...hiddenObjects(data, "s", 2)]).toEqual([]);
+});

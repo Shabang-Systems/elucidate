@@ -1,3 +1,4 @@
+import { buildsLeft } from "./sequence";
 import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, Maximize, Share, SkipBack, X } from "lucide-react";
@@ -96,7 +97,7 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
           </div>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
             <div className="flex min-w-0 items-center gap-2">
-              <TransitionStatus running={monitor.running}/>
+              <TransitionStatus running={monitor.running} remaining={buildsLeft(deck, current)}/>
               <span className="truncate text-control-muted">{slide.name || STRINGS.editor.slide}</span>
             </div>
             <div className="flex items-center gap-1">

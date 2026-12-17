@@ -13,6 +13,10 @@ export function cueProgress(cue: Cue, end: number, time: number) {
   return Math.max(0, 1 - (end - time) / (cue.duration * 1000));
 }
 
+export function buildsLeft(deck: Scene, current: Cursor) {
+  return Math.max(0, (deck.animation?.sequences[current.owner]?.length ?? 0) - current.index);
+}
+
 export function beginning(deck: Scene): Cue {
   const { start } = routeMarkers(deck.order, deck.animation);
   return { owner: start, index: 0, delay: 0, duration: 0, automatic: false };

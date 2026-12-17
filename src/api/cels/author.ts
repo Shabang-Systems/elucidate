@@ -63,6 +63,26 @@ export function showAt(data: Animation, owner: string, index: number, id: string
   (entrance(data, keys[index]).changes[id] ??= {}).show = introduce || show;
 }
 
+// Only an authored Hide should leave an outline. Objects awaiting their
+// introduction and consumed morph sources also sample as invisible.
+export function hiddenObjects(data: Animation, owner: string, index: number) {
+  const hidden = new Set<string>();
+  const keys = [owner, ...(data.sequences[owner] ?? []).slice(0, index).map(frame => frame.id)];
+  for (const key of keys) {
+    const step = data.transitions[key];
+    if (!step) continue;
+    for (const [id, change] of Object.entries(step.changes)) {
+      if (change.show === false) hidden.add(id);
+      if (change.show === true) hidden.delete(id);
+    }
+    for (const morph of step.morphs) {
+      if (!morph.copy) hidden.delete(morph.from);
+      hidden.delete(morph.to);
+    }
+  }
+  return hidden;
+}
+
 export function toggleParagraph(weights: number[] | undefined, count: number, index: number) {
   return Array.from({ length: count }, (_, i) =>
     i === index ? Number(weights?.[i] === 0) : weights?.[i] ?? 1);

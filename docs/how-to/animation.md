@@ -28,3 +28,7 @@ In Design, hover over the first slide’s edge. Drag from its connection point t
 ![Arrow between slides with timing, easing and disconnect controls](../assets/controls/connector.png){ width="240" }
 
 The triangle marks the start and the square marks the end. By default, the first slide starts the presentation and the longest route determines the end. Click a marker to pin that endpoint, then click it again to release it. A slide’s page number counts the shortest route from the start, with the start numbered 1. Slides without a route from the start have a blank number.
+
+## Find hidden objects
+
+Turning off an object leaves a faint outline on that keyframe and later ones until you show it again. A hidden paragraph keeps its outline too. A morph that consumes its source removes the outline. The audience never sees these editing guides.

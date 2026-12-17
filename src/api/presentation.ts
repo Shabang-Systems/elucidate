@@ -1,4 +1,4 @@
-import { visibleSlide } from "./visible-slide";
+import { canvasPointer, visibleSlide } from "./visible-slide";
 import { beforeHistory, finishGesture, settled } from "./history";
 import { beginning } from "../player/sequence";
 import { store } from "./store";
@@ -22,7 +22,7 @@ export async function runPresentation(command: "present" | Format, builds = fals
   const { studio, slides: current } = store.getState();
   if (!studio.base.order.length) return;
   if (command === "present") {
-    const start = studio.enabled ? studio.slide : await visibleSlide(current, innerWidth, innerHeight);
+    const start = studio.enabled ? studio.slide : await visibleSlide(current, innerWidth, innerHeight, canvasPointer.current);
     return store.dispatch(present(start && studio.base.slides[start] ? start : beginning(studio.base).owner));
   }
   store.dispatch(exporting("busy"));

@@ -4,6 +4,7 @@ export const STRINGS = {
     presenterView: "Presenter view",
     slides: "Slides", showSlides: "Show slides", hideSlides: "Hide slides",
     playing: "Transition playing", settled: "Transition complete",
+    oneBuild: "1 build left", buildsLeft: "{count} builds left",
     notes: "Presenter notes", preview: "Preview",
     present: "Present", export: "Export", html: "HTML…", pdf: "PDF…", pptx: "PPTX…", builds: "Export each keyframe", presenter: "Presenter", fullscreen: "Full screen",
     current: "Current", both: "Current and next", next: "Next", previous: "Previous", restart: "Restart", end: "End", exit: "Exit presentation",

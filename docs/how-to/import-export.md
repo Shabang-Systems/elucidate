@@ -16,7 +16,7 @@ Double-click an imported table to edit its labels, cell backgrounds and borders.
 
 ## Rehearse and add notes
 
-Bring a slide into the center of the viewport and press <kbd>F5</kbd>. Step through the builds with the arrows below the preview. Type your speaking cues in the field below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
+Press <kbd>F5</kbd> to preview the slide with the largest visible area. If the slide under the pointer shows at least 90% as much area, Preview starts there. In Animate, Preview starts on the active slide. The count beside the status dot in Preview and Presenter includes remaining automatic and manual builds on this slide. It excludes the transition to the next slide. Step through the builds with the arrows below the preview. Type your speaking cues in the field below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
 
 Use the export button below the preview to choose HTML, PDF or PPTX. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
 

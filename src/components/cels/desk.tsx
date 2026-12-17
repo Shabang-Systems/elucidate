@@ -1,10 +1,10 @@
 import { Asterisk, Crosshair, Ruler, Link2, Spline } from "lucide-react";
-import { visibleSlide } from "../../api/visible-slide";
+import { canvasPointer as pointer, visibleSlide } from "../../api/visible-slide";
 import { useHotkeys } from "react-hotkeys-hook";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import { enterGroup, leaveGroup, fitSlide, restoreCamera, setSelection, setTool } from "../../api/slides";
-import { slideAt, type Point } from "../../api/scene";
+import { slideAt } from "../../api/scene";
 import { setDesk, type AnimationTool } from "../../api/cels/studio";
 import { STRINGS } from "../../assets/strings.js";
 import { SHORTCUTS } from "../../shotcuts.js";
@@ -30,7 +30,6 @@ export function useDesk() {
   const dispatch = useAppDispatch();
   const { enabled, slide, failed } = useAppSelector(state => state.studio);
   const [notice, setNotice] = useState(false);
-  const pointer = useRef<Point | null>(null);
   useEffect(() => {
     const track = (event: PointerEvent) => {
       pointer.current = { x: event.clientX, y: event.clientY };
@@ -41,6 +40,7 @@ export function useDesk() {
     document.documentElement.addEventListener("pointerleave", clear);
     window.addEventListener("blur", clear);
     return () => {
+      clear();
       window.removeEventListener("pointermove", track, true);
       window.removeEventListener("pointerdown", track, true);
       document.documentElement.removeEventListener("pointerleave", clear);

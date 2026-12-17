@@ -5,7 +5,8 @@ import { HiddenOutline } from "./hidden-outline";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setSelection } from "../../api/slides";
 import { EmphasisMarker } from "./emphasis-fields";
-import { emphasisKind, showAt } from "../../api/cels/author";
+import { useMemo } from "react";
+import { emphasisKind, hiddenObjects, showAt } from "../../api/cels/author";
 import { setDesk } from "../../api/cels/studio";
 import { selectGroups } from "../../api/groups";
 import { STRINGS } from "../../assets/strings.js";
@@ -20,7 +21,8 @@ export function Controls({ items, before, zoom, widgets = new Map<string,Widget>
   const groups = useAppSelector(selectGroups);
   const ids = useAppSelector(state => state.slides.viewport.selection.ids);
   const dispatch = useAppDispatch();
-  const { owner, index, modify, transition } = useCel();
+  const { data, owner, index, modify, transition } = useCel();
+  const hidden = useMemo(() => hiddenObjects(data, owner, index), [data, owner, index]);
   if (link) return index && before ? <g data-cel-control="">
     <TransitionEdges key={link} items={items} before={before} zoom={zoom} />
   </g> : null;
@@ -35,7 +37,7 @@ export function Controls({ items, before, zoom, widgets = new Map<string,Widget>
       if (item.parent !== slide || (groups.scope && !groups.inside.has(item.id))) return null;
       const { x, y, width } = item;
       const patch = transition?.changes[item.id];
-      const hiddenHere = item.show === false ? patch?.show === false : patch?.paragraphs?.includes(0);
+      const hiddenHere = item.show === false ? hidden.has(item.id) : item.paragraphs?.includes(0);
       const emphasis = index > 0 && emphasisKind(patch?.timing);
       if (!emphasis && !hiddenHere && visibilityTarget !== item.id) return null;
       return <g key={item.id} transform={`translate(${x + width} ${y})`}>
