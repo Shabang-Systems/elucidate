@@ -132,6 +132,8 @@ pub(super) struct Playback {
     pub show: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub paragraphs: Vec<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stretch: Option<[f64; 2]>,
 }
 
 impl Default for Playback {
@@ -141,6 +143,7 @@ impl Default for Playback {
             opacity: 1.,
             show: true,
             paragraphs: vec![],
+            stretch: None,
         }
     }
 }

@@ -95,6 +95,15 @@ impl Object {
         {
             return Err("invalid_pose");
         }
+        if let Some(stretch) = &mut object.playback.stretch {
+            for factor in stretch {
+                if sampling {
+                    *factor = factor.max(1e-9);
+                } else if *factor <= 0. {
+                    return Err("invalid_pose");
+                }
+            }
+        }
         if sampling {
             object.width = object.width.max(0.001);
             object.height = object.height.max(0.001);

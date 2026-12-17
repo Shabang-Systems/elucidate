@@ -660,3 +660,24 @@ fn smooth_timing_preserves_constant_velocity_between_ramps() {
         assert!((sample.objects["a"].playback.rotation - angle).abs() < 1e-8);
     }
 }
+
+#[test]
+fn stretch_samples_from_identity_then_inherits_the_last_scale() {
+    let (mut scene, [first, second, _]) = demo();
+    for (key, factors) in [(first, [1.5, 1.]), (second, [2.25, 0.5])] {
+        scene
+            .animation
+            .transitions
+            .entry(key)
+            .or_default()
+            .changes
+            .insert(
+                "a".into(),
+                json!({"stretch":factors,"timing":{"ease":"linear","duration":1}}),
+            );
+    }
+    for (index, expected) in [(1, [1.25, 1.]), (2, [1.875, 0.75])] {
+        let sample = scene.evaluate("s", index, 0.5).unwrap();
+        assert_eq!(sample.objects["a"].playback.stretch, Some(expected));
+    }
+}

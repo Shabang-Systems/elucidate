@@ -1,3 +1,5 @@
+import { growthTargets } from "./powerpoint-growth";
+import type { Growth } from "../api/cels/growth";
 import { zoomEffects } from "../api/cels/zoom";
 import { flightEdges, flightGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
@@ -8,7 +10,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; grow?: Growth; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
@@ -25,7 +27,7 @@ function visibilityEffect(target: string, show: boolean, change: Change, timing:
 // If any interval cannot be represented, let the caller render the final pose.
 export function nativeBuilds(animation: Animation, owner: string, initial: FlightLayer[] = []) {
   const [slide, ...objects] = initial;
-  const bases = new Map(objects.map(item => [item.id, item]));
+  const bases = new Map(objects.map(item => [item.id, { ...item, x: item.x - slide.x, y: item.y - slide.y }]));
   const angles = new Map<string, number>();
   const offsets = new Map<string, Point>();
   const builds: Build[] = [];
@@ -34,11 +36,18 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     const step = animation.transitions[frame.id];
     if (!step || step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
+    const growth = growthTargets(bases, step.changes, offsets);
     const flights = flightGroups(objects, step.changes);
     for (const [target, change] of Object.entries(step.changes)) {
       const timing = linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
       const period = Math.max(1, Math.round(1000 * (timing.duration ?? .6)));
+      if (change.stretch) {
+        const scale = growth.get(target);
+        if (!scale || (!ramp && timing.ease !== "linear")) return;
+        effects.push({ target, ...scale, period, ramp });
+        continue;
+      }
       if (timing.spin && change.rotation !== undefined) {
         const base = bases.get(target);
         if (!base || (!ramp && timing.ease !== "linear") || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
@@ -53,8 +62,8 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
             Object.keys(change).some(k => !["x", "y", "motion", "timing"].includes(k))) return;
         const start = offsets.get(target) ?? { x: 0, y: 0 };
         const end = {
-          x: typeof change.x === "number" ? change.x - (base.x - slide.x) : start.x,
-          y: typeof change.y === "number" ? change.y - (base.y - slide.y) : start.y,
+          x: typeof change.x === "number" ? change.x - base.x : start.x,
+          y: typeof change.y === "number" ? change.y - base.y : start.y,
         };
         const path = writeMotionPath(start, end, slide, change.motion);
         effects.push({ target, path, period, ramp });
@@ -168,7 +177,7 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         clock.setAttribute("decel", String(Math.round(effect.ramp[1] * 100000)));
       }
       const spin = effect.spin !== undefined;
-      clock.setAttribute("presetClass", effect.path ? "path" : spin || effect.blinks ? "emph" : effect.show ? "entr" : "exit");
+      clock.setAttribute("presetClass", effect.path ? "path" : spin || effect.grow || effect.blinks ? "emph" : effect.show ? "entr" : "exit");
       clock.setAttribute("presetID", effect.path ? "0" : spin ? "8" : effect.blinks ? "35" : "1");
       clock.setAttribute("presetSubtype", "0");
       const commands = add(clock, "childTnLst");
@@ -203,6 +212,14 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
         // Holding the filter masks subsequent builds on the same object.
         behaviorFor(animation, next++, id, effect.period, "remove", effect.paragraph);
+        continue;
+      }
+      if (effect.grow) {
+        clock.setAttribute("presetID", "6");
+        const command = add(commands, "animScale");
+        behaviorFor(command, next++, id, effect.period, "hold");
+        const [x,y] = effect.grow.map(n => Math.round(n * 100000));
+        add(command, "by", { x, y });
         continue;
       }
       if (spin || effect.path) {

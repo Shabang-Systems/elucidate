@@ -818,3 +818,64 @@ test("Zoom retains native direction, scale and origin tracks through an editable
   expect(zoomPose("zoomBottom",box,sheet,0,true).x).toBe(200);
   expect(zoomPose("zoomBottom",sheet,sheet,0,false).scale).toBeCloseTo(2);
 });
+
+test("Grow/Shrink accumulates around the group center and exports a single target per click", () => {
+  const slide = page("s", ["left","right"]);
+  const members = slide.sheet.items;
+  for (const item of members) item.groups = ["pair"];
+  members[1].x = 300;
+  slide.drawing.targets.set("7", members);
+  const xml = node("timing", {}, ...[[150000,100000],[75000,60000]].map(([x,y]) =>
+    node("cTn", {nodeType:"clickEffect",presetClass:"emph",presetID:"6"},
+      node("animScale",{},node("cBhvr",{},node("cTn",{dur:"1000"}),node("spTgt",{spid:"7"})),
+        node("by",{x:String(x),y:String(y)})))));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,xml);
+  const [a,b] = data.sequences.s.map(frame => data.transitions[frame.id].changes);
+  expect(a.left).toMatchObject({x:-100,y:0,width:150,height:40,stretch:[1.5,1]});
+  expect(a.right.x).toBe(350);
+  expect(b.left).toMatchObject({x:-25,y:8,width:112.5,height:24,stretch:[1.125,.6]});
+  expect(b.right.x).toBe(312.5);
+  const initial = [{id:"s",x:1500,y:90,width:1920,height:1080}, ...members.map(m => ({...m,x:m.x+1500,y:m.y+90}))];
+  const result = nativeBuilds(data,"s",initial)!;
+  const root = node("sld");
+  writeBuilds(root,result,new Map([["pair",7],["left",8],["right",9]]));
+  const targets = [...root.getElementsByTagNameNS("*","spTgt")];
+  expect(targets.map(t => t.getAttribute("spid"))).toEqual(["7","7"]);
+  const copy = structuredClone(emptyAnimation);
+  builds(copy,slide,root);
+  expect(copy.sequences.s.map(f => copy.transitions[f.id].changes)).toEqual([a,b]);
+  b.right.x = 420;
+  expect(nativeBuilds(data,"s",initial)).toBeUndefined();
+});
+
+test("a motion path keeps its original reference after consecutive growth clicks", () => {
+  const slide = page("s", ["9"]);
+  Object.assign(slide.sheet,{width:1000,height:500});
+  const steps = [
+    {target:"9",grow:[1.5,1.5] as [number,number],period:1000},
+    {target:"9",grow:[1.5,1.5] as [number,number],period:1000},
+    {target:"9",path:"M 0 0 L 0.1 0.2 E",period:1000},
+    {target:"9",grow:[2,2] as [number,number],period:1000},
+  ].map(effect => ({delay:0,automatic:false,effects:[effect]}));
+  const xml = node("sld");
+  writeBuilds(xml,steps,new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,xml);
+  const [a,b,c,d] = data.sequences.s.map(frame => data.transitions[frame.id].changes["9"]);
+  expect(a).toMatchObject({x:-25,y:-10,width:150,height:60});
+  expect(b).toMatchObject({x:-62.5,y:-25,width:225,height:90});
+  expect(c).toMatchObject({x:37.5,y:75});
+  expect(d).toMatchObject({x:-75,y:30,width:450,height:180});
+  const initial = [{...slide.sheet,x:0,y:0},...slide.sheet.items];
+  expect(nativeBuilds(data,"s",initial)).toEqual(steps);
+});
+
+test("exporting a growth build as an individual slide keeps text and paint scaled once", () => {
+  const box = { x:10, y:20, width:400, height:200, parent:"slide", stretch:[2,2] as [number,number] };
+  const label = shapePlan({...box, content:{kind:"text",text:"Example"},
+    style:{...defaultCircle,typography:defaultType}}, .01);
+  expect(label?.change.lettering?.scale).toBe(.005);
+  const rect = shapePlan({...box,content:{kind:"rectangle"},style:{...defaultCircle,strokeWidth:3,radius:20}}, .01);
+  expect(rect).toMatchObject({radius:.2,change:{weight:600,box:{width:40000,height:20000}}});
+});

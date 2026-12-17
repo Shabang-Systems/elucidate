@@ -51,7 +51,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1): Change {
   const next: Fields = { ...a };
   for (const [k, v] of Object.entries(b)) {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
-    const prior = a[k] ?? (k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
+    const prior = a[k] ?? (k === "stretch" ? [1, 1] : k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
     if (k === "runs" && p !== 1) continue;
     if (p > 0 && p < 1 && typeof prior === "string" && typeof v === "string" &&
         /^#[0-9a-f]{6,8}$/i.test(prior) && /^#[0-9a-f]{6,8}$/i.test(v)) {

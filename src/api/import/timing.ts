@@ -1,3 +1,4 @@
+import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { zoomEffects } from "../cels/zoom";
 import { flightEdges } from "../cels/flight";
 import { entrance, type Animation, type Keyframe, type Timing } from "../animation";
@@ -17,6 +18,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   let frame: Keyframe | undefined;
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
+  const sizes = new Map<string, Scalable>();
   const angles = new Map<string, number>();
   const offsets = new Map<string, { x: number; y: number }>();
   for (const node of root.getElementsByTagNameNS("*","cTn")) {
@@ -48,6 +50,21 @@ export function builds(data: Animation, page: Page, root: Element) {
     const a = num(node, "accel") / 100000, b = num(node, "decel") / 100000;
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
+    const by = child(first(node, "animScale"), "by");
+    if (kind === "emph" && by) {
+      const factor: Growth = [num(by, "x", 100000)/100000, num(by, "y", 100000)/100000];
+      if (factor.some(n => n <= 0)) throw new Error("invalid_animation_scale");
+      const items = layers.map(layer => sizes.get(layer.id) ?? layer);
+      const pivot = scalePivot(items);
+      for (const [i, {id}] of layers.entries()) {
+        const box = scaledBox(items[i], pivot, factor);
+        sizes.set(id, { ...items[i], ...box });
+        const offset = offsets.get(id);
+        if (offset) { box.x += offset.x; box.y += offset.y; }
+        step.changes[id] = { ...step.changes[id], ...box, timing: travel };
+      }
+      continue;
+    }
     const spin = first(node, "animRot");
     if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
       for (const layer of layers) {
@@ -67,7 +84,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const previous = offsets.get(id) ?? { x: 0, y: 0 };
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
-        step.changes[id] = { ...step.changes[id], x: x + end.x, y: y + end.y, motion, timing: travel };
+        step.changes[id] = { ...step.changes[id], x: (sizes.get(id)?.x ?? x) + end.x, y: (sizes.get(id)?.y ?? y) + end.y, motion, timing: travel };
         offsets.set(id, end);
       }
       continue;

@@ -127,6 +127,8 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     } else {
                         result.insert(k.clone(), mix(old, v, t));
                     }
+                } else if k == "stretch" {
+                    result.insert(k.clone(), mix(&json!([1., 1.]), v, t));
                 } else if k == "paragraphs"
                     && let Some(weights) = v.as_array()
                 {

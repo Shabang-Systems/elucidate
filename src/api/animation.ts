@@ -9,7 +9,7 @@ export type Morph = {
   anchors?: [number, number][];
   copy?: boolean;
 };
-export type Pose = { opacity?: number; rotation?: number; show?: boolean; paragraphs?: number[] };
+export type Pose = { stretch?: [number, number]; opacity?: number; rotation?: number; show?: boolean; paragraphs?: number[] };
 export type Timing = { ramp?: [number, number]; spin?: boolean; blinks?: number; duration?: number; ease: string; curve?: [number, number, number, number] };
 export type Change = Pose & { timing?: Timing; unlinked?: boolean; appear?: string; disappear?: string; motion?: Motion; [key: string]: unknown };
 export type Connection = { id: string; source: string; target: string; property: string; targetProperty?: string; factor?: number; offset: number };

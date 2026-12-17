@@ -30,14 +30,18 @@ export function shapePlan(item: Layer, scale: number) {
     const alpha = Math.round(parseInt(value.slice(7) || "ff", 16) * item.opacity);
     return value.slice(0, 7) + alpha.toString(16).padStart(2, "0");
   };
+  // Build-per-slide export receives the final box but original paint metrics.
+  const [sx, sy] = item.stretch ?? [1, 1];
+  if (sx !== sy && (content.kind === "text" || style.strokeWidth || style.radius)) return;
+  const radius = Math.min(.5, (style.radius ?? 0) * sx / Math.min(item.width, item.height));
   const emu = (n: number) => Math.round(n / scale);
   const box = { x: emu(item.x), y: emu(item.y), width: emu(item.width), height: emu(item.height), rotation: Math.round(rotation * 60000) };
-  const change: Revision = { box, fill: color(style.fill), stroke: style.strokeWidth ? color(style.stroke) : transparent, weight: emu(style.strokeWidth) };
+  const change: Revision = { box, fill: color(style.fill), stroke: style.strokeWidth ? color(style.stroke) : transparent, weight: emu(style.strokeWidth * sx) };
   if (content.kind === "image") {
     if (!supportedPicture.test(content.src)) return;
     change.fill = color(item.style?.fill ?? transparent);
     return { change, preset: style.radius ? "roundRect" : "rect", label: STRINGS.media.image,
-      radius: Math.min(.5, (style.radius ?? 0) / Math.min(item.width, item.height)) };
+      radius };
   }
   if (content.kind === "math") {
     change.equation = formula(content.source, item, scale, color(item.style?.fill ?? defaultText.fill));
@@ -50,7 +54,6 @@ export function shapePlan(item: Layer, scale: number) {
     return { change, preset: "ellipse", label: STRINGS.editor.circle };
   }
   if (content.kind === "rectangle") {
-    const radius = Math.min(.5, (style.radius ?? 0) / Math.min(item.width, item.height));
     return { change, preset: radius ? "roundRect" : "rect", radius, label: STRINGS.editor.rectangle };
   }
   if (content.kind === "path" && content.tool === "line" && content.nodes.length === 2) {
@@ -72,7 +75,7 @@ export function shapePlan(item: Layer, scale: number) {
   if (type.transpose || type.mirror?.some(Boolean) || type.casing !== "normal" || type.font.startsWith("pdf:")) return;
   change.fill = color(style.background ?? transparent);
   change.text = content.text;
-  change.lettering = { scale, fill: color(style.fill), type: { ...type, font: type.font.replace(/^system:/, ""),
+  change.lettering = { scale: scale / sy, fill: color(style.fill), type: { ...type, font: type.font.replace(/^system:/, ""),
     runs: type.runs?.map(run => run.fill ? { ...run, fill: color(run.fill) } : run) } };
   return { change, preset: "rect", label: STRINGS.editor.text };
 }

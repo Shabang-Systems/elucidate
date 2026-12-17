@@ -23,13 +23,19 @@ export function SceneObject(props: SceneObjectProps) {
   const paint = useId().replace(/:/g, "");
   const style = useAppSelector(state => ghost ? item.style :
     state.slides.viewport.stylePreview?.[item.id] ?? item.style ?? state.slides.objects[item.id]?.style);
+  // Scale the original layout as a unit, including text, strokes and gradients.
+  const [sx, sy] = item.stretch?.map(n => Math.max(1e-9, n)) ?? [1,1];
+  const scaled = sx !== 1 || sy !== 1;
+  const source = scaled ? { ...item, width: item.width/sx, height: item.height/sy } : item;
   const gradient = style?.gradient;
-  if (!style || !gradient || gradient.kind === "none") return <Artwork {...props} style={style}/>;
   const field = item.content?.kind === "text" ? "background" : "fill";
-  return <>
+  const body = style && gradient && gradient.kind !== "none" ? <>
     <GradientPaint id={paint} gradient={gradient} start={style[field] ?? transparent}/>
-    <Artwork {...props} style={{ ...style, [field]: `url(#${paint})` }}/>
-  </>;
+    <Artwork {...props} item={source} style={{ ...style, [field]: `url(#${paint})` }}/>
+  </> : <Artwork {...props} item={source} style={style}/>;
+  return scaled ? <g transform={`translate(${item.x} ${item.y}) scale(${sx} ${sy}) translate(${-item.x} ${-item.y})`}>
+    {body}
+  </g> : body;
 }
 
 function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & { style: Item["style"] }) {
