@@ -40,4 +40,6 @@ To animate a change, switch to **Animate**, select the keyframe and edit the pro
 
 For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd>. For an object, select it and press <kbd>Tab</kbd>. Type a new name and press <kbd>Enter</kbd> to save a template in this deck. Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.
 
+To use a template automatically, open **Edit → Templates** (<kbd>Tab</kbd>), highlight the saved template and click the star at the lower left (**Make Default**). Press <kbd>Escape</kbd> to leave the current object alone. Draw a new object of the same kind to try it. Click the filled star to clear the [default for this deck](../reference/template.lisp/Defaults.md).
+
 For a second version of a layout, undo to the branching point and make the new edit. Open **Undo Tree** to switch between versions. See the [shortcut reference](../usage/shortcuts.md) for keyboard navigation.

@@ -1,4 +1,4 @@
-import { editLibrary, libraryEdit, type Library, type LibraryEdit } from "./templates";
+import { applyDefault, editLibrary, libraryEdit, type Library, type LibraryEdit } from "./templates";
 import type { SlideImport } from "./import/deck";
 import type { PdfImport } from "./media/import";
 import { transformSelection, type GroupResize, type SelectionTransform } from "./group-resize";
@@ -277,6 +277,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
       if (state.slides[id]) return;
       state.order.push(id);
       state.slides[id] = { ...origin, ...slideSize, name: null, children: [] };
+      applyDefault(state, id);
       return;
     case "moveSlide":
       if (state.slides[id]) Object.assign(state.slides[id], origin);
@@ -290,5 +291,6 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
       };
   }
   placeObject(state, id, origin, payload.pointer ?? origin);
+  if (payload.type === "addObject") applyDefault(state, id);
 }
 

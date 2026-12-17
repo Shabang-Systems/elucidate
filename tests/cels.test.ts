@@ -478,3 +478,18 @@ test("Design adjusts sparse property keys on both sides and preserves an introdu
   expect(previewScene(revised, { owner: "s", index: 1 }).objects.t.show).toBe(false);
   expect(previewScene(revised, { owner: "s", index: 2 }).objects.t.content).toMatchObject({ text: "New" });
 });
+
+test("defaults follow the tool and never change earlier instances", () => {
+  let scene = browserEdit(document(), { type: "setPlacement", id: "a", field: "opacity", value: .45 });
+  scene = browserEdit(scene, { type: "saveTemplate", id: "a", name: "Tint" });
+  scene = browserEdit(scene, { type: "setDefaultTemplate", kind: "rectangle", name: "Tint" });
+  const add = { type: "addObject", origin: { x: 50, y: 70 }, width: 80, height: 80 } as const;
+  scene = browserEdit(scene, { ...add, id: "b", content: { kind: "rectangle" } });
+  scene = browserEdit(scene, { ...add, id: "c", content: { kind: "circle" } });
+  scene = browserEdit(scene, { type: "removeTemplate", kind: "rectangle", name: "Tint" });
+  scene = browserEdit(scene, { ...add, id: "d", content: { kind: "rectangle" } });
+  expect(scene.objects.b).toMatchObject({ opacity: .45, width: 80, height: 80 });
+  expect(scene.objects.c.opacity ?? 1).toBe(1);
+  expect(scene.objects.d.opacity ?? 1).toBe(1);
+  expect(scene.library?.defaults?.rectangle).toBeUndefined();
+});

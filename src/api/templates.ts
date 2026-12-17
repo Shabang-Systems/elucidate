@@ -11,14 +11,15 @@ type Template = {
   slide?: Scene["slides"][string] | null;
   objects: [string, Scene["objects"][string]][];
 };
-export type Library = { templates: Template[]; swatches: string[] };
+export type Library = { defaults?: Record<string, string>; templates: Template[]; swatches: string[] };
 export type LibraryEdit =
   | { type: "swatches"; colors: string[] }
+  | { type: "setDefaultTemplate"; kind: string; name: string | null }
   | { type: "removeTemplate"; kind: string; name: string }
   | { type: "saveTemplate" | "applyTemplate"; id: string; name: string };
 
 export function libraryEdit(edit: SceneEdit): edit is LibraryEdit {
-  return ["swatches", "removeTemplate", "saveTemplate", "applyTemplate"].includes(edit.type);
+  return ["swatches", "setDefaultTemplate", "removeTemplate", "saveTemplate", "applyTemplate"].includes(edit.type);
 }
 
 export function templateKind(scene: Scene, id: string) {
@@ -27,9 +28,14 @@ export function templateKind(scene: Scene, id: string) {
 }
 
 export function editLibrary(scene: Scene, edit: LibraryEdit) {
-  const library = scene.library ??= { templates: [], swatches: [] };
+  const library: Library = scene.library ??= { templates: [], swatches: [] };
   if (edit.type === "swatches") {
     library.swatches = edit.colors;
+    return;
+  }
+  if (edit.type === "setDefaultTemplate") {
+    if (edit.name) (library.defaults ??= {})[edit.kind] = edit.name;
+    else if (library.defaults) delete library.defaults[edit.kind];
     return;
   }
   const kind = edit.type === "removeTemplate" ? edit.kind : templateKind(scene, edit.id);
@@ -37,7 +43,10 @@ export function editLibrary(scene: Scene, edit: LibraryEdit) {
   const matches = (t: Template) => t.kind === kind && t.name === name;
   if (edit.type !== "applyTemplate") {
     library.templates = library.templates.filter(t => !matches(t));
-    if (edit.type === "removeTemplate") return;
+    if (edit.type === "removeTemplate") {
+      if (library.defaults?.[kind] === name) delete library.defaults[kind];
+      return;
+    }
     const ids = subtree(scene, [edit.id]);
     const animation = kind === "slide" && scene.animation ? structuredClone(emptyAnimation) : undefined;
     if (animation && scene.animation) {
@@ -51,6 +60,11 @@ export function editLibrary(scene: Scene, edit: LibraryEdit) {
   }
   const t = library.templates.find(matches);
   if (t) applyTemplate(scene, edit.id, t);
+}
+
+export function applyDefault(scene: Scene, id: string) {
+  const name = scene.library?.defaults?.[templateKind(scene, id)];
+  if (name) editLibrary(scene, { type: "applyTemplate", id, name });
 }
 
 // Also used for transient hover previews. Rust assigns the permanent UUIDs.

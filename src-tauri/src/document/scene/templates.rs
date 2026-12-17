@@ -1,6 +1,9 @@
 use super::{Change, Content, Object, Scene, Slide, animation::Animation, style::valid_color};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 use uuid::Uuid;
 
 #[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -8,6 +11,8 @@ use uuid::Uuid;
 pub(super) struct Library {
     pub swatches: Vec<String>,
     pub templates: Vec<Template>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub defaults: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -25,6 +30,15 @@ impl Library {
     pub(super) fn validate(&self) -> Result<(), &'static str> {
         if !self.swatches.iter().all(|s| valid_color(s)) {
             return Err("invalid_swatch");
+        }
+        for (kind, name) in &self.defaults {
+            if !self
+                .templates
+                .iter()
+                .any(|t| &t.kind == kind && &t.name == name)
+            {
+                return Err("unknown_template");
+            }
         }
         for template in &self.templates {
             if template.name.trim().is_empty() || template.name.contains(['\n', '\r']) {
@@ -93,6 +107,16 @@ impl Scene {
         });
         library.validate()?;
         Ok(Change::SaveTemplate)
+    }
+
+    pub(super) fn apply_default(&mut self, id: String) -> Result<(), &'static str> {
+        if !self.library.defaults.is_empty() {
+            let kind = self.template_kind(&id)?;
+            if let Some(name) = self.library.defaults.get(&kind) {
+                self.apply_template(id, name.clone())?;
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn apply_template(

@@ -1056,3 +1056,39 @@ fn authoring_lesson_moves_the_dot_and_keeps_the_caption_for_the_last_step() {
     assert_eq!(scene.evaluate(owner, 1, 0.5).unwrap().objects[circle].local.x, 860.);
     assert_eq!(scene.evaluate(owner, 2, 1.).unwrap().objects[circle].local.x, 1540.);
 }
+
+#[test]
+fn template_defaults_survive_reopen_and_clear_on_removal() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\n** Circle\n** Keyframe\n");
+    let scene = &f.0.history.current().scene;
+    let slide = scene.order[0].clone();
+    let object = scene.object_order[0].clone();
+    f.edit(json!({"type":"setPlacement","id":object,"field":"opacity","value":0.4}));
+    for (id, kind) in [(&slide, "slide"), (&object, "circle")] {
+        f.edit(json!({"type":"saveTemplate","id":id,"name":"Example"}));
+        f.edit(json!({"type":"setDefaultTemplate","kind":kind,"name":"Example"}));
+    }
+    f.0 = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(f.0.issue, None);
+    let new = Uuid::new_v4().to_string();
+    f.edit(json!({"type":"addSlide","id":new,"origin":{"x":2200,"y":0}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.slides[&new].children.len(), 1);
+    assert_ne!(scene.slides[&new].children[0], object);
+    assert_ne!(scene.animation.sequences[&new][0].id, scene.animation.sequences[&slide][0].id);
+    for opacity in [0.4, 1.] {
+        let id = Uuid::new_v4().to_string();
+        f.edit(json!({"type":"addObject","id":id,"origin":{"x":200,"y":100},
+            "width":100,"height":100,"content":{"kind":"circle"}}));
+        assert_eq!(f.0.history.current().scene.objects[&id].playback.opacity, opacity);
+        if opacity == 0.4 {
+            f.edit(json!({"type":"removeTemplate","kind":"circle","name":"Example"}));
+        }
+    }
+    assert_eq!(f.0.history.current().scene.library.defaults["slide"], "Example");
+    f.edit(json!({"type":"setDefaultTemplate","kind":"slide","name":null}));
+    f.0 = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(f.0.issue, None);
+    assert!(f.0.history.current().scene.library.defaults.is_empty());
+}

@@ -171,6 +171,10 @@ pub(crate) enum Edit {
         id: String,
         name: String,
     },
+    SetDefaultTemplate {
+        kind: String,
+        name: Option<String>,
+    },
     RemoveTemplate {
         kind: String,
         name: String,
@@ -376,8 +380,22 @@ impl Scene {
         let change = match edit {
             Edit::SaveTemplate { id, name } => return self.save_template(id, name),
             Edit::ApplyTemplate { id, name } => self.apply_template(id, name),
+            Edit::SetDefaultTemplate { kind, name } => {
+                let library = Arc::make_mut(&mut self.library);
+                if let Some(name) = name {
+                    library.defaults.insert(kind, name);
+                } else {
+                    library.defaults.remove(&kind);
+                }
+                library.validate()?;
+                return Ok(Change::SaveTemplate);
+            }
             Edit::RemoveTemplate { kind, name } => {
-                Arc::make_mut(&mut self.library)
+                let library = Arc::make_mut(&mut self.library);
+                if library.defaults.get(&kind) == Some(&name) {
+                    library.defaults.remove(&kind);
+                }
+                library
                     .templates
                     .retain(|t| t.name != name || t.kind != kind);
                 return Ok(Change::SaveTemplate);
@@ -454,7 +472,8 @@ impl Scene {
                     && !self.objects.contains_key(&id) =>
             {
                 self.order.push(id.clone());
-                self.slides.insert(id, Arc::new(Slide::new(origin)));
+                self.slides.insert(id.clone(), Arc::new(Slide::new(origin)));
+                self.apply_default(id)?;
                 Ok(Change::AddSlide)
             }
             Edit::SetNotes { id, notes } => {
@@ -576,19 +595,23 @@ impl Scene {
                 origin,
                 width,
                 height,
-            } => self.insert_item(
-                insert::Item {
-                    id,
-                    content,
-                    origin,
-                    width,
-                    height,
-                    ..Default::default()
-                },
-                pointer.unwrap_or(origin),
-                absolute,
-                None,
-            ),
+            } => {
+                let change = self.insert_item(
+                    insert::Item {
+                        id: id.clone(),
+                        content,
+                        origin,
+                        width,
+                        height,
+                        ..Default::default()
+                    },
+                    pointer.unwrap_or(origin),
+                    absolute,
+                    None,
+                )?;
+                self.apply_default(id)?;
+                Ok(change)
+            }
             Edit::Paste { mut fragment } => {
                 fragment.validate_fragment()?;
                 if !self.fragment_ids().is_disjoint(&fragment.fragment_ids()) {

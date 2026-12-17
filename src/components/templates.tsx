@@ -1,5 +1,5 @@
 import { createNextState } from "@reduxjs/toolkit";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Star, Trash2, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { subtree } from "../api/frame";
 import { editScene } from "../api/slides";
@@ -27,6 +27,12 @@ export function Templates({ id }: { id: string }) {
   const create = name && !matches.some(t => t.name.toLowerCase() === name.toLowerCase());
   const count = matches.length + Number(!!create);
   const active = matches[index];
+  const defaultName = scene.library?.defaults?.[kind];
+  const starred = !!active && active.name === defaultName;
+  const hint = starred ? s.clearDefault : s.makeDefault;
+  const toggleDefault = (name: string) => dispatch(editScene({
+    type: "setDefaultTemplate", kind, name: name === defaultName ? null : name,
+  }));
   const preview = useMemo(() => {
     const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active)) : scene;
     const ids = subtree(pose, [id]);
@@ -76,15 +82,27 @@ export function Templates({ id }: { id: string }) {
       <button aria-label={STRINGS.sourceDialog.close} onClick={close}><X size={16}/></button>
     </div>
     <div className="grid h-48 grid-cols-2">
-      <div id="templates" role="listbox" className="overflow-auto p-1.5">
-        {matches.map((t, i) => <div key={t.name} role="option" aria-selected={index === i} onPointerEnter={() => select(i)}
-          className="group flex items-center rounded-md px-2 aria-selected:bg-control">
-          <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t.name)}>{t.name}</button>
-          <button className="invisible group-hover:visible group-focus-within:visible" aria-label={s.remove}
-            onClick={() => { dispatch(editScene({ type: "removeTemplate", kind, name: t.name })); select(0); }}><Trash2 size={14}/></button>
-        </div>)}
-        {create && <button role="option" aria-selected={!active} onPointerEnter={() => select(matches.length)} onClick={() => accept()}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 aria-selected:bg-control"><Plus size={15}/><span className="truncate">{name}</span></button>}
+      <div className="flex min-h-0 flex-col">
+        <div id="templates" role="listbox" className="flex-1 overflow-auto p-1.5">
+          {matches.map((t, i) => <div key={t.name} role="option" aria-selected={index === i} onPointerEnter={() => select(i)}
+            className="group flex items-center rounded-md px-2 aria-selected:bg-control">
+            <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t.name)}>{t.name}</button>
+            <button aria-label={t.name === defaultName ? s.clearDefault : s.makeDefault} aria-pressed={t.name === defaultName}
+              className="invisible grid size-7 place-items-center text-control-muted group-hover:visible group-focus-within:visible hover:text-tool-active aria-pressed:visible aria-pressed:text-tool-active"
+              onClick={() => toggleDefault(t.name)}>
+              <Star size={14} fill={t.name === defaultName ? "currentColor" : "none"}/>
+            </button>
+            <button className="invisible group-hover:visible group-focus-within:visible" aria-label={s.remove}
+              onClick={() => { dispatch(editScene({ type: "removeTemplate", kind, name: t.name })); select(0); }}><Trash2 size={14}/></button>
+          </div>)}
+          {create && <button role="option" aria-selected={!active} onPointerEnter={() => select(matches.length)} onClick={() => accept()}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 aria-selected:bg-control"><Plus size={15}/><span className="truncate">{name}</span></button>}
+        </div>
+        <button type="button" aria-label={hint} title={hint} aria-pressed={starred} disabled={!active}
+          className="m-1.5 mt-0 grid size-7 cursor-pointer place-items-center rounded-md text-control-muted enabled:hover:bg-control disabled:cursor-default disabled:opacity-30 aria-pressed:text-tool-active"
+          onClick={() => toggleDefault(active.name)}>
+          <Star size={16} fill={starred ? "currentColor" : "none"}/>
+        </button>
       </div>
       <div className="min-h-0 bg-control p-4">
         {root && <svg className="size-full" viewBox={`${root.x} ${root.y} ${root.width} ${root.height}`}><Scene items={preview} zoom={1} ghost /></svg>}

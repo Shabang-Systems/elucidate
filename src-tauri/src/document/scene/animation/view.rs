@@ -39,6 +39,7 @@ impl Scene {
                 return Ok(change);
             }
             Edit::ApplyTemplate { .. }
+            | Edit::SetDefaultTemplate { .. }
             | Edit::RemoveTemplate { .. }
             | Edit::Swatches { .. }
             | Edit::Animate { .. }
