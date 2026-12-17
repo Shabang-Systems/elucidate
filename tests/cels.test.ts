@@ -419,7 +419,10 @@ test("new objects can use emphasis without a source file and keep independent ed
   expect(step.changes).toEqual({});
   step.changes.a = {x:30, timing:{ease:"ease",duration:2,offset:.3}};
   setEmphasis(step, "a", "blinks", 2);
-  expect(step.changes.a.timing?.blinks).toBe(2);
+  expect(data.sequences.s).toHaveLength(1);
+  expect(Object.keys(data.transitions)).toEqual(["cue"]);
+  expect(step.changes.a).toEqual({x:30,timing:{ease:"ease",duration:2,offset:.3,blinks:2}});
+  expect(playbackDuration(step)).toBeCloseTo(2.3);
   setEmphasis(step, "a");
   expect(step.changes.a).toEqual({x:30,timing:{ease:"ease",duration:2,offset:.3}});
 });

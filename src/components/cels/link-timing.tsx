@@ -111,11 +111,6 @@ export function LinkTiming({ id }: { id: string }) {
         {s.autoReverse}
       </label>
     </>}
-    {timing.blinks !== undefined && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
-      <span className="text-control-muted">{s.blinks}</span>
-      <NumberField label={s.blinks} min={0} max={1000} value={timing.blinks}
-        onChange={(value, preview) => { if (!preview) update({ ...timing, blinks: Math.round(value) }); }} />
-    </div>}
     {timing.ease === "bezier" && <CurveEditor curve={timing.curve ?? [0.25, 0.1, 0.25, 1]}
       update={curve => update({ ...timing, curve })} />}
   </>;

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link2, Unlink } from "lucide-react";
+import { Link2, Trash2, Unlink } from "lucide-react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { SHORTCUTS } from "../../shotcuts.js";
 import { STRINGS } from "../../assets/strings.js";
@@ -32,10 +32,10 @@ export function Edge({ attachment, start, end, zoom, offset = 0, curved = false,
 }
 
 type StrokeProps = Omit<Props, "offset" | "curved"> & {
-  path: string; orientMarker?: boolean; transform?: string; fields?: ReactNode; controls?: ReactNode;
+  path: string; removeLabel?: string; orientMarker?: boolean; transform?: string; fields?: ReactNode; controls?: ReactNode;
 };
 
-export function SelectableEdge({ attachment, label, remove, path, transform, fields, controls, children, start, end, zoom, orientMarker }: StrokeProps) {
+export function SelectableEdge({ attachment, label, remove, removeLabel, path, transform, fields, controls, children, start, end, zoom, orientMarker }: StrokeProps) {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.studio.tool);
   const panel = useRef<HTMLDivElement>(null);
@@ -92,13 +92,14 @@ export function SelectableEdge({ attachment, label, remove, path, transform, fie
     unlink();
   }, options, [remove]);
   return <g data-cel-control="" data-attachment={attachment} data-edge={label} data-selected={open} transform={transform}
-    className={`cursor-pointer text-tool-active transition-opacity hover:opacity-100 ${open ? "opacity-100" : "opacity-35"}`}
+    className={`cursor-pointer text-tool-active transition-opacity hover:opacity-100 ${open ? "opacity-100" : removeLabel ? "opacity-75" : "opacity-35"}`}
     onPointerDown={e => e.stopPropagation()}
     onClick={e => {
       e.stopPropagation();
       dispatch(setSelection([]));
       dispatch(setDesk({ focused: false, inspect: undefined }));
       const popover = panel.current!;
+      setOpen(true);
       popover.showPopover();
       popover.style.left = Math.max(8, Math.min(e.clientX + 10, innerWidth - popover.offsetWidth - 8)) + "px";
       popover.style.top = Math.max(8, Math.min(e.clientY + 10, innerHeight - popover.offsetHeight - 8)) + "px";
@@ -121,7 +122,7 @@ export function SelectableEdge({ attachment, label, remove, path, transform, fie
         <span className="font-medium">{label}</span>
         {open && fields}
         <button className="control flex cursor-pointer items-center justify-center gap-1" onClick={unlink}>
-          <Unlink size={12} />{STRINGS.animation.unlink}
+          {removeLabel ? <Trash2 size={12} /> : <Unlink size={12} />}{removeLabel ?? STRINGS.animation.unlink}
         </button>
       </div>
     </div>, document.body)}

@@ -1,4 +1,4 @@
-import { Crosshair, Ruler, Link2, Spline } from "lucide-react";
+import { Asterisk, Crosshair, Ruler, Link2, Spline } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -18,9 +18,11 @@ const actions = [
   { id: "connect", label: s.connect, icon: <Link2 size={19} /> },
   { id: "handle", label: s.handle, icon: <Crosshair size={18} /> },
   { id: "measure", label: s.measure, icon: <Ruler size={18} /> },
+  { id: "emphasis", label: s.emphasis, icon: <Asterisk size={20} /> },
   { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} /> },
 ] as const;
 
+const routeTools = [pointers[0], selectionTools[1], ...actions.filter(t => t.id === "connect" || t.id === "bend")];
 const tools = [...selectionTools, ...actions] as const;
 const bindings = [...pointers, selectionTools[1], ...actions];
 
@@ -112,7 +114,7 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };
   useHotkeys(bindings.map(t => keys[t.id]), e => {
     const tool = bindings.find(t => keys[t.id] === e.key.toLowerCase());
-    if (tool && (!link || tool.id === "pan" || tool.id === "select" || tool.id === "connect" || tool.id === "bend")) choose(tool.id);
+    if (tool && (!link || routeTools.some(t => t.id === tool.id))) choose(tool.id);
   }, { ...options, useKey: true });
   useHotkeys(keys.leave, e => {
     if (e.repeat) return;
@@ -122,7 +124,7 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
     else void toggle();
   }, { ...options, enabled: !editingPath });
   return <>
-    <Bottom animation toggle={toggle} label={s.tools} tools={link ? [pointers[0], selectionTools[1], actions[0], actions[3]] : tools} shortcuts={keys}
+    <Bottom animation toggle={toggle} label={s.tools} tools={link ? routeTools : tools} shortcuts={keys}
       active={selected ?? (tool === "pan" || tool === "resize" ? tool : "select")} recent={[pointerTool]} onSelect={choose} />
     <Timeline />
   </>;

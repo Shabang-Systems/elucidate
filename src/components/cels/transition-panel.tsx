@@ -39,7 +39,7 @@ export function TransitionPanel({ at }: { at: number }) {
     };
   }, [at]);
   const update = (patch: Partial<Keyframe>) => modify(a => Object.assign(link ? a.slideLinks![link] : a.sequences[owner][at - 1], patch));
-  return <aside ref={panel} data-properties="" className="absolute bottom-full mb-2 max-[865px]:mb-17 grid max-h-[calc(100dvh-11rem)] w-52 gap-2 overflow-auto rounded-xl border border-tray-edge bg-tray p-2 text-xs shadow-tray">
+  return <aside ref={panel} data-properties="" className="absolute bottom-full mb-2 max-[909px]:mb-17 grid max-h-[calc(100dvh-11rem)] w-52 gap-2 overflow-auto rounded-xl border border-tray-edge bg-tray p-2 text-xs shadow-tray">
     <div className="grid grid-cols-2 rounded-lg bg-control p-0.5">
       {[false, true].map(auto => <button className="h-6 cursor-pointer rounded-md aria-pressed:bg-tray aria-pressed:text-tool-active aria-pressed:shadow-tray"
         key={String(auto)} aria-pressed={frame.automatic === auto} onClick={() => update({ automatic: auto })}>{auto ? s.automatic : s.click}</button>)}

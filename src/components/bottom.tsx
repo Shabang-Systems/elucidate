@@ -48,7 +48,7 @@ export default function Bottom<T extends string>({ animation, toggle, label, too
       {...focus}
       role="group"
       aria-label={label}
-      className={`absolute bottom-6 flex w-max items-center gap-2 text-tray-icon ${animation ? "left-3 max-[865px]:bottom-21 max-[865px]:left-1/2 max-[865px]:-translate-x-1/2" : "left-1/2 -translate-x-1/2"}`}
+      className={`absolute bottom-6 flex w-max items-center gap-2 text-tray-icon ${animation ? "left-3 max-[909px]:bottom-21 max-[909px]:left-1/2 max-[909px]:-translate-x-1/2" : "left-1/2 -translate-x-1/2"}`}
     >
       <div className={trayClass} role="group" aria-label={STRINGS.animation.toggle}>
         {[STRINGS.animation.design, STRINGS.animation.animate].map((label, i) => <button key={label}

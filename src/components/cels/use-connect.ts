@@ -2,6 +2,7 @@ import { useEffect, useState, type PointerEvent } from "react";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setSelection } from "../../api/slides";
 import { selectGroups } from "../../api/groups";
+import { emphasisKind, setEmphasis } from "../../api/cels/author";
 import { snapLink, objectLink } from "../../api/cels/links";
 import { setDesk } from "../../api/cels/studio";
 import { STRINGS } from "../../assets/strings.js";
@@ -22,6 +23,7 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
   const connectHint = index ? s.connectHint : s.connectInitial;
   const hint = tool === "handle" ? s.placeHandle
     : tool === "measure" ? s.placeMeasure
+    : tool === "emphasis" ? (index ? s.placeEmphasis : s.emphasisInitial)
     : tool === "connect" ? (gesture?.target ? s.pickTarget : connectHint)
     : undefined;
   const snap = (event: PointerEvent, previous: boolean) => {
@@ -34,6 +36,19 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
     onPointerDownCapture(event: PointerEvent<HTMLDivElement>) {
       if ((link && !index) || !enabled || event.button || progress !== undefined || !(event.target instanceof Element) || event.target.closest("[data-cel-control]")) return;
       dispatch(setDesk({ focused: false, inspect: undefined }));
+      if (tool === "emphasis" && !link) {
+        event.stopPropagation();
+        event.preventDefault();
+        if (!index) return;
+        const target = snap(event, false);
+        if (!target) return;
+        modify((_, step) => {
+          const patch = step.changes[target.id];
+          if (!emphasisKind(patch?.timing)) setEmphasis(step, target.id, "blinks", 1);
+        });
+        dispatch(setDesk({ tool: undefined }));
+        return;
+      }
       if (tool !== "connect") return;
       event.stopPropagation();
       event.preventDefault();

@@ -1,6 +1,9 @@
-import { setEmphasis } from "../../api/cels/author";
+import { Asterisk } from "lucide-react";
+import { SelectableEdge } from "./edge";
+import { emphasisKinds, emphasisKind, setEmphasis } from "../../api/cels/author";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
+import { LinkTiming } from "./link-timing";
 import { useCel } from "./use-cel";
 
 const s = STRINGS.animation;
@@ -10,29 +13,37 @@ const choices = {
   blinks: { initial: 1, min: 1, max: 1000, unit: undefined, scale: 1 },
 };
 
-export function EmphasisFields({ id }: { id: string }) {
+const point = { x: 10, y: 10 };
+
+export function EmphasisMarker({ id, zoom }: { id: string; zoom: number }) {
   const { transition, modify } = useCel();
-  const patch = transition?.changes[id];
-  const timing = patch?.timing;
-  const fields = Object.keys(choices) as (keyof typeof choices)[];
-  const active = fields.find(key => timing?.[key] !== undefined);
-  const field = active && choices[active];
-  const amount = active && timing?.[active];
-  const select = (key?: keyof typeof choices, value = key && choices[key].initial) =>
+  const timing = transition?.changes[id]?.timing;
+  const active = emphasisKind(timing);
+  if (!active || !timing) return null;
+  const field = choices[active];
+  const select = (key: typeof active, value = choices[key].initial) =>
     modify((_, step) => setEmphasis(step, id, key, value));
-  return <div className="grid grid-cols-2 items-center gap-1.5">
+  const fields = <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">
     <label className="contents">
-      <span className="text-control-muted">{s.emphasis}</span>
-      <select className="control min-w-0" value={active ?? ""} onChange={e => select(fields.find(key => key === e.target.value))}>
-        <option value="">{s.noEmphasis}</option>
-        {fields.map(key => <option key={key} value={key}>{s[key]}</option>)}
+      <span className="text-control-muted">{s.effect}</span>
+      <select className="control min-w-0" value={active} onChange={e => {
+        const key = emphasisKinds.find(key => key === e.target.value);
+        if (key) select(key);
+      }}>
+        {emphasisKinds.map(key => <option key={key} value={key}>{s[key]}</option>)}
       </select>
     </label>
-    {active && field && amount !== undefined && <>
-      <span className="text-control-muted">{s[active]}</span>
-      <NumberField key={active} label={s[active]} min={field.min} max={field.max} unit={field.unit}
-        wholeSteps={active === "blinks"} value={amount * field.scale}
-        onChange={(n, preview) => { if (!preview) select(active, active === "blinks" ? Math.round(n) : n / field.scale); }} />
-    </>}
+    <span className="text-control-muted">{s[active]}</span>
+    <NumberField key={active} label={s[active]} min={field.min} max={field.max} unit={field.unit}
+      wholeSteps={active === "blinks"} value={timing[active]! * field.scale}
+      onChange={(n, preview) => { if (!preview) select(active, active === "blinks" ? Math.round(n) : n / field.scale); }} />
   </div>;
+  return <SelectableEdge start={point} end={point} path="" zoom={1} transform={`scale(${1/zoom})`}
+    label={s.emphasis} fields={<>{fields}<LinkTiming id={id} /></>} removeLabel={s.removeEmphasis}
+    remove={() => modify((_, step) => setEmphasis(step, id))}>
+    <g data-emphasis={id} aria-label={s.emphasis} pointerEvents="all">
+      <circle r={9} fill="transparent" />
+      <Asterisk x={-9} y={-9} size={18} strokeWidth={3} pointerEvents="none" />
+    </g>
+  </SelectableEdge>;
 }

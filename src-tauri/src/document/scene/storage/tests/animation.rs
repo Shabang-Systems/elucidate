@@ -43,7 +43,7 @@ fn transitions_round_trip_external_changes_and_undo() {
     let object = &scene.object_order[0];
     let before = Files::read(&f.0.root).unwrap();
     let source = format!(
-        r#"(:version 1 :transitions (("{key}" (:duration 0.6 :ease "linear" :changes (("{object}" (:x 500 :show t)))))))"#
+        r#"(:version 1 :transitions (("{key}" (:duration 0.6 :ease "linear" :changes (("{object}" (:x 500 :show t :timing (:ease "linear" :duration 0.6 :temporary-opacity 0.4))))))))"#
     );
     let (object, key) = (object.clone(), key.clone());
     f.replace("warp.lisp", &source);
@@ -53,6 +53,11 @@ fn transitions_round_trip_external_changes_and_undo() {
         doc.scene.animation.transitions[&key].changes[&object]["x"],
         500
     );
+    let slide = &doc.scene.order[0];
+    assert_eq!(doc.scene.animation.sequences[slide].len(), 1);
+    let opacity = |t| doc.scene.evaluate(slide, 1, t).unwrap().objects[&object].playback.opacity;
+    assert_eq!(opacity(0.01), 0.4);
+    assert_eq!(opacity(1.), 1.);
     assert_eq!(Files::read(&f.0.root).unwrap().org, before.org);
     f.0.history.undo();
     f.0.refresh();

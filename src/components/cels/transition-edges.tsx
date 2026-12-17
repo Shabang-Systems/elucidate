@@ -5,6 +5,7 @@ import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import type { Item } from "../scene";
 import { MotionPath } from "./motion-path";
+import { emphasisKind } from "../../api/cels/author";
 import { LinkTiming } from "./link-timing";
 import { Edge } from "./edge";
 import { MorphFields } from "./morph-fields";
@@ -49,6 +50,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     const text = from.content?.kind === "text" && to.content?.kind === "text";
     const html = from.content?.kind === "html" && to.content?.kind === "html" && from.content.source !== to.content.source;
     const patch = transition?.changes[to.id];
+    if (!link && patch && emphasisKind(patch.timing) && Object.keys(patch).length === 1) return null;
     const moved = Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8;
     if (route && tool === "bend" && moved) return <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
     const motion = !link && !patch?.unlinked && (ghosts || tool === "bend") && from.show !== false && to.show !== false &&

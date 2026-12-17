@@ -4,7 +4,8 @@ import { Widgets } from "./widgets";
 import { HiddenOutline } from "./hidden-outline";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setSelection } from "../../api/slides";
-import { showAt } from "../../api/cels/author";
+import { EmphasisMarker } from "./emphasis-fields";
+import { emphasisKind, showAt } from "../../api/cels/author";
 import { setDesk } from "../../api/cels/studio";
 import { selectGroups } from "../../api/groups";
 import { STRINGS } from "../../assets/strings.js";
@@ -36,6 +37,8 @@ export function Controls({ items, before, zoom, widgets = new Map<string,Widget>
       const patch = transition?.changes[item.id];
       const hiddenHere = item.show === false ? patch?.show === false : patch?.paragraphs?.includes(0);
       return <g key={item.id} transform={`translate(${x + width} ${y})`}>
+        {index > 0 && emphasisKind(patch?.timing) &&
+          <EmphasisMarker key={owner + index} id={item.id} zoom={zoom} />}
         {hiddenHere && <HiddenOutline item={item} zoom={zoom} />}
         <g transform={`scale(${1/zoom}) translate(10 -10)`}>
           <circle className={`stroke-tool-active ${item.show !== false ? "fill-tool-active" : "fill-tray"}`} r={3.3} />

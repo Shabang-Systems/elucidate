@@ -1,4 +1,4 @@
-import { entrance, type Animation, type Change, type Transition } from "../animation";
+import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
 import { linkTiming, playbackDuration } from "./timing";
 import { changedFields } from "./values";
@@ -71,7 +71,12 @@ export function toggleParagraph(weights: number[] | undefined, count: number, in
 export type Modify = (action: (data: Animation, t: Transition, id: string) => void) => void;
 export type SetChange = (id: string, change: Change) => void;
 
-export type Emphasis = "hue" | "temporaryOpacity" | "blinks";
+export const emphasisKinds = ["hue", "temporaryOpacity", "blinks"] as const;
+export type Emphasis = typeof emphasisKinds[number];
+
+export function emphasisKind(timing?: Timing) {
+  return emphasisKinds.find(key => timing?.[key] !== undefined);
+}
 
 export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?: number) {
   const patch = step.changes[id];
@@ -84,7 +89,7 @@ export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?
     return;
   }
   const { hue, temporaryOpacity, blinks, ...timing } = patch?.timing ?? linkTiming(step, id);
-  if (!patch || timing.ease === "cut") timing.ease = "linear";
+  if (timing.ease === "cut") timing.ease = "linear";
   if (!timing.duration) timing.duration = .6;
   const change = step.changes[id] ??= {};
   delete change.unlinked;
