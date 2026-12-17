@@ -58,7 +58,7 @@ export function TransitionPanel({ at, anchor }: { at: number; anchor?: Anchor })
     };
   }, [at, anchor?.x, anchor?.y]);
   const update = (patch: Partial<Keyframe>) => modify(a => Object.assign(link ? a.slideLinks![link] : a.sequences[owner][at - 1], patch));
-  const position = anchor ? "fixed inset-auto m-0 max-h-[calc(100dvh-16px)] open:grid"
+  const position = anchor ? "fixed inset-auto m-0 h-fit content-start auto-rows-max max-h-[calc(100dvh-16px)] open:grid"
     : "absolute bottom-full mb-2 max-[909px]:mb-17 grid max-h-[calc(100dvh-11rem)]";
   return <aside ref={panel} data-properties="" popover={anchor ? "auto" : undefined}
     onToggle={event => { if (event.newState === "closed") anchor?.dismiss(); }}
