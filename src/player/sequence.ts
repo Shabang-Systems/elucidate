@@ -1,0 +1,31 @@
+import { intervalSteps, playbackDuration } from "../api/cels/timing";
+import type { Cursor } from "../api/cels/studio";
+import type { Scene } from "../api/scene";
+
+export type Cue = Cursor & { link?: string; delay: number; automatic: boolean; duration: number };
+
+export function beginning(deck: Scene): Cue {
+  const start = deck.animation?.start;
+  return { owner: start && deck.slides[start] ? start : deck.order[0], index: 0, delay: 0, duration: 0, automatic: false };
+}
+
+// A route belongs to the interval entering its destination. Within a slide
+// the final keyframe always precedes the outgoing route, including at End.
+export function successors(deck: Scene, current: Cursor): Cue[] {
+  const { owner, index } = current;
+  const data = deck.animation;
+  const frame = data?.sequences[owner]?.[index];
+  if (frame) {
+    const at = { owner, index: index + 1 };
+    const duration = Math.max(0, ...intervalSteps(deck, at).map(playbackDuration));
+    return [{ ...at, duration, delay: frame.delay, automatic: frame.automatic }];
+  }
+  if (data?.ends?.includes(owner)) return [];
+  const links = Object.entries(data?.slideLinks ?? {});
+  if (links.length) return links.filter(([, route]) => route.from === owner && deck.slides[route.to])
+    .sort(([, a], [, b]) => deck.order.indexOf(a.to) - deck.order.indexOf(b.to))
+    .map(([link, route]) => ({ link, owner: route.to, index: 0, delay: route.delay,
+      automatic: route.automatic, duration: playbackDuration(data?.transitions[link]) }));
+  const next = deck.order[deck.order.indexOf(owner) + 1];
+  return next ? [{ ...beginning(deck), owner: next }] : [];
+}

@@ -1,3 +1,5 @@
+import { editorCommand } from "../../api/tool-menu";
+import { runPresentation } from "../../api/presentation";
 import { showTemplates } from "../../api/workspace";
 import { Templates } from "../../components/templates";
 import { useMedia } from "./useMedia";
@@ -92,6 +94,18 @@ export default function Editor() {
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const active = heldKey ? "pan" : tool;
 
+  useHotkeys(SHORTCUTS.views.editor.present, () => void runPresentation("present"), options);
+  useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("export"), { ...options, enabled: !isTauri() });
+  useEffect(() => {
+    const run = (event: Event) => {
+      const action = (event as CustomEvent).detail;
+      if (action === "animation") toggle();
+      else if (action === "present") void runPresentation(action);
+      else if (!enabled) media.choose(action);
+    };
+    window.addEventListener(editorCommand, run);
+    return () => window.removeEventListener(editorCommand, run);
+  }, [media, toggle, enabled]);
   useHotkeys(SHORTCUTS.views.editor.templates, () => dispatch(showTemplates(true)), {
     ...options, enableOnContentEditable: true, enabled: !enabled && !templates && !gesture && selection.ids.length === 1,
     ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey || !!document.querySelector("dialog[open], :popover-open"),

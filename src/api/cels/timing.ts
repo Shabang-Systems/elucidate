@@ -62,3 +62,22 @@ export function eased(t: Timing | undefined, progress: number) {
   }
   return cubic(y1, y2, (lo + hi) / 2);
 }
+
+export function intervalMotion(base: Scene, cursor: Cursor, items: { id: string }[]) {
+  const id = base.animation?.sequences[cursor.owner]?.[cursor.index - 1]?.id;
+  const transition = base.animation?.transitions[id ?? cursor.owner];
+  const timings = new Map(items.map(item => [item.id, linkTiming(transition, item.id)]));
+  const changes = { ...transition?.changes };
+  const morphs = [...(transition?.morphs ?? [])];
+  const steps = intervalSteps(base, cursor);
+  const duration = Math.max(0, ...steps.map(playbackDuration));
+  for (const step of steps) {
+    if (step === transition) continue;
+    for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
+      timings.set(id, linkTiming(step, id));
+    }
+    Object.assign(changes, step.changes);
+    morphs.push(...step.morphs);
+  }
+  return { changes, morphs, timings, duration };
+}

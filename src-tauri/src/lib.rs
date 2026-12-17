@@ -4,6 +4,7 @@ mod document;
 mod fonts;
 mod haptics;
 mod momento;
+mod player;
 mod workspace;
 
 use tauri::Manager;
@@ -14,6 +15,12 @@ pub fn run() {
         .manage(workspace::Workspace::default())
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                if let Some(view) = window
+                    .app_handle()
+                    .get_webview_window(&format!("presenter-{}", window.label()))
+                {
+                    let _ = view.destroy();
+                }
                 window.state::<workspace::Workspace>().close(window.label());
             }
         })
@@ -24,6 +31,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(target_os = "macos")]
             color_panel::color_panel,
+            player::export_player,
+            player::presenter_window,
             workspace::new_window,
             workspace::deck_path,
             workspace::recent_decks,

@@ -1,0 +1,51 @@
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { isTauri, invoke } from "@tauri-apps/api/core";
+import { emitTo, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Maximize } from "lucide-react";
+import type { Scene } from "../api/scene";
+import { STRINGS } from "../assets/strings.js";
+import { usePlayerKeys } from "./controls";
+import { Presenter } from "./presenter";
+import { Stage } from "./stage";
+import { useShow, type Action } from "./use-show";
+
+type Props = { deck: Scene; popup: Window | null; exit: () => void };
+
+export function Audience({ deck, popup, exit }: Props) {
+  const { monitor, send, progress } = useShow(deck, exit);
+  usePlayerKeys(send);
+  usePlayerKeys(send, popup);
+  const live = useRef({ monitor, send });
+  live.current = { monitor, send };
+  useEffect(() => {
+    if (!isTauri()) return;
+    const label = "presenter-" + getCurrentWindow().label;
+    const stops = Promise.all([
+      listen<Action>("show-action", event => live.current.send(event.payload)),
+      listen("show-ready", () => void emitTo(label, "show-monitor", live.current.monitor)),
+    ]);
+    let active = true;
+    void stops.then(() => { if (active) void invoke("presenter_window", { open: true, title: STRINGS.player.presenter }).catch(console.error); });
+    return () => {
+      active = false;
+      void stops.then(dispose => dispose.forEach(stop => stop()));
+    };
+  }, []);
+  useEffect(() => {
+    if (isTauri()) void emitTo("presenter-" + getCurrentWindow().label, "show-monitor", monitor);
+  }, [monitor]);
+  return <>
+    <main className="fixed inset-0 z-50 bg-black select-none" onClick={() => send("next")}
+      onContextMenu={event => { event.preventDefault(); send("previous"); }}>
+      <div className={monitor.black ? "invisible size-full" : "size-full"}>
+        <Stage deck={deck} cue={monitor.current} progress={progress}/>
+      </div>
+      {!isTauri() && <button title={STRINGS.player.fullscreen}
+        className="absolute right-3 bottom-3 rounded bg-black/60 p-2 text-white opacity-0 hover:opacity-100 focus:opacity-100"
+        onClick={e => { e.stopPropagation(); void document.documentElement.requestFullscreen(); }}><Maximize size={18}/></button>}
+    </main>
+    {popup && !popup.closed && createPortal(<Presenter deck={deck} monitor={monitor} send={send}/>, popup.document.body)}
+  </>;
+}

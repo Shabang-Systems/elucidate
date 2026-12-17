@@ -17,6 +17,7 @@ const isEdit = isAnyOf(panBy, zoomAt);
 
 export const preview = createAction<Edit>("history/preview");
 export const finishGesture = createAction("history/finishGesture");
+export const settled = createAction("history/settled");
 export const beforeHistory = "elucidate:before-history";
 export const navigate = createAction<Navigation>("history/navigate");
 
@@ -105,6 +106,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
 
   const endsGesture = isAnyOf(finishGesture, navigate, animate, editScene, resetView, panBy, zoomAt);
   return next => action => {
+    if (settled.match(action)) return queue;
     if (showTree.match(action)) {
       const result = next(action);
       if (action.payload) dispatch(navigate("read"));

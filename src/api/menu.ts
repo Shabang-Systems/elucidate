@@ -1,3 +1,5 @@
+import { groupItem, viewCommands, insertMenu } from "./tool-menu";
+import { runPresentation } from "./presentation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { chooseDecks, showTemplates } from "./workspace";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -24,7 +26,7 @@ export function joinSelection() {
   if (edit) store.dispatch(editScene(edit));
 }
 
-if (isTauri()) {
+if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
   Menu.default().then(async menu => {
     const items = await menu.items();
     let file: Submenu | undefined;
@@ -73,6 +75,8 @@ if (isTauri()) {
         const { slides, studio } = store.getState();
         if (!studio.enabled && slides.viewport.selection.ids.length === 1) store.dispatch(showTemplates(true));
       } }, 4);
+      await item.insert(await groupItem("group"), 5);
+      await item.insert(await groupItem("ungroup"), 6);
       let enabled = false;
       const refresh = () => {
         const { slides } = store.getState();
@@ -89,6 +93,8 @@ if (isTauri()) {
       view = await Submenu.new({ text: STRINGS.menu.view });
       await menu.insert(view, viewIndex);
     }
+    await menu.insert(await insertMenu(), viewIndex);
+    await viewCommands(view);
     let animating = store.getState().studio.enabled;
     const minimap = await MenuItem.new({
       enabled: !animating,
@@ -116,6 +122,8 @@ if (isTauri()) {
       file = await Submenu.new({ text: STRINGS.files.file });
       await menu.insert(file, navigator.platform.startsWith("Mac") ? 1 : 0);
     }
+    await file.prepend({ text: STRINGS.player.export, accelerator: accelerator(SHORTCUTS.views.files.export),
+      action: () => void runPresentation("export") });
     for (const key of ["open", "window", "create"] as const) {
       await file.prepend({
         text: STRINGS.files[key], accelerator: accelerator(SHORTCUTS.views.files[key]),

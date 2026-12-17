@@ -1,4 +1,10 @@
 export const STRINGS = {
+  player: {
+    present: "Present", export: "Export HTML Player…", presenter: "Presenter", fullscreen: "Full screen",
+    next: "Next", previous: "Previous", restart: "Restart", end: "End", exit: "Exit presentation",
+    pause: "Pause timer", resume: "Resume timer", reset: "Reset timer", blackout: "Blackout", branch: "Change route",
+    failed: "Couldn’t export the player. Check the deck assets and destination.",
+  },
   gradient: { title: "Gradient", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },
   templates: { title: "Templates", search: "Find or create a template", remove: "Delete template" },
   files: { name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
@@ -29,7 +35,7 @@ export const STRINGS = {
   },
   storagePaused: "Editing paused. Check slides.org, layout.lisp, warp.lisp and template.lisp.",
   routes: { connect: "Connect slide", open: "Edit transition", start: "Start here", finish: "End here", endpoints: ["A", "B"], remove: "Disconnect slides" },
-  menu: { links: "Slide Connections", edit: "Edit", view: "View", minimap: "Minimap" },
+  menu: { insert: "Insert", zoomIn: "Zoom In", zoomOut: "Zoom Out", links: "Slide Connections", edit: "Edit", view: "View", minimap: "Minimap" },
   tree: {
     swatches: "Change swatches", saveTemplate: "Edit templates", applyTemplate: "Apply template",
     title: "Undo Tree", animate: "Edit animation",

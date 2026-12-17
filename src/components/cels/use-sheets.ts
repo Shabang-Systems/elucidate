@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from "../../api/store";
 import { restoreScene } from "../../api/slides";
 import { selectOwner, selectIndex, selectAnimation } from "../../api/cels/studio";
 import { sample } from "../../api/cels/preview";
-import { intervalSteps, linkTiming, playbackDuration } from "../../api/cels/timing";
+import { intervalMotion } from "../../api/cels/timing";
 import type { Scene } from "../../api/scene";
 import { slidePose, slideTransition } from "./slide-transition";
 import { sceneItems } from "../../views/Editor/layout";
@@ -86,24 +86,11 @@ export function useSheets() {
     void tick();
     return () => { active = false; cancelAnimationFrame(frame); };
   }, [base, index, owner, sampling, transition, positions, draft, pending, link]);
-  const stack = useMemo(() => {
+  const stack = useMemo<Partial<ReturnType<typeof intervalMotion> & { current: ReturnType<typeof sceneItems>; before?: ReturnType<typeof sceneItems> }>>(() => {
     if (link || !sheets || sheets.link || sheets.owner !== owner || sheets.index !== index) return {};
     const before = sheets.before && sceneItems(sheets.before);
     const current = sceneItems(sheets.current);
-    const timings = new Map(current.map(item => [item.id, linkTiming(transition, item.id)]));
-    const changes = { ...transition?.changes };
-    const morphs = [...(transition?.morphs ?? [])];
-    const steps = intervalSteps(base, { owner, index });
-    const duration = Math.max(0, ...steps.map(playbackDuration));
-    for (const step of steps) {
-      if (step === transition) continue;
-      for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
-        timings.set(id, linkTiming(step, id));
-      }
-      Object.assign(changes, step.changes);
-      morphs.push(...step.morphs);
-    }
-    return { before, current, changes, morphs, timings, duration };
+    return { before, current, ...intervalMotion(base, { owner, index }, current) };
   }, [sheets, owner, index, base, transition, link]);
   const pair = useMemo(() => {
     if (!route || !sheets || sheets.link !== link || sheets.owner !== owner) return;
@@ -124,7 +111,7 @@ export function useSheets() {
   const { before, current, changes, morphs } = stack;
   const pose = sampled?.index === index ? sampled : undefined;
   const motion = sampling && before && current ? {
-    before, after: current, progress: pose?.fraction ?? 0, changes, morphs, timings: stack.timings, duration: stack.duration ?? 0,
+    before, after: current, progress: pose?.fraction ?? 0, changes: changes ?? {}, morphs: morphs ?? [], timings: stack.timings, duration: stack.duration ?? 0,
   } : undefined;
   // The destination can arrive before the first fractional IPC reply.
   // Hold the source pose until the renderer has a sample for this interval.

@@ -1,9 +1,14 @@
 // "mod" resolves to Command on macOS and Control on Windows.
 export const SHORTCUTS = /** @type {const} */ ({
   views: {
-    files: { create: "mod+n", window: "mod+shift+n", open: "mod+o", export: "mod+shift+e" },
+    player: {
+      next: ["arrowright", "arrowdown", " ", "enter", "pagedown"],
+      previous: ["arrowleft", "arrowup", "backspace", "pageup"],
+      blackout: ["b", "."], exit: ["escape"], restart: ["home"], branch: ["tab"],
+    },
+    files: { create: "mod+n", window: "mod+shift+n", open: "mod+o", export: "mod+alt+e" },
     editor: {
-      templates: "tab",
+      present: "f5", templates: "tab",
       animation: "shift+tab", toggleMinimap: "mod+shift+m",
       toggleTree: "mod+shift+u",
       deleteSelection: ["delete", "backspace"],

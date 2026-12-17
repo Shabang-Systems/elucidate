@@ -21,7 +21,12 @@ pub fn session(window: &WebviewWindow) -> Result<Deck, &'static str> {
         .windows
         .lock()
         .map_err(|_| "workspace")?
-        .get(window.label())
+        .get(
+            window
+                .label()
+                .strip_prefix("presenter-")
+                .unwrap_or(window.label()),
+        )
         .map(|(_, deck)| deck.clone())
         .ok_or("no_document")
 }
@@ -80,7 +85,12 @@ pub fn deck_path(window: WebviewWindow) -> Option<PathBuf> {
         .windows
         .lock()
         .ok()?
-        .get(window.label())
+        .get(
+            window
+                .label()
+                .strip_prefix("presenter-")
+                .unwrap_or(window.label()),
+        )
         .map(|(path, _)| path.clone())
 }
 

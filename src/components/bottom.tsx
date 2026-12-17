@@ -1,4 +1,6 @@
-import { DraftingCompass, Sparkles } from "lucide-react";
+import { runPresentation } from "../api/presentation";
+import { useAppSelector } from "../api/store";
+import { Presentation, DraftingCompass, Sparkles } from "lucide-react";
 import { ToolMenu, type Tool } from "./ui/tool-menu";
 import { SHORTCUTS } from "../shotcuts.js";
 import { STRINGS } from "../assets/strings.js";
@@ -24,6 +26,7 @@ type BottomProps<T extends string> = {
 };
 
 export default function Bottom<T extends string>({ animation, toggle, label, tools, active, recent, shortcuts, onSelect }: BottomProps<T>) {
+  const hasSlides = useAppSelector(state => !!state.slides.order.length);
   const tooltipId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const focus = useShortcutScope("bottom", { activate: "hover" });
@@ -79,6 +82,10 @@ export default function Bottom<T extends string>({ animation, toggle, label, too
           shortcuts={shortcuts} onSelect={onSelect} onOpenChange={setMenuOpen}>{button}</ToolMenu> : button;
       })}
       </div>
+      {!animation && <div className={trayClass}><button disabled={!hasSlides}
+        className={buttonClass + " disabled:opacity-30"} aria-label={STRINGS.player.present} data-tooltip-id={tooltipId}
+        data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", STRINGS.player.present).replace("{key}", SHORTCUTS.views.editor.present.toUpperCase())}
+        onClick={() => void runPresentation("present")}><Presentation size={20}/></button></div>}
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}
     </div>
   );

@@ -3,8 +3,10 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 const workspace = createSlice({
   name: "workspace",
-  initialState: { path: isTauri() ? undefined : "", failed: false, busy: false, templates: false },
+  initialState: { path: isTauri() ? undefined : "", failed: false, busy: false, templates: false, presenting: false, exporting: "idle" as "busy" | "idle" | "failed" },
   reducers: {
+    present(state, action: PayloadAction<boolean>) { state.presenting = action.payload; },
+    exporting(state, action: PayloadAction<"busy" | "idle" | "failed">) { state.exporting = action.payload; },
     showTemplates(state, action: PayloadAction<boolean>) { state.templates = action.payload; },
     opened(state, action: PayloadAction<string | null>) {
       state.path = action.payload ?? "";
@@ -19,7 +21,7 @@ const workspace = createSlice({
     },
   },
 });
-export const { showTemplates, opened, choosing, failed } = workspace.actions;
+export const { present, exporting, showTemplates, opened, choosing, failed } = workspace.actions;
 export const workspaceReducer = workspace.reducer;
 
 export function chooseDecks(create: boolean, recent?: string) {

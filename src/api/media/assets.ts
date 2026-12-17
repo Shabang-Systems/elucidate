@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 // The browser preview has no deck directory. Keep its assets for this tab only.
+export const embeddedAssets = new Map<string, string>();
 const preview = new Map<string, Blob>();
 
 export async function saveAsset(blob: Blob) {
@@ -12,6 +13,8 @@ export async function saveAsset(blob: Blob) {
 }
 
 export async function readAsset(src: string) {
+  const url = embeddedAssets.get(src);
+  if (url) return (await fetch(url)).blob();
   const file = preview.get(src);
   if (file) return file;
   const bytes = await invoke<ArrayBuffer>("read_asset", { src });
