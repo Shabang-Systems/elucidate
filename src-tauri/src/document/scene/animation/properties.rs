@@ -39,7 +39,11 @@ impl Object {
         value
     }
 
-    pub(super) fn resolved(&self, mut value: Value, sampling: bool) -> Result<Self, &'static str> {
+    pub(in crate::document::scene) fn resolved(
+        &self,
+        mut value: Value,
+        sampling: bool,
+    ) -> Result<Self, &'static str> {
         if sampling {
             // Spring curves can overshoot. Keep physical domain limits on
             // the rendered sample without clamping the authored motion.

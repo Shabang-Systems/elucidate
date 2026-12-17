@@ -1,0 +1,83 @@
+import { subtree } from "./frame";
+import type { Scene, SceneEdit } from "./scene";
+
+type Template = {
+  name: string;
+  kind: string;
+  root: string;
+  slide?: Scene["slides"][string] | null;
+  objects: [string, Scene["objects"][string]][];
+};
+export type Library = { templates: Template[]; swatches: string[] };
+export type LibraryEdit =
+  | { type: "swatches"; colors: string[] }
+  | { type: "removeTemplate"; kind: string; name: string }
+  | { type: "saveTemplate" | "applyTemplate"; id: string; name: string };
+
+export function libraryEdit(edit: SceneEdit): edit is LibraryEdit {
+  return ["swatches", "removeTemplate", "saveTemplate", "applyTemplate"].includes(edit.type);
+}
+
+export function templateKind(scene: Scene, id: string) {
+  const content = scene.objects[id]?.content;
+  return content?.kind === "path" ? content.tool : content?.kind ?? "slide";
+}
+
+export function editLibrary(scene: Scene, edit: LibraryEdit) {
+  const library = scene.library ??= { templates: [], swatches: [] };
+  if (edit.type === "swatches") {
+    library.swatches = edit.colors;
+    return;
+  }
+  const kind = edit.type === "removeTemplate" ? edit.kind : templateKind(scene, edit.id);
+  const { name } = edit;
+  const matches = (t: Template) => t.kind === kind && t.name === name;
+  if (edit.type !== "applyTemplate") {
+    library.templates = library.templates.filter(t => !matches(t));
+    if (edit.type === "removeTemplate") return;
+    const ids = subtree(scene, [edit.id]);
+    library.templates.push({ name, kind, root: edit.id, slide: scene.slides[edit.id],
+      objects: scene.objectOrder.filter(key => ids.has(key)).map(key => [key, scene.objects[key]]) });
+    return;
+  }
+  const t = library.templates.find(matches);
+  if (t) applyTemplate(scene, edit.id, t);
+}
+
+// Also used for transient hover previews. Rust assigns the permanent UUIDs.
+export function applyTemplate(scene: Scene, id: string, t: Template) {
+  const target = scene.objects[id];
+  const slide = scene.slides[id];
+  if (slide && t.slide) {
+    slide.background = t.slide.background;
+    slide.opacity = t.slide.opacity;
+  } else {
+    const root = t.objects.find(([key]) => key === t.root)?.[1];
+    if (!root || !target) return;
+    target.style = root.style;
+    target.opacity = root.opacity;
+    target.rotation = root.rotation;
+    if (root.content.kind === "circle" || root.content.kind === "frame") target.content = root.content;
+    if (root.content.kind !== "frame") return;
+  }
+  const removed = subtree(scene, [id]);
+  removed.delete(id);
+  for (const key of removed) delete scene.objects[key];
+  scene.objectOrder = scene.objectOrder.filter(key => !removed.has(key));
+  scene.alignment = undefined;
+  const parent = slide ? id : target.parent;
+  const page = parent && scene.slides[parent];
+  if (page) page.children = page.children.filter(key => !removed.has(key));
+  const ids = new Map<string,string>([[t.root, id]]);
+  const copy = (key: string) => {
+    if (!ids.has(key)) ids.set(key, crypto.randomUUID());
+    return ids.get(key)!;
+  };
+  for (const [key, object] of t.objects) {
+    if (key === t.root) continue;
+    const fresh = copy(key);
+    scene.objects[fresh] = { ...object, parent, frame: object.frame ? copy(object.frame) : undefined, groups: object.groups?.map(copy) };
+    scene.objectOrder.push(fresh);
+    if (page) page.children.push(fresh);
+  }
+}

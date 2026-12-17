@@ -8,13 +8,14 @@ use uuid::Uuid;
 
 #[derive(PartialEq, Default)]
 pub(super) struct Files {
+    pub templates: String,
     pub org: String,
     pub lisp: String,
     pub constraints: String,
     pub warp: String,
 }
 
-pub(super) type Stamp = [(SystemTime, u64); 4];
+pub(super) type Stamp = [(SystemTime, u64); 5];
 
 impl Files {
     pub fn stamp(root: &Path) -> io::Result<Stamp> {
@@ -30,6 +31,7 @@ impl Files {
             stat("slides.org")?,
             stat("layout.lisp")?,
             optional("warp.lisp")?,
+            optional("template.lisp")?,
             optional("constraints.lisp")?,
         ])
     }
@@ -46,6 +48,7 @@ impl Files {
             result => result,
         };
         Ok(Self {
+            templates: optional("template.lisp")?,
             constraints: optional("constraints.lisp")?,
             warp: optional("warp.lisp")?,
             org: fs::read_to_string(root.join("slides.org"))?,
@@ -57,6 +60,11 @@ impl Files {
         let mut pending = vec![];
         let result = (|| {
             for (name, body, old) in [
+                (
+                    "template.lisp",
+                    &self.templates,
+                    expected.map(|f| &f.templates),
+                ),
                 ("layout.lisp", &self.lisp, expected.map(|f| &f.lisp)),
                 (
                     "constraints.lisp",

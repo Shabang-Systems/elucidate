@@ -16,6 +16,7 @@ mod resize;
 mod stack;
 pub(crate) mod storage;
 mod style;
+mod templates;
 mod transform;
 use super::Change;
 use super::slide::{Point, Slide};
@@ -25,6 +26,7 @@ use std::{collections::HashMap, sync::Arc};
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Scene {
+    library: Arc<templates::Library>,
     animation: animation::Animation,
     slides: HashMap<String, Arc<Slide>>,
     order: Vec<String>,
@@ -111,6 +113,21 @@ pub(crate) enum Placement {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(crate) enum Edit {
+    SaveTemplate {
+        id: String,
+        name: String,
+    },
+    ApplyTemplate {
+        id: String,
+        name: String,
+    },
+    RemoveTemplate {
+        kind: String,
+        name: String,
+    },
+    Swatches {
+        colors: Vec<String>,
+    },
     SetHtml {
         id: String,
         source: String,
@@ -293,6 +310,20 @@ impl Scene {
 
     pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
         let change = match edit {
+            Edit::SaveTemplate { id, name } => return self.save_template(id, name),
+            Edit::ApplyTemplate { id, name } => self.apply_template(id, name),
+            Edit::RemoveTemplate { kind, name } => {
+                Arc::make_mut(&mut self.library)
+                    .templates
+                    .retain(|t| t.name != name || t.kind != kind);
+                return Ok(Change::SaveTemplate);
+            }
+            Edit::Swatches { colors } => {
+                let library = Arc::make_mut(&mut self.library);
+                library.swatches = colors;
+                library.validate()?;
+                return Ok(Change::Swatches);
+            }
             Edit::Animate { animation } => {
                 self.animation = animation;
                 self.prune_animation();

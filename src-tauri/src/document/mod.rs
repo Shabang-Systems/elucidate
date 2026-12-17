@@ -54,6 +54,9 @@ pub(crate) struct Reply {
 pub(crate) enum Change {
     #[default]
     Start,
+    SaveTemplate,
+    ApplyTemplate,
+    Swatches,
     Animate,
     ExternalEdit,
     Pan,

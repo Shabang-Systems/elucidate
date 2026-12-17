@@ -1,3 +1,5 @@
+import { useAppDispatch, useAppSelector } from "../../api/store";
+import { editScene } from "../../api/slides";
 import { transparent } from "../../api/style";
 import { ColorPicker } from "./color-picker";
 import { useState } from "react";
@@ -7,7 +9,7 @@ import { ColorValues } from "./color-values";
 import { Swatches } from "./swatches";
 
 const s = STRINGS.properties;
-const palette = [transparent, "#FFFFFF", "#A0EEC0", "#3E7CB1", "#B9314F", "#F4AA42", "#7561A8", "#0D1821", "#000000"];
+
 type ColorProps = { mixed?: boolean; label: string; value: string; onChange: (color: string, preview?: boolean) => void };
 
 function HexField({ mixed, label: hex, value, onChange }: ColorProps) {
@@ -35,13 +37,15 @@ function HexField({ mixed, label: hex, value, onChange }: ColorProps) {
 type Props = ColorProps & { colors: string[]; onCancel: () => void };
 
 export function ColorField({ mixed, label, value, colors, onChange, onCancel }: Props) {
+  const dispatch = useAppDispatch();
+  const palette = useAppSelector(state => state.slides.library?.swatches) ?? [];
   const paint = value === transparent ? "var(--transparent-paint)" : value;
   return <div className="control flex min-w-0 items-center gap-2">
     <Picker onClose={onCancel} label={label} className="size-4 shrink-0 cursor-pointer"
       trigger={<span className="block size-full rounded-sm inset-ring inset-ring-control-edge" style={{ background: mixed ? "var(--mixed-paint)" : paint }} />}>
       <div className="grid grid-cols-1 gap-3 p-1">
-        <Swatches onCancel={onCancel} label={s.palette} colors={palette} value={value} onChange={onChange} />
-        <Swatches onCancel={onCancel} label={s.page} colors={colors} value={value} onChange={onChange} />
+        <Swatches onCancel={onCancel} label={s.palette} colors={palette} onSave={colors => dispatch(editScene({ type: "swatches", colors }))} value={value} onChange={onChange} />
+        <Swatches onCancel={onCancel} label={s.page} colors={[...new Set([transparent, ...colors])]} value={value} onChange={onChange} />
         <div className="grid gap-1.5 border-y border-control-edge py-2">
           <div className="flex items-center gap-1.5">
             <span className="w-8 text-[11px] font-medium text-control-muted">{s.code}</span>

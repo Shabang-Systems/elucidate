@@ -1,3 +1,5 @@
+import { showTemplates } from "../../api/workspace";
+import { Templates } from "../../components/templates";
 import { useMedia } from "./useMedia";
 import { HtmlEditor } from "../../components/media/html-editor";
 import { MathEditor } from "../../components/media/math-editor";
@@ -79,6 +81,7 @@ export default function Editor() {
   const penTool = useAppSelector(state => state.slides.viewport.penTool);
   const shape = useAppSelector(state => state.slides.viewport.shape);
   const selection = useAppSelector(state => state.slides.viewport.selection);
+  const templates = useAppSelector(state => state.workspace.templates);
   const joinable = useAppSelector(state => canJoin(state.slides, state.slides.viewport.selection.ids));
   const parent = useAppSelector(state => !state.slides.viewport.scope && selection.ids.length === 1 && state.slides.objects[selection.ids[0]]?.frame);
   const editingPath = useAppSelector(state => state.slides.viewport.editingPath);
@@ -89,6 +92,10 @@ export default function Editor() {
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const active = heldKey ? "pan" : tool;
 
+  useHotkeys(SHORTCUTS.views.editor.templates, () => dispatch(showTemplates(true)), {
+    ...options, enableOnContentEditable: true, enabled: !enabled && !templates && !gesture && selection.ids.length === 1,
+    ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey || !!document.querySelector("dialog[open], :popover-open"),
+  });
   useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });
   useHotkeys(SHORTCUTS.views.editor.toggleTree, () => dispatch(showTree(!treeOpen)), { ...options, enabled: isTauri() });
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
@@ -165,6 +172,7 @@ export default function Editor() {
           <div className="text-ink wrap-anywhere">{issue}</div>
         </div>
       </div>}
+      {templates && selection.ids.length === 1 && <Templates id={selection.ids[0]} />}
       <Canvas pan={active === "pan"} editSource={media.open} />
       <input hidden ref={media.input} type="file" multiple aria-label={STRINGS.media.title}
         onChange={event => void media.importFiles(Array.from(event.currentTarget.files ?? []))} />

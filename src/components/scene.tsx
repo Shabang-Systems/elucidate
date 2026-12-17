@@ -80,7 +80,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     const box = { x, y, width, height };
     return (
       <g key={id} style={{ transform }}>
-        {zoom && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
+        {zoom && !ghost && <SlideLabel id={id} name={name} box={box} zoom={zoom} interactive={interactive} />}
         <rect {...box} data-surface={id} fillOpacity={item.opacity} style={{ fill: preview?.[id]?.fill ?? item.background ?? undefined }} pointerEvents={interactive ? "all" : "none"}
           className={zoom ? "fill-slide drop-shadow-[0_1px_3px_var(--color-slide-shadow)]" : "fill-slide"} />
         {zoom && (

@@ -64,7 +64,7 @@ fn outline_import_assigns_stable_ids_and_text_edits_leave_layout_alone() {
     let restored = Session::open(f.0.root.clone(), 1200.);
     assert_eq!(restored.issue, None);
     assert!(restored.history.current() == f.0.history.current());
-    assert_eq!(fs::read_dir(&f.0.root).unwrap().count(), 2);
+    assert_eq!(fs::read_dir(&f.0.root).unwrap().count(), 3);
 }
 
 #[test]
@@ -976,4 +976,28 @@ fn single_frame_scale_includes_only_its_subtree() {
         96.
     );
     assert_eq!(scene.objects[&ids[2]], before.objects[&ids[2]]);
+}
+
+#[test]
+fn template_library_round_trip() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\nHello\n* Second\n");
+    let ids = f.0.history.current().scene.order.clone();
+    assert!(f.0.history.current().scene.library.swatches.is_empty());
+    f.edit(json!({"type":"saveTemplate","id":ids[0],"name":"Title"}));
+    f.edit(json!({"type":"swatches","colors":["#123456"]}));
+    f.edit(json!({"type":"applyTemplate","id":ids[1],"name":"Title"}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let scene = &restored.history.current().scene;
+    assert_eq!(scene.library.swatches, ["#123456"]);
+    assert_eq!(scene.object_order.len(), 2);
+    assert_ne!(
+        scene.slides[&ids[0]].children,
+        scene.slides[&ids[1]].children
+    );
+    f.edit(json!({"type":"swatches","colors":[]}));
+    f.0.history.undo();
+    f.0.refresh();
+    assert_eq!(f.0.history.current().scene.library.swatches, ["#123456"]);
 }

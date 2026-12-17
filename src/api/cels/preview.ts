@@ -1,3 +1,4 @@
+import { libraryEdit } from "../templates";
 import { solveWidgets } from "./solve";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emptyAnimation, entrance, type Animation } from "../animation";
@@ -81,7 +82,7 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
   if (edit.type === "animate") return { ...base, animation: edit.animation };
   const scene = structuredClone(base);
   if (edit.type !== "pose") {
-    if (!scene.animation || ["group", "ungroup", "stack", "deleteItems", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
+    if (libraryEdit(edit) || !scene.animation || ["group", "ungroup", "stack", "deleteItems", "addSlide", "moveSlide", "renameSlide"].includes(edit.type)) {
       editScene(scene, { payload: edit, type: "edit" });
       return scene;
     }

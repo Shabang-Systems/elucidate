@@ -12,7 +12,7 @@ impl Point {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Slide {
     #[serde(flatten)]
     pub origin: Point,

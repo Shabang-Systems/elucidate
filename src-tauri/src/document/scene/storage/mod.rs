@@ -91,6 +91,7 @@ impl Session {
             fs::create_dir_all(&self.root).map_err(io)?;
             if fs::read_dir(&self.root).map_err(io)?.next().is_none() {
                 let files = Files {
+                    templates: sexp::encode(&self.saved.scene.library)?,
                     org: self.saved.scene.outline(&self.preamble),
                     warp: String::new(),
                     constraints: String::new(),
@@ -133,6 +134,12 @@ impl Session {
         if external {
             let outline = Outline::parse(&raw.org, &self.saved.scene)?.resolve()?;
             doc = layout.document(&outline)?;
+            if !raw.templates.is_empty() {
+                let library: super::templates::Library = sexp::decode(&raw.templates)
+                    .map_err(|e| e.replace("layout.lisp", "template.lisp"))?;
+                library.validate()?;
+                Arc::make_mut(&mut doc.scene).library = Arc::new(library);
+            }
             let transitions = Warp::read(&raw.warp)?;
             transitions.apply(&mut doc, &outline.copies, &disk_constraints)?;
             disk_warp = Some(transitions);
@@ -168,7 +175,16 @@ impl Session {
         } else {
             constraints.source()?
         };
+        let templates = if !raw.templates.is_empty()
+            && doc.scene.library == self.saved.scene.library
+            && !external
+        {
+            raw.templates.clone()
+        } else {
+            sexp::encode(&doc.scene.library)?
+        };
         let next = Files {
+            templates,
             org,
             lisp,
             warp,
@@ -200,6 +216,11 @@ impl Document {
             Constraints::from(self),
             Constraints::from(local),
             Constraints::from(disk),
+        )?;
+        Arc::make_mut(&mut doc.scene).library = merge_file(
+            self.scene.library.clone(),
+            local.scene.library.clone(),
+            disk.scene.library.clone(),
         )?;
         warp.apply(&mut doc, &[], &constraints)?;
         Ok(doc)

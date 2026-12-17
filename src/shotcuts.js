@@ -3,6 +3,7 @@ export const SHORTCUTS = /** @type {const} */ ({
   views: {
     files: { create: "mod+n", window: "mod+shift+n", open: "mod+o", export: "mod+shift+e" },
     editor: {
+      templates: "tab",
       animation: "shift+tab", toggleMinimap: "mod+shift+m",
       toggleTree: "mod+shift+u",
       deleteSelection: ["delete", "backspace"],
@@ -24,6 +25,7 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
   },
   components: {
+    templates: { previous: "ArrowUp", next: "ArrowDown", accept: "Enter" },
     widget: { close: "escape", remove: ["delete", "backspace"] },
     edge: { close: "escape", unlink: ["delete", "backspace"] },
     animation: {

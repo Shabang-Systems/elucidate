@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { chooseDecks } from "./workspace";
+import { chooseDecks, showTemplates } from "./workspace";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { setDesk } from "./cels/studio";
 import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
@@ -69,6 +69,10 @@ if (isTauri()) {
         action: joinSelection,
       });
       await item.insert(join, 3);
+      await item.insert({ text: STRINGS.templates.title, action: () => {
+        const { slides, studio } = store.getState();
+        if (!studio.enabled && slides.viewport.selection.ids.length === 1) store.dispatch(showTemplates(true));
+      } }, 4);
       let enabled = false;
       const refresh = () => {
         const { slides } = store.getState();

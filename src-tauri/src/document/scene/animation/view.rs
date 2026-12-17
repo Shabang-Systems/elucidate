@@ -50,7 +50,16 @@ impl Scene {
     ) -> Result<Change, &'static str> {
         // Timeline commands have an explicit destination. Outline edits apply across time.
         match &edit {
-            Edit::Animate { .. }
+            Edit::SaveTemplate { .. } => {
+                let mut visible = view.visible(self)?;
+                let change = visible.apply(edit)?;
+                self.library = visible.library;
+                return Ok(change);
+            }
+            Edit::ApplyTemplate { .. }
+            | Edit::RemoveTemplate { .. }
+            | Edit::Swatches { .. }
+            | Edit::Animate { .. }
             | Edit::Pose { .. }
             | Edit::Group { .. }
             | Edit::Ungroup { .. }

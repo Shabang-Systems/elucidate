@@ -1,0 +1,75 @@
+import { createNextState } from "@reduxjs/toolkit";
+import { Plus, Trash2, X } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { subtree } from "../api/frame";
+import { editScene } from "../api/slides";
+import { useAppDispatch, useAppSelector } from "../api/store";
+import { applyTemplate, templateKind } from "../api/templates";
+import { showTemplates } from "../api/workspace";
+import { STRINGS } from "../assets/strings.js";
+import { SHORTCUTS } from "../shotcuts.js";
+import { sceneItems } from "../views/Editor/layout";
+import Scene from "./scene";
+
+const s = STRINGS.templates;
+
+export function Templates({ id }: { id: string }) {
+  const dispatch = useAppDispatch();
+  const scene = useAppSelector(state => state.slides);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [query, search] = useState("");
+  const [index, select] = useState(0);
+  const kind = templateKind(scene, id);
+  const name = query.trim();
+  const matches = (scene.library?.templates ?? []).filter(t => t.kind === kind && t.name.toLowerCase().includes(name.toLowerCase()));
+  const create = name && !matches.some(t => t.name.toLowerCase() === name.toLowerCase());
+  const count = matches.length + Number(!!create);
+  const active = matches[index];
+  const preview = useMemo(() => {
+    const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active)) : scene;
+    const ids = subtree(pose, [id]);
+    return sceneItems(pose).filter(item => ids.has(item.id));
+  }, [scene, active, id]);
+  const root = preview.find(item => item.id === id);
+  const close = () => dispatch(showTemplates(false));
+  const accept = (template?: string) => {
+    if (!template && !create) return;
+    dispatch(editScene({ type: template ? "applyTemplate" : "saveTemplate", name: template ?? name, id }));
+    close();
+  };
+  useLayoutEffect(() => { dialog.current?.showModal(); }, []);
+  useLayoutEffect(() => {
+    dialog.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [index]);
+  return <dialog ref={dialog} aria-label={s.title} onCancel={close} onClick={e => { if (e.target === dialog.current) close(); }}
+    className="m-auto w-[32rem] max-w-[92vw] rounded-xl border border-tray-edge bg-tray text-sm text-tray-icon shadow-tray backdrop:bg-black/10">
+    <div className="flex items-center gap-2 border-b border-control-edge px-3 py-2">
+      <input autoFocus role="combobox" aria-controls="templates" aria-expanded aria-label={s.title} placeholder={s.search}
+        className="min-w-0 flex-1 outline-none" value={query} onChange={e => { search(e.target.value); select(0); }}
+        onKeyDown={e => {
+          if (e.nativeEvent.isComposing || !count) return;
+          const keys = SHORTCUTS.components.templates;
+          if (e.key === keys.accept) accept(active?.name);
+          else if (e.key === keys.next || e.key === keys.previous) select((index + (e.key === keys.next ? 1 : -1) + count) % count);
+          else return;
+          e.preventDefault();
+        }}/>
+      <button aria-label={STRINGS.sourceDialog.close} onClick={close}><X size={16}/></button>
+    </div>
+    <div className="grid h-48 grid-cols-2">
+      <div id="templates" role="listbox" className="overflow-auto p-1.5">
+        {matches.map((t, i) => <div key={t.name} role="option" aria-selected={index === i} onPointerEnter={() => select(i)}
+          className="group flex items-center rounded-md px-2 aria-selected:bg-control">
+          <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t.name)}>{t.name}</button>
+          <button className="invisible group-hover:visible group-focus-within:visible" aria-label={s.remove}
+            onClick={() => { dispatch(editScene({ type: "removeTemplate", kind, name: t.name })); select(0); }}><Trash2 size={14}/></button>
+        </div>)}
+        {create && <button role="option" aria-selected={!active} onPointerEnter={() => select(matches.length)} onClick={() => accept()}
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 aria-selected:bg-control"><Plus size={15}/><span className="truncate">{name}</span></button>}
+      </div>
+      <div className="min-h-0 bg-control p-4">
+        {root && <svg className="size-full" viewBox={`${root.x} ${root.y} ${root.width} ${root.height}`}><Scene items={preview} zoom={1} ghost /></svg>}
+      </div>
+    </div>
+  </dialog>;
+}

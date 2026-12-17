@@ -1,0 +1,158 @@
+use super::{Change, Content, Object, Scene, Slide, style::valid_color};
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, sync::Arc};
+use uuid::Uuid;
+
+#[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Library {
+    pub swatches: Vec<String>,
+    pub templates: Vec<Template>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(super) struct Template {
+    pub(super) name: String,
+    pub(super) kind: String,
+    root: String,
+    slide: Option<Slide>,
+    objects: Vec<(String, Object)>,
+}
+
+impl Library {
+    pub(super) fn validate(&self) -> Result<(), &'static str> {
+        if !self.swatches.iter().all(|s| valid_color(s)) {
+            return Err("invalid_swatch");
+        }
+        for template in &self.templates {
+            if template.name.trim().is_empty() || template.name.contains(['\n', '\r']) {
+                return Err("invalid_template_name");
+            }
+            for (_, object) in &template.objects {
+                object.resolved(serde_json::json!(object), false)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Scene {
+    fn template_kind(&self, id: &str) -> Result<String, &'static str> {
+        if self.slides.contains_key(id) {
+            return Ok("slide".into());
+        }
+        let content = &self.objects.get(id).ok_or("unknown_object")?.content;
+        let value = serde_json::json!(content);
+        Ok(value["tool"]
+            .as_str()
+            .unwrap_or_else(|| value["kind"].as_str().unwrap())
+            .to_owned())
+    }
+
+    pub(super) fn save_template(
+        &mut self,
+        id: String,
+        name: String,
+    ) -> Result<Change, &'static str> {
+        let kind = self.template_kind(&id)?;
+        let slide = self.slides.get(&id).map(|slide| (**slide).clone());
+        let objects = self
+            .object_order
+            .iter()
+            .filter(|key| {
+                **key == id
+                    || self.objects[*key].parent.as_ref() == Some(&id)
+                    || self.has_ancestor(key, |p| p == id)
+            })
+            .map(|key| (key.clone(), (*self.objects[key]).clone()))
+            .collect();
+        let library = Arc::make_mut(&mut self.library);
+        library
+            .templates
+            .retain(|t| t.kind != kind || t.name != name);
+        library.templates.push(Template {
+            name,
+            kind,
+            root: id,
+            slide,
+            objects,
+        });
+        library.validate()?;
+        Ok(Change::SaveTemplate)
+    }
+
+    pub(super) fn apply_template(
+        &mut self,
+        id: String,
+        name: String,
+    ) -> Result<Change, &'static str> {
+        let kind = self.template_kind(&id)?;
+        let template = self
+            .library
+            .templates
+            .iter()
+            .find(|t| t.name == name && t.kind == kind)
+            .ok_or("unknown_template")?
+            .clone();
+        let parent = if let Some(slide) = template.slide {
+            let target = Arc::make_mut(self.slides.get_mut(&id).ok_or("invalid_template")?);
+            target.background = slide.background;
+            target.opacity = slide.opacity;
+            Some(id.clone())
+        } else {
+            let target = Arc::make_mut(self.objects.get_mut(&id).ok_or("invalid_template")?);
+            let (_, root) = template
+                .objects
+                .iter()
+                .find(|(key, _)| key == &template.root)
+                .ok_or("invalid_template")?;
+            target.playback.opacity = root.playback.opacity;
+            target.playback.rotation = root.playback.rotation;
+            target.set_style(root.style.clone().unwrap_or_else(|| (&root.content).into()))?;
+            match (&mut target.content, &root.content) {
+                (Content::Frame { layout }, Content::Frame { layout: source }) => {
+                    *layout = source.clone()
+                }
+                (Content::Circle { arc }, Content::Circle { arc: source }) => *arc = *source,
+                _ => return Ok(Change::ApplyTemplate),
+            }
+            target.parent.clone()
+        };
+        // Rebuild the subtree as one undoable edit. No UUID owned by the
+        // template is installed in the target deck, even on repeated use.
+        let previous: Vec<_> = self
+            .object_order
+            .iter()
+            .filter(|key| {
+                let o = &self.objects[*key];
+                o.parent.as_ref() == Some(&id) || o.frame.as_ref() == Some(&id)
+            })
+            .cloned()
+            .collect();
+        if !previous.is_empty() {
+            self.delete(previous)?;
+        }
+        let mut copies = HashMap::from([(template.root.clone(), id)]);
+        let mut groups = HashMap::new();
+        for (key, mut object) in template.objects {
+            if key == template.root {
+                continue;
+            }
+            let fresh = Uuid::new_v4().to_string();
+            object.parent = parent.clone();
+            if let Some(frame) = object.frame.as_mut() {
+                *frame = copies.get(frame).ok_or("invalid_template_frame")?.clone();
+            }
+            for group in &mut object.groups {
+                *group = groups
+                    .entry(group.clone())
+                    .or_insert_with(|| Uuid::new_v4().to_string())
+                    .clone();
+            }
+            copies.insert(key, fresh.clone());
+            self.object_order.push(fresh.clone());
+            self.objects.insert(fresh, Arc::new(object));
+        }
+        Ok(Change::ApplyTemplate)
+    }
+}

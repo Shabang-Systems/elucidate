@@ -1,4 +1,5 @@
 export const STRINGS = {
+  templates: { title: "Templates", search: "Find or create a template", remove: "Delete template" },
   files: { name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
   media: {
     title: "Multimedia", html: "HTML + CSS", pdf: "PDF", image: "Image", loading: "Importing…",
@@ -25,10 +26,11 @@ export const STRINGS = {
 </style>
 <main>Hello</main>`,
   },
-  storagePaused: "Editing paused. Check slides.org, layout.lisp and warp.lisp.",
+  storagePaused: "Editing paused. Check slides.org, layout.lisp, warp.lisp and template.lisp.",
   routes: { connect: "Connect slide", open: "Edit transition", start: "Start here", finish: "End here", endpoints: ["A", "B"], remove: "Disconnect slides" },
   menu: { links: "Slide Connections", edit: "Edit", view: "View", minimap: "Minimap" },
   tree: {
+    swatches: "Change swatches", saveTemplate: "Edit templates", applyTemplate: "Apply template",
     title: "Undo Tree", animate: "Edit animation",
     externalEdit: "Edit on disk",
     start: "Initial view",
@@ -100,7 +102,7 @@ export const STRINGS = {
     cases: { normal: "Aa", "small-caps": "Aa", uppercase: "AA", lowercase: "aa" },
     fill: "Fill", stroke: "Stroke", weight: "Stroke width", hex: "{label} hex", page: "On this page",
     box: "Box", boxBackground: "Text box background", transparent: "Transparent",
-    palette: "Swatches", nativeColor: "Color Picker",
+    palette: "Swatches", addColor: "Add swatch", removeColor: "Delete", nativeColor: "Color Picker",
     code: "HEX", rgb: "RGB", hsv: "HSV", hsl: "HSL",
     channels: { rgb: ["Red", "Green", "Blue"], hsv: ["Hue", "Saturation", "Value"], hsl: ["Hue", "Saturation", "Lightness"] },
     drag: "{label} · Drag horizontally, Shift-drag for fine control, or click to type",
