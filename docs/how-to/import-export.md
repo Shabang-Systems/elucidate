@@ -12,6 +12,8 @@
 
 To change a logo or other artwork inherited from a PowerPoint master or layout, select it on the slide you want to change. Each slide has its own editable copy. When you export a slide with edited background artwork, its inherited objects become local shapes behind the slide content. Other slides keep their own artwork. Hidden background graphics and sample placeholder text stay out of the canvas.
 
+To crop a picture background, select an exposed part of the picture and use **Crop**. A stretched picture fill imports as the bottom image on its slide. Its crop, position and opacity are editable. After you resize the picture, the slide color shows through the uncovered area. A tiled fill currently imports as a single image.
+
 To adjust an imported fade, click the connector between slides. An ordinary PowerPoint fade uses an editable Bézier curve. A fade through black uses a linear clock because the blackout already eases in and out. Linked text takes its color from the presentation theme when available.
 
 To force two shapes to morph, give them the same unique name beginning with `!!` in the PowerPoint Selection Pane. An unmatched forced name keeps a shape separate even if another object occupies the same position. When rebuilding a PPTX, Elucidate writes these names for Morph partners.

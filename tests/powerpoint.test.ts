@@ -1382,8 +1382,46 @@ test("complementary and contrasting colors preserve relative hue on native round
   expect(rotateHue("#FFFFFF",120)).toBe("#FFFFFF");
 });
 
-import { pictureCrop } from "../src/api/import/picture";
+import { pictureCrop, pictureLayer } from "../src/api/import/picture";
 import { mixCrop } from "../src/api/morph/image";
+
+test("picture fills resolve the owning part and compose source crop with destination offsets", async () => {
+  const box = { x:0, y:0, width:320, height:180 };
+  const pictures = {save:async (path: string) => path};
+  const blip = node("blip", {"r:embed":"rId4"}, node("alphaModFix", {amt:"50000"}));
+  const source = node("srcRect", {l:"25%"});
+  const inset = node("blipFill", {}, blip, source, node("stretch", {}, node("fillRect", {l:"25000", r:"12500"})));
+  const links = new Map([["rId4","master.png"]]);
+  expect(await pictureLayer(inset, box, links, pictures)).toEqual({
+    x:80, y:0, width:200, height:180, opacity:.5,
+    content:{kind:"image",src:"master.png",crop:[.25,0,0,0]},
+  });
+  const wide = node("blipFill", {}, blip, source, node("stretch", {}, node("fillRect", {l:"-25000", r:"-50000"})));
+  const image = await pictureLayer(wide, box, links, pictures);
+  expect(image).toMatchObject(box);
+  expect(image?.content.crop?.[0]).toBeCloseTo(5/14);
+  expect(image?.content.crop?.[2]).toBeCloseTo(3/14);
+  expect(await pictureLayer(inset, box, new Map(), pictures)).toBeUndefined();
+});
+
+test("edited picture backgrounds replace their source fill exactly once", () => {
+  const item = {x:0,y:0,width:320,height:180,parent:"s",content:{kind:"image" as const, src:"assets/test.png"}};
+  const slide = {x:0,y:0,width:320,height:180,name:null,background:"#FFFFFF",children:["photo"]};
+  const original: Scene = {...emptyScene,order:["s"],slides:{s:slide},objectOrder:["photo"],objects:{photo:item}};
+  const part = "slide.xml";
+  const addresses = {s:{part,shape:""},photo:{part,shape:"",inherited:"background" as const}};
+  expect(slideEdits(original, original, addresses)?.size).toBe(0);
+  const resized = structuredClone(original);
+  resized.objects.photo.width = 160;
+  const patch = slideEdits(original, resized, addresses)?.get(part);
+  expect(patch?.background).toBe("#FFFFFF");
+  expect(patch?.insertions?.map(i => i.item.width)).toEqual([160]);
+  const recolored = structuredClone(original);
+  recolored.slides.s.background = "#123456";
+  const paint = slideEdits(original, recolored, addresses)?.get(part);
+  expect(paint?.background).toBe("#123456");
+  expect(paint?.insertions?.map(i => i.item.width)).toEqual([320]);
+});
 
 test("native pictures keep signed crop insets, the full asset reference and DrawingML element order", () => {
   const tree = node("spTree"), root = node("sld", {}, node("cSld", {}, tree));

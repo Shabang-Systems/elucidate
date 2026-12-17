@@ -14,7 +14,7 @@ import { PictureParts } from "./write-pictures";
 import { first, num, Parts } from "./xml";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 
-type Address = { inherited?: boolean; part: string; shape: string; cell?: CellAddress; space?: Space; effects?: EffectMap };
+type Address = { inherited?: boolean | "background"; part: string; shape: string; cell?: CellAddress; space?: Space; effects?: EffectMap };
 export type Addresses = Record<string,Address>;
 type Metadata = { original: Scene; addresses: Addresses };
 const preview = new Map<string,{source:File;metadata:Metadata}>();

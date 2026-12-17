@@ -26,7 +26,9 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
     const patch: SlidePatch = {};
     // Materialize shared artwork only on the page where it changed. The
     // source master, layout and every other slide remain untouched.
-    const detach = before.children.some((key, i) => addresses[key]?.inherited &&
+    const surfaceChanged = background !== before.background || !equivalent(gradient, before.gradient);
+    const picture = addresses[before.children[0]]?.inherited === "background";
+    const detach = (picture && surfaceChanged) || before.children.some((key, i) => addresses[key]?.inherited &&
       (after.children[i] !== key || !equivalent(original.objects[key], scene.objects[key])));
     if (detach) patch.detachArtwork = true;
     if (detach || children.length !== after.children.length) {
@@ -49,7 +51,8 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
     }
     if (before.notes !== after.notes) patch.notes = after.notes ?? "";
     if (name !== before.name) patch.name = name;
-    if (background !== before.background || !equivalent(gradient, before.gradient)) {
+    // Replace the original fill when the image becomes a local shape.
+    if (surfaceChanged || (picture && detach)) {
       patch.background = background ?? "#FFFFFF";
       patch.gradient = gradient;
     }

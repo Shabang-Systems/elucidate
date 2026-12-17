@@ -5,7 +5,7 @@ import type { Animation } from "../animation";
 import { Parts, child, first, num } from "./xml";
 import { Drawing } from "./drawing";
 import { Palette } from "./paint";
-import { Pictures } from "./picture";
+import { pictureLayer, Pictures } from "./picture";
 import { builds, connect, type Page } from "./timing";
 
 export async function decodePowerPoint(file: File, data: Animation, addresses: Addresses) {
@@ -34,18 +34,30 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,tableStyles || undefined);
     const matrix = new DOMMatrix().scale(scale);
     const items: Page["sheet"]["items"] = [];
+    // Hiding master shapes leaves the background fill visible.
+    const surface = (part: Element, media: Map<string, string>) => {
+      const bg = child(child(part, "cSld"), "bg");
+      return bg && {bg, media};
+    };
+    const {bg, media} = surface(root, links) ?? surface(layoutRoot, layoutLinks)
+      ?? surface(masterRoot, masterLinks) ?? {bg:undefined, media:links};
+    const props = child(bg, "bgPr");
+    const { fill: background, gradient } = palette.surface(props ?? child(bg, "bgRef"), "#FFFFFF");
+    const fill = child(props, "blipFill");
+    const image = fill && await pictureLayer(fill, {x:0,y:0,width:1920,height}, media, pictures);
+    if (image) items.push({...image, id:crypto.randomUUID()});
     const showArtwork = (part: Element) => !["0", "false"].includes(part.getAttribute("showMasterSp") ?? "");
     if (showArtwork(root)) {
       if (showArtwork(layoutRoot)) items.push(...await drawing.inherit(master, masterRoot, masterLinks, matrix));
       items.push(...await drawing.inherit(layout, layoutRoot, layoutLinks, matrix));
-      for (const layer of items) addresses[layer.id] = {part:key, shape:"", inherited:true};
+    }
+    for (const [i, layer] of items.entries()) {
+      addresses[layer.id] = {part:key, shape:"", inherited:image && i === 0 ? "background" : true};
     }
     items.push(...await drawing.layers(first(root,"spTree")!,matrix));
     for (const [shape,layers] of drawing.targets) {
       for (const layer of layers) addresses[layer.id] ??= {part:key,shape,space:drawing.spaces.get(layer.id),cell:drawing.cells.get(layer.id)};
     }
-    const bg = first(root, "bg") ?? first(layoutRoot, "bg") ?? first(masterRoot, "bg");
-    const { fill: background, gradient } = palette.surface(child(bg, "bgPr") ?? child(bg, "bgRef"), "#FFFFFF");
     const notePart = (await parts.relations(key, "notesSlide")).values().next().value;
     const notes = notePart && readNotes(await parts.xml(notePart));
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,

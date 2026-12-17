@@ -6,7 +6,7 @@ import { artworkBox, artworkStamp } from "../media/math-artwork";
 import type { Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
-import { pictureCrop, type Pictures } from "./picture";
+import { pictureLayer, type Pictures } from "./picture";
 import { child, first, num } from "./xml";
 import { shapeLayers } from "./shapes";
 import { typeLayer } from "./text";
@@ -86,15 +86,11 @@ export class Drawing {
         const reflected = matrix.a * matrix.d < matrix.b * matrix.c;
         const angle = (reflected ? -rotation : rotation) + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
         const fill = first(node,"blipFill");
-        const path = this.links.get(first(fill,"blip")?.getAttribute("r:embed") ?? "");
         // The group's first axis is already represented by angle. A negative
         // determinant reverses its second axis and the child's local turn.
         const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
-        const shapes = fill && path ? [{
-          ...box, opacity: num(first(fill,"alphaModFix"),"amt",100000)/100000,
-          content: { kind:"image" as const, src:await this.pictures.save(path), crop:pictureCrop(fill),
-            ...(mirror.some(Boolean) && { mirror }) },
-        }] : shapeLayers(node,box,this.palette,scale);
+        const image = fill && await pictureLayer(fill, box, this.links, this.pictures, mirror);
+        const shapes = image ? [image] : shapeLayers(node,box,this.palette,scale);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
         if (label) delete text.label;

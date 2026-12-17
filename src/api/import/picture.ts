@@ -1,14 +1,57 @@
 import { labelBoundary, type MathLabel } from "./math-label";
 import type { Box, ImageCrop } from "../scene";
 import { saveAsset } from "../media/assets";
-import { child, num, type Parts } from "./xml";
+import { child, first, num, type Parts } from "./xml";
+
+function insets(rect: Element): ImageCrop {
+  const edges = ["l","t","r","b"].map(key => {
+    const value = rect.getAttribute(key);
+    return value?.endsWith("%") ? parseFloat(value)/100 : num(rect,key)/100000;
+  }) as ImageCrop;
+  if (!edges.every(Number.isFinite) || edges[0]+edges[2] >= 1 || edges[1]+edges[3] >= 1) throw new Error("invalid_image_crop");
+  return edges;
+}
 
 export function pictureCrop(fill: Element): ImageCrop | undefined {
   const rect = child(fill, "srcRect");
-  if (!rect) return;
-  const edges = ["l", "t", "r", "b"].map(key => num(rect, key)/100000) as ImageCrop;
-  if (edges[0]+edges[2] >= 1 || edges[1]+edges[3] >= 1) throw new Error("invalid_image_crop");
-  return edges.some(Boolean) ? edges : undefined;
+  const edges = rect && insets(rect);
+  return edges?.some(Boolean) ? edges : undefined;
+}
+
+// The destination rectangle stretches the already cropped source. Keep
+// inset edges in the box and convert overhang to additional source crop.
+function pictureAxis(origin: number, size: number, start: number, end: number, near: number, far: number) {
+  const ratio = (1 - start - end) / (1 - near - far);
+  return {
+    origin: origin + size * Math.max(0, near),
+    size: size * (1 - Math.max(0, near) - Math.max(0, far)),
+    start: start - ratio * Math.min(0, near),
+    end: end - ratio * Math.min(0, far),
+  };
+}
+
+// A picture fill uses the relationships of the part containing the blip.
+export async function pictureLayer(fill: Element, box: Box, links: Map<string, string>,
+  pictures: Pick<Pictures, "save">, mirror?: [boolean, boolean]) {
+  const blip = child(fill, "blip");
+  const path = links.get(blip?.getAttribute("r:embed") ?? "");
+  if (!path) return;
+  let crop = pictureCrop(fill);
+  const target = child(child(fill, "stretch"), "fillRect");
+  if (target) {
+    const [l,t,r,b] = insets(target);
+    const [left,top,right,bottom] = crop ?? [0,0,0,0];
+    const x = pictureAxis(box.x, box.width, left, right, l, r);
+    const y = pictureAxis(box.y, box.height, top, bottom, t, b);
+    if (x.size <= 0 || y.size <= 0) return;
+    box = { x:x.origin, y:y.origin, width:x.size, height:y.size };
+    if (crop || x.start || y.start || x.end || y.end) crop = [x.start,y.start,x.end,y.end];
+  }
+  return {
+    ...box, opacity: num(first(blip, "alphaModFix"), "amt", 100000)/100000,
+    content: { kind:"image" as const, src:await pictures.save(path), crop,
+      ...(mirror?.some(Boolean) && { mirror }) },
+  };
 }
 
 export class Pictures {
