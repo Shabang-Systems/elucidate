@@ -22,7 +22,7 @@ Give a talk from a canvas of connected slides. Draw the starting scene, change i
 | For | Look up |
 | --- | --- |
 | Editing a deck | [Editor controls](usage/editor.md) · [Playback](usage/playback.md) · [Keyboard shortcuts](usage/shortcuts.md) |
-| Writing a deck | [Storage](reference/storage.md) · [Animation](reference/animation.md) · [Scene types](reference/types.md) · [Data exchange](reference/api.md) |
+| Writing a deck | [Storage](reference/storage.md) · [Animation](reference/animation.md) · [Data types](reference/types.md) · [Data exchange](reference/api.md) |
 
 ## Explanation
 

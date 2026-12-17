@@ -28,4 +28,4 @@ uvx zensical@0.1.7 build --clean --strict
 
 Open `site/index.html` directly in a browser. Share the entire `site/` directory to preserve navigation, styles and full-text search. The first build needs the build tools installed or cached. The generated manual runs offline. Its local search shim is [iframe-worker 1.0.4](docs/assets/vendor/iframe-worker/LICENSE.txt).
 
-For live editing, run `uvx zensical@0.1.7 serve`. Edit [the navigation](docs/SUMMARY.md) to add sections. Directory links include their Markdown pages automatically. Maintain one folder per storage file, with an index and property pages. Regenerate the TypeScript reference with `bun scripts/reference.mjs` whenever the scene model changes.
+For live editing, run `uvx zensical@0.1.7 serve`. Edit [the navigation](docs/SUMMARY.md) to add sections. Directory links include their Markdown pages automatically. Maintain one folder per storage file, with an index and property pages. Regenerate the data type reference with `bun scripts/reference.mjs` whenever the scene model changes.

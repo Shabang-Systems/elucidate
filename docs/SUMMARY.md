@@ -16,7 +16,7 @@
     - Programming
         - [Deck format](reference/storage.md)
         - [Animation format](reference/animation.md)
-        - [Scene types](reference/types.md)
+        - [Data types](reference/types.md)
         - [Data exchange](reference/api.md)
         - [slides.org](reference/slides.org/)
         - [layout.lisp](reference/layout.lisp/)
