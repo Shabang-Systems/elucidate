@@ -1,4 +1,6 @@
 #[cfg(target_os = "macos")]
+mod clipboard;
+#[cfg(target_os = "macos")]
 mod color_panel;
 mod document;
 mod export;
@@ -35,6 +37,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "macos")]
+            clipboard::read_clipboard,
+            #[cfg(target_os = "macos")]
+            clipboard::write_clipboard,
             #[cfg(target_os = "macos")]
             color_panel::color_panel,
             export::choose_export,
