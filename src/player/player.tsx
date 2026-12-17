@@ -59,10 +59,13 @@ export function Player({ deck, onExit }: { deck: Scene; onExit?: () => void }) {
   </>;
   return <main className="grid h-dvh place-items-center bg-canvas">
     <button className="flex cursor-pointer items-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
-      onClick={async () => {
-        await document.documentElement.requestFullscreen?.().catch(() => {});
+      onClick={() => {
+        // Opening the presenter cancels an active fullscreen session.
+        // Start it first and request fullscreen if activation remains.
         openPresenter();
         start(true);
+        if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
+          void document.documentElement.requestFullscreen().catch(() => {});
       }}><Presentation size={20}/>{STRINGS.player.present}</button>
   </main>;
 }

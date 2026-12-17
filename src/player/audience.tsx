@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
@@ -16,13 +16,26 @@ type Props = { deck: Scene; popup: Window | null; exit: () => void };
 export function Audience({ deck, popup, exit }: Props) {
   const { monitor, send, progress } = useShow(deck, exit);
   const [full, fullscreen] = useState(!!document.fullscreenElement);
+  const pending = useRef(!isTauri() && document.fullscreenEnabled && !full);
   useEffect(() => {
-    const changed = () => fullscreen(!!document.fullscreenElement);
+    const changed = () => {
+      if (document.fullscreenElement) pending.current = false;
+      fullscreen(!!document.fullscreenElement);
+    };
     document.addEventListener("fullscreenchange", changed);
     changed();
     return () => document.removeEventListener("fullscreenchange", changed);
   }, []);
-  usePlayerKeys(send);
+  // Opening the presenter may consume the browser's activation. Only
+  // the first audience advance should finish that fullscreen request.
+  const audienceAction = useCallback((action: Action) => {
+    if (pending.current && action === "next") {
+      pending.current = false;
+      if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {});
+    }
+    send(action);
+  }, [send]);
+  usePlayerKeys(audienceAction);
   usePlayerKeys(send, popup);
   const live = useRef({ monitor, send });
   live.current = { monitor, send };
@@ -44,7 +57,7 @@ export function Audience({ deck, popup, exit }: Props) {
     if (isTauri()) void emitTo("presenter-" + getCurrentWindow().label, "show-monitor", monitor);
   }, [monitor]);
   return <>
-    <main className="fixed inset-0 z-50 bg-black select-none" onClick={() => send("next")}
+    <main className="fixed inset-0 z-50 bg-black select-none" onClick={() => audienceAction("next")}
       onContextMenu={event => { event.preventDefault(); send("previous"); }}>
       <div className={monitor.black ? "invisible size-full" : "size-full"}>
         <Stage deck={deck} cue={monitor.current} progress={progress}/>
