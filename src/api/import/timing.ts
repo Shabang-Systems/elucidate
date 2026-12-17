@@ -1,3 +1,4 @@
+import { zoomEffects } from "../cels/zoom";
 import { flightEdges } from "../cels/flight";
 import { entrance, type Animation, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
@@ -72,6 +73,9 @@ export function builds(data: Animation, page: Page, root: Element) {
       continue;
     }
     const filter = first(node, "animEffect")?.getAttribute("filter");
+    const zoom = preset === 53 && filter === "fade" ? "zoomFade"
+      : preset === 23 && !filter ? Object.keys(zoomEffects).find(name =>
+        zoomEffects[name][kind === "exit" ? "exit" : "enter"] === num(node, "presetSubtype")) : undefined;
     const flight = preset === 2 && !filter
       ? Object.keys(flightEdges).find(key => flightEdges[key] === num(node, "presetSubtype"))
       : undefined;
@@ -83,7 +87,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       const show = kind !== "exit";
       const timing = duration <= .001 ? { ease: "cut", duration } : travel;
       const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
-      const effect = flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
+      const effect = zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (range) {
         if (content.kind !== "text") continue;
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);

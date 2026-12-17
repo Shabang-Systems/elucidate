@@ -146,6 +146,8 @@ export const STRINGS = {
     matches: { content: "Content", position: "Position", manual: "Manual" },
     effects: { typewriter: "Typewriter", fade: "Fade", draw: "Draw", scale: "Scale", wipe: "Wipe from left", wipeRight: "Wipe from right", wipeTop: "Wipe from top", wipeBottom: "Wipe from bottom",
       blindsHorizontal: "Horizontal blinds", blindsVertical: "Vertical blinds",
+      zoomFade: "Faded Zoom", zoomLarge: "Zoom · 400%", zoomSmaller: "Zoom · 67%", zoomLarger: "Zoom · 133%",
+      zoomCenter: "Zoom · Slide center", zoomBottom: "Zoom · Bottom",
       flyTop: "Fly · Top", flyRight: "Fly · Right", flyBottom: "Fly · Bottom", flyLeft: "Fly · Left",
       flyTopLeft: "Fly · Top left", flyTopRight: "Fly · Top right",
       flyBottomLeft: "Fly · Bottom left", flyBottomRight: "Fly · Bottom right",

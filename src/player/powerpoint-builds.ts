@@ -1,3 +1,4 @@
+import { zoomEffects } from "../api/cels/zoom";
 import { flightEdges, flightGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
@@ -7,13 +8,14 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = { target: string; flight?: number; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = { target: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
   const name = change[show ? "appear" : "disappear"] ?? "fade";
   if (timing.ease === "cut" || name === "instant") return { target, show, period: 1 };
   if (timing.ease !== "linear" && !ramp) return;
+  if (zoomEffects[name]) return { target, show, zoom: name, period, ramp };
   const flight = flightEdges[name];
   if (flight) return { target, show, flight, period, ramp };
   const filter = appearanceFilters(show)[name]?.[0];
@@ -78,7 +80,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       } else if (show !== undefined) {
         const effect = visibilityEffect(target, show, change, timing, period, ramp);
         if (!effect) return;
-        if (effect.flight) effect.group = flights.get(target)?.id;
+        if (effect.flight || effect.zoom) effect.group = flights.get(target)?.id;
         effects.push(effect);
       } else return;
     }
@@ -114,20 +116,27 @@ function setVisibility(commands: Element, id: number, spid: number, show: boolea
   visibility(add(set, "to"), show);
 }
 
-function writeFlightAxis(commands: Element, clock: number, id: number, effect: Effect, axis: "x" | "y") {
+function writeTransformAxis(commands: Element, clock: number, id: number, effect: Effect, axis: "x" | "y" | "w" | "h") {
   const command = add(commands, "anim", { calcmode: "lin", valueType: "num" });
   const { behavior } = behaviorFor(command, clock, id, effect.period, effect.show ? "hold" : "remove", effect.paragraph);
-  behavior.setAttribute("additive", "base");
+  if (effect.flight) behavior.setAttribute("additive", "base");
   add(add(behavior, "attrNameLst"), "attrName").textContent = "ppt_" + axis;
   // Office resolves these expressions against the edited shape at playback.
   const prefix = effect.show ? "#ppt_" : "ppt_";
   const home = prefix + axis;
   const size = prefix + (axis === "x" ? "w" : "h") + "/2";
-  const away = effect.flight! & (axis === "x" ? 8 : 1) ? "0-" + size
+  let away: string | number;
+  if (effect.zoom) {
+    const zoom = zoomEffects[effect.zoom];
+    const factor = zoom.expression.replace(/ppt_/g, prefix);
+    if (axis === "y" && zoom.origin === "bottom") away = "1+" + factor + "*" + prefix + "h/2";
+    else if (axis === "x" || axis === "y") away = .5;
+    else away = zoom.scale ? factor + "*" + home : 0;
+  } else away = effect.flight! & (axis === "x" ? 8 : 1) ? "0-" + size
     : effect.flight! & (axis === "x" ? 2 : 4) ? "1+" + size : home;
   const values = add(command, "tavLst");
   for (const [i, val] of (effect.show ? [away, home] : [home, away]).entries()) {
-    add(add(add(values, "tav", { tm: i * 100000 }), "val"), "strVal", { val });
+    add(add(add(values, "tav", { tm: i * 100000 }), "val"), typeof val === "number" ? "fltVal" : "strVal", { val });
   }
 }
 
@@ -167,12 +176,21 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         text.add(id);
         clock.setAttribute("grpId", "0");
       }
-      if (effect.flight) {
-        clock.setAttribute("presetID", "2");
-        clock.setAttribute("presetSubtype", String(effect.flight));
+      if (effect.flight || effect.zoom) {
+        const zoom = effect.zoom ? zoomEffects[effect.zoom] : undefined;
+        clock.setAttribute("presetID", effect.zoom === "zoomFade" ? "53" : zoom ? "23" : "2");
+        clock.setAttribute("presetSubtype", String(zoom ? zoom[effect.show ? "enter" : "exit"] : effect.flight));
         if (effect.show) setVisibility(commands, next++, id, true, 0, effect.paragraph);
-        writeFlightAxis(commands, next++, id, effect, "x");
-        writeFlightAxis(commands, next++, id, effect, "y");
+        if (zoom) {
+          writeTransformAxis(commands, next++, id, effect, "w");
+          writeTransformAxis(commands, next++, id, effect, "h");
+        }
+        if (!zoom || zoom.origin === "center" || (zoom.origin && effect.show)) writeTransformAxis(commands, next++, id, effect, "x");
+        if (!zoom || zoom.origin) writeTransformAxis(commands, next++, id, effect, "y");
+        if (effect.zoom === "zoomFade") {
+          const fade = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: "fade" });
+          behaviorFor(fade, next++, id, effect.period, "remove", effect.paragraph);
+        }
         if (!effect.show) setVisibility(commands, next++, id, false, effect.period - 1, effect.paragraph);
         continue;
       }

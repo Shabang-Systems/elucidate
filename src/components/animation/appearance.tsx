@@ -1,3 +1,4 @@
+import { zoomEffects, zoomPose } from "../../api/cels/zoom";
 import { flightEdges, flightOffset } from "../../api/cels/flight";
 import type { Box } from "../../api/scene";
 import { RevealMask } from "./reveal-mask";
@@ -76,8 +77,10 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
       <defs><clipPath id={mask}><rect x={x} y={y} width={width * fraction} height={height} /></clipPath></defs>
       <g clipPath={`url(#${mask})`}>{children}</g>
     </>;
-  } else if (effect === "scale") {
-    transform += ` translate(${cx} ${cy}) scale(${t}) translate(${-cx} ${-cy})`;
+  } else if (effect && zoomEffects[effect]) {
+    const pose = zoomPose(effect, bounds, page, t, exiting);
+    transform = `translate(${pose.x} ${pose.y}) scale(${pose.scale}) translate(${-cx} ${-cy}) ${transform}`;
+    if (effect === "zoomFade") alpha *= t;
   } else if (effect === "instant") alpha *= Number(t >= 0.5);
   else alpha *= t;
   return <g opacity={alpha} transform={transform}>{children}</g>;

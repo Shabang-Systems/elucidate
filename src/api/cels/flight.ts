@@ -1,3 +1,4 @@
+import { zoomEffects } from "./zoom";
 import type { Change } from "../animation";
 import { groupBounds, type Member } from "../pivot";
 import type { Box } from "../scene";
@@ -21,14 +22,15 @@ export type FlightLayer = Member & { id: string; groups?: string[] };
 // targets when a member has different timing or belongs to another build.
 export function flightGroups(items: FlightLayer[], changes: Record<string, Change>) {
   const targets = new Map<string, Box & { id: string }>();
-  if (!Object.values(changes).some(c => c.appear?.startsWith("fly") || c.disappear?.startsWith("fly"))) return targets;
-  const groups = new Map<string, FlightLayer[]>();
   const signatures = new Map<string, string>();
+  for (const [id, patch] of Object.entries(changes)) {
+    const name = patch.show ? patch.appear : patch.disappear;
+    if (name && (flightEdges[name] || zoomEffects[name])) signatures.set(id, JSON.stringify([patch.show, name, patch.timing]));
+  }
+  if (!signatures.size) return targets;
+  const groups = new Map<string, FlightLayer[]>();
   for (const item of items) {
     if (!item.groups?.length) continue;
-    const patch = changes[item.id];
-    const name = patch?.show ? patch.appear : patch?.disappear;
-    if (name && flightEdges[name]) signatures.set(item.id, JSON.stringify([patch.show, name, patch.timing]));
     for (const id of item.groups) {
       const members = groups.get(id) ?? [];
       members.push(item);

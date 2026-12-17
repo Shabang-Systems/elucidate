@@ -1,3 +1,4 @@
+import { zoomPose } from "../src/api/cels/zoom";
 import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
 import { expect, test } from "bun:test";
@@ -783,4 +784,37 @@ test("background and paragraph effects stay independent across native PPTX build
       expect(el.getElementsByTagNameNS("*","pRg")).toHaveLength(1);
     }
   }
+});
+
+test("Zoom retains native direction, scale and origin tracks through an editable PPTX rebuild", () => {
+  const sheet = {x:100,y:50,width:1000,height:500};
+  const box = {x:150,y:100,width:100,height:50};
+  const variants = [
+    ["scale",16,32,0], ["zoomLarge",32,16,4], ["zoomSmaller",272,288,2/3],
+    ["zoomLarger",288,272,4/3], ["zoomCenter",528,544,0], ["zoomBottom",36,20,8], ["zoomFade",16,32,0],
+  ] as const;
+  for (const [zoom, enter, exit, factor] of variants) {
+    const steps = [true,false].map(show => ({
+      automatic:false, delay:0, effects:[{target:"9", period:1000, show, zoom}],
+    }));
+    const root = node("sld");
+    writeBuilds(root, steps, new Map([["9",9]]));
+    const effects = [...root.getElementsByTagNameNS("*","cTn")].filter(n => n.hasAttribute("presetID"));
+    expect(effects.map(n => Number(n.getAttribute("presetSubtype")))).toEqual([enter,exit]);
+    expect(effects.map(n => n.getAttribute("presetID"))).toEqual(zoom === "zoomFade" ? ["53","53"] : ["23","23"]);
+    expect(root.getElementsByTagNameNS("*","animEffect")).toHaveLength(zoom === "zoomFade" ? 2 : 0);
+    const axes = effects.map(n => [...n.getElementsByTagNameNS("*","anim")].map(track =>
+      track.getElementsByTagNameNS("*","attrName")[0].textContent));
+    const size = ["ppt_w","ppt_h"], centered = [...size,"ppt_x","ppt_y"];
+    expect(axes).toEqual(zoom === "zoomBottom" ? [centered,[...size,"ppt_y"]] :
+      zoom === "zoomCenter" ? [centered,centered] : [size,size]);
+    const data = structuredClone(emptyAnimation);
+    builds(data, page("s", ["9"]), root);
+    expect(nativeBuilds(data,"s")).toEqual(steps);
+    expect(zoomPose(zoom,box,sheet,.5,false).scale).toBeCloseTo((1+factor)/2);
+  }
+  expect(zoomPose("zoomCenter",box,sheet,.5,false)).toEqual({x:400,y:212.5,scale:.5});
+  expect(zoomPose("zoomBottom",box,sheet,0,false).x).toBe(600);
+  expect(zoomPose("zoomBottom",box,sheet,0,true).x).toBe(200);
+  expect(zoomPose("zoomBottom",sheet,sheet,0,false).scale).toBeCloseTo(2);
 });
