@@ -8,8 +8,8 @@ import { entrance, type SlideLink } from "../api/animation";
 import { animate, selectAnimation, setDesk } from "../api/cels/studio";
 import { snapLink } from "../api/cels/links";
 import { clearObjectFocus, type Camera } from "../api/slides";
-import { useAppDispatch, useAppSelector } from "../api/store";
-import type { Point } from "../api/scene";
+import { store, useAppDispatch, useAppSelector } from "../api/store";
+import { slideAt, type Point } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS } from "../shotcuts.js";
 import { TransitionPanel } from "./cels/transition-panel";
@@ -66,6 +66,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
   const all = useAppSelector(state => state.studio.showLinks);
   const [inspected, inspect] = useState<string>();
   const [hover, setHover] = useState<string>();
+  const [surface, setSurface] = useState<string>();
   const [drag, setDrag] = useState<Drag>();
   const slides = useMemo(() => new Map(items.filter(s => s.kind === "slide").map(s => {
     // Overlay controls live in screen space, outside the artwork's drag transform.
@@ -77,13 +78,18 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
   const links = Object.entries(data.slideLinks ?? {});
   useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => setDrag(undefined), { enabled: !!drag });
   useEffect(() => {
-    if (!interactive) { inspect(undefined); setHover(undefined); setDrag(undefined); return; }
+    if (!interactive) { inspect(undefined); setHover(undefined); setSurface(undefined); setDrag(undefined); return; }
     const track = (e: PointerEvent) => {
       if (e.buttons) return;
       const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest("[data-route], [data-port]")) return;
       const hit = el?.closest("[data-slide]")?.getAttribute("data-slide");
-      if (hit) return setHover(hit);
-      if (el?.closest("[data-port]")) return;
+      let body = el?.closest("[data-surface]")?.getAttribute("data-surface");
+      if (!hit && !body && el?.closest("[data-object]")) {
+        body = slideAt(store.getState().slides, { x: (e.clientX - x) / zoom, y: (e.clientY - y) / zoom });
+      }
+      setSurface(body ?? undefined);
+      if (hit || body) return setHover(hit ?? undefined);
       setHover(old => {
         const box = old && slides.get(old);
         if (!box) return;
@@ -92,9 +98,16 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
             Math.min(dx,dy,box.width-dx,box.height-dy) <= 10) return old;
       });
     };
+    const clear = () => { setSurface(undefined); setHover(undefined); };
     window.addEventListener("pointermove",track);
-    return () => window.removeEventListener("pointermove",track);
-  },[slides, interactive]);
+    window.addEventListener("pointerover",track);
+    document.documentElement.addEventListener("pointerleave",clear);
+    return () => {
+      window.removeEventListener("pointermove",track);
+      window.removeEventListener("pointerover",track);
+      document.documentElement.removeEventListener("pointerleave",clear);
+    };
+  },[slides, interactive, x, y, zoom]);
   const endpoints = ({ from, to }: SlideLink) => {
     const source = slides.get(from), destination = slides.get(to);
     if (!source || !destination) return;
@@ -112,6 +125,7 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
     toggleMarker(next, id, i ? "end" : "start");
   })));
   const active = interactive && hover && slides.get(hover);
+  const owner = moving?.id ?? hover ?? surface;
   const route = inspected && data.slideLinks?.[inspected];
   const wire = route && endpoints(route);
   return <>
@@ -130,9 +144,11 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive, mov
       else if (target) connect(drag.from.id,target.id);
     }} onLostPointerCapture={() => setDrag(undefined)} onPointerCancel={() => setDrag(undefined)}>
     {(interactive || moving) && links.map(([id,link]) => {
+      const related = inspected === id || owner === link.from || owner === link.to;
+      if (!all && !related) return null;
       const points = endpoints(link);
       return points && <Wire key={id} {...points}
-        active={!!all || inspected === id || hover === link.from || hover === link.to} open={interactive ? () => {
+        active={related} open={interactive ? () => {
           dispatch(clearObjectFocus());
           inspect(id);
         } : undefined} />;

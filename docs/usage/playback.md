@@ -81,7 +81,7 @@ The triangle selects the first slide and the square selects the end. With no pin
 
 ### Connector
 
-In Design, click the arrow between slides for its trigger, delay, easing, duration and **Disconnect slides**. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
+In Design, hover over a slide to see its incoming and outgoing arrows. Move along an arrow and click it for its trigger, delay, easing, duration and **Disconnect slides**. Use **View → Slide Connections** to show all arrows. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
 
 ### Page order
 
