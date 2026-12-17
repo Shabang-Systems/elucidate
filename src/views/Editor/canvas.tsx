@@ -170,9 +170,14 @@ export default function Canvas({ pan }: { pan: boolean }) {
           className="pointer-events-none absolute inset-0 size-full overflow-visible"
         >
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
-            <Scene items={items} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
-            {enabled && !previewing && <Ghosts items={items} before={sheets.before}
-              slide={slide} zoom={zoom} ghosts={ghosts} index={index} />}
+            {enabled && !previewing ? <>
+              <Scene items={items.filter(item => item.kind === "slide")} zoom={zoom} />
+              <Ghosts items={items} before={sheets.before} slide={slide} zoom={zoom} ghosts={ghosts}
+                index={sheets.displayedIndex ?? index}>
+                <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
+                  interactive={!pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
+              </Ghosts>
+            </> : <Scene items={items} transition={sheets.motion} zoom={zoom} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && items.map(({ id, content, x, y, width, height }) => {
