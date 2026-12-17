@@ -20,4 +20,16 @@ export class PDFDocument {
   addPage(size: [number, number]): {drawImage(image: unknown, options: {width:number; height:number}):void};
   save(): Promise<Uint8Array>;
 }
-declare class PDFPage { private readonly page: symbol; }
+type Paint = { x: number; y: number; color: RGB; opacity: number; borderColor: RGB; borderWidth: number; borderOpacity: number };
+type RGB = { type: "RGB"; red: number; green: number; blue: number };
+export function rgb(red: number, green: number, blue: number): RGB;
+export function pushGraphicsState(): PDFOperator;
+export function popGraphicsState(): PDFOperator;
+export function concatTransformationMatrix(a: number, b: number, c: number, d: number, e: number, f: number): PDFOperator;
+declare class PDFOperator { private readonly operator: symbol }
+export class PDFPage {
+  pushOperators(...ops: PDFOperator[]): void;
+  drawImage(image: unknown, options: {width:number; height:number}): void;
+  drawRectangle(options: Paint & {width: number; height: number}): void;
+  drawEllipse(options: Paint & {xScale: number; yScale: number}): void;
+}

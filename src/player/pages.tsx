@@ -4,7 +4,8 @@ import { Provider } from "react-redux";
 import type { Scene } from "../api/scene";
 import { store } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
-import { pageTransform } from "../api/media/pdf-layout";
+import SceneLayer from "../components/scene";
+import type { SourcePage } from "./pdf-overlay";
 import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
@@ -24,7 +25,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
       for (let index = builds ? 0 : last; index <= last; index++) {
         const cue = { ...beginning(deck), owner, index };
         const slide = deck.slides[owner];
-        const { x, y, width, height } = slide;
+        const { width, height } = slide;
         if (!vector) {
           const layers = playbackPose(deck, cue, owner)();
           const effects = !builds && last && deck.animation ? visibilityBuilds(deck.animation, owner) : undefined;
@@ -36,24 +37,25 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         }
         // A source page with its original members and placement can travel
         // through PDF export without flattening glyphs, profiles or vectors.
+        let base: SourcePage | undefined;
         if (vector && deck.objects[slide.children[0]]?.pdf) {
-          const [surface, ...layers] = playbackPose(deck, cue, owner)();
-          const { pdf, pdfPage = 1 } = layers[0] ?? {};
-          if (pdf && surface && !surface.background && (!surface.gradient || surface.gradient.kind === "none") &&
-              (surface.opacity ?? 1) === 1 && surface.show !== false && layers.every(o => o.pdf === pdf && (o.pdfPage ?? 1) === pdfPage)) {
+          const layers = playbackPose(deck, cue, owner)();
+          const pdf = layers[1]?.pdf;
+          if (pdf) {
             const { pdfPages } = await import("../api/media/pdf");
-            const document = await pdfPages(pdf);
-            const { layout } = document[pdfPage - 1];
-            const m = pageTransform(layout, layers);
-            if (m && Math.abs(m.a-1)+Math.abs(m.b)+Math.abs(m.e-x)+Math.abs(m.f-y)+
-                Math.abs(width-layout.width)+Math.abs(height-layout.height) < .001) {
-              yield { pdf, pdfPage, pageCount: document.length };
+            const { sourcePage, vectorOverlay } = await import("./pdf-overlay");
+            base = sourcePage(layers, await pdfPages(pdf));
+            if (base && (!base.overlay || base.overlay.layers.every(vectorOverlay))) {
+              yield base;
               continue;
             }
           }
         }
+        const overlay = base?.overlay;
         host.style.height = 1920 * height / width + "px";
-        flushSync(() => root.render(<Provider store={store}><Stage deck={deck} cue={cue}/></Provider>));
+        flushSync(() => root.render(<Provider store={store}>{overlay
+          ? <svg className="size-full" viewBox={`0 0 ${width} ${height}`}><SceneLayer ghost zoom={1} items={overlay.layers}/></svg>
+          : <Stage deck={deck} cue={cue}/>}</Provider>));
         await document.fonts.ready;
         const deadline = performance.now() + 30000;
         do {
@@ -62,7 +64,9 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         } while (host.querySelector("[data-asset-pending]"));
         if (host.querySelector("[data-asset-failed]")) throw new Error("asset_missing");
         const scale = Math.min(1920/width, 1920/height);
-        yield { width, height, data: await snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale)) };
+        const data = await snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale));
+        if (base && overlay) yield { ...base, overlay: { ...overlay, layers: [], data } };
+        else yield { width, height, data };
       }
     }
   } finally {
@@ -93,6 +97,7 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
   for await (const page of pages(deck, builds, false)) {
     const slide = doc.addSlide();
     index++;
+    if ("pdf" in page) throw new Error("invalid_slide");
     if (page.editable) {
       patches.set(index, page.editable);
       continue;

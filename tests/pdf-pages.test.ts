@@ -20,3 +20,22 @@ test("only the complete source can reuse the original PDF catalog and byte strea
     expect(copy.getPageCount()).toBe(subset.length);
   }
 });
+
+import { sourcePage, vectorOverlay } from "../src/player/pdf-overlay";
+import type { Item } from "../src/components/scene";
+
+test("an added vector forces composition and never returns the unchanged original", async () => {
+  const original = await PDFDocument.create();
+  original.addPage([120, 120]);
+  const bytes = await original.save();
+  const pdf = await saveAsset(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
+  const layer: Item = { kind: "object", id: "new", x: 10, y: 12, width: 20, height: 40, content: { kind: "rectangle" } };
+  expect(vectorOverlay(layer)).toBe(true);
+  expect(vectorOverlay({ ...layer, rotation: 30 })).toBe(false);
+  expect(sourcePage([layer], [])).toBeUndefined();
+  const mixed = await exportPdf([{ pdf, pdfPage: 1, pageCount: 1,
+    overlay: { matrix: [1, 0, 0, 1, 0, 0], width: 120, height: 120, layers: [layer] } }]);
+  expect(mixed).not.toEqual(bytes);
+  const copy = await PDFDocument.load(new Uint8Array(mixed).buffer);
+  expect(copy.getPageCount()).toBe(1);
+});
