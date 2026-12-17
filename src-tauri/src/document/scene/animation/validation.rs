@@ -134,9 +134,13 @@ impl Scene {
             }
             for (id, patch) in &step.changes {
                 if self.slides.contains_key(id) {
-                    if !patch.as_object().is_some_and(|value| value.is_empty())
-                        && !patch["background"].as_str().is_some_and(valid_color)
-                    {
+                    if !patch.as_object().is_some_and(|fields| {
+                        fields.iter().all(|(key, v)| match key.as_str() {
+                            "background" => v.as_str().is_some_and(valid_color),
+                            "opacity" => v.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
+                            _ => false,
+                        })
+                    }) {
                         return Err("invalid_background");
                     }
                     continue;

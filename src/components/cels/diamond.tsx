@@ -20,7 +20,7 @@ function Port({ path, object }: { path: string; object: string }) {
   const { modify, owner, transition } = useCel();
   const item = useAppSelector(selectItemMap).get(object);
   const value = useAppSelector(state => state.slides.objects[object]);
-  const background = useAppSelector(state => state.slides.slides[object]?.background);
+  const slide = useAppSelector(state => state.slides.slides[object]);
   const { x, y, zoom } = useAppSelector(state => state.slides.viewport);
   const [wire, setWire] = useState<{ from: Point; to: Point }>();
   const keyed = field(transition?.changes[object], path) !== undefined;
@@ -49,7 +49,7 @@ function Port({ path, object }: { path: string; object: string }) {
         modify((_, t) => {
           const change = t.changes[object] ??= {};
           if (keyed) unset(change, path);
-          else assignField(change, path, value ? field(properties(value), path) : background ?? "#FFFFFF");
+          else assignField(change, path, value ? field(properties(value), path) : path === "opacity" ? slide?.opacity ?? 1 : slide?.background ?? "#FFFFFF");
         });
       } else if (target && (target !== object || property !== path)) {
         modify((_, t) => t.connect.push({ id: crypto.randomUUID(), source: object, target, property: path, targetProperty: property, offset: 0 }));

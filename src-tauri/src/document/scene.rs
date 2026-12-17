@@ -172,6 +172,11 @@ pub(crate) enum Edit {
     SetArcs {
         arcs: HashMap<String, arc::CircularArc>,
     },
+    TransformSelection {
+        ids: Vec<String>,
+        field: Placement,
+        value: f64,
+    },
     SetPlacement {
         id: String,
         field: Placement,
@@ -335,6 +340,17 @@ impl Scene {
             Edit::JoinPaths { remove, path } => self.replace_path(path, Some(remove)),
             Edit::SetPath(path) => self.replace_path(path, None),
             Edit::SetArcs { arcs } => self.set_arcs(arcs),
+            Edit::TransformSelection { ids, field, value } if value.is_finite() => {
+                self.transform_selection(ids, field, value)
+            }
+            Edit::SetPlacement {
+                id,
+                field: Placement::Opacity,
+                value,
+            } if self.slides.contains_key(&id) && (0.0..=1.0).contains(&value) => {
+                Arc::make_mut(self.slides.get_mut(&id).unwrap()).opacity = value;
+                Ok(Change::SetPlacement)
+            }
             Edit::SetPlacement { id, field, value } if value.is_finite() => {
                 let object = Arc::make_mut(self.objects.get_mut(&id).ok_or("unknown_object")?);
                 match field {

@@ -1,4 +1,4 @@
-use super::{Change, Content, Point, Scene, flex::Direction};
+use super::{Change, Content, Placement, Point, Scene, flex::Direction};
 use serde::Deserialize;
 use std::{collections::HashSet, mem::swap, sync::Arc};
 
@@ -36,12 +36,60 @@ impl Scene {
         for id in ids {
             let o = self.objects.get(id).ok_or("unknown_object")?;
             let p = self.world_origin(o, Point::default());
-            left = left.min(p.x);
-            top = top.min(p.y);
-            right = right.max(p.x + o.width);
-            bottom = bottom.max(p.y + o.height);
+            let angle = if matches!(o.content, Content::Circle { .. }) {
+                0.
+            } else {
+                o.playback.rotation
+            };
+            let (sin, cos) = angle.to_radians().sin_cos();
+            let w = cos.abs() * o.width + sin.abs() * o.height;
+            let h = sin.abs() * o.width + cos.abs() * o.height;
+            left = left.min(p.x + (o.width - w) / 2.);
+            top = top.min(p.y + (o.height - h) / 2.);
+            right = right.max(p.x + (o.width + w) / 2.);
+            bottom = bottom.max(p.y + (o.height + h) / 2.);
         }
         Ok([left, top, right, bottom])
+    }
+
+    // Translation and rotation are deltas. Opacity sets a common value even for a mixed selection.
+    pub(super) fn transform_selection(
+        &mut self,
+        ids: Vec<String>,
+        field: Placement,
+        value: f64,
+    ) -> Result<Change, &'static str> {
+        let mut selected: HashSet<_> = ids.into_iter().collect();
+        let [left, top, right, bottom] = self.selection_bounds(&selected)?;
+        let (sin, cos) = value.to_radians().sin_cos();
+        for id in &self.object_order {
+            let o = &self.objects[id];
+            if o.frame.as_ref().is_some_and(|f| selected.contains(f)) {
+                selected.insert(id.clone());
+            }
+            if !selected.contains(id) {
+                continue;
+            }
+            let p = self.world_origin(o, Point::default());
+            let o = Arc::make_mut(self.objects.get_mut(id).unwrap());
+            match field {
+                Placement::X => o.local.x += value,
+                Placement::Y => o.local.y += value,
+                Placement::Rotation => {
+                    let dx = p.x + (o.width - left - right) / 2.;
+                    let dy = p.y + (o.height - top - bottom) / 2.;
+                    o.local.x += (cos - 1.) * dx - sin * dy;
+                    o.local.y += sin * dx + (cos - 1.) * dy;
+                    o.playback.rotation += value;
+                }
+                Placement::Opacity if (0.0..=1.).contains(&value) => o.playback.opacity = value,
+                _ => return Err("invalid_placement"),
+            }
+            if !o.local.valid() || !o.playback.rotation.is_finite() {
+                return Err("invalid_placement");
+            }
+        }
+        Ok(Change::SetPlacement)
     }
 
     pub(super) fn transform(

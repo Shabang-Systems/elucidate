@@ -1,19 +1,55 @@
+import { groupBounds, groupScale, type GroupResize, type SelectionTransform } from "../../api/group-resize";
+import { groupCommands, selectGroups } from "../../api/groups";
 import type { Placement } from "../../api/scene";
-import { editScene } from "../../api/slides";
+import { editScene, previewResize } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
-import { Property } from "../cels/property";
+import { NumericProperty, Property } from "../cels/property";
 
 const fields: Placement[] = ["x", "y", "width", "height", "rotation", "opacity"];
 
-export function PlacementFields({ id }: { id: string }) {
+export function PlacementFields({ ids }: { ids: string[] }) {
   const dispatch = useAppDispatch();
   const animating = useAppSelector(state => state.studio.enabled);
-  const framed = useAppSelector(state => state.slides.objects[id]?.frame);
+  const { objects, slides, viewport } = useAppSelector(state => state.slides);
+  const groups = useAppSelector(selectGroups);
+  const id = ids[0];
+  const items = ids.map(key => objects[key]);
+  const group = ids.length > 1 && groupCommands(groups, ids).ungroup;
+  const sameParent = items.every(o => o?.parent === items[0]?.parent);
+  const bounds = group && groupBounds(items.map(o => {
+    if (sameParent || !o.parent) return o;
+    const slide = slides[o.parent];
+    return { ...o, x: o.x + slide.x, y: o.y + slide.y };
+  }));
+  const preview = viewport.resize?.edit;
+  const cancel = () => dispatch(previewResize(null));
   return <div className="grid grid-cols-2 gap-1.5">
     {fields.map(field => {
-      if (framed && field !== "rotation" && field !== "opacity") return null;
-      return <Property key={field} id={id} path={field} commit={animating ? undefined :
+      if (field !== "opacity" && (slides[id] || (ids.length > 1 && !bounds))) return null;
+      if (field !== "rotation" && field !== "opacity" && items.some(o => o.frame)) return null;
+      if (ids.length === 1) return <Property key={field} id={id} path={field} commit={animating ? undefined :
         value => dispatch(editScene({ type: "setPlacement", id, field, value }))} />;
+
+      const base = field === "opacity" ? items[0].opacity ?? 1 : field === "rotation" ? items[0].rotation ?? 0 : bounds ? bounds[field] : 0;
+      let value = base;
+      if (preview?.type === "transformSelection" && preview.field === field) {
+        value = field === "opacity" ? preview.value : base + preview.value;
+      } else if (preview?.type === "resizeGroup" && bounds && (field === "width" || field === "height")) {
+        value *= groupScale(bounds, preview.handle, preview.delta)?.scale ?? 1;
+      }
+      const mixed = field === "opacity" && !(preview?.type === "transformSelection" && preview.field === "opacity") && items.some(o => (o.opacity ?? 1) !== base);
+      return <NumericProperty key={field} path={field} value={value} mixed={mixed} onCancel={cancel}
+        update={(next, live) => {
+          const delta = next - base;
+          let edit: GroupResize | SelectionTransform;
+          if (field === "width" || field === "height") {
+            if (!group) return;
+            edit = { type: "resizeGroup", id: group, handle: field === "width" ? "e" : "s",
+              delta: field === "width" ? { x: delta, y: 0 } : { x: 0, y: delta } };
+          } else edit = { type: "transformSelection", ids, field, value: field === "opacity" ? next : delta };
+          dispatch(previewResize(live ? { edit } : null));
+          if (!live) dispatch(editScene(edit));
+        }} />;
     })}
   </div>;
 }

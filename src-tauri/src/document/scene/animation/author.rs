@@ -70,6 +70,8 @@ impl Scene {
             | Edit::SetBackground { .. }
             | Edit::SetArcs { .. }
             | Edit::SetPath(_)
+            | Edit::SetPlacement { .. }
+            | Edit::TransformSelection { .. }
             | Edit::ResizeGroup { .. }
             | Edit::ResizeObject { .. }
             | Edit::EqualizeChildren { .. }
@@ -102,11 +104,21 @@ impl Scene {
                 }
             }
         }
-        if let Some(slide) = next.slides.get(owner)
-            && old.slides[owner].background != slide.background
-        {
-            step.changes
-                .insert(owner.into(), json!({"background":slide.background}));
+        if let Some(slide) = next.slides.get(owner) {
+            let previous = &old.slides[owner];
+            let mut patch = json!({});
+            if previous.background != slide.background {
+                patch["background"] = json!(slide.background);
+            }
+            if previous.opacity != slide.opacity {
+                patch["opacity"] = json!(slide.opacity);
+            }
+            if patch != json!({}) {
+                merge(
+                    step.changes.entry(owner.into()).or_insert(Value::Null),
+                    &patch,
+                );
+            }
         }
         self.validate_animation()?;
         Ok(Change::Animate)

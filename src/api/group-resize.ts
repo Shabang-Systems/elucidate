@@ -6,35 +6,56 @@ import { mirrorText } from "./transform";
 
 export type GroupResize = { type: "resizeGroup"; id: string; handle: Handle; delta: Point };
 
-export function groupBounds(items: Iterable<Box | undefined>) {
+type Member = Box & { rotation?: number; content?: { kind: string } };
+
+export function groupBounds(items: Iterable<Member | undefined>) {
   let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
   for (const item of items) {
     if (!item) continue;
-    x = Math.min(x, item.x);
-    y = Math.min(y, item.y);
-    right = Math.max(right, item.x + item.width);
-    bottom = Math.max(bottom, item.y + item.height);
+    const angle = (item.content?.kind === "circle" ? 0 : item.rotation ?? 0) * Math.PI / 180;
+    const sin = Math.abs(Math.sin(angle)), cos = Math.abs(Math.cos(angle));
+    const w = cos * item.width + sin * item.height, h = sin * item.width + cos * item.height;
+    x = Math.min(x, item.x + (item.width - w) / 2);
+    y = Math.min(y, item.y + (item.height - h) / 2);
+    right = Math.max(right, item.x + (item.width + w) / 2);
+    bottom = Math.max(bottom, item.y + (item.height + h) / 2);
   }
   if (Number.isFinite(x)) return { x, y, width: right - x, height: bottom - y };
 }
 
-export function resizeGroup(scene: Scene, { id, handle, delta }: GroupResize) {
-  const roots = scene.objectOrder.filter(key => scene.objects[key].groups?.includes(id));
-  const world = new Map<string, Box>();
+export type SelectionTransform = { type: "transformSelection"; ids: string[]; field: "x" | "y" | "rotation" | "opacity"; value: number };
+
+export function transformSelection(scene: Scene, edit: GroupResize | SelectionTransform) {
+  const roots = edit.type === "transformSelection" ? edit.ids : scene.objectOrder.filter(key => scene.objects[key].groups?.includes(edit.id));
+  const world = new Map<string, Member>();
   for (const key of subtree(scene, roots)) {
     const o = scene.objects[key];
     const slide = o.parent && scene.slides[o.parent];
-    world.set(key, { x: o.x + (slide ? slide.x : 0), y: o.y + (slide ? slide.y : 0), width: o.width, height: o.height });
+    world.set(key, { content: o.content, rotation: o.rotation, x: o.x + (slide ? slide.x : 0), y: o.y + (slide ? slide.y : 0), width: o.width, height: o.height });
   }
   const bounds = groupBounds(roots.map(key => world.get(key)));
   if (!bounds) return;
-  const [hx, hy] = directions[handle];
-  const dx = hx * bounds.width, dy = hy * bounds.height;
-  const ratio = 1 + (delta.x * dx + delta.y * dy) / (dx * dx + dy * dy);
-  if (!Number.isFinite(ratio)) return;
-  const scale = Math.max(0.001, Math.abs(ratio));
-  const px = bounds.x + (bounds.width - dx) / 2, py = bounds.y + (bounds.height - dy) / 2;
-  const flip: [boolean, boolean] = [ratio < 0 && !!hx, ratio < 0 && !!hy];
+  scene.alignment = undefined;
+  if (edit.type === "transformSelection") {
+    const { field, value } = edit;
+    const angle = value * Math.PI / 180;
+    for (const [key, p] of world) {
+      const o = scene.objects[key];
+      if (field === "opacity") o.opacity = value;
+      else if (field === "rotation") {
+        const dx = p.x - bounds.x + (p.width - bounds.width) / 2;
+        const dy = p.y - bounds.y + (p.height - bounds.height) / 2;
+        o.x += (Math.cos(angle) - 1) * dx - Math.sin(angle) * dy;
+        o.y += Math.sin(angle) * dx + (Math.cos(angle) - 1) * dy;
+        o.rotation = (o.rotation ?? 0) + value;
+      } else o[field] += value;
+    }
+    return;
+  }
+  const { handle, delta } = edit;
+  const transform = groupScale(bounds, handle, delta);
+  if (!transform) return;
+  const { scale, px, py, flip } = transform;
   for (const [key, p] of world) {
     const o = scene.objects[key];
     o.x += px - p.x + scale * (flip[0] ? px - p.x - p.width : p.x - px);
@@ -68,5 +89,15 @@ export function resizeGroup(scene: Scene, { id, handle, delta }: GroupResize) {
     if (o.content.kind === "path" && !o.style) o.style = { ...defaultPath };
     if (o.style) o.style.strokeWidth = Math.min(100, o.style.strokeWidth * scale);
   }
-  scene.alignment = undefined;
+}
+
+export function groupScale(bounds: Box, handle: Handle, delta: Point) {
+  const [hx, hy] = directions[handle];
+  const dx = hx * bounds.width, dy = hy * bounds.height;
+  const ratio = 1 + (delta.x * dx + delta.y * dy) / (dx * dx + dy * dy);
+  if (!Number.isFinite(ratio)) return;
+  const scale = Math.max(0.001, Math.abs(ratio));
+  const px = bounds.x + (bounds.width - dx) / 2, py = bounds.y + (bounds.height - dy) / 2;
+  const flip: [boolean, boolean] = [ratio < 0 && !!hx, ratio < 0 && !!hy];
+  return { scale, px, py, flip };
 }

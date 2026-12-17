@@ -63,7 +63,7 @@ Object entries can include `:rotation` in degrees and `:opacity` from 0 to 1. Th
 
 A Frame's `:layout` specifies direction, alignment, wrapping, gaps, padding, clipping and corner radius. Each child has `:sizing` with width and height modes (`"fill"`, `"fixed"` or `"hug"`), basis dimensions, weight and margin. Insets run top, right, bottom, left. Fill shares the available space by weight. The app computes child positions and dimensions from these settings when it reads the outline.
 
-Colors use `#RRGGBB` or `#00000000` for transparent. A slide has its own `:background`. For text, `:style` contains the glyph color in `:fill` and the optional box color in `:background`. Text boxes default to transparent. New canvas text boxes use `:auto-size t` to follow the measured text as you type. A manual resize removes this flag and fixes both dimensions. A parent frame controls sizing while the box is in its layout.
+Colors use `#RRGGBB` or `#00000000` for transparent. A slide has its own `:background` and optional `:opacity` from 0 to 1. Slide opacity affects the background, leaving objects and editor guides unchanged. For text, `:style` contains the glyph color in `:fill` and the optional box color in `:background`. Text boxes default to transparent. New canvas text boxes use `:auto-size t` to follow the measured text as you type. A manual resize removes this flag and fixes both dimensions. A parent frame controls sizing while the box is in its layout.
 
 Org determines which entries exist. Unused entries are pruned, and a missing entry gets defaults. Reordering entries has no visual effect.
 

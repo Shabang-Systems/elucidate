@@ -1,4 +1,4 @@
-import type { GroupResize } from "./group-resize";
+import type { GroupResize, SelectionTransform } from "./group-resize";
 import type { Box, Content, Point, SceneEdit } from "./scene";
 
 export const directions = {
@@ -13,7 +13,7 @@ export const handles: Record<Content["kind"], Handle[]> = {
 
 export type Selection = { ids: string[]; editing: string | null; draftSize?: [number, number] };
 export type ResizeEdit = { type: "resizeObject"; id: string; handle: Handle; delta: Point; fit?: [boolean, boolean] };
-export type ResizePreview = { edit: GroupResize; id?: never } | { id: string; box: Box; content: Content; flip?: [boolean, boolean]; edit: ResizeEdit | Extract<SceneEdit, { type: "setPath" }> };
+export type ResizePreview = { edit: GroupResize | SelectionTransform; id?: never } | { id: string; box: Box; content: Content; flip?: [boolean, boolean]; edit: ResizeEdit | Extract<SceneEdit, { type: "setPath" }> };
 
 // The same calculation runs for the live preview and optimistic commit.
 // Rust applies the handle delta to its own parent-relative bounds.

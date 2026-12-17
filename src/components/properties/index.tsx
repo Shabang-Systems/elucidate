@@ -25,7 +25,7 @@ export default function Properties({ ids }: { ids: string[] }) {
   useEffect(() => () => { dispatch(previewStyle(null)); dispatch(previewLayout(null)); }, [dispatch]);
   const tray = { ...scope, "data-properties": "", "aria-label": STRINGS.properties.title,
     className: "absolute top-10 right-3 grid grid-cols-1 max-h-[calc(100dvh-8rem)] w-64 select-none gap-3 overflow-auto overscroll-contain rounded-lg border border-tray-edge bg-tray p-3 text-xs text-tray-icon shadow-tray transition-colors duration-100 data-[shortcut-active=true]:border-scope-focus focus-within:border-scope-focus" };
-  if (slide) return <aside {...tray}><BackgroundField id={ids[0]} /></aside>;
+  if (slide) return <aside {...tray}><BackgroundField id={ids[0]} /><PlacementFields ids={ids} /></aside>;
   if (!ids.every(id => objects[id])) return null;
   const circles = ids.filter(id => objects[id].content.kind === "circle");
   const saved = ids.map(id => savedStyle(objects[id]));
@@ -44,9 +44,9 @@ export default function Properties({ ids }: { ids: string[] }) {
   return <aside {...tray}>
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
     {!animating && <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />}
-    {ids.length === 1 && <PlacementFields id={ids[0]} />}
+    <PlacementFields ids={ids} />
     {animating && ids.length === 1 && <PoseFields id={ids[0]} />}
-    <hr className="border-control-edge" />
+    <hr className="border-control-edge first:hidden" />
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
     {type && <>
       <TypographyFields value={{ ...types[0], font: type.font, face: type.face, bullet: type.bullet ?? "none" }} mixed={mixedKeys(types)}

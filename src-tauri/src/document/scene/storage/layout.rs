@@ -23,6 +23,7 @@ impl From<&Document> for Layout {
             (
                 id.clone(),
                 Layer {
+                    opacity: (slide.opacity != 1.).then_some(slide.opacity),
                     background: slide.background.clone(),
                     x: Some(slide.origin.x),
                     y: Some(slide.origin.y),
@@ -131,6 +132,10 @@ impl Layout {
                     Point { x, y: 0. }
                 };
                 let mut slide = Slide::new(origin);
+                slide.opacity = layers.get(id).and_then(|l| l.opacity).unwrap_or(1.);
+                if !(0.0..=1.0).contains(&slide.opacity) {
+                    return Err("invalid_opacity".into());
+                }
                 slide.background = layers.get(id).and_then(|l| l.background.clone());
                 if slide
                     .background

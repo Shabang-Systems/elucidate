@@ -396,3 +396,27 @@ fn angles_take_the_shortest_turn_without_wrapping_sweep_lengths() {
     assert_eq!(mid["arc"], json!({"start":0.,"sweep":180.}));
     assert_eq!(mix(&a, &b, 1.), b);
 }
+
+#[test]
+fn selection_turns_about_its_center_and_opacity_is_keyed_independently() {
+    let (mut scene, _) = demo();
+    for edit in [
+        json!({"type":"transformSelection","ids":["a","b"],"field":"rotation","value":90}),
+        json!({"type":"transformSelection","ids":["a","b"],"field":"opacity","value":0.4}),
+        json!({"type":"setPlacement","id":"s","field":"opacity","value":0.2}),
+        json!({"type":"setBackground","id":"s","color":"#B9314F"}),
+    ] {
+        apply(
+            &mut scene,
+            json!({"type":"pose","owner":"s","index":1,"edit":edit}),
+        );
+    }
+    let end = scene.evaluate("s", 1, 1.).unwrap();
+    assert_eq!(end.objects["a"].local.y, -50.);
+    assert_eq!(end.objects["b"].local.y, 250.);
+    assert_eq!(end.objects["b"].playback.rotation, 90.);
+    assert_eq!(end.objects["a"].playback.opacity, 0.4);
+    assert_eq!(end.objects["c"].playback.opacity, 1.);
+    assert_eq!(end.slides["s"].opacity, 0.2);
+    assert_eq!(scene.slides["s"].opacity, 1.);
+}

@@ -74,7 +74,7 @@ impl Scene {
                 scopes.insert((0, id), (at, id == owner));
                 values.insert(
                     id.clone(),
-                    json!({"background":slide.background.as_deref().unwrap_or("#FFFFFF")}),
+                    json!({"opacity": slide.opacity, "background":slide.background.as_deref().unwrap_or("#FFFFFF")}),
                 );
             }
         }
@@ -144,7 +144,9 @@ impl Scene {
         }
         for (id, value) in values {
             if let Some(slide) = scene.slides.get_mut(&id) {
-                Arc::make_mut(slide).background = value["background"].as_str().map(str::to_owned);
+                let slide = Arc::make_mut(slide);
+                slide.opacity = value["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
+                slide.background = value["background"].as_str().map(str::to_owned);
             } else {
                 let object = self.objects[&id].resolved(value, true)?;
                 scene.objects.insert(id, Arc::new(object));

@@ -129,6 +129,7 @@ const slides = createSlice({
       const item = state.objects[payload.id];
       if (!item) {
         const slide = state.slides[payload.id];
+        if (slide && payload.path === "opacity" && typeof payload.value === "number") slide.opacity = payload.value;
         if (slide && typeof payload.value === "string") slide.background = payload.value;
         return;
       }

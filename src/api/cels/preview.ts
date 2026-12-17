@@ -35,7 +35,7 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
     const p = key === target ? progress : 1;
     for (const [id, { motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
       if (unlinked && p !== 1) continue;
-      if (slides[id]) slides[id] = { ...slides[id], ...mergeFields(slides[id], change, p) };
+      if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
       const start = objects[id];
       const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p) };

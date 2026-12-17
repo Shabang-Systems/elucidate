@@ -40,3 +40,20 @@ test("group handles scale around the opposite anchor and mirror through it", () 
   expect(scene.objects.a).toMatchObject({ x: -100, y: 20, style: { typography: { mirror: [true, false] } } });
   expect(scene.objects.b.x).toBe(-300);
 });
+
+test("a selection turns around its common center and keeps individual angles", () => {
+  const scene = structuredClone(emptyScene);
+  const ids = scene.objectOrder = ["a", "b"];
+  for (const [i, id] of ids.entries()) {
+    scene.objects[id] = { x: i * 300, y: 0, width: 100, height: 100, parent: null,
+      rotation: i * 45, content: { kind: "circle" } };
+  }
+  editScene(scene, { type: "edit", payload: { type: "transformSelection", ids, field: "rotation", value: 90 } });
+  expect(scene.objects.a.x).toBeCloseTo(150);
+  expect(scene.objects.b.x).toBeCloseTo(150);
+  expect(scene.objects.a.y).toBe(-150);
+  expect(scene.objects.b.y).toBe(150);
+  expect(scene.objects.b.rotation).toBe(135);
+  editScene(scene, { type: "edit", payload: { type: "transformSelection", ids, field: "opacity", value: 0.45 } });
+  expect(ids.map(id => scene.objects[id].opacity)).toEqual([0.45, 0.45]);
+});
