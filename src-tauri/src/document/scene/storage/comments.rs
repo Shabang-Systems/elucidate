@@ -34,12 +34,22 @@ fn drawer_id(line: &str) -> Option<&str> {
 }
 
 impl Comments {
+    // A handwritten heading has no UUID until its drawer is read or generated.
+    pub(super) fn bind(&mut self, position: usize, id: &str) {
+        let slot = position.to_string();
+        for notes in [&mut self.by_id, &mut self.before] {
+            if let Some(value) = notes.remove(&slot) {
+                notes.entry(id.to_owned()).or_default().push_str(&value);
+            }
+        }
+    }
+
     pub fn split(source: &str) -> Result<(Vec<&str>, Self), String> {
         let mut clean = Vec::new();
         let mut comments = Self::default();
         let mut lines = source.lines().peekable();
-        let mut current = None;
-        let mut started = false;
+        let mut current = String::new();
+        let mut position = 0;
         let mut literal = None;
         while let Some(line) = lines.next() {
             let trimmed = line.trim();
@@ -66,8 +76,13 @@ impl Comments {
                     }
                     continue;
                 }
-                current = None;
-                started = true;
+                position += 1;
+                current = position.to_string();
+                if !comments.trailing.is_empty() {
+                    comments
+                        .before
+                        .insert(current.clone(), std::mem::take(&mut comments.trailing));
+                }
             }
             if trimmed.eq_ignore_ascii_case("#+begin_comment") {
                 let mut block = String::new();
@@ -97,21 +112,14 @@ impl Comments {
                 } else {
                     comments
                         .by_id
-                        .entry(current.unwrap_or("").to_owned())
+                        .entry(current.clone())
                         .or_default()
                         .push_str(&block);
                 }
                 continue;
             }
-            if started && ignored(line) {
-                writeln!(
-                    comments
-                        .by_id
-                        .entry(current.unwrap_or("").to_owned())
-                        .or_default(),
-                    "{line}"
-                )
-                .unwrap();
+            if position > 0 && ignored(line) {
+                writeln!(comments.by_id.entry(current.clone()).or_default(), "{line}").unwrap();
                 continue;
             }
             if trimmed
@@ -123,14 +131,8 @@ impl Comments {
             } else if trimmed == r"\begin{equation*}" {
                 literal = Some(r"\end{equation*}");
             } else if let Some(id) = drawer_id(line) {
-                current = Some(id);
-                if !comments.trailing.is_empty() {
-                    comments
-                        .before
-                        .entry(id.to_owned())
-                        .or_default()
-                        .push_str(&std::mem::take(&mut comments.trailing));
-                }
+                comments.bind(position, id);
+                current = id.to_owned();
             }
             clean.push(line);
         }

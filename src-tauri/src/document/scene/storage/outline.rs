@@ -24,6 +24,7 @@ pub(super) struct Outline {
     ids: HashSet<String>,
     pub animation: Animation,
     pub annotations: Comments,
+    heading_position: usize,
     pub preamble: String,
     pub sections: Vec<Section>,
     pub generated: bool,
@@ -202,6 +203,7 @@ impl Outline {
         let mut prior = &[][..];
         let mut cel = None;
         while let Some(title) = lines.next() {
+            outline.heading_position += 1;
             // The drawer owns identity. Regenerate navigation after a copy or ID edit.
             let (title, target) = title
                 .strip_suffix("][layout]]")
@@ -566,7 +568,9 @@ impl Outline {
     ) -> Result<String, String> {
         let id = id.unwrap_or_else(|| {
             self.generated = true;
-            fallback.unwrap_or_else(|| Uuid::new_v4().to_string())
+            let generated = fallback.unwrap_or_else(|| Uuid::new_v4().to_string());
+            self.annotations.bind(self.heading_position, &generated);
+            generated
         });
         check_id(&id)?;
         if !self.ids.insert(id.clone()) {

@@ -228,3 +228,27 @@ fn comments_follow_ids_when_objects_reorder() {
         format!("{b}{a}# author note\n")
     );
 }
+
+#[test]
+fn first_save_keeps_comments_with_anonymous_headings() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\n# first note\n** Text\n*Hello*\n** COMMENT Rectangle\n** Circle\n# circle note\n* Second\n");
+    assert_eq!(f.0.issue, None);
+    let org = Files::read(&f.0.root).unwrap().org;
+    let positions = [
+        "* First",
+        "# first note",
+        "** Text",
+        "** COMMENT Rectangle",
+        "** Circle",
+        "# circle note",
+        "* Second",
+    ]
+    .map(|s| org.lines().position(|line| line.starts_with(s)).unwrap());
+    assert!(positions.is_sorted(), "{org}");
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(
+        restored.history.current().scene,
+        f.0.history.current().scene
+    );
+}
