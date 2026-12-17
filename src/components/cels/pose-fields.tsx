@@ -17,10 +17,6 @@ export function PoseFields({ id }: { id: string }) {
     <Diamond path="content.text" />
   </h2>;
   return <section className="grid gap-2" aria-label={s.properties}>
-    <div className="grid grid-cols-2 gap-1.5">
-      {(item.frame ? ["rotation", "opacity"] : ["x","y","width","height","rotation","opacity"]).map(path =>
-        <Property key={path} id={id} path={path} />)}
-    </div>
     {!!index && !text && <AppearanceFields id={id} />}
     {text && heading}
     {lines.length > 1 && <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>

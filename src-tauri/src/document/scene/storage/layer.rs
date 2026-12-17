@@ -17,6 +17,8 @@ pub(super) struct Layer {
     pub background: Option<String>,
     pub layout: Option<Flex>,
     pub sizing: Option<Sizing>,
+    pub rotation: Option<f64>,
+    pub opacity: Option<f64>,
     pub x: Option<f64>,
     pub y: Option<f64>,
     #[serde(rename = "autoSize")]
@@ -93,7 +95,11 @@ impl Field {
             }
         };
         let mut object = Object {
-            playback: Default::default(),
+            playback: crate::document::scene::animation::Playback {
+                rotation: l.rotation.unwrap_or_default(),
+                opacity: l.opacity.unwrap_or(1.),
+                ..Default::default()
+            },
             groups: self.groups.clone(),
             frame: self.frame.clone(),
             sizing,
@@ -108,6 +114,8 @@ impl Field {
             parent,
         };
         if !object.local.valid()
+            || !object.playback.rotation.is_finite()
+            || !(0.0..=1.0).contains(&object.playback.opacity)
             || width <= 0.
             || height <= 0.
             || (self.kind == Kind::Circle && self.frame.is_none() && width != height)

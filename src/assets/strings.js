@@ -19,6 +19,7 @@ export const STRINGS = {
     editPath: "Edit path",
     editArc: "Edit arc",
     setStyle: "Change appearance",
+    setPlacement: "Change placement",
     editText: "Edit text",
     addObject: "Add object",
     deleteObject: "Delete object",
@@ -97,7 +98,7 @@ export const STRINGS = {
     pickSource: "Drag from the source to its destination", pickTarget: "Release to link", choose: "Select an object",
     start: "Start on a later keyframe", noSlide: "Bring a slide into view to animate it", set: "Set keyframe", control: "Control point",
     current: "Current keyframe", handleHint: "Drag a diamond onto the canvas or another property",
-    scrubbing: "Scrub to preview · Double-click to split", failed: "The animation edit could not be applied.",
+    scrubbing: "Click to edit · Drag to scrub · Double-click to split", failed: "The animation edit could not be applied.",
   },
   editor: {
     tools: "Editor tools",

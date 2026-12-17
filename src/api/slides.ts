@@ -134,6 +134,9 @@ const slides = createSlice({
       }
       const next = properties(item);
       assignField(next, payload.path, payload.value);
+      if (next.content.kind === "circle" && (payload.path === "width" || payload.path === "height") && typeof payload.value === "number") {
+        next.width = next.height = payload.value;
+      }
       state.objects[payload.id] = next;
     },
     previewStyle(state, { payload }: PayloadAction<Viewport["stylePreview"]>) {

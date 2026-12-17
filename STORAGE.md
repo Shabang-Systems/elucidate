@@ -59,6 +59,8 @@ Create an object in Org first. Saving adds its entry automatically. If a circle 
         :style (:fill "#B9314F" :stroke "#0D1821" :stroke-width 0)))
 ```
 
+Object entries can include `:rotation` in degrees and `:opacity` from 0 to 1. Their defaults are 0° and full opacity. Position and size are relative to the parent slide for free objects.
+
 A Frame's `:layout` specifies direction, alignment, wrapping, gaps, padding, clipping and corner radius. Each child has `:sizing` with width and height modes (`"fill"`, `"fixed"` or `"hug"`), basis dimensions, weight and margin. Insets run top, right, bottom, left. Fill shares the available space by weight. The app computes child positions and dimensions from these settings when it reads the outline.
 
 Colors use `#RRGGBB` or `#00000000` for transparent. A slide has its own `:background`. For text, `:style` contains the glyph color in `:fill` and the optional box color in `:background`. Text boxes default to transparent. New canvas text boxes use `:auto-size t` to follow the measured text as you type. A manual resize removes this flag and fixes both dimensions. A parent frame controls sizing while the box is in its layout.

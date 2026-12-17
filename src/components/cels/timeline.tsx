@@ -30,7 +30,6 @@ export function Timeline() {
     if (playing) {
       dispatch(editPath(null));
       dispatch(setSelection([]));
-      dispatch(setDesk({ inspect: undefined }));
     }
   }, [playing, dispatch]);
   const focus = useShortcutScope("animation", { activate: "hover" });
@@ -40,7 +39,6 @@ export function Timeline() {
     if (create && draft) return;
     dispatch(editPath(null));
     dispatch(setSelection([]));
-    dispatch(setDesk({ inspect: undefined }));
     dispatch(seek({ owner, index: to, focused: true, draft: create ? crypto.randomUUID() : undefined }));
     hapticTick();
   };
@@ -58,10 +56,11 @@ export function Timeline() {
     go(index - 1);
   }, { ...options, enabled: index > 0 && focused && !selection.ids.length });
   useEffect(() => {
-    strip.current?.querySelector("[aria-current=step]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [index, owner]);
+    if (inspect !== undefined) return;
+    strip.current?.querySelector(`[data-cel="${index}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [index, owner, inspect]);
   return <div data-timeline="" {...focus} aria-label={s.timeline} role="group"
-    className="absolute right-3 bottom-6 flex h-[50px] max-w-[calc(100vw-535px)] items-center gap-0.5 rounded-xl border border-tray-edge bg-tray p-1 text-xs text-ink shadow-tray transition-colors data-[shortcut-active=true]:border-scope-focus max-[865px]:bottom-21 max-[865px]:max-w-[calc(100vw-24px)]">
+    className="absolute right-3 bottom-6 flex h-[50px] max-w-[calc(100vw-535px)] items-center gap-0.5 rounded-xl border border-tray-edge bg-tray p-1 text-xs text-ink shadow-tray transition-colors data-[shortcut-active=true]:border-scope-focus max-[865px]:right-auto max-[865px]:left-1/2 max-[865px]:w-max max-[865px]:-translate-x-1/2 max-[865px]:max-w-[calc(100vw-24px)]">
     {scope && <span className="absolute bottom-full left-1 mb-1 text-[11px] font-medium text-control-muted">{s.group}</span>}
     <button className={button} aria-label={playing ? s.pause : s.play} disabled={!frames.length} onClick={play}>
       {playing ? <Pause size={15} /> : <Play size={15} />}
@@ -71,14 +70,9 @@ export function Timeline() {
       {[undefined, ...frames].map((frame, i) => <div key={frame?.id ?? owner} className="flex shrink-0 items-center">
         {frame && <Interval at={i} progress={index === i ? progress : undefined} />}
         <button className="relative my-2 grid size-6 cursor-pointer place-items-center rounded-full border border-tray-edge font-medium tabular-nums hover:border-tool-active aria-[current=step]:border-tool-active aria-[current=step]:bg-tool-active aria-[current=step]:text-white"
-          aria-current={index === i ? "step" : undefined} aria-label={s.frame + " " + i} data-cel={i}
+          aria-current={inspect === undefined && progress === undefined && index === i ? "step" : undefined} aria-label={s.frame + " " + i} data-cel={i}
           title={frame?.name || s.frame + " " + i}
-          onClick={() => go(i)} onContextMenu={event => {
-            event.preventDefault();
-            if (!i) return;
-            if (draft && i !== index) go(i);
-            dispatch(setDesk({ inspect: draft && i > index ? i - 1 : i }));
-          }}>{i}
+          onClick={() => go(i)}>{i}
           {frame && !frame.automatic && <span className="absolute -top-[7px] size-1 rounded-full bg-tool-active" />}
         </button>
       </div>)}

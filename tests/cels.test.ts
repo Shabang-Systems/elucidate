@@ -16,6 +16,17 @@ function document() {
   return browserEdit(slide, { type: "addObject", content: { kind: "rectangle" }, id: "a", origin: { x: 20, y: 10 }, width: 200, height: 100 });
 }
 
+test("inspecting an interval clears on scrub or keyframe navigation", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  const cursor = { owner: "s", index: 1 };
+  const ready = studioReducer(undefined, publish({ ...document(), animation }));
+  const open = studioReducer(ready, seek({ ...cursor, inspect: true }));
+  expect(open.inspect).toBe(1);
+  expect(studioReducer(open, seek({ ...cursor, progress: 0.3 })).inspect).toBeUndefined();
+  expect(studioReducer(open, seek(cursor)).inspect).toBeUndefined();
+});
+
 test("a slide is cel zero and moving a pose keeps the design unchanged", () => {
   const data = structuredClone(emptyAnimation);
   insertCel(data,"s",0);

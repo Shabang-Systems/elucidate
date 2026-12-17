@@ -10,7 +10,7 @@ import { STRINGS } from "../../assets/strings.js";
 import { useCel } from "./use-cel";
 import { Diamond } from "./diamond";
 
-export function Property({ id, path }: { id: string; path: string }) {
+export function Property({ id, path, commit }: { id: string; path: string; commit?: (value: number) => void }) {
   const dispatch = useAppDispatch();
   const { change } = useCel();
   const item = useAppSelector(state => state.slides.objects[id]);
@@ -29,6 +29,7 @@ export function Property({ id, path }: { id: string; path: string }) {
     const scaled = typeof next === "number" ? next / scale : next;
     const value = Array.isArray(current) ? current.map(() => scaled) : scaled;
     if (live) dispatch(previewField({ id, path, value }));
+    else if (commit && typeof value === "number") commit(value);
     else {
       const patch = {};
       assignField(patch, path, value);

@@ -34,6 +34,8 @@ impl From<&Document> for Layout {
         });
         let objects = scene.objects.iter().map(|(id, o)| {
             let mut layer = Layer {
+                rotation: (o.playback.rotation != 0.).then_some(o.playback.rotation),
+                opacity: (o.playback.opacity != 1.).then_some(o.playback.opacity),
                 x: o.frame.is_none().then_some(o.local.x),
                 y: o.frame.is_none().then_some(o.local.y),
                 width: o.frame.is_none().then_some(o.width),

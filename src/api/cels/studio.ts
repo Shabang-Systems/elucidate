@@ -51,19 +51,20 @@ const studio = createSlice({
     setDesk(state, { payload }: PayloadAction<Partial<Omit<Desk, "base">>>) {
       Object.assign(state, payload);
     },
-    seek(state, { payload }: PayloadAction<Cursor & { draft?: string; progress?: number; playing?: boolean; focused?: boolean }>) {
+    seek(state, { payload }: PayloadAction<Cursor & { draft?: string; progress?: number; playing?: boolean; focused?: boolean; inspect?: boolean }>) {
       const { owner, index, draft } = payload;
       const slot = state.draft?.owner === owner ? state.draft.index : undefined;
+      const at = slot && index > slot ? index - 1 : index;
       if (draft) {
         if (slot !== undefined) return;
         state.draft = { owner, index, id: draft };
       } else if (slot !== index) {
-        const at = slot && index > slot ? index - 1 : index;
         const frame = state.base.animation?.sequences[owner]?.[at - 1];
         if (frame) state.positions[owner] = frame.id;
         else delete state.positions[owner];
         state.draft = undefined;
       }
+      state.inspect = payload.inspect ? at : undefined;
       state.progress = payload.progress;
       state.playing = !!payload.playing;
       state.focused = !!payload.focused;

@@ -31,9 +31,11 @@ export type Scene = {
 };
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
+export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
 export type SceneEdit = GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
+  | { type: "setPlacement"; id: string; field: Placement; value: number }
   | { type: "setStyle"; styles: Record<string, ObjectStyle> }
   | NonNullable<ReturnType<typeof joinPaths>>
   | { type: "transform"; ids: string[]; action: Transform }
@@ -157,6 +159,18 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     return;
   }
   const { id } = payload;
+  if (payload.type === "setPlacement") {
+    const object = state.objects[id];
+    const { field, value } = payload;
+    if (!object || (object.frame && field !== "rotation" && field !== "opacity")) return;
+    object[field] = value;
+    if (field === "width" || field === "height") {
+      if (object.content.kind === "circle") object.width = object.height = value;
+      if (object.content.kind === "text") object.content.autoSize = false;
+    }
+    state.alignment = undefined;
+    return;
+  }
   if (payload.type === "setText") {
     const object = state.objects[id];
     if (object?.content.kind !== "text") return;

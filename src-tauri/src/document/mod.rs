@@ -75,6 +75,7 @@ pub(crate) enum Change {
     AddText,
     EditText,
     SetStyle,
+    SetPlacement,
     MoveObject,
     MoveObjects,
     Duplicate,

@@ -80,6 +80,17 @@ struct Object {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Placement {
+    X,
+    Y,
+    Width,
+    Height,
+    Rotation,
+    Opacity,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(crate) enum Edit {
     Animate {
@@ -159,6 +170,11 @@ pub(crate) enum Edit {
     SetPath(path::Replacement),
     SetArcs {
         arcs: HashMap<String, arc::CircularArc>,
+    },
+    SetPlacement {
+        id: String,
+        field: Placement,
+        value: f64,
     },
     SetStyle {
         styles: HashMap<String, style::Style>,
@@ -313,6 +329,36 @@ impl Scene {
             Edit::JoinPaths { remove, path } => self.replace_path(path, Some(remove)),
             Edit::SetPath(path) => self.replace_path(path, None),
             Edit::SetArcs { arcs } => self.set_arcs(arcs),
+            Edit::SetPlacement { id, field, value } if value.is_finite() => {
+                let object = Arc::make_mut(self.objects.get_mut(&id).ok_or("unknown_object")?);
+                match field {
+                    Placement::Opacity if (0.0..=1.0).contains(&value) => {
+                        object.playback.opacity = value
+                    }
+                    Placement::Rotation => object.playback.rotation = value,
+                    Placement::X if object.frame.is_none() => object.local.x = value,
+                    Placement::Y if object.frame.is_none() => object.local.y = value,
+                    Placement::Width | Placement::Height
+                        if object.frame.is_none() && value >= 1. =>
+                    {
+                        if matches!(field, Placement::Width)
+                            || matches!(object.content, Content::Circle { .. })
+                        {
+                            object.width = value;
+                        }
+                        if matches!(field, Placement::Height)
+                            || matches!(object.content, Content::Circle { .. })
+                        {
+                            object.height = value;
+                        }
+                        if let Content::Text { auto_size, .. } = &mut object.content {
+                            *auto_size = false;
+                        }
+                    }
+                    _ => return Err("invalid_placement"),
+                }
+                Ok(Change::SetPlacement)
+            }
             Edit::SetStyle { styles } if !styles.is_empty() => {
                 for (id, style) in styles {
                     let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
@@ -444,7 +490,11 @@ impl Scene {
         // Content-only edits leave the outline untouched.
         if !matches!(
             change,
-            Change::SetStyle | Change::EditText | Change::SetLayout | Change::EqualizeChildren
+            Change::SetPlacement
+                | Change::SetStyle
+                | Change::EditText
+                | Change::SetLayout
+                | Change::EqualizeChildren
         ) {
             let canvas = self.canvas_children();
             if canvas.is_empty() {

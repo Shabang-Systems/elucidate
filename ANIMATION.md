@@ -14,6 +14,7 @@ Draw a slide and a circle. Press **Shift+Tab** or select **Animate**. The editor
 | --- | --- |
 | Left or Right | Move one cel. A fresh Right at the end appends one. |
 | Shift+Right or + | Insert a cel after the current one. |
+| Click a numbered keyframe | Show that pose and close transition settings. |
 | Click a connecting line | Edit the destination's name, trigger, delay, duration, and easing. |
 | Drag along a line | Scrub through the transition. Escape returns to the authored pose. |
 | Double-click a line | Insert a pose sampled there. The first part keeps the original trigger and delay. The second advances automatically. |

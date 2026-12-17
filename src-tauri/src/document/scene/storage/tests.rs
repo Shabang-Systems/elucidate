@@ -782,3 +782,27 @@ fn nested_groups_preserve_geometry_membership_and_history() {
 }
 
 mod animation;
+
+#[test]
+fn design_placement_round_trips_without_keyframes() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Demo\n** Circle\n");
+    let id = f.0.history.current().scene.object_order[0].clone();
+    for (field, value) in [
+        ("x", 34.),
+        ("y", 73.),
+        ("width", 120.),
+        ("rotation", 45.),
+        ("opacity", 0.35),
+    ] {
+        f.edit(json!({"type":"setPlacement","id":id,"field":field,"value":value}));
+    }
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    let scene = &reopened.history.current().scene;
+    let item = &scene.objects[&id];
+    assert_eq!((item.local.x, item.local.y), (34., 73.));
+    assert_eq!((item.width, item.height), (120., 120.));
+    assert_eq!((item.playback.rotation, item.playback.opacity), (45., 0.35));
+    assert!(scene.animation.transitions.is_empty());
+}

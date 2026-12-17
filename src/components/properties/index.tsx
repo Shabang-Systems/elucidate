@@ -1,3 +1,4 @@
+import { PlacementFields } from "./placement";
 import { PoseFields } from "../cels/pose-fields";
 import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
@@ -41,9 +42,10 @@ export default function Properties({ ids }: { ids: string[] }) {
   };
 
   return <aside {...tray}>
-    {animating && ids.length === 1 && <PoseFields id={ids[0]} />}
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
     {!animating && <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />}
+    {ids.length === 1 && <PlacementFields id={ids[0]} />}
+    {animating && ids.length === 1 && <PoseFields id={ids[0]} />}
     <hr className="border-control-edge" />
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
     {type && <>
