@@ -13,8 +13,7 @@
     "windows": [
       {
         "title": "elucidate",
-        "titleBarStyle": "Overlay",
-        "hiddenTitle": true,
+        "titleBarStyle": "Transparent",
         "dragDropEnabled": false,
         "width": 800,
         "height": 600

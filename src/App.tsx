@@ -6,7 +6,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { HashRouter, Route, Routes } from "react-router";
 import Welcome from "./views/Welcome";
 import { useAppSelector, useAppDispatch } from "./api/store";
-import { deckName, importing, choosing, exporting, present } from "./api/workspace";
+import { importing, choosing, exporting, present } from "./api/workspace";
 import { STRINGS } from "./assets/strings.js";
 import Editor from "./views/Editor";
 import "./App.css";
@@ -21,16 +21,7 @@ function App() {
   return (
     <HashRouter>
       <Routes>
-        <Route path="/" element={<>
-          {isTauri() && !path ? <Welcome /> : <Editor />}
-          {isTauri() && navigator.platform.startsWith("Mac") && (
-            <header data-tauri-drag-region className={`fixed inset-x-0 top-0 flex h-8 select-none items-center justify-center px-20 ${path ? "border-b border-tray-edge bg-tray" : ""}`}>
-              {path && <span className="pointer-events-none truncate text-xs font-medium text-control-muted">
-                {deckName(path)}
-              </span>}
-            </header>
-          )}
-        </>} />
+        <Route path="/" element={isTauri() && !path ? <Welcome /> : <Editor />} />
         <Route path="/presenter" element={<DesktopPresenter />} />
         <Route path="/welcome" element={<Welcome />} />
       </Routes>
