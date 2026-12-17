@@ -293,7 +293,11 @@ impl Animation {
             // A later edit to the other end drives the same equality in reverse.
             let directed: Vec<_> = links.iter().map(|link| link.oriented(transition)).collect();
             let active: Vec<_> = directed.iter().collect();
-            super::widgets::solve(&widgets, values, &active, transition)?;
+            // A follower has no motion track of its own. Solving the destination
+            // here would cut it to its final pose before the driver moves.
+            if prev.is_none() || transition.is_some_and(|step| !step.connect.is_empty()) {
+                super::widgets::solve(&widgets, values, &active, transition)?;
+            }
             if let Some(prev) = prev {
                 let centers = super::group_motion::centers(&prev, values, transition, t, span);
                 for (id, value) in values.iter_mut() {

@@ -870,3 +870,40 @@ fn complementary_paint_turns_clockwise_and_inherits_the_previous_build() {
     assert_eq!(color(2, 1.), "#3E7CB1");
     assert_eq!(color(3, 0.), "#3E7CB1");
 }
+
+#[test]
+fn angle_follower_starts_at_the_previous_pose_and_tracks_the_sampled_driver() {
+    let (mut scene, [first, ..]) = demo();
+    let base = &mut scene
+        .animation
+        .transitions
+        .entry("s".into())
+        .or_default()
+        .changes;
+    for (id, object, x) in [("left", "a", 150.), ("right", "b", 450.)] {
+        base.insert(
+            id.into(),
+            json!({"widget":"handle","object":object,"x":x,"y":150.,
+            "u":0.5,"v":0.5,"locks":{}}),
+        );
+    }
+    base.insert(
+        "span".into(),
+        json!({"widget":"measure","a":"left","b":"right",
+        "x":300.,"y":150.,"distance":300.,"angle":0.,"locks":{"angle":true}}),
+    );
+    scene
+        .animation
+        .transitions
+        .entry(first)
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"y":500.}));
+    for i in 0..=36 {
+        let pose = scene.evaluate("s", 1, i as f64 / 36.).unwrap();
+        let a = pose.objects["a"].local;
+        let b = pose.objects["b"].local;
+        assert!((a.y - b.y).abs() < 1e-6);
+        assert!((b.x - a.x - 300f64.hypot(a.y - 100.)).abs() < 1e-6);
+    }
+}
