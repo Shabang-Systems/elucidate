@@ -1023,3 +1023,35 @@ fn glass_and_blend_survive_reopening() {
         paint
     );
 }
+
+#[test]
+fn authoring_lesson_moves_the_dot_and_keeps_the_caption_for_the_last_step() {
+    let lesson = include_str!("../../../../../docs/tutorials/programming.md");
+    let blocks = |language: &str| {
+        lesson.split(&format!("```{language}\n")).skip(1)
+            .map(|s| s.split_once("\n```").unwrap().0).collect::<Vec<_>>()
+    };
+    let org = blocks("org");
+    let lisp = blocks("lisp");
+    let mut f = Fixture::new();
+    let circle = "20000000-0000-4000-8000-000000000002";
+    let outline = [org[0], org[2], org[3]].join("\n\n");
+    f.replace("slides.org", &outline);
+    assert_eq!(f.0.issue, None);
+    f.replace("layout.lisp", &format!(
+        "(:version 2 :viewport (:x 0 :y 0 :zoom 0.5) :entries ({}))", lisp[1]));
+    assert_eq!(f.0.issue, None);
+    f.replace("warp.lisp", lisp[2]);
+    assert_eq!(f.0.issue, None);
+    let outline = fs::read_to_string(f.0.root.join("slides.org")).unwrap();
+    f.replace("slides.org", &format!("{outline}\n{}\n", org[4]));
+    assert_eq!(f.0.issue, None);
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    let scene = &reopened.history.current().scene;
+    let owner = &scene.order[0];
+    assert_eq!(scene.animation.sequences[owner].len(), 2);
+    assert_eq!(scene.objects[circle].local.x, 180.);
+    assert_eq!(scene.evaluate(owner, 1, 0.5).unwrap().objects[circle].local.x, 860.);
+    assert_eq!(scene.evaluate(owner, 2, 1.).unwrap().objects[circle].local.x, 1540.);
+}
