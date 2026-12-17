@@ -8,11 +8,12 @@ fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
     let ids = f.0.history.current().scene.object_order.clone();
     let html = "<style>\n* { color: red }\n</style>\n#+end_src\n,#+hello\n<p>Test</p>\n";
     f.edit(json!({"type":"setHtml","id":ids[1],"source":html}));
-    f.edit(json!({"type":"setMath","id":ids[2],"source":r"\pi r^2"}));
+    let math = "\\begin{aligned}\nA &= \\pi r^2 \\\\\nB &= \\dv{x}{t}\n\\end{aligned}";
+    f.edit(json!({"type":"setMath","id":ids[2],"source":math}));
     let raw = Files::read(&f.0.root).unwrap();
     assert!(raw.org.contains("[[file:assets/still.png]]"));
     assert!(raw.org.contains("#+begin_src html\n<style>\n,*"));
-    assert!(raw.org.contains("#+begin_src latex\n\\pi r^2"));
+    assert!(raw.org.contains(&format!("\\begin{{equation*}}\n{math}\n\\end{{equation*}}")));
     assert!(!raw.lisp.contains("<style>"));
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
@@ -83,7 +84,7 @@ fn math_edits_update_intrinsic_size_on_the_displayed_keyframe() {
     let mut f = Fixture::new();
     f.replace(
         "slides.org",
-        "* Demo\n** Math\n#+begin_src latex\nx\n#+end_src\n** Keyframe: Second\n",
+        "* Demo\n** Math\n\\begin{equation*}\nx\n\\end{equation*}\n** Keyframe: Second\n",
     );
     let scene = &f.0.history.current().scene;
     let owner = scene.order[0].clone();

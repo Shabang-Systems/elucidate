@@ -14,6 +14,9 @@ use uuid::Uuid;
 
 pub(super) const HEADER: &str = include_str!("org-header.org");
 
+const EQUATION: (&str, &str) = (r"\begin{equation*}", r"\end{equation*}");
+const HTML: (&str, &str) = ("#+begin_src html", "#+end_src");
+
 #[derive(Default)]
 pub(super) struct Outline {
     ids: HashSet<String>,
@@ -276,31 +279,38 @@ impl Outline {
                 let text = match kind {
                     Kind::Image => asset_link(&body.join("\n"), false)?,
                     Kind::Html | Kind::Math => {
-                        let lang = if kind == Kind::Html { "html" } else { "latex" };
                         while body.last().is_some_and(|l| l.trim().is_empty()) {
                             body.pop();
                         }
                         let [start, lines @ .., end] = body.as_slice() else {
                             return Err("slides.org: missing source block".into());
                         };
-                        if !start
-                            .trim()
-                            .eq_ignore_ascii_case(&format!("#+begin_src {lang}"))
-                            || !end.trim().eq_ignore_ascii_case("#+end_src")
-                        {
-                            return Err(format!("slides.org: expected {lang} source block"));
+                        if kind == Kind::Math && (start.trim(), end.trim()) == EQUATION {
+                            lines.join("\n")
+                        } else {
+                            // Read older LaTeX source blocks with Org's comma escaping.
+                            let begin = if kind == Kind::Html {
+                                HTML.0
+                            } else {
+                                "#+begin_src latex"
+                            };
+                            if !start.trim().eq_ignore_ascii_case(begin)
+                                || !end.trim().eq_ignore_ascii_case("#+end_src")
+                            {
+                                return Err(format!("slides.org: invalid {label} block"));
+                            }
+                            lines
+                                .iter()
+                                .map(|line| {
+                                    if line.trim_start_matches(',').starts_with("#+") {
+                                        line.strip_prefix(',').unwrap_or(line)
+                                    } else {
+                                        *line
+                                    }
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n")
                         }
-                        lines
-                            .iter()
-                            .map(|line| {
-                                if line.trim_start_matches(',').starts_with("#+") {
-                                    line.strip_prefix(',').unwrap_or(line)
-                                } else {
-                                    *line
-                                }
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n")
                     }
                     Kind::Text => body.join("\n"),
                     _ if body.iter().any(|line| !line.trim().is_empty()) => {
@@ -569,19 +579,17 @@ impl Scene {
                     writeln!(out, "[[file:{src}]]").unwrap();
                 }
                 if let Content::Html { source } | Content::Math { source } = content {
-                    let lang = if matches!(content, Content::Html { .. }) {
-                        "html"
-                    } else {
-                        "latex"
-                    };
-                    writeln!(out, "#+begin_src {lang}").unwrap();
+                    let html = matches!(content, Content::Html { .. });
+                    let (begin, end) = if html { HTML } else { EQUATION };
+                    writeln!(out, "{begin}").unwrap();
                     for line in source.split('\n') {
-                        if special(line) || line.trim_start_matches(',').starts_with("#+") {
+                        if special(line) || (html && line.trim_start_matches(',').starts_with("#+"))
+                        {
                             out.push(',');
                         }
                         writeln!(out, "{line}").unwrap();
                     }
-                    writeln!(out, "#+end_src").unwrap();
+                    writeln!(out, "{end}").unwrap();
                 }
                 if let Content::Text { text, .. } = content {
                     let marker = self.objects[child]
