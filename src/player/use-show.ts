@@ -55,6 +55,12 @@ export function useShow(deck: Scene, exit: () => void) {
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
   }, [current, running, next, advance, review, black, options.length]);
+  const endDelay = deck.animation?.endDelays?.[current.owner];
+  useEffect(() => {
+    if (running || review || black || options.length || endDelay === undefined) return;
+    const timer = window.setTimeout(exit, endDelay * 1000);
+    return () => window.clearTimeout(timer);
+  }, [current, running, review, black, options.length, endDelay, exit]);
   const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
     [current, next, options, black, history.length]);
   return { monitor, progress, send };
