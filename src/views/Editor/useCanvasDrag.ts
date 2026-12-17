@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import type { Handler } from "@use-gesture/react";
 import { preview } from "../../api/history";
-import { beginBend } from "../../api/bend";
+import { beginStroke, splitSegment } from "../../api/bend";
 import { fitPath, lineTip, worldKnots } from "../../api/path";
 import { directions, dragPoint, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
 import { selectGroups } from "../../api/groups";
-import { enterGroup, editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
+import { editPath, setTool, enterGroup, editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
 import { subtree } from "../../api/frame";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import type { Item } from "../../components/scene";
@@ -15,7 +15,7 @@ import { useDrawing } from "./useDrawing";
 import { usePlacement } from "./usePlacement";
 
 export const tapDistance = 3;
-type Mode = { group: string; handle: Handle } | { bend: ReturnType<typeof beginBend>; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
+type Mode = { group: string; handle: Handle } | { bend: ReturnType<typeof beginStroke>["move"]; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
 
 export function useCanvasDrag(pan: boolean) {
   const dispatch = useAppDispatch();
@@ -56,11 +56,32 @@ export function useCanvasDrag(pan: boolean) {
         const object = objects.get(hit.object);
         if (object?.parent !== studio.slide || groups.scope && !groups.inside.has(hit.object)) return "cancel";
       }
-      if (hit.bend) {
-        const item = objects.get(hit.bend);
-        if (item?.content?.kind !== "path") return "cancel";
+      const pathId = hit.bend ?? (!drawing.draft.length && hit.insert);
+      if (pathId && element instanceof SVGPathElement) {
+        const item = objects.get(pathId);
+        const matrix = element.getScreenCTM();
+        if (item?.content?.kind !== "path" || !matrix) return "cancel";
+        const inverse = matrix.inverse();
+        const local = (x: number, y: number) => {
+          const point = new DOMPoint(x, y).matrixTransform(inverse);
+          return { x: item.x + point.x, y: item.y + point.y };
+        };
         const { content } = item;
-        return { bend: beginBend(worldKnots(content, item), content.closed, world(left, top)), id: item.id, closed: content.closed };
+        const nodes = worldKnots(content, item);
+        const start = local(left, top);
+        if (hit.insert) {
+          const split = splitSegment(nodes, content.closed, start);
+          if (split) {
+            const { content: path } = fitPath("pen", split.nodes, content.closed);
+            dispatch(editScene({ type: "setPath", id: item.id, content: path, origin: { x: item.x, y: item.y }, width: item.width, height: item.height }));
+            dispatch(setTool("select"));
+            dispatch(editPath(item.id));
+          }
+          return "cancel";
+        }
+        const { move } = beginStroke(nodes, content.closed, start, event[SHORTCUTS.components.canvas.pullAnchor]);
+        const bend: typeof move = (point, shift) => move(local(point.x, point.y), shift);
+        return { bend, id: item.id, closed: content.closed };
       }
       if (drawing.drawing) {
         const item = hit.extend && objects.get(hit.extend);
@@ -87,7 +108,13 @@ export function useCanvasDrag(pan: boolean) {
       if (drop && (dx || dy)) dispatch(editScene(edit));
     } else if (typeof mode === "object" && "bend" in mode) {
       const { id, bend, closed } = mode;
-      const nodes = bend(world(...xy), event[SHORTCUTS.components.canvas.constrainLine]);
+      if (drop && tap) {
+        dispatch(previewResize(null));
+        dispatch(setTool("select"));
+        dispatch(editPath(id));
+        return "cancel";
+      }
+      const nodes = bend({ x: xy[0], y: xy[1] }, event[SHORTCUTS.components.canvas.constrainLine]);
       const { content, ...box } = fitPath("pen", nodes, closed);
       const edit = { type: "setPath" as const, id, content, origin: { x: box.x, y: box.y }, width: box.width, height: box.height };
       dispatch(previewResize(drop ? null : { id, box, content, edit }));

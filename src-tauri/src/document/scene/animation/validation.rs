@@ -133,6 +133,11 @@ impl Scene {
                 }
             }
             for (id, patch) in &step.changes {
+                if let Some(nodes) = patch["motion"].get("nodes")
+                    && !super::motion::valid(nodes)
+                {
+                    return Err("invalid_motion_path");
+                }
                 if let Some(timing) = patch.get("timing") {
                     if !matches!(
                         timing["ease"].as_str(),

@@ -243,6 +243,7 @@ impl Animation {
                         merge(target, patch);
                         if let Some(fields) = target.as_object_mut() {
                             fields.remove("timing");
+                            fields.remove("motion");
                         }
                     }
                 }
@@ -279,10 +280,11 @@ impl Animation {
                     *value = sample;
                     if let Some(patch) = change {
                         for axis in ["x", "y"] {
-                            if let (Some(x), Some(delta)) =
-                                (value[axis].as_f64(), patch["motion"][axis].as_f64())
-                            {
-                                value[axis] = json!(x + 2. * t * (1. - t) * delta);
+                            if let (Some(x), Some(delta)) = (
+                                value[axis].as_f64(),
+                                super::motion::offset(&patch["motion"], t, axis),
+                            ) {
+                                value[axis] = json!(x + delta);
                             }
                         }
                     }

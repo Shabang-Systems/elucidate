@@ -110,6 +110,8 @@ Here is an example entry for the Rotate heading above, inside the version 1 `:tr
               (:rotation 90 :timing (:duration 0.6 :ease "linear"))))))
 ```
 
+A motion path stores ordered `:motion (:nodes (...))` entries. Each node has an eased time fraction `:at`, displacement `:x` and `:y` from straight travel, and relative `:incoming` and `:handle` vectors in that same displacement space. Times increase from 0 to 1. Inserting a waypoint subdivides the cubic at its original time.
+
 All links start together after the keyframe trigger and delay. Each destination can override duration and easing in `:timing`. Transition-level duration and easing supply defaults when present. Each change stores absolute destination values. Omitted fields inherit their prior values until a later change overrides them. Use `t` and `nil` for booleans. Inside a change, `null` clears an optional field, `empty-map` is an empty property map, and `()` is an empty list.
 
 A transition's optional `:morphs` list pairs source and destination object UUIDs. For example, use `:mode "move" :unit "word" :matching "content"` with `:from` and `:to` to match words between two text boxes. The optional `:connect` list activates property relationships. `:disconnect` lists relationship UUIDs to release. The top-level `:handles` list stores exposed properties, their positions and their starting keyframes.

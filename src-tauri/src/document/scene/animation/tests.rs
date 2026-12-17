@@ -512,3 +512,43 @@ fn shorter_links_finish_while_the_longest_keeps_moving() {
     assert_eq!(mid.objects["a"].local.x, 300.);
     assert_eq!(mid.objects["b"].local.x, 500.);
 }
+
+#[test]
+fn motion_waypoints_sample_local_cubics_and_reject_duplicate_times() {
+    let (mut scene, [key, _, _]) = demo();
+    let zero = json!({"x":0,"y":0});
+    let path = json!({"nodes":[
+        {"at":0,"x":0,"y":0,"incoming":zero,"handle":{"x":0,"y":40}},
+        {"at":0.25,"x":10,"y":50,"incoming":zero,"handle":zero},
+        {"at":1,"x":0,"y":0,"incoming":zero,"handle":zero}
+    ]});
+    scene
+        .animation
+        .transitions
+        .entry(key.clone())
+        .or_default()
+        .changes
+        .insert(
+            "a".into(),
+            json!({"x":300,"motion":path,"timing":{"ease":"linear"}}),
+        );
+    scene.validate_animation().unwrap();
+    let sample = scene.evaluate("s", 1, 0.125).unwrap();
+    assert_eq!(sample.objects["a"].local.y, 140.);
+    let waypoint = scene.evaluate("s", 1, 0.25).unwrap();
+    assert_eq!(waypoint.objects["a"].local.x, 160.);
+    assert_eq!(waypoint.objects["a"].local.y, 150.);
+    assert_eq!(
+        scene.evaluate("s", 1, 0.625).unwrap().objects["a"].local.y,
+        125.
+    );
+    scene
+        .animation
+        .transitions
+        .get_mut(&key)
+        .unwrap()
+        .changes
+        .get_mut("a")
+        .unwrap()["motion"]["nodes"][1]["at"] = json!(1);
+    assert_eq!(scene.validate_animation(), Err("invalid_motion_path"));
+}

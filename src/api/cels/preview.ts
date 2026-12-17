@@ -4,6 +4,7 @@ import { editScene, type Scene, type SceneEdit } from "../scene";
 import { assignField, changedFields, field, mergeFields, properties } from "./values";
 import { linkProgress, linkTiming, playbackDuration } from "./timing";
 import { groupCenters } from "./group-motion";
+import { motionOffset } from "./motion";
 import { interpolateLine } from "./line";
 import type { Cursor } from "./studio";
 
@@ -54,8 +55,8 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
         item.y = center.y - item.height / 2;
       }
       if (motion) {
-        item.x += 2 * p * (1 - p) * motion.x;
-        item.y += 2 * p * (1 - p) * motion.y;
+        item.x += motionOffset(motion, p, "x");
+        item.y += motionOffset(motion, p, "y");
       }
     }
   }

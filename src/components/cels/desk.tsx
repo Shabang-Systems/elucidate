@@ -1,4 +1,4 @@
-import { CircleDot, Hand, Link2, MousePointer2, ScanEye, Spline, UnfoldHorizontal } from "lucide-react";
+import { Hand, Link2, MousePointer2, Spline } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -16,11 +16,8 @@ const keys = SHORTCUTS.components.animation;
 const tools = [
   { id: "select", label: STRINGS.editor.select, icon: <MousePointer2 size={20} /> },
   { id: "pan", label: STRINGS.editor.pan, icon: <Hand size={20} /> },
-  { id: "handle", label: s.handle, icon: <CircleDot size={19} /> },
-  { id: "constraint", label: s.constraint, icon: <UnfoldHorizontal size={19} /> },
   { id: "connect", label: s.connect, icon: <Link2 size={19} /> },
-  { id: "motion", label: s.motion, icon: <Spline size={19} /> },
-  { id: "show", label: s.show, icon: <ScanEye size={19} /> },
+  { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} /> },
 ] as const;
 
 export function useDesk() {
@@ -103,7 +100,7 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const { tool, scope, editingPath } = useAppSelector(state => state.slides.viewport);
   const { tool: selected, inspect, progress } = useAppSelector(state => state.studio);
   const choose = (id: AnimationTool | "select" | "pan") => {
-    if (id === "connect" || id === "constraint") dispatch(setSelection([]));
+    if (id !== "select" && id !== "pan") dispatch(setSelection([]));
     dispatch(setTool(id === "pan" ? "pan" : "select"));
     dispatch(setDesk({ tool: id === "select" || id === "pan" ? undefined : id, inspect: undefined, progress: undefined, playing: false, focused: false }));
   };

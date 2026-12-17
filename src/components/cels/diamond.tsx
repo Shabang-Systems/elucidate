@@ -19,7 +19,8 @@ export function Diamond({ path, object }: { path: string; object?: string }) {
 function Port({ path, object }: { path: string; object: string }) {
   const { modify, owner, transition } = useCel();
   const item = useAppSelector(selectItemMap).get(object);
-  const value = useAppSelector(state => state.slides.objects[object]);
+  const objects = useAppSelector(state => state.slides.objects);
+  const value = objects[object];
   const slide = useAppSelector(state => state.slides.slides[object]);
   const { x, y, zoom } = useAppSelector(state => state.slides.viewport);
   const [wire, setWire] = useState<{ from: Point; to: Point }>();
@@ -52,7 +53,18 @@ function Port({ path, object }: { path: string; object: string }) {
           else assignField(change, path, value ? field(properties(value), path) : path === "opacity" ? slide?.opacity ?? 1 : slide?.background ?? "#FFFFFF");
         });
       } else if (target && (target !== object || property !== path)) {
-        modify((_, t) => t.connect.push({ id: crypto.randomUUID(), source: object, target, property: path, targetProperty: property, offset: 0 }));
+        const other = objects[target];
+        // A position dropped on the object keeps its current spacing. An
+        // explicit destination diamond binds only that field, as before.
+        if (!hit?.dataset.port && value && other && (path === "x" || path === "y")) {
+          modify((_, step) => {
+            for (const axis of ["x", "y"] as const) step.connect.push({
+              id: crypto.randomUUID(), source: object, target, property: axis, offset: other[axis] - value[axis],
+            });
+          });
+        } else {
+          modify((_, t) => t.connect.push({ id: crypto.randomUUID(), source: object, target, property: path, targetProperty: property, offset: 0 }));
+        }
       } else if (!document.elementFromPoint(px, py)?.closest("[data-properties]")) {
         modify((a, _, start) => a.handles.push({ id: crypto.randomUUID(), object, owner, property: path, start,
           x: (px - x) / zoom - item.x, y: (py - y) / zoom - item.y }));

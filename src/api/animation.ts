@@ -1,4 +1,5 @@
 import type { Point } from "./scene";
+import type { Motion } from "./cels/motion";
 
 export type Morph = {
   from: string; to: string;
@@ -10,7 +11,7 @@ export type Morph = {
 };
 export type Pose = { opacity?: number; rotation?: number; show?: boolean; paragraphs?: number[] };
 export type Timing = { duration?: number; ease: string; curve?: [number, number, number, number] };
-export type Change = Pose & { timing?: Timing; unlinked?: boolean; appear?: string; disappear?: string; motion?: Point; [key: string]: unknown };
+export type Change = Pose & { timing?: Timing; unlinked?: boolean; appear?: string; disappear?: string; motion?: Motion; [key: string]: unknown };
 export type Connection = { id: string; source: string; target: string; property: string; targetProperty?: string; offset: number };
 export type Pin = Point & { id: string; owner: string; object: string; property: string; start: string };
 export type Keyframe = { id: string; name: string; automatic: boolean; delay: number };

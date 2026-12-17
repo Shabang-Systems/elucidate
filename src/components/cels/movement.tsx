@@ -4,9 +4,6 @@ import { STRINGS } from "../../assets/strings.js";
 import { previewField } from "../../api/slides";
 import { DragDot } from "../ui/drag-dot";
 import type { Item } from "../scene";
-import type { Point } from "../../api/scene";
-import { LinkTiming } from "./link-timing";
-import { SelectableEdge } from "./edge";
 import { useCel } from "./use-cel";
 
 export function Rotation({ item, zoom }: { item: Item; zoom: number }) {
@@ -30,40 +27,5 @@ export function Rotation({ item, zoom }: { item: Item; zoom: number }) {
         if (drop) { change(item.id, { rotation: value }); setInitial(undefined); }
         else dispatch(previewField({ id: item.id, path: "rotation", value }));
       }} />
-  </g>;
-}
-
-export function MotionPath({ item, previous, zoom, preview }: { item: Item; previous: Item; zoom: number; preview?: boolean }) {
-  const { transition, change, modify } = useCel();
-  const [draft, setDraft] = useState<Point>();
-  const saved = transition?.changes[item.id]?.motion ?? { x: 0, y: 0 };
-  const start = { x: previous.x + previous.width/2, y: previous.y + previous.height/2 };
-  const end = { x: item.x + item.width/2, y: item.y + item.height/2 };
-  const x = (start.x + end.x)/2 + (draft ?? saved).x;
-  const y = (start.y + end.y)/2 + (draft ?? saved).y;
-  const path = `M${start.x} ${start.y} Q${x} ${y} ${end.x} ${end.y}`;
-  const edge = (marker?: React.ReactNode) => <SelectableEdge orientMarker path={path} start={start} end={end} zoom={zoom}
-    label={STRINGS.animation.motion} fields={<LinkTiming id={item.id} />}
-    remove={() => modify((_, step) => {
-      const patch = step.changes[item.id] ??= {};
-      patch.unlinked = true;
-      delete patch.motion;
-      delete patch.timing;
-    })}>{marker}</SelectableEdge>;
-  if (preview) {
-    return edge(<path data-motion={item.id} pointerEvents="none" stroke="currentColor" fill="none"
-      d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />);
-  }
-  return <g data-cel-control="">
-    {!transition?.changes[item.id]?.unlinked && edge()}
-    <path pointerEvents="none" d={`M${start.x} ${start.y} L${x} ${y} L${end.x} ${end.y}`} strokeDasharray="3 4" fill="none" className="stroke-object-hover" vectorEffect="non-scaling-stroke" />
-    <g transform={`translate(${x} ${y}) scale(${1/zoom})`}>
-      <DragDot id={item.id} label={STRINGS.animation.motion} x={0} y={0} onCancel={() => setDraft(undefined)}
-        onDrag={(d, drop) => {
-          const motion = { x: saved.x + d.x/zoom, y: saved.y + d.y/zoom };
-          if (drop) change(item.id, { motion, unlinked: false });
-          setDraft(drop ? undefined : motion);
-        }} />
-    </g>
   </g>;
 }

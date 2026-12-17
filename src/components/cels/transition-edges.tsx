@@ -4,7 +4,7 @@ import { selectGroups } from "../../api/groups";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import type { Item } from "../scene";
-import { MotionPath } from "./movement";
+import { MotionPath } from "./motion-path";
 import { LinkTiming } from "./link-timing";
 import { Edge } from "./edge";
 import { MorphFields } from "./morph-fields";
@@ -45,12 +45,11 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     if (selected.length && !selected.includes(to.id) && !selected.includes(from.id)) return null;
     const text = from.content?.kind === "text" && to.content?.kind === "text";
     const patch = transition?.changes[to.id];
-    if (!link && !text && !patch?.unlinked && ghosts && tool !== "motion" && from.show !== false && to.show !== false &&
-        (Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8)) {
-      return <MotionPath key={to.id} item={to} previous={from} zoom={zoom} preview />;
-    }
+    const moved = Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8;
+    const motion = !link && !patch?.unlinked && (ghosts || tool === "bend") && from.show !== false && to.show !== false &&
+      (moved || patch?.motion) && <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
+    if (motion && (!text || tool === "bend")) return motion;
     if (!link && (!ghosts || patch?.unlinked || (!patch && (from.show === false) === (to.show === false)))) return null;
-    if (!link && !text && tool === "motion" && selected.includes(to.id)) return null;
     const morph = link ?? objectLink(from, to);
     const end = { x: to.x - 12/zoom, y: to.y - 12/zoom };
     const rect = ink.get(from.id);
@@ -68,7 +67,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
       end.y = cy + Math.sin(angle) * (to.height/2 + 12/zoom);
     }
     const title = from.id === to.id ? (text ? s.textTransition : s.transition) : s.linkLabel(label(from), label(to));
-    return <Edge key={to.id} curved start={ghosts ? start : end} end={end} zoom={zoom} label={title}
+    return <g key={to.id}>{motion}<Edge curved start={ghosts ? start : end} end={end} zoom={zoom} label={title}
       remove={() => modify((_, t) => {
         t.morphs = t.morphs.filter(m => m.to !== to.id);
         const change = t.changes[to.id];
@@ -85,6 +84,6 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
         if (current) Object.assign(current, patch);
         else t.morphs.push({ ...morph, ...patch });
       })} />}
-    </Edge>;
+    </Edge></g>;
   });
 }

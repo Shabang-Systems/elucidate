@@ -25,7 +25,7 @@ export const SHORTCUTS = /** @type {const} */ ({
   components: {
     edge: { close: "escape", unlink: ["delete", "backspace"] },
     animation: {
-      handle: "a", constraint: "k", connect: "m", motion: "p", show: "s", select: "v", pan: "h",
+      connect: "m", bend: "u", select: "v", pan: "h",
       previous: "left", next: "right", insert: "shift+right", play: "space", trigger: "enter", leave: "escape",
     },
     bottom: { previous: "ArrowUp", next: "ArrowDown", close: "Escape" },
@@ -48,6 +48,7 @@ export const SHORTCUTS = /** @type {const} */ ({
       toggleSelection: "shiftKey",
       resizeFromCenter: "altKey",
       duplicate: "altKey",
+      pullAnchor: "altKey", separateTangent: "altKey",
       bypassDragSnap: "shiftKey",
       bypassSnap: "altKey",
     },

@@ -1,0 +1,54 @@
+import type { Knot } from "../path";
+import type { Point } from "../scene";
+import { incoming } from "../path";
+
+export type MotionKnot = Knot & { independent?: boolean };
+type Waypoint = Point & { independent?: boolean; at: number; handle: Point; incoming: Point };
+export type Motion = Point | { nodes: Waypoint[] };
+
+// Store deviations from straight travel. Moving either endpoint then keeps
+// each waypoint attached to the same fraction of the journey.
+export function motionPath(start: Point, end: Point, motion?: Motion) {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const offset = (p: Point, t: number) => ({ x: p.x + dx * t, y: p.y + dy * t });
+  const zero = { x: 0, y: 0 };
+  if (motion && "nodes" in motion) {
+    const times = motion.nodes.map(n => n.at);
+    const nodes = motion.nodes.map((n, i) => ({
+      independent: n.independent,
+      x: start.x + dx * n.at + n.x, y: start.y + dy * n.at + n.y,
+      handle: offset(n.handle, ((times[i+1] ?? 1) - n.at) / 3),
+      incoming: offset(n.incoming, ((times[i-1] ?? 0) - n.at) / 3),
+    }));
+    return { nodes, times };
+  }
+  // Elevate the original quadratic to an identical cubic.
+  const control = { x: (motion?.x ?? 0) * 2/3, y: (motion?.y ?? 0) * 2/3 };
+  return { nodes: [
+    { ...start, incoming: zero, handle: offset(control, 1/3) },
+    { ...end, incoming: offset(control, -1/3), handle: zero },
+  ], times: [0, 1] };
+}
+
+export function saveMotion(knots: MotionKnot[], times: number[]): Motion {
+  const start = knots[0], end = knots[knots.length - 1];
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const relative = (p: Point | undefined, t: number) => ({ x: (p?.x ?? 0) - dx*t, y: (p?.y ?? 0) - dy*t });
+  return { nodes: knots.map((node, i) => ({
+    ...(node.independent && { independent: true }),
+    at: times[i], x: node.x - start.x - dx*times[i], y: node.y - start.y - dy*times[i],
+    handle: relative(node.handle, ((times[i+1] ?? 1) - times[i])/3),
+    incoming: relative(incoming(node), ((times[i-1] ?? 0) - times[i])/3),
+  })) };
+}
+
+export function motionOffset(motion: Motion, p: number, axis: keyof Point) {
+  if (!("nodes" in motion)) return 2 * p * (1 - p) * motion[axis];
+  const nodes = motion.nodes;
+  let i = 1;
+  while (i < nodes.length - 1 && nodes[i].at < p) i++;
+  const a = nodes[i-1], b = nodes[i];
+  const t = (p - a.at) / (b.at - a.at), u = 1 - t;
+  return a[axis] * u*u*(1+2*t) + b[axis] * t*t*(1+2*u)
+    + 3*u*t*(u*a.handle[axis] + t*b.incoming[axis]);
+}

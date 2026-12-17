@@ -5,7 +5,7 @@ import { setDesk } from "../../api/cels/studio";
 import { selectGroups } from "../../api/groups";
 import { STRINGS } from "../../assets/strings.js";
 import { useCel } from "./use-cel";
-import { MotionPath, Rotation } from "./movement";
+import { Rotation } from "./movement";
 import { TransitionEdges } from "./transition-edges";
 import { Wires } from "./pins";
 import type { Item } from "../scene";
@@ -17,7 +17,6 @@ export function Controls({ items, before, zoom }: { items: Map<string, Item>; be
   const dispatch = useAppDispatch();
   const { owner, index, modify } = useCel();
   const selected = ids.length === 1 ? items.get(ids[0]) : undefined;
-  const previous = before?.find(i => i.id === selected?.id);
   return <g data-cel-control="">
     {Array.from(items.values()).map(item => {
       if (item.parent !== slide || (groups.scope && !groups.inside.has(item.id))) return null;
@@ -33,7 +32,6 @@ export function Controls({ items, before, zoom }: { items: Map<string, Item>; be
       </g>;
     })}
     {selected?.content && !tool && selected.show !== false && <Rotation item={selected} zoom={zoom} />}
-    {selected?.content && previous && tool === "motion" && <MotionPath item={selected} previous={previous} zoom={zoom} />}
     {index > 0 && before && <TransitionEdges key={owner + index} items={items} before={before} zoom={zoom} />}
     <Wires items={items} zoom={zoom} />
   </g>;

@@ -136,7 +136,7 @@ export default function Editor() {
         recent={[shape, penTool]}
         onSelect={id => dispatch(setTool(id))}
       />}
-      {!previewing && (!animationTool || animationTool === "handle") && selection.ids.length > 0 && tool === "select" &&
+      {!previewing && !animationTool && selection.ids.length > 0 && tool === "select" &&
         <Properties key={selection.ids.join(",")} ids={selection.ids} />}
       {treeOpen && <UndoTree />}
     </main>

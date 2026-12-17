@@ -32,16 +32,18 @@ export function Edge({ start, end, zoom, offset = 0, curved = false, label, chil
 }
 
 type StrokeProps = Omit<Props, "offset" | "curved"> & {
-  path: string; orientMarker?: boolean; transform?: string; fields?: ReactNode;
+  path: string; orientMarker?: boolean; transform?: string; fields?: ReactNode; controls?: ReactNode;
 };
 
-export function SelectableEdge({ label, remove, path, transform, fields, children, start, end, zoom, orientMarker }: StrokeProps) {
+export function SelectableEdge({ label, remove, path, transform, fields, controls, children, start, end, zoom, orientMarker }: StrokeProps) {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.studio.tool);
   const panel = useRef<HTMLDivElement>(null);
   const stroke = useRef<SVGPathElement>(null);
+  const handles = useRef<SVGGElement>(null);
   const marker = useRef<SVGGElement>(null);
-  const hasMarker = !!children;
+  const [open, setOpen] = useState(false);
+  const hasMarker = !!children && !(open && controls);
   useLayoutEffect(() => {
     if (!marker.current || !stroke.current) return;
     // Half the arc length keeps the icon centered even on a steep curve.
@@ -56,13 +58,19 @@ export function SelectableEdge({ label, remove, path, transform, fields, childre
     }
     marker.current.setAttribute("transform", `translate(${mid.x} ${mid.y}) rotate(${angle}) scale(${1/zoom})`);
   }, [path, end.x, end.y, zoom, orientMarker, hasMarker]);
-  const [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     const element = panel.current;
     const fit = () => {
+      const bounds = handles.current?.getBoundingClientRect();
+      const { offsetWidth: w, offsetHeight: h } = element;
+      if (bounds) {
+        if (bounds.right + w + 20 < innerWidth) element.style.left = bounds.right + 12 + "px";
+        else if (bounds.left > w + 20) element.style.left = bounds.left - w - 12 + "px";
+        else element.style.top = Math.max(8, bounds.top > h + 20 ? bounds.top - h - 12 : bounds.bottom + 12) + "px";
+      }
       if (element.getBoundingClientRect().bottom > innerHeight - 8)
-        element.style.top = Math.max(8, innerHeight - element.offsetHeight - 8) + "px";
+        element.style.top = Math.max(8, innerHeight - h - 8) + "px";
     };
     const observer = new ResizeObserver(fit);
     observer.observe(element);
@@ -88,8 +96,7 @@ export function SelectableEdge({ label, remove, path, transform, fields, childre
     onPointerDown={e => e.stopPropagation()}
     onClick={e => {
       e.stopPropagation();
-      // The motion tool needs the object to keep its curve editor mounted.
-      if (tool !== "motion") dispatch(setSelection([]));
+      dispatch(setSelection([]));
       dispatch(setDesk({ focused: false, inspect: undefined }));
       const popover = panel.current!;
       popover.showPopover();
@@ -100,12 +107,13 @@ export function SelectableEdge({ label, remove, path, transform, fields, childre
     <path ref={stroke} d={path} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke"
       strokeWidth={open ? 2 : 1} strokeDasharray={open ? undefined : "3 3"} pointerEvents="none" />
     <path d={path} fill="none" stroke="transparent" strokeWidth={12} vectorEffect="non-scaling-stroke"
-      pointerEvents={tool && tool !== "connect" && tool !== "constraint" && tool !== "motion" ? "none" : "stroke"} />
+      pointerEvents={tool ? "none" : "stroke"} />
     {path && <g fill="currentColor" pointerEvents="none">
       <circle cx={start.x} cy={start.y} r={2.5/zoom} />
       <circle cx={end.x} cy={end.y} r={2.5/zoom} />
     </g>}
     {hasMarker && <g ref={marker}>{children}</g>}
+    {open && controls && <g ref={handles}>{controls}</g>}
     {createPortal(<div ref={panel} popover="auto" data-animation="true" data-properties="" data-cel-control=""
       onToggle={e => setOpen(e.newState === "open")} onClick={e => e.stopPropagation()}
       className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-60 overflow-auto rounded-lg border border-tray-edge bg-tray p-2 text-xs text-ink shadow-tray">

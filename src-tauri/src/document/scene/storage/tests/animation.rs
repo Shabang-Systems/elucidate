@@ -152,7 +152,12 @@ fn exposed_handles_bindings_morphs_and_custom_curves_survive_reopening() {
         "morphs":[{"from":from,"to":to,"mode":"move","unit":"word","matching":"manual","anchors":[[0,1],[1,0]]}],
         "connect":[{"source":from,"target":to,"property":"x","targetProperty":"y","offset":15,"id":link}]
     });
-    animation["transitions"][after] = json!({"disconnect":[link]});
+    let zero = json!({"x":0,"y":0});
+    animation["transitions"][after] = json!({"disconnect":[link],"changes":{(to):{"motion":{"nodes":[
+        {"at":0,"x":0,"y":0,"incoming":zero,"handle":zero},
+        {"at":0.375,"independent":true,"x":10,"y":-45,"incoming":zero,"handle":{"x":20,"y":3}},
+        {"at":1,"x":0,"y":0,"incoming":zero,"handle":zero}
+    ]}}}});
     let raw = Files::read(&f.0.root).unwrap();
     f.edit(json!({"type":"animate","animation":animation}));
     let updated = Files::read(&f.0.root).unwrap();

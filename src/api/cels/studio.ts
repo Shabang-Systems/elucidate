@@ -3,7 +3,7 @@ import { insertCel } from "./author";
 import { emptyScene, type Scene } from "../scene";
 import { emptyAnimation, type Animation } from "../animation";
 
-export type AnimationTool = "handle" | "constraint" | "connect" | "motion" | "show";
+export type AnimationTool = "connect" | "bend";
 export type Cursor = { owner: string; index: number };
 export type Desk = {
   base: Scene;

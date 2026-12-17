@@ -60,7 +60,7 @@ export function Timeline() {
     strip.current?.querySelector(`[data-cel="${index}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [index, owner, inspect]);
   return <div data-timeline="" {...focus} aria-label={s.timeline} role="group"
-    className="absolute right-3 bottom-6 flex h-[50px] max-w-[calc(100vw-535px)] items-center gap-0.5 rounded-xl border border-tray-edge bg-tray p-1 text-xs text-ink shadow-tray transition-colors data-[shortcut-active=true]:border-scope-focus max-[865px]:right-auto max-[865px]:left-1/2 max-[865px]:w-max max-[865px]:-translate-x-1/2 max-[865px]:max-w-[calc(100vw-24px)]">
+    className="absolute right-3 bottom-6 flex h-[50px] max-w-[calc(100vw-332px)] items-center gap-0.5 rounded-xl border border-tray-edge bg-tray p-1 text-xs text-ink shadow-tray transition-colors data-[shortcut-active=true]:border-scope-focus max-[865px]:right-auto max-[865px]:left-1/2 max-[865px]:w-max max-[865px]:-translate-x-1/2 max-[865px]:max-w-[calc(100vw-24px)]">
     {scope && <span className="absolute bottom-full left-1 mb-1 text-[11px] font-medium text-control-muted">{s.group}</span>}
     <button className={button} aria-label={playing ? s.pause : s.play} disabled={!frames.length} onClick={play}>
       {playing ? <Pause size={15} /> : <Play size={15} />}

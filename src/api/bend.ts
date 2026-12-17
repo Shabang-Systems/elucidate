@@ -2,7 +2,7 @@ import { incoming, lineTip, type Knot } from "./path";
 import type { Point } from "./scene";
 
 // Locate the grabbed point once, in world space. The two end anchors stay fixed.
-export function beginBend(nodes: Knot[], closed: boolean, start: Point) {
+function nearestSegment(nodes: Knot[], closed: boolean, start: Point) {
   let best = Infinity, first = 0, t = 0.5;
   const segments = closed ? nodes.length : nodes.length - 1;
   for (let i = 0; i < segments; i++) {
@@ -29,6 +29,11 @@ export function beginBend(nodes: Knot[], closed: boolean, start: Point) {
     const v = nearest === 0 ? sample / 24 : (lo + hi) / 2, gap = distance(v);
     if (gap < best) { first = i; t = v; best = gap; }
   }
+  return { first, t };
+}
+
+export function beginBend(nodes: Knot[], closed: boolean, start: Point) {
+  const { first, t } = nearestSegment(nodes, closed, start);
   const second = (first + 1) % nodes.length;
   const a = nodes[first], b = nodes[second];
   const out = b.straight ? undefined : a.handle;
@@ -48,4 +53,47 @@ export function beginBend(nodes: Knot[], closed: boolean, start: Point) {
     next[second] = { ...b, straight: undefined, incoming: shift(into, q) };
     return next;
   };
+}
+
+// De Casteljau subdivision. Preserve the preceding segment even when its
+// incoming tangent was implicitly mirrored from this segment's handle.
+export function splitSegment(nodes: Knot[], closed: boolean, point: Point) {
+  const { first, t } = nearestSegment(nodes, closed, point);
+  if (t < 0.001 || t > 0.999) return;
+  const second = (first + 1) % nodes.length;
+  const a = nodes[first], b = nodes[second];
+  const mix = (a: Point, b: Point) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const diff = (a: Point, b: Point) => ({ x: a.x - b.x, y: a.y - b.y });
+  const out = b.straight ? undefined : a.handle;
+  const into = b.straight ? undefined : incoming(b);
+  const c = { x: a.x + (out?.x ?? 0), y: a.y + (out?.y ?? 0) };
+  const d = { x: b.x + (into?.x ?? 0), y: b.y + (into?.y ?? 0) };
+  const ac = mix(a,c), cd = mix(c,d), db = mix(d,b);
+  const left = mix(ac,cd), right = mix(cd,db), anchor = mix(left,right);
+  const next = nodes.slice();
+  if (out || into) {
+    next[first] = { ...a, incoming: incoming(a) ?? { x: 0, y: 0 }, handle: diff(ac,a) };
+    next[second] = { ...b, incoming: diff(db,b) };
+    next.splice(first + 1, 0, { ...anchor, incoming: diff(left,anchor), handle: diff(right,anchor) });
+  } else next.splice(first + 1, 0, { ...anchor, straight: b.straight });
+  return { nodes: next, first, t };
+}
+
+export function pullAnchor(split: NonNullable<ReturnType<typeof splitSegment>>, end: Point, constrain: boolean) {
+  const nodes = split.nodes.slice();
+  const index = split.first + 1;
+  const anchor = nodes[index];
+  const tip = lineTip(anchor, end, constrain);
+  nodes[index] = { x: anchor.x, y: anchor.y, handle: { x: tip.x - anchor.x, y: tip.y - anchor.y } };
+  const after = (index + 1) % nodes.length;
+  if (nodes[after].straight) nodes[after] = { ...nodes[after], straight: undefined };
+  return nodes;
+}
+
+export function beginStroke(nodes: Knot[], closed: boolean, start: Point, pull: boolean) {
+  const insert = pull ? splitSegment(nodes, closed, start) : undefined;
+  const move = insert
+    ? (end: Point, shift: boolean) => pullAnchor(insert, end, shift)
+    : beginBend(nodes, closed, start);
+  return { start, insert, move };
 }

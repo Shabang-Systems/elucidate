@@ -42,13 +42,18 @@ Use **Select** to edit the object's position, size, rotation, appearance, text, 
 
 Rotations and arc start angles take the shortest turn. To turn farther than 180°, add an intermediate keyframe. Lines and arrows interpolate their length and direction. If one endpoint stays put, the line turns around it.
 
-Drag a property diamond into empty space to expose a control on the canvas. Drag it to another compatible diamond or object to drive that property. Click a faint link or its center icon, then press Delete or choose **Disconnect**. Both objects stay on the canvas. The **Constraint** tool links both position axes with their current offsets. The **Motion path** tool exposes a draggable control point between two poses.
+Drag a property diamond into empty space to expose a control on the canvas. Drag it to another compatible diamond or object to drive that property. Click a faint link or its center icon, then press Delete or choose **Disconnect**. Both objects stay on the canvas. Drop an X or Y diamond on another object to preserve both position offsets. Drop it on a specific diamond to bind only that field.
+
+Click a movement arrow to edit its timing and tangents. With **Bend** (U), click the path to insert a waypoint or drag a segment to bend it. Drag interior anchors and their tangents to refine the curve. The end positions come from the two poses.
+In Design, click a curve with **Bend** (U) to reveal its anchors. Click a segment to add an anchor without changing the curve, or drag the segment to reshape it. **Pen** (P) inserts an anchor directly on an existing stroke when you are not drawing a new path. Enter commits the open path and Escape cancels the current edit.
+
+In either editor, hold **Option** (Mac) or **Alt** (Windows) and drag a segment to create a point with mirrored handles. Hold the same modifier while dragging one handle to separate it from its partner. Double-click an interior anchor to switch between a corner and a smooth point. Shift constrains the drag angle to 45° increments.
 
 Each bulleted item has a blue visibility dot. Click it to show or hide the entire item, including its marker and wrapped lines. The other items keep their positions.
 
 ## Transforming one object into another
 
-On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect objects** and drag from the previous object's position until the destination highlights. Release to link them. Click the line or the link icon at its midpoint to choose the transition method and text units. Easing applies to the entire step. Select **Keep source** to animate a copy.
+On a new cel, switch to **Design**, draw the destination, and switch back to **Animate**. Choose **Connect objects** and drag from the previous object's position until the destination highlights. Release to link them and return to Select. Click the line or the link icon at its midpoint to choose the transition method and text units. Easing applies to that link. Select **Keep source** to animate a copy.
 
 Use **Move** to rearrange text fragments or **Morph** to interpolate outlines. With **Word** and **Content**, Morph keeps matching words together, then pairs replacements in reading order. Choose **Position** to pair words strictly by index. Manual pairs count from 1 in the inspector. Custom text pairs work on words. All object pairs offer the same effects. A text-to-shape connection starts with Crossfade. Choose Morph to interpolate outlines, Move to travel between centers, or Typewriter to erase and reveal in steps.
 

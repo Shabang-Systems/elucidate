@@ -26,6 +26,7 @@ mod group_motion;
 mod interpolate;
 mod line;
 mod links;
+mod motion;
 mod properties;
 mod timing;
 mod validation;
