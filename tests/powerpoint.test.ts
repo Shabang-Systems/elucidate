@@ -326,3 +326,17 @@ test("picture transparency belongs to the placement and edits replace its prior 
   expect(shapePlan({ ...box, content: { kind: "image", src: "assets/example.PNG" } }, 1)?.preset).toBe("rect");
   expect(shapePlan({ ...box, content: { kind: "image", src: "assets/example.webp" } }, 1)).toBeUndefined();
 });
+
+test("each paragraph build targets only rows changed on that click", () => {
+  const xml = node("sld"), slide = page("slide", ["10"]);
+  slide.sheet.items[0].content = { kind: "text", text: "First\nSecond\nThird" };
+  const steps = [[0], [1, 2]].map(indices => ({
+    delay: 0, automatic: false, effects: indices.map(paragraph => ({ target: "10", paragraph, show: true, period: 1 })),
+  }));
+  writeBuilds(xml, steps, new Map([["10", 10]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, xml);
+  expect(data.transitions.slide.changes["10"].paragraphs).toEqual([0, 0, 0]);
+  expect(visibilityBuilds(data, "slide")).toEqual(steps);
+  expect(xml.getElementsByTagNameNS("*", "bldP").length).toBe(1);
+});

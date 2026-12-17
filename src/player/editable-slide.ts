@@ -14,12 +14,29 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
       (page.gradient && page.gradient.kind !== "none") ||
       Math.abs(page.width / page.height - first.width / first.height) > 1e-6) return;
   const scale = page.width / 12192000;
-  const targets = new Set(builds?.flatMap(build => build.effects.map(effect => effect.target)));
+  const targets = new Set<string>();
+  const paragraphs = new Map<string, Set<number>>();
+  for (const { effects } of builds ?? []) {
+    for (const { target, paragraph } of effects) {
+      targets.add(target);
+      if (paragraph === undefined) continue;
+      const rows = paragraphs.get(target) ?? new Set<number>();
+      rows.add(paragraph);
+      paragraphs.set(target, rows);
+    }
+  }
   const insertions = [];
   for (const layer of objects) {
     if (!targets.delete(layer.id) && (layer.show === false || layer.opacity === 0)) continue;
     if (!layer.content) return;
     const item = { ...layer, show: true, parent: page.id, content: layer.content, x: layer.x - page.x, y: layer.y - page.y };
+    const rows = paragraphs.get(layer.id);
+    if (rows) {
+      // Only the targeted rows have native timing. A permanently hidden
+      // paragraph must never become visible when the mask is removed.
+      if (item.content.kind !== "text" || item.paragraphs?.some((v, i) => v !== 1 && !rows.has(i))) return;
+      delete item.paragraphs;
+    }
     if (!shapePlan(item, scale)) return;
     insertions.push({ key: layer.id, item });
   }
