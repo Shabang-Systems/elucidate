@@ -37,5 +37,9 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     if (pages.length) connect(data,pages[pages.length-1],page);
     pages.push(page);
   }
+  const last = pages[pages.length - 1];
+  if (last?.transition?.hasAttribute("advTm")) {
+    data.endDelays = { [last.sheet.id]: num(last.transition, "advTm")/1000 };
+  }
   return pages.map(p => p.sheet);
 }

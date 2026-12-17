@@ -24,7 +24,8 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
   if (!route.stagedFade && !morphs.length && (b.opacity ?? 1) === 1 && Object.keys(step.changes).every(id => id === route.to)) {
-    if (route.throughBlack) {
+    if (route.effect) motion.page = { ...route.effect, t };
+    else if (route.throughBlack) {
       // Swap pages at the single fully black midpoint.
       motion.blackout = Math.sin(Math.PI * t) ** 2;
       motion.dissolve = t < .5 ? 0 : 1;

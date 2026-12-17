@@ -633,6 +633,7 @@ impl Scene {
                 }
                 self.animation.sequences.extend(animation.sequences);
                 self.animation.transitions.extend(animation.transitions);
+                self.animation.end_delays.extend(animation.end_delays);
                 self.animation.slide_links.extend(animation.slide_links);
                 self.animation.introduced.extend(animation.introduced);
                 self.prune_groups();

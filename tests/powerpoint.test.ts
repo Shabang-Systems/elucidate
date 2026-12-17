@@ -3,7 +3,7 @@ import { zoomPose } from "../src/api/cels/zoom";
 import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
 import { expect, test } from "bun:test";
-import { emptyAnimation } from "../src/api/animation";
+import { emptyAnimation, slideEffects } from "../src/api/animation";
 import { builds, connect, type Page } from "../src/api/import/timing";
 import { linkProgress, linkTiming, playbackDuration, setLinkTiming } from "../src/api/cels/timing";
 
@@ -450,6 +450,34 @@ test("groups split across unrelated layers preserve the stacking order", () => {
 });
 
 import { presentationTimings, writeTransition } from "../src/player/powerpoint-transitions";
+
+test("native page effects survive both Office branches and the final build keeps its hold", () => {
+  for (const kind of slideEffects) {
+    const animation = structuredClone(emptyAnimation);
+    const attrs: Record<string,string> = {};
+    if (kind === "wheel") attrs.spokes = "4";
+    if (kind === "split") Object.assign(attrs, { dir: "in", orient: "vert" });
+    if (kind === "push") attrs.dir = "d";
+    const transition = node("transition", { "p14:dur": "900" }, node(kind, attrs));
+    connect(animation, page("a", []), page("b", [], transition));
+    animation.sequences.b = [{ id: "build", delay: 0, automatic: false, name: "" }];
+    animation.endDelays = { b: .5 };
+    const deck = { ...emptyScene, order: ["a", "b"], animation };
+    for (const split of [true, false]) {
+      const { pages } = presentationTimings(deck, split);
+      const root = node("sld");
+      expect(writeTransition(root, pages.get(2)!)).toBe(true);
+      const effects = Array.from(root.getElementsByTagNameNS("*", kind));
+      expect(effects).toHaveLength(2);
+      for (const effect of effects) {
+        for (const [key, value] of Object.entries(attrs)) expect(String(effect.getAttribute(key))).toBe(value);
+      }
+      expect(pages.get(2)?.duration).toBe(.9);
+      expect(pages.get(split ? 3 : 2)?.advance).toEqual({automatic: true, delay: .5});
+      if (split) expect(pages.get(2)?.advance).toBeUndefined();
+    }
+  }
+});
 
 test("native slide transitions span split builds, share Morph identities and advance from the source", () => {
   const animation = structuredClone(emptyAnimation);

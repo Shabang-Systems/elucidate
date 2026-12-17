@@ -11,6 +11,8 @@ pub(crate) struct Animation {
     pub start: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ends: Vec<String>,
+    #[serde(default, rename = "endDelays", skip_serializing_if = "HashMap::is_empty")]
+    pub end_delays: HashMap<String, f64>,
     pub sequences: HashMap<String, Vec<Keyframe>>,
     pub introduced: HashMap<String, String>,
     pub transitions: HashMap<String, Transition>,
@@ -26,7 +28,41 @@ pub(crate) struct Keyframe {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum SlideEffectKind {
+    Push,
+    Cover,
+    Pull,
+    Wipe,
+    Split,
+    Blinds,
+    Checker,
+    Comb,
+    Wheel,
+    Strips,
+    Diamond,
+    Plus,
+    Circle,
+    Zoom,
+    Wedge,
+    Newsflash,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct SlideEffect {
+    pub kind: SlideEffectKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dir: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub orient: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spokes: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct SlideLink {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<SlideEffect>,
     pub from: String,
     pub to: String,
     #[serde(default, rename = "throughBlack", skip_serializing_if = "std::ops::Not::not")]

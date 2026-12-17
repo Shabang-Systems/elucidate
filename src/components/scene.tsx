@@ -1,7 +1,8 @@
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { usePdfLayers } from "./media/pdf-layer";
-import type { Change, Morph, Pose, Timing } from "../api/animation";
+import { PageTurn } from "./cels/page-turn";
+import type { SlideEffect, Change, Morph, Pose, Timing } from "../api/animation";
 import type { ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
 import { memo, useId, type CSSProperties } from "react";
@@ -13,6 +14,7 @@ export type Item = Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: num
 export type SceneTransition = {
   before: Item[];
   after: Item[];
+  page?: SlideEffect & { t: number };
   dissolve?: number;
   blackout?: number;
   progress: number;
@@ -37,6 +39,9 @@ export type Translation = CSSProperties & { "--drag-x": string; "--drag-y": stri
 
 export default memo(function Scene({ items, copying, movingIds, ...props }: SceneProps) {
   const fade = props.transition;
+  if (fade?.page) return <PageTurn box={fade.after[0]} effect={fade.page}
+    before={<SceneLayer items={fade.before} zoom={props.zoom} ghost />}
+    after={<SceneLayer items={fade.after} zoom={props.zoom} ghost />} />;
   if (fade?.dissolve !== undefined) {
     if (fade.blackout !== undefined) {
       const page = fade.dissolve ? fade.after : fade.before;

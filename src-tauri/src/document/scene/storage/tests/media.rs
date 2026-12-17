@@ -187,6 +187,7 @@ fn local_import_fixture() {
     }
     for actual in [&source.animation, &scene.animation] {
         assert_eq!(actual.sequences, expected.sequences);
+        assert_eq!(actual.end_delays, expected.end_delays);
         assert_eq!(actual.slide_links, expected.slide_links);
         for (id, step) in &expected.transitions {
             assert_eq!(&actual.transitions[id], step, "transition {id}");

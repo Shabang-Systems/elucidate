@@ -17,6 +17,8 @@ pub(super) struct Warp {
     start: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     ends: Vec<String>,
+    #[serde(default, rename = "endDelays", skip_serializing_if = "Vec::is_empty")]
+    end_delays: Vec<(String, f64)>,
     transitions: Vec<(String, Entry)>,
     #[serde(default, rename = "slideLinks", skip_serializing_if = "Vec::is_empty")]
     slide_links: Vec<(String, Route)>,
@@ -101,11 +103,14 @@ impl From<&Document> for Warp {
             }
         }
         slide_links.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut end_delays: Vec<_> = animation.end_delays.clone().into_iter().collect();
+        end_delays.sort_by(|a, b| a.0.cmp(&b.0));
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         Self {
             version: 1,
             start: animation.start.clone(),
             ends: animation.ends.clone(),
+            end_delays,
             transitions: entries,
             slide_links,
             handles: animation.handles.clone(),
@@ -120,6 +125,7 @@ impl Warp {
                 version: 1,
                 start: None,
                 ends: vec![],
+                end_delays: vec![],
                 transitions: vec![],
                 slide_links: vec![],
                 handles: vec![],
@@ -160,6 +166,7 @@ impl Warp {
         let mut transitions = HashMap::new();
         scene.animation.start = self.start.clone();
         scene.animation.ends = self.ends.clone();
+        scene.animation.end_delays = self.end_delays.iter().cloned().collect();
         scene.animation.slide_links = self
             .slide_links
             .iter()

@@ -5,7 +5,7 @@ import { presentationNode } from "../api/import/insert-shape";
 import { writeTiming } from "../api/import/write-timing";
 import { child } from "../api/import/xml";
 
-type PageTiming = { advance?: SlideLink; duration?: number; morph?: string; black?: boolean };
+type PageTiming = { effect?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; morph?: string; black?: boolean };
 
 // A split build occupies its own physical page. Advance from the last
 // build of the outgoing slide and transition into the first of the next.
@@ -17,6 +17,10 @@ export function presentationTimings(deck: Scene, split: boolean) {
   let page = 0;
   for (const [i, id] of deck.order.entries()) {
     page += 1 + (split ? deck.animation?.sequences[id]?.length ?? 0 : 0);
+    const delay = deck.animation?.endDelays?.[id];
+    if (i === deck.order.length - 1 && delay !== undefined) {
+      pages.set(page, { ...pages.get(page), advance: { automatic: true, delay } });
+    }
     const link = routes.get(id + "/" + deck.order[i + 1]);
     if (!link || deck.animation?.ends?.includes(id)) continue;
     const { key, route } = link;
@@ -33,7 +37,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
         names.set(pair.from, name);
         names.set(pair.to, name);
       }
-    }
+    } else timing.effect = route.effect;
     pages.set(page + 1, timing);
   }
   return { pages, names };
@@ -62,6 +66,11 @@ export function writeTransition(root: Element, timing: PageTiming) {
         const morph = xml.createElementNS(morphNamespace, "p159:morph");
         morph.setAttribute("option", timing.morph);
         transition.append(morph);
+      } else if (timing.effect) {
+        const { kind, dir, orient, spokes } = timing.effect;
+        presentationNode(transition, kind, {
+          ...(dir && { dir }), ...(orient && { orient }), ...(spokes && { spokes }),
+        });
       } else presentationNode(transition, "fade", timing.black ? { thruBlk: 1 } : {});
     }
   }

@@ -4,7 +4,7 @@ import { equivalent } from "./equivalent";
 import { child, first } from "./xml";
 
 type EffectEdit = { delay?: number; timing?: Timing };
-type SlideEdit = { advance?: SlideLink; duration?: number; effects: Map<string, EffectEdit> };
+type SlideEdit = { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
 

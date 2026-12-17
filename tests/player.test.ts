@@ -57,6 +57,10 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   const from = [page, { ...page, kind: "object" as const, id: "x" }];
   const to = [page, { ...page, kind: "object" as const, id: "y" }];
   expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBe(.5);
+  const push = { ...route, effect: { kind: "push" as const, dir: "l" } };
+  const { motion } = slideTransition(push, step, from, to, .25);
+  expect(motion.page).toEqual({ kind: "push", dir: "l", t: .25 });
+  expect(motion.dissolve).toBeUndefined();
   const black = { ...route, throughBlack: true };
   for (const t of [0, .2, .45, .5, .55, .8, 1]) {
     const { motion } = slideTransition(black, step, from, to, t);
@@ -68,6 +72,7 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   }
   step.morphs.push({ from: "x", to: "y", mode: "move", matching: "content", unit: "textbox" });
   expect(slideTransition(route, step, from, to, .5).motion.dissolve).toBeUndefined();
+  expect(slideTransition(push, step, from, to, .5).motion.page).toBeUndefined();
 });
 
 test("PowerPoint Morph starts behind the original foreground and lands in the new stack", () => {

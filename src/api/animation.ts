@@ -24,10 +24,21 @@ export type Transition = {
   connect: Connection[];
   disconnect: string[];
 };
-export type SlideLink = { stagedFade?: boolean; throughBlack?: boolean; from: string; to: string; automatic: boolean; delay: number };
+export const slideEffects = [
+  "push", "cover", "pull", "wipe", "split", "blinds", "checker", "comb",
+  "wheel", "strips", "diamond", "plus", "circle", "zoom", "wedge", "newsflash",
+] as const;
+export type SlideEffect = {
+  kind: typeof slideEffects[number];
+  dir?: string;
+  orient?: string;
+  spokes?: number;
+};
+export type SlideLink = { effect?: SlideEffect; stagedFade?: boolean; throughBlack?: boolean; from: string; to: string; automatic: boolean; delay: number };
 export type Animation = {
   start?: string;
   ends?: string[];
+  endDelays?: Record<string, number>;
   slideLinks?: Record<string, SlideLink>;
   sequences: Record<string, Keyframe[]>;
   introduced: Record<string, string>;

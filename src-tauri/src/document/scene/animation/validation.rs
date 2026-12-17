@@ -86,6 +86,9 @@ impl Scene {
         animation
             .handles
             .retain(|h| keys.get(&h.start) == Some(&&h.owner) && in_scope(&h.object, &h.owner));
+        animation.end_delays.retain(|id, delay| {
+            self.slides.contains_key(id) && delay.is_finite() && *delay >= 0.
+        });
         animation.slide_links.retain(|_, link| {
             self.slides.contains_key(&link.from) && self.slides.contains_key(&link.to)
         });

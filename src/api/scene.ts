@@ -71,6 +71,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     Object.assign(animation.sequences, payload.animation.sequences);
     Object.assign(animation.transitions, payload.animation.transitions);
     Object.assign(animation.introduced, payload.animation.introduced);
+    if (payload.animation.endDelays) Object.assign(animation.endDelays ??= {}, payload.animation.endDelays);
     Object.assign(animation.slideLinks ??= {}, payload.animation.slideLinks);
     return;
   }

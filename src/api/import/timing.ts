@@ -1,7 +1,7 @@
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { zoomEffects } from "../cels/zoom";
 import { flightEdges } from "../cels/flight";
-import { entrance, type Animation, type Change, type Keyframe, type Timing } from "../animation";
+import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
@@ -198,8 +198,14 @@ export function connect(data: Animation, from: Page, to: Page) {
   const advance = from.transition;
   const morph = first(to.transition,"morph");
   const fade = first(to.transition, "fade");
+  const kind = slideEffects.find(tag => child(to.transition, tag));
+  const node = kind && child(to.transition, kind);
+  const dir = node?.getAttribute("dir"), orient = node?.getAttribute("orient");
+  const spokes = num(node, "spokes");
   const black = fade?.getAttribute("thruBlk");
   (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,
+    ...(kind && { effect: { kind, ...(dir && { dir }), ...(orient && { orient }),
+      ...(Number.isInteger(spokes) && spokes > 0 && spokes <= 0xffffffff && { spokes }) } }),
     ...(morph ? { stagedFade: true } : {}),
     ...(black === "1" || black === "true" ? { throughBlack: true } : {}),
     automatic: !!advance?.hasAttribute("advTm"),delay:num(advance,"advTm")/1000};
@@ -208,7 +214,7 @@ export function connect(data: Animation, from: Page, to: Page) {
   // by the PowerPoint UI may use a different, explicitly stored duration.
   const speed = to.transition?.getAttribute("spd");
   const duration = num(to.transition, "p14:dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500) / 1000;
-  step.duration = morph || fade ? duration : 0;
+  step.duration = morph || fade || kind ? duration : 0;
   step.ease = morph ? "morph" : step.duration ? "linear" : "cut";
   step.changes[target] = {timing:{ease:step.ease,duration:step.duration}};
   if (!morph) return;
