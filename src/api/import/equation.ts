@@ -2,6 +2,14 @@ import type { Palette } from "./paint";
 import { child } from "./xml";
 
 const math = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+// The same symbols identify Office operators and MathML operator tokens.
+export const operators = new Map([
+  ["∑", "\\sum"], ["∏", "\\prod"], ["∐", "\\coprod"],
+  ["∫", "\\int"], ["∬", "\\iint"], ["∭", "\\iiint"], ["∮", "\\oint"],
+  ["⋃", "\\bigcup"], ["⋂", "\\bigcap"], ["⋁", "\\bigvee"], ["⋀", "\\bigwedge"],
+  ["⨁", "\\bigoplus"], ["⨂", "\\bigotimes"], ["⨀", "\\bigodot"], ["⨄", "\\biguplus"],
+]);
+
 const escaped: Record<string, string> = {
   "\\": "\\backslash{}", "^": "\\hat{}", "~": "\\sim{}", "−": "-",
 };
@@ -38,6 +46,18 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       }
       const color = paint?.palette.paint(drawing, paint.fill);
       return color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + text + "}" : text;
+    }
+    case "nary": {
+      const symbol = value(child(props, "chr"), "∫");
+      const placement = value(child(props, "limLoc"));
+      const limits = placement === "undOvr" ? "\\limits" : placement === "subSup" ? "\\nolimits" : "";
+      const limit = (name: string) => ["1","true","on"].includes(value(child(props, name + "Hide"))) ? "" : arg(name);
+      const lower = limit("sub"), upper = limit("sup");
+      const op = operators.get(symbol) ?? "\\mathop{" + literal(symbol) + "}";
+      const color = paint?.palette.paint(child(child(props, "ctrlPr"), "rPr"), paint.fill);
+      const head = op + limits + (lower ? "_{" + lower + "}" : "") + (upper ? "^{" + upper + "}" : "");
+      const styled = color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + head + "}" : head;
+      return styled + " " + arg("e");
     }
     case "limLow": return "\\underset{" + arg("lim") + "}{" + arg("e") + "}";
     case "limUpp": return "\\overset{" + arg("lim") + "}{" + arg("e") + "}";

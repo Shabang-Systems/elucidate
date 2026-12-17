@@ -1,3 +1,4 @@
+import { operators } from "./equation";
 import { equationLabel, equationLines } from "./equation-lines";
 import { mathML } from "../../../vendor/mathjax/tex.js";
 import { equation } from "../media/math";
@@ -54,6 +55,32 @@ function token(parent: Element, element: Element, format: Format) {
   mathNode(run, "t").textContent = element.textContent;
 }
 
+// Office gives a large operator its own body. MathML places the operand
+// immediately after the operator, sometimes with another operator in between.
+function writeTerm(parent: Element, element: Element, format: Format): Element | undefined {
+  const name = element.localName;
+  const scripted = ["munder","mover","munderover","msub","msup","msubsup"].includes(name);
+  const token = scripted ? element.children[0] : element;
+  const symbol = token?.textContent;
+  if (token?.localName !== "mo" || !symbol || !operators.has(symbol)) {
+    expression(parent, element, format);
+    return;
+  }
+  const lower = ["munder","munderover","msub","msubsup"].includes(name);
+  const upper = ["mover","munderover","msup","msubsup"].includes(name);
+  const op = mathNode(parent, "nary");
+  const props = mathNode(op, "naryPr");
+  mathNode(props, "chr", symbol);
+  if (scripted) mathNode(props, "limLoc", name.startsWith("ms") ? "subSup" : "undOvr");
+  mathNode(props, "subHide", lower ? "0" : "1");
+  mathNode(props, "supHide", upper ? "0" : "1");
+  lettering(mathNode(props, "ctrlPr"), format);
+  const sub = mathNode(op, "sub"), sup = mathNode(op, "sup");
+  if (lower) expression(sub, element.children[1], format);
+  if (upper) expression(sup, element.children[lower ? 2 : 1], format);
+  return mathNode(op, "e");
+}
+
 function expression(parent: Element, element: Element, format: Format) {
   const name = element.localName, children = Array.from(element.children);
   const color = element.getAttribute("mathcolor");
@@ -108,7 +135,8 @@ function expression(parent: Element, element: Element, format: Format) {
     lettering(mathNode(props, "ctrlPr"), format);
     parent = mathNode(fence, "e");
   }
-  for (const part of children) expression(parent, part, format);
+  let slot: Element | undefined;
+  for (const part of children) slot = writeTerm(slot ?? parent, part, format);
 }
 
 export function writeEquation(body: Element, value: Formula) {
@@ -127,11 +155,11 @@ export function writeEquation(body: Element, value: Formula) {
     body.append(paragraph);
     property(paragraph, "pPr", []).setAttribute("algn", align);
     const mixed = hasMath && labels[i].some(Boolean);
-    let math: Element | undefined;
+    let math: Element | undefined, slot: Element | undefined;
     for (const [index, part] of parts.entries()) {
       const label = mixed && labels[i][index];
       if (label) {
-        math = undefined;
+        math = slot = undefined;
         const run = body.ownerDocument.createElementNS(paragraph.namespaceURI, "a:r");
         paragraph.append(run);
         const props = lettering(run, value, "Arial");
@@ -144,7 +172,7 @@ export function writeEquation(body: Element, value: Formula) {
         paragraph.append(wrapper);
         math = mathNode(mixed ? wrapper : mathNode(wrapper, "oMathPara"), "oMath");
       }
-      expression(math, part, value);
+      slot = writeTerm(slot ?? math, part, value);
     }
     property(paragraph, "endParaRPr", ["pPr", "m", "r"]).setAttribute("sz", String(value.size));
   }

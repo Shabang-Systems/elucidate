@@ -20,7 +20,7 @@ To adjust an imported fade, click the connector between slides. An ordinary Powe
 
 To force two shapes to morph, give them the same unique name beginning with `!!` in the PowerPoint Selection Pane. An unmatched forced name keeps a shape separate even if another object occupies the same position. When rebuilding a PPTX, Elucidate writes these names for Morph partners.
 
-On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns.
+On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns. Double-click a sum, product or integral to edit its LaTeX. Use `\limits` to stack the bounds above and below the symbol or `\nolimits` to put them beside it. These export as editable PowerPoint equations.
 
 To adjust artwork in a flipped PowerPoint group, double-click the group and select the child. Rotate it or drag a curve handle directly. Leave the group intact to keep the parent reflection when exporting the edited curve.
 

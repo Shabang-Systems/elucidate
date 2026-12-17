@@ -1567,3 +1567,30 @@ test("native point spacing follows line height and size edits independently of p
     expect(before.getAttribute("val")).toBe("0");
   }
 });
+
+test("native sums and integrals keep nested bodies, bound placement and ordinary scripts", () => {
+  const symbol = (textContent: string) => Object.assign(node("mo"), { textContent });
+  const token = (textContent: string) => Object.assign(node("mi"), { textContent });
+  const body = node("txBody");
+  const root = node("math", {},
+    node("munderover", {}, symbol("∑"), token("i"), token("n")),
+    node("msubsup", {}, symbol("∫"), token("a"), token("b")),
+    node("msub", {}, token("x"), token("i")), symbol("+"),
+    node("mrow", {}, node("munder", {}, symbol("∏"), token("k")), token("y")));
+  writeEquation(body, { root, fill:"#0D1821", size:2800 });
+  const math = body.getElementsByTagNameNS("*","oMath")[0];
+  const ops = math.getElementsByTagNameNS("*","nary");
+  expect(ops.length).toBe(3);
+  expect(ops[0].getElementsByTagNameNS("*","nary")[0]).toBe(ops[1]);
+  const source = latex(math);
+  expect(source).toBe("\\sum\\limits_{i}^{n} \\int\\nolimits_{a}^{b} {x}_{i}+\\prod\\limits_{k} y");
+  expect(mathML(source)).toContain("<munderover>");
+  expect(mathML(source)).toContain("<msubsup>");
+});
+
+test("missing operator properties default to integral and hidden bounds stay hidden", () => {
+  const term = (textContent: string) => Object.assign(node("t"), { textContent });
+  const props = node("naryPr", {}, node("subHide", {"m:val":"on"}));
+  expect(latex(node("nary", {}, props, node("sub", {}, term("x")), node("sup", {}, term("b")),
+    node("e", {}, term("y"))))).toBe("\\int^{b} y");
+});
