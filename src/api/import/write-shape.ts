@@ -1,14 +1,17 @@
+import type { PathContent } from "../path";
+import { writeCurve } from "./curve";
 import type { Lettering } from "./write-text";
 import { writeParagraphs } from "./write-paragraphs";
 import { property, writeFill } from "./write-paint";
 import { child } from "./xml";
 import type { placement } from "./placement";
 
-export type Revision = { box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   const props = child(shape, "spPr");
   if (!props) return false;
+  if (change.curve) writeCurve(props, change.curve);
   if (change.fill) writeFill(props, change.fill);
   if (change.stroke || change.weight !== undefined) {
     const line = property(props, "ln", ["xfrm", "prstGeom", "custGeom", "solidFill", "gradFill", "noFill", "pattFill", "blipFill", "grpFill"]);

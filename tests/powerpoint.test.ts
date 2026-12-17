@@ -256,3 +256,30 @@ test("new artwork is inserted in slide order without renumbering the old animati
   next.objects.behind = { ...item, parent: null };
   expect(slideEdits(original, next, source)).toBeUndefined();
 });
+
+import { readCurve } from "../src/api/import/curve";
+
+test("custom PowerPoint geometry keeps asymmetric tangents and a curved closing edge", () => {
+  const pt = (x: number, y: number) => node("pt", { x: String(x), y: String(y) });
+  const path = node("path", { w: "100", h: "100" },
+    node("moveTo", {}, pt(50, 0)),
+    node("cubicBezTo", {}, pt(75, 25), pt(100, 50), pt(100, 100)),
+    node("lnTo", {}, pt(0, 100)),
+    node("cubicBezTo", {}, pt(0, 25), pt(25, 50), pt(50, 0)),
+    node("close"));
+  const curve = readCurve(path)!;
+  expect(curve.closed).toBe(true);
+  expect(curve.nodes).toHaveLength(3);
+  expect(curve.nodes[0]).toEqual({x:.5,y:0,handle:{x:.25,y:.25},incoming:{x:-.25,y:.5}});
+  expect(curve.nodes[2].straight).toBe(true);
+  expect(readCurve(path, true)!.nodes[0].incoming).toEqual({ x:.25, y:.5 });
+});
+
+test("quadratics convert to cubic tangents without changing the curve", () => {
+  const path = node("path", {w:"10", h:"10"}, node("moveTo", {}, node("pt", {x:"0",y:"0"})),
+    node("quadBezTo", {}, node("pt", {x:"5",y:"10"}), node("pt", {x:"10",y:"0"})));
+  const curve = readCurve(path)!;
+  expect(curve.nodes[0].handle).toEqual({ x: 1/3, y: 2/3 });
+  expect(curve.nodes[1].incoming).toEqual({ x: -1/3, y: 2/3 });
+  expect(readCurve(node("path", {w:"10",h:"10"}, node("arcTo")))).toBeUndefined();
+});

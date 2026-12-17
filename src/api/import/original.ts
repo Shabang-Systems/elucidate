@@ -60,8 +60,9 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     }
   }
   if (!equivalent(previous, content)) {
-    if (previous.kind !== "text" || content.kind !== "text") return false;
-    change.text = content.text;
+    if (previous.kind === "text" && content.kind === "text") change.text = content.text;
+    else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") change.curve = content;
+    else return false;
   }
   if (!address.space) return equivalent([ox, oy, ow, oh, angle], [x, y, width, height, rotation]);
   const box = placement(address.space, before, after);

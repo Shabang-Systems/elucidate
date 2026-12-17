@@ -46,6 +46,11 @@ export function shapePlan(item: Layer, scale: number) {
     box.height = emu(Math.abs(a.y - b.y) * item.height);
     return { change, preset: "line", flipH: a.x > b.x, flipV: a.y > b.y, label: STRINGS.editor.line };
   }
+  if (content.kind === "path") {
+    if (!content.closed) change.fill = transparent;
+    change.curve = content;
+    return { change, preset: "curve", label: STRINGS.editor[content.tool] };
+  }
   if (content.kind !== "text" || !style.typography || style.strokeWidth) return;
   const type = style.typography;
   if (type.transpose || type.mirror?.some(Boolean) || type.casing !== "normal" || (type.bullet && type.bullet !== "none") || type.font.startsWith("pdf:")) return;
@@ -87,10 +92,12 @@ export function insertShape(tree: Element, item: Layer, id: number, scale: numbe
   if (!writeShape(shape, plan.change)) return false;
   if (plan.flipH) child(props, "xfrm")!.setAttribute("flipH", "1");
   if (plan.flipV) child(props, "xfrm")!.setAttribute("flipV", "1");
-  if (plan.preset === "line") {
+  if (item.content.kind === "path") {
     const line = child(props, "ln")!;
-    for (const [tag, cap] of [["headEnd", item.style?.startCap], ["tailEnd", item.style?.endCap]] as const) {
-      if (cap && cap !== "flat") property(line, tag, ["noFill", "solidFill", "headEnd"]).setAttribute("type", cap === "dot" ? "oval" : cap);
+    const start = item.style?.startCap ?? "round", end = item.style?.endCap ?? "round";
+    line.setAttribute("cap", start === "square" || end === "square" ? "sq" : start === "round" || end === "round" ? "rnd" : "flat");
+    for (const [tag, cap] of [["headEnd", start], ["tailEnd", end]] as const) {
+      if (cap !== "flat" && cap !== "round" && cap !== "square") property(line, tag, ["noFill", "solidFill", "headEnd"]).setAttribute("type", cap === "dot" ? "oval" : cap);
     }
   }
   return true;

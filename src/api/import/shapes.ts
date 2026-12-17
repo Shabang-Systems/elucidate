@@ -1,4 +1,5 @@
 import { defaultCircle, transparent, type Cap } from "../style";
+import { readCurve } from "./curve";
 import { fitPath } from "../path";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
@@ -20,15 +21,21 @@ export function shapeLayer(node: Element, box: Box, palette: Palette, scale: num
     style.gradient = {kind:"vertical",color:colors[colors.length-1] ?? fill};
   }
   const {x,y,width,height} = box;
-  if (node.localName === "cxnSp" || preset === "line") {
+  const paths = child(child(props, "custGeom"), "pathLst")?.children;
+  if (paths?.length === 1 || node.localName === "cxnSp" || preset === "line") {
     const xfrm = child(props,"xfrm");
     const h = num(xfrm,"flipH"), v = num(xfrm,"flipV");
     const cap = (key:string):Cap => {
       const name = child(line,key)?.getAttribute("type");
+      if (!name || name === "none") return line?.getAttribute("cap") === "rnd" ? "round" : line?.getAttribute("cap") === "sq" ? "square" : "flat";
       return name === "oval" ? "dot" : name === "triangle" || name === "diamond" || name === "arrow" ? name : "flat";
     };
-    return {...fitPath("line", [{x:x+h*width,y:y+v*height},{x:x+(1-h)*width,y:y+(1-v)*height}],false),
-      style:{...style,startCap:cap("headEnd"),endCap:cap("tailEnd")}};
+    const ends = { ...style, startCap: cap("headEnd"), endCap: cap("tailEnd") };
+    if (paths?.length === 1) {
+      const content = readCurve(paths[0], !!h, !!v);
+      if (content) return { ...box, style: ends, content };
+    } else return {...fitPath("line", [{x:x+h*width,y:y+v*height},{x:x+(1-h)*width,y:y+(1-v)*height}],false),
+      style:ends};
   }
   if (fill === transparent && !strokeWidth && !style.gradient) return;
   if (preset === "ellipse") {
