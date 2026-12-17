@@ -65,6 +65,8 @@ Select a slide border and enable **Page number**. The resulting text object can 
 
 ## Property controls
 
+In Design or Animate, click **−** in the upper-right corner of the properties tray to hide the controls and keep your selection. Click the remaining dot to reopen the tray. Selecting a different object opens its controls.
+
 ### Placement and alignment
 
 X and Y set position. Width and height set dimensions. Rotation uses degrees and opacity uses percent. Click a number to type or drag it horizontally. Hold Shift for fine adjustment. Align one item to its slide or several to the selection. For items inside a frame, sizing rules govern the box. A slide selection exposes opacity separately from the background.

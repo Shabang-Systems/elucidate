@@ -5,7 +5,7 @@ import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
 import { LayoutFields } from "./layout";
 import { ArcFields } from "./arc";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { editScene, previewLayout, previewStyle } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { hasCaps, hasFill, mixedKeys, savedStyle, styleChanges, type StylePatch } from "../../api/selection-style";
@@ -18,19 +18,35 @@ import { PaintFields } from "./paint";
 import { TextFormatFields } from "./text-format";
 import { TypographyFields } from "./typography";
 
+function PropertyTray({ children }: { children: ReactNode }) {
+  const scope = useShortcutScope("properties", { activate: "hover" });
+  const [collapsed, setCollapsed] = useState(false);
+  const label = collapsed ? STRINGS.properties.expand : STRINGS.properties.collapse;
+  return <aside {...scope} data-properties="" aria-label={STRINGS.properties.title}
+    className="group absolute top-10 right-3 select-none text-xs text-tray-icon">
+    <button type="button" aria-expanded={!collapsed} aria-label={label} title={label}
+      className="absolute top-0 right-0 z-10 grid size-6 cursor-pointer place-items-center rounded-full text-control-muted hover:text-tool-active focus-visible:text-tool-active"
+      onClick={() => setCollapsed(!collapsed)}>
+      <span className={`rounded-full bg-current transition-[width,height,color] duration-150 motion-reduce:transition-none ${collapsed ? "size-2 text-tool-active" : "h-0.5 w-3"}`} />
+    </button>
+    <div hidden={collapsed} className="flex max-h-[calc(100dvh-8rem)] w-64 flex-col overflow-hidden rounded-lg border border-tray-edge bg-tray pt-6 shadow-tray transition-colors duration-100 group-data-[shortcut-active=true]:border-scope-focus group-focus-within:border-scope-focus">
+      <div className="grid grid-cols-1 gap-3 overflow-auto overscroll-contain px-3 pb-3">
+        {children}
+      </div>
+    </div>
+  </aside>;
+}
+
 export default function Properties({ ids }: { ids: string[] }) {
   useDocumentFonts();
   const animating = useAppSelector(state => state.studio.enabled);
   const dispatch = useAppDispatch();
-  const scope = useShortcutScope("properties", { activate: "hover" });
   const objects = useAppSelector(state => state.slides.objects);
   const slide = useAppSelector(state => ids.length === 1 && state.slides.slides[ids[0]]);
   const preview = useAppSelector(state => state.slides.viewport.stylePreview);
   const parents = useMemo(() => new Set(ids.map(id => objects[id]?.parent ?? null)), [ids, objects]);
   useEffect(() => () => { dispatch(previewStyle(null)); dispatch(previewLayout(null)); }, [dispatch]);
-  const tray = { ...scope, "data-properties": "", "aria-label": STRINGS.properties.title,
-    className: "absolute top-10 right-3 grid grid-cols-1 max-h-[calc(100dvh-8rem)] w-64 select-none gap-3 overflow-auto overscroll-contain rounded-lg border border-tray-edge bg-tray p-3 text-xs text-tray-icon shadow-tray transition-colors duration-100 data-[shortcut-active=true]:border-scope-focus focus-within:border-scope-focus" };
-  if (slide) return <aside {...tray}><BackgroundField id={ids[0]} /></aside>;
+  if (slide) return <PropertyTray><BackgroundField id={ids[0]} /></PropertyTray>;
   if (!ids.every(id => objects[id])) return null;
   const circles = ids.filter(id => objects[id].content.kind === "circle");
   const saved = ids.map(id => {
@@ -57,7 +73,7 @@ export default function Properties({ ids }: { ids: string[] }) {
     if (!live && Object.keys(styles).length) dispatch(editScene({ type: "setStyle", styles }));
   };
 
-  return <aside {...tray}>
+  return <PropertyTray>
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
     {!animating && <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />}
     <PlacementFields ids={ids} />
@@ -74,5 +90,5 @@ export default function Properties({ ids }: { ids: string[] }) {
     {paths.length > 0 && <CapFields paths={paths} update={update} clearPreview={clearPreview} />}
     <PaintFields clearPreview={clearPreview} parents={parents} values={values} boxes={values.filter(style => style.typography)} fills={fills} update={update} />
     <EffectFields values={values} kinds={ids.map(id => objects[id].content.kind)} update={update} cancel={clearPreview} />
-  </aside>;
+  </PropertyTray>;
 }

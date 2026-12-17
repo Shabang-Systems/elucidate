@@ -108,6 +108,7 @@ export const STRINGS = {
       spaceX: "Distribute horizontal spacing", spaceY: "Distribute vertical spacing",
     },
     arc: "Arc", start: "Start", sweep: "Sweep", ratio: "Ratio",
+    collapse: "Hide properties", expand: "Show properties",
     title: "Properties", typography: "Typography", font: "Font", face: "Style",
     searchFonts: "Search fonts", noFonts: "No matching fonts", fontError: "Unable to read installed fonts",
     browserFonts: ["Arial", "Arial Black", "Avenir Next", "Baskerville", "Calibri", "Cambria", "Courier New", "Georgia", "Helvetica Neue", "Impact", "Menlo", "Palatino", "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana"],
