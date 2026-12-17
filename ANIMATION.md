@@ -73,3 +73,11 @@ Use Connect between two HTML objects, or change the HTML source on a later keyfr
 Linked equations keep shared symbols and interpolate the outlines of changed symbols. Use braces around a local LaTeX color change, such as `{\color{red}x}`.
 
 Select (V) resizes boxes within a group and preserves font sizes and stroke widths. Shift keeps the aspect ratio. Resize (K) scales boxes and styles together. Circles stay round in either tool.
+
+## Presenting a deck
+
+In Design, hover a slide edge and drag its connector to another slide. Click the connection to animate between the source’s final pose and the destination’s initial pose. Mark a starting slide with the triangle or a stopping slide with the square. Without connections, playback follows outline order.
+
+Press **F5** to present. The presenter window shows a timer and the next build. Use **Right** to advance, **Left** to review, **Tab** to cycle outgoing branches, **B** for blackout, **Home** to restart and **Esc** to exit.
+
+**File → Export → HTML** creates an offline player. Open it and start the presentation to request fullscreen and a presenter window. The browser may require popup permission. **PDF** and **PPTX** export the final state of each slide by default. Select **Export each keyframe** for a separate static page per build. See [the storage guide](STORAGE.md) for source preservation and export limits.

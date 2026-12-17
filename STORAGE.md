@@ -1,6 +1,6 @@
 # Editing an Elucidate package
 
-The desktop app currently opens `~/Desktop/test.elucidation` every time. In Finder, choose **Show Package Contents**. In Emacs, open `~/Desktop/test.elucidation/slides.org` directly.
+Choose **New**, **Open**, **Import** or a recent deck on the welcome screen. Each `.elucidation` folder has its own window and undo history. **File → Open** accepts multiple deck folders. To edit the outline, open the deck’s `slides.org` in Emacs. In Finder, use **Show Package Contents** when the folder appears as a package.
 
 ## Start with an outline
 
@@ -161,3 +161,19 @@ The editor uses the original PDF to render intact pages and recover embedded fon
 ## Slide connections
 
 In `warp.lisp`, `:start` is the starting slide UUID and `:ends` lists terminal slide UUIDs. The optional `:slide-links` association list maps a link UUID to `:from` and `:to` slide UUIDs, `:automatic`, `:delay`, and the same transition fields as an ordinary keyframe. Each connection runs from the last pose of its source to the first pose of its destination. Neither pose changes the saved playheads.
+
+## Templates and swatches
+
+Select an object or slide in Design and press **Tab**. Type to filter compatible templates, hover to preview, and press **Enter** to apply one or save a new name. A text template keeps the target’s words. Slide templates include their objects and text. Applying one gives copied children fresh UUIDs.
+
+The library belongs to the deck. An empty `template.lisp` library has the form `(:swatches () :templates ())`. Use **+** in the color picker to save a swatch and right-click a swatch to delete it.
+
+## Import and round trips
+
+**File → Import** appends all pages as a single undoable edit. PDF pages retain their source links. PDF export copies intact pages directly and renders changed pages.
+
+PowerPoint import writes slide and object headings in `slides.org`, appearance in `layout.lisp`, and timing and object links in `warp.lisp`. A click advances one keyframe. Simultaneous appearances share that keyframe. Blink timing stores a total duration in seconds and a repeat count. Morph links join the outgoing and incoming objects.
+
+When importing a PPTX into an empty deck, keep `assets/<first-slide-uuid>.pptx` and the adjacent JSON index. Exporting without separate builds reuses the original package when unchanged. Compatible text replacements update the corresponding XML runs. Changes to slide structure, styles, timing or paragraph count can require a flattened export. The source package may include notes and hidden content. Exporting a preserved package retains those parts.
+
+PowerPoint rendering depends on the available fonts and the supported DrawingML shapes and effects. The importer uses Carlito when a requested font is unavailable. Inspect math, formatting, and transitions before presenting.
