@@ -93,10 +93,21 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   if (!text.trim()) return;
   if (marks.length) type.runs = marks;
-  const { width: measured } = naturalTextSize(text, type);
+  const single = (font === "Carlito" || font === "Calibri") && fontScale === 1 &&
+    !text.includes("\n") && !marks.some(mark => mark.size);
+  const { width: measured, height: line, baseline } = naturalTextSize(text, type, single);
   if (measured > width && (measured < 1.1*width || attr(bodyProps,"wrap") === "none")) {
     area.width = measured + size*.1;
     area.x -= (area.width-width)*(type.align === "center" ? .5 : type.align === "right" ? 1 : 0);
+  }
+  if (baseline !== undefined && measured <= area.width) {
+    // Calibri's Windows ascender and descender are 1950 and 550 per
+    // 2048 units. PowerPoint anchors to the font, CSS to a line box.
+    const ascent = 1950 * size / 2048, descent = 550 * size / 2048;
+    const free = Math.max(0, height - Math.round(line));
+    const fraction = type.vertical === "bottom" ? 1 : type.vertical === "middle" ? .5 : 0;
+    const target = ascent * Math.min(1, type.lineHeight / 120);
+    area.y += target + fraction * (height - descent - target - free) - baseline;
   }
   return {...area,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};
 }

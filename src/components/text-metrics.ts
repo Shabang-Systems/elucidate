@@ -64,15 +64,21 @@ export function renderRuns(parent: HTMLElement, text: string, type: Typography, 
 
 // The browser has the actual system font and fallback glyphs. Preserve trailing
 // spaces and the empty line after a final newline when measuring the draft.
-export function naturalTextSize(text: string, type: Typography) {
+export function naturalTextSize(text: string, type: Typography, withBaseline = false) {
   const span = document.createElement("span");
   span.className = "invisible pointer-events-none fixed top-0 left-0 w-max whitespace-pre";
   Object.assign(span.style, textLayout(type));
   renderRuns(span, text + "\u200b", type);
+  const marker = withBaseline ? document.createElement("span") : undefined;
+  if (marker) {
+    marker.style.display = "inline-block";
+    span.append(marker);
+  }
   document.body.append(span);
-  const { width, height } = span.getBoundingClientRect();
+  const { width, height, top } = span.getBoundingClientRect();
+  const baseline = marker ? marker.getBoundingClientRect().top - top : undefined;
   span.remove();
-  return { width, height };
+  return { width, height, baseline };
 }
 
 export function measureTextSize(text: string, type: Typography): [number, number] {
