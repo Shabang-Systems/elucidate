@@ -271,6 +271,9 @@ impl Scene {
                                 | "bezier"
                         )
                     ) || timing.get("spin").is_some_and(|v| !v.is_boolean())
+                        || timing.get("hue").is_some_and(|v| {
+                            !v.as_f64().is_some_and(|n| (-360.0..=360.).contains(&n))
+                        })
                         || timing.get("rgb").is_some_and(|v| !v.is_boolean())
                         || timing
                             .get("temporaryOpacity")

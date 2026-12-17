@@ -846,3 +846,27 @@ fn office_rgb_tracks_hold_color_and_release_transparency() {
     assert_eq!(at(2, 0.5)["opacity"], 0.5);
     assert_eq!(at(2, 1.)["opacity"], 1.);
 }
+
+#[test]
+fn complementary_paint_turns_clockwise_and_inherits_the_previous_build() {
+    let (mut scene, [first, second, third]) = demo();
+    for (key, hue) in [(first, 120), (second, -120), (third, 180)] {
+        scene
+            .animation
+            .transitions
+            .entry(key)
+            .or_default()
+            .changes
+            .insert(
+                "a".into(),
+                json!({"timing":{"hue":hue,"ease":"linear","duration":1}}),
+            );
+    }
+    let color = |i, t| {
+        scene.evaluate("s", i, t).unwrap().objects["a"].properties()["style"]["fill"].clone()
+    };
+    assert_eq!(color(1, 1.), "#B13E7C");
+    assert_eq!(color(2, 0.5), "#7CB13E");
+    assert_eq!(color(2, 1.), "#3E7CB1");
+    assert_eq!(color(3, 0.), "#3E7CB1");
+}

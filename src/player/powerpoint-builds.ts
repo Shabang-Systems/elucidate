@@ -16,7 +16,7 @@ import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
-type Effect = Pick<Timing, "temporaryOpacity" | "flash" | "offset" | "cycles" | "autoReverse"> & { target: string; paint?: { attribute: string; color: string }; grow?: Growth; preset?: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
+type Effect = Pick<Timing, "hue" | "temporaryOpacity" | "flash" | "offset" | "cycles" | "autoReverse"> & { target: string; paint?: { attribute: string; color: string }; grow?: Growth; preset?: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
 function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
@@ -60,6 +60,10 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
         ...(timing.autoReverse && {autoReverse:true}) };
+      if (timing.hue !== undefined && Object.keys(change).length === 1) {
+        effects.push({ ...track, group: flights.get(target)?.id, hue: timing.hue });
+        continue;
+      }
       if (timing.temporaryOpacity !== undefined && Object.keys(change).length === 1) {
         effects.push({ ...track, group: flights.get(target)?.id, temporaryOpacity: timing.temporaryOpacity });
         continue;
@@ -157,6 +161,14 @@ function visibility(parent: Element, show: boolean) {
   add(parent, "strVal", { val: show ? "visible" : "hidden" });
 }
 
+function colorCommand(commands: Element, id: number, spid: number, period: number, channel: typeof paintChannels[number], space: "rgb" | "hsl") {
+  const command = add(commands, "animClr", { clrSpc: space, dir: "cw" });
+  const { behavior } = behaviorFor(command, id, spid, period, "hold");
+  if (channel.text) behavior.setAttribute("override", "childStyle");
+  add(add(behavior, "attrNameLst"), "attrName").textContent = channel.attribute;
+  return command;
+}
+
 function setAttributeValue(commands: Element, id: number, spid: number, period: number, name: string, value: string | number, hold: boolean) {
   const set = add(commands, "set");
   const { behavior } = behaviorFor(set, id, spid, period, hold ? "hold" : "remove");
@@ -222,16 +234,23 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         text.add(id);
         clock.setAttribute("grpId", "0");
       }
+      if (effect.hue !== undefined) {
+        clock.setAttribute("presetClass", "emph");
+        clock.setAttribute("presetID", effect.hue === 120 ? "21" : effect.hue === -120 ? "22" : "23");
+        for (const channel of [paintChannels[2], paintChannels[0], paintChannels[1]]) {
+          const command = colorCommand(commands, next++, id, effect.period, channel, "hsl");
+          add(add(command, "by"), "hsl", { h: Math.round(effect.hue * 60000), s: 0, l: 0 });
+        }
+        setAttributeValue(commands, next++, id, effect.period, "fill.type", "solid", true);
+        continue;
+      }
       if (effect.paint || effect.temporaryOpacity !== undefined) {
         clock.setAttribute("presetClass", "emph");
         const channel = paintChannels.find(c => c.attribute === effect.paint?.attribute);
         if (channel && effect.paint) {
           clock.setAttribute("presetID", String(channel.preset));
           clock.setAttribute("presetSubtype", "2");
-          const command = add(commands, "animClr", { clrSpc: "rgb", dir: "cw" });
-          const { behavior } = behaviorFor(command, next++, id, effect.period, "hold");
-          if (channel.text) behavior.setAttribute("override", "childStyle");
-          add(add(behavior, "attrNameLst"), "attrName").textContent = channel.attribute;
+          const command = colorCommand(commands, next++, id, effect.period, channel, "rgb");
           property(add(command, "to"), "srgbClr", []).setAttribute("val", effect.paint.color.slice(1));
           for (const [name, value] of channel.enable) {
             setAttributeValue(commands, next++, id, effect.period, name, value, true);

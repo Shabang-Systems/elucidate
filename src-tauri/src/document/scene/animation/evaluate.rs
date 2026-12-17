@@ -264,6 +264,9 @@ impl Animation {
                             && patch["rotationTiming"]["autoReverse"] == true)
                             .then(|| target["rotation"].clone());
                         merge(target, patch);
+                        if prev.is_none() {
+                            super::hue::apply(target, &patch["timing"], 1.);
+                        }
                         if let Some(angle) = restore {
                             target["rotation"] = angle;
                         }
@@ -310,6 +313,11 @@ impl Animation {
                     let t = transition.map_or(t, |step| step.progress(id, t, span));
                     let t = change.map_or(t, |patch| super::motion::progress(&patch["motion"], t));
                     let mut sample = mix(old, value, t);
+                    if let Some(patch) = change
+                        && t > 0.
+                    {
+                        super::hue::apply(&mut sample, &patch["timing"], t);
+                    }
                     if let Some(patch) = change
                         && t > 0.
                         && t < 1.

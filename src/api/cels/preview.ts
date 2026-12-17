@@ -1,3 +1,4 @@
+import { rotateHue } from "./hue";
 import { libraryEdit } from "../templates";
 import { solveWidgets } from "./solve";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -49,6 +50,14 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
       if (!objects[id]) continue;
       const start = objects[id];
       const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb) };
+      if (_timing?.hue && item.style && p > 0) {
+        // Office's complementary presets both travel clockwise, even for a negative endpoint.
+        const turn = ((_timing.hue + 360) % 360) * p;
+        const { fill, stroke, typography } = item.style;
+        item.style = { ...item.style, fill: rotateHue(fill, turn), stroke: rotateHue(stroke, turn) };
+        if (typography?.runs) item.style.typography = { ...typography, runs: typography.runs.map(run =>
+          run.fill ? { ...run, fill: rotateHue(run.fill, turn) } : run) };
+      }
       if (_timing?.temporaryOpacity !== undefined && p > 0 && p < 1) {
         item.opacity = (start.opacity ?? 1) * _timing.temporaryOpacity;
       }

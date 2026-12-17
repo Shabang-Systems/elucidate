@@ -7,8 +7,8 @@ export function labeledShapes(items: Insertion[], builds: Build[]) {
   const members = new Map<string, Set<string>>();
   const separate = new Set<string>();
   for (const {effects} of builds) {
-    for (const {target, group, temporaryOpacity, paint} of effects) {
-      if (temporaryOpacity !== undefined && group) {
+    for (const {target, group, temporaryOpacity, paint, hue} of effects) {
+      if ((temporaryOpacity !== undefined || hue !== undefined) && group) {
         const ids = members.get(group) ?? new Set<string>();
         ids.add(target);
         members.set(group, ids);

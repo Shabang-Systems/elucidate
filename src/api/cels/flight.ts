@@ -26,7 +26,7 @@ export function flightGroups(items: FlightLayer[], changes: Record<string, Chang
   const signatures = new Map<string, string>();
   for (const [id, patch] of Object.entries(changes)) {
     const name = patch.show ? patch.appear : patch.disappear;
-    if (patch.timing?.temporaryOpacity !== undefined) signatures.set(id, JSON.stringify(["opacity", patch.timing]));
+    if (patch.timing?.temporaryOpacity !== undefined || patch.timing?.hue !== undefined) signatures.set(id, JSON.stringify(["paint", patch.timing]));
     else if (name && (flightEdges[name] || zoomEffects[name] || objectEffects[name])) signatures.set(id, JSON.stringify([patch.show, name, patch.timing]));
   }
   if (!signatures.size) return targets;

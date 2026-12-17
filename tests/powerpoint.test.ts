@@ -1240,3 +1240,21 @@ test("PowerPoint emphasis targets shape paint, label paint and temporary opacity
   expect(result?.slice(0,3)).toEqual(steps);
   expect(result?.[3].effects.map(e => e.temporaryOpacity)).toEqual([.5,.5]);
 });
+
+import { rotateHue } from "../src/api/cels/hue";
+
+test("complementary and contrasting colors preserve relative hue on native round trips", () => {
+  const steps = [120,-120,10842353/60000].map(hue => ({
+    automatic:false, delay:0, effects:[{target:"9",period:1000,hue}],
+  }));
+  const root = node("sld");
+  writeBuilds(root,steps,new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,page("s",["9"]),root);
+  expect(nativeBuilds(data,"s")).toEqual(steps);
+  expect(root.getElementsByTagNameNS("*","animClr")).toHaveLength(9);
+  expect(data.transitions.s?.changes["9"]).toBeUndefined();
+  expect(rotateHue("#3E7CB1",120)).toBe("#B13E7C");
+  expect(rotateHue("#B13E7C80",240)).toBe("#3E7CB180");
+  expect(rotateHue("#FFFFFF",120)).toBe("#FFFFFF");
+});

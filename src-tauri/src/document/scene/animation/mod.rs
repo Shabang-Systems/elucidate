@@ -87,6 +87,7 @@ mod contour;
 mod copies;
 mod evaluate;
 mod group_motion;
+mod hue;
 mod interpolate;
 mod line;
 mod links;

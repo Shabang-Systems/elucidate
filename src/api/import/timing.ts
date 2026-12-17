@@ -69,7 +69,8 @@ export function builds(data: Animation, page: Page, root: Element) {
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
-    const transform = !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
+    const hsl = kind === "emph" && [21,22,23].includes(num(node, "presetID")) ? child(child(color, "by"), "hsl") : undefined;
+    const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
     const reverse = transform && ["1","true"].includes(node.getAttribute("autoRev") ?? "");
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
     const preset = num(node,"presetID");
@@ -79,6 +80,13 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
     if (transform && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
     if (reverse) travel.autoReverse = true;
+    if (hsl) {
+      const hue = num(hsl, "h") / 60000;
+      for (const {id} of layers) {
+        step.changes[id] = combineEffect(step.changes[id], {timing: {...travel, hue}});
+      }
+      continue;
+    }
     if (channel) {
       const paint = page.drawing.palette.paint(child(color, "to"), "");
       if (!paint) throw new Error("invalid_animation_color");
