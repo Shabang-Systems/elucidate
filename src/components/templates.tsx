@@ -35,7 +35,7 @@ export function Templates({ id }: { id: string }) {
   const root = preview.find(item => item.id === id);
   const close = () => {
     dialog.current?.close();
-    dispatch(showTemplates(false));
+    dispatch(showTemplates(null));
     const saved = origin.current;
     if (saved?.field.isConnected) {
       saved.field.focus({ preventScroll: true });

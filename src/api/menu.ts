@@ -74,7 +74,7 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       await item.insert(join, 3);
       await item.insert({ text: STRINGS.templates.title, action: () => {
         const { slides, studio } = store.getState();
-        if (!studio.enabled && slides.viewport.selection.ids.length === 1) store.dispatch(showTemplates(true));
+        if (!studio.enabled && slides.viewport.selection.ids.length === 1) store.dispatch(showTemplates(slides.viewport.selection.ids[0]));
       } }, 4);
       await item.insert(await groupItem("group"), 5);
       await item.insert(await groupItem("ungroup"), 6);

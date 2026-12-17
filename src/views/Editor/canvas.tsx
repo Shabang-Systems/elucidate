@@ -176,6 +176,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
       {warming && <span role="progressbar" className="pointer-events-none absolute right-4 top-12 z-20 size-3.5 animate-spin rounded-full border-[1.5px] border-tray-edge border-t-tool-active" />}
       <div
         ref={target}
+        data-editor-canvas
         {...focus}
         {...connect}
         onContextMenu={menu.open}

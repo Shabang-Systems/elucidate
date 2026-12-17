@@ -31,7 +31,7 @@
 | P · U | Pen · Bend |
 | T · M | Text · Math |
 | E · I · D | HTML + CSS · Image · PDF |
-| Tab | Templates for one selected item, including during text editing |
+| Tab | Templates for the selected item, including while typing. With no selection, templates for the slide under the pointer |
 | Mod+G · Mod+Shift+G | Group · Ungroup |
 | Mod+J | Join selected open paths |
 | Delete or Backspace | Delete the selection, including a selected slide’s contents |

@@ -99,4 +99,4 @@ Open a color chip for HEX, RGB, HSV and HSL. **Transparent** removes visible pai
 
 ### Templates
 
-**Tab** with one selected item opens the deck’s templates. Type to filter, hover to preview and press Enter to apply. Entering an unused name creates a template. Slide templates carry their children and animations. Escape dismisses the menu and returns to the editor.
+Press **Tab** to open templates for the selected item. With nothing selected, point anywhere inside a slide and press **Tab** to open its slide templates. Type to filter, hover to preview and press Enter to apply. Entering an unused name creates a template. Slide templates carry their children and animations. Escape dismisses the menu and returns to the editor.

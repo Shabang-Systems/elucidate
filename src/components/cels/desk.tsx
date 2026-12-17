@@ -66,6 +66,13 @@ export function useDesk() {
       dispatch(restoreCamera({ x, y, zoom }));
     };
   }, [dispatch, enabled, slide]);
+  const slideUnderPointer = (canvasOnly = false) => {
+    const cursor = pointer.current;
+    if (!cursor || (canvasOnly && !document.elementFromPoint(cursor.x, cursor.y)?.closest("[data-editor-canvas]"))) return null;
+    const { slides } = store.getState();
+    const { x, y, zoom } = slides.viewport;
+    return slideAt(slides, { x: (cursor.x - x) / zoom, y: (cursor.y - y) / zoom });
+  };
   const toggle = async () => {
     const { slides, focus } = store.getState();
     if (focus.gesture) return;
@@ -73,9 +80,7 @@ export function useDesk() {
     let owner = slide;
     if (!enabled) {
       const parent = scope && Object.values(slides.objects).find(o => o.groups?.includes(scope))?.parent;
-      const cursor = pointer.current;
-      const hit = cursor && slideAt(slides, { x: (cursor.x - x) / zoom, y: (cursor.y - y) / zoom });
-      const target = hit ?? parent;
+      const target = slideUnderPointer() ?? parent;
       if (target) owner = target;
       else if (isTauri()) owner = await invoke<string | null>("animation_scope", {
         viewport: { x, y, zoom }, width: innerWidth, height: innerHeight,
@@ -101,7 +106,7 @@ export function useDesk() {
     preventDefault: true, enableOnContentEditable: true, enableOnFormTags: ["textbox"],
     ignoreEventWhen: e => e.isComposing || e.defaultPrevented || !!document.querySelector("dialog[open]"),
   });
-  return { toggle, enabled, notice: failed ? s.failed : notice ? s.noSlide : undefined };
+  return { toggle, enabled, slideUnderPointer, notice: failed ? s.failed : notice ? s.noSlide : undefined };
 }
 
 export function AnimationDesk({ toggle }: { toggle: () => void }) {
