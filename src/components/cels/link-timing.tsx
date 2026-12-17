@@ -36,6 +36,7 @@ export function LinkTiming({ id }: { id: string }) {
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const patch = transition?.changes[id];
+  const paint = patch?.style as {fill?: string; stroke?: string; background?: string} | undefined;
   const [spin, setSpin] = useState(false);
   const rotation = spin && patch?.rotationTiming;
   const timing = rotation || linkTiming(transition, id);
@@ -63,6 +64,14 @@ export function LinkTiming({ id }: { id: string }) {
         {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
+    {!rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <span className="text-control-muted">{s.colorSpace}</span>
+      <select className="control" value={timing.rgb ? "rgb" : "oklab"}
+        onChange={event => update({ ...timing, rgb: event.target.value === "rgb" })}>
+        <option value="oklab">{s.oklab}</option>
+        <option value="rgb">{s.rgb}</option>
+      </select>
+    </label>}
     {Object.values(transition?.changes ?? {}).some(c => c.timing?.offset !== undefined || c.rotationTiming?.offset !== undefined) &&
       <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.offset}</span>

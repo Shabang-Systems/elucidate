@@ -138,6 +138,8 @@ export const STRINGS = {
     play: "Play", pause: "Pause", ghosts: "Show shadows",
     group: "Group", frame: "Keyframe", transition: "Transition", textTransition: "Text transition",
     linkLabel: (from, to) => `${from} → ${to}`,
+    emphasis: "Emphasis", noEmphasis: "None", hue: "Hue shift", temporaryOpacity: "Temporary opacity",
+    colorSpace: "Color space", rgb: "RGB", oklab: "Oklab",
     cycles: "Cycles", autoReverse: "Auto-reverse", blinks: "Blinks", delay: "Delay", duration: "Duration", offset: "Offset", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",
     smoothStart: "Smooth start", smoothEnd: "Smooth end",
     eases: { cut: "Cut", linear: "Linear", smooth: "Smooth", morph: "Morph", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", spring: "Spring", bezier: "Bézier" },

@@ -70,3 +70,23 @@ export function toggleParagraph(weights: number[] | undefined, count: number, in
 
 export type Modify = (action: (data: Animation, t: Transition, id: string) => void) => void;
 export type SetChange = (id: string, change: Change) => void;
+
+export type Emphasis = "hue" | "temporaryOpacity" | "blinks";
+
+export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?: number) {
+  const patch = step.changes[id];
+  if (!key || value === undefined) {
+    if (!patch?.timing) return;
+    delete patch.timing.hue;
+    delete patch.timing.temporaryOpacity;
+    delete patch.timing.blinks;
+    if (Object.keys(patch).length === 1 && !step.morphs.some(m => m.to === id)) delete step.changes[id];
+    return;
+  }
+  const { hue, temporaryOpacity, blinks, ...timing } = patch?.timing ?? linkTiming(step, id);
+  if (!patch || timing.ease === "cut") timing.ease = "linear";
+  if (!timing.duration) timing.duration = .6;
+  const change = step.changes[id] ??= {};
+  delete change.unlinked;
+  change.timing = { ...timing, [key]: value };
+}

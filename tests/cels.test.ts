@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { publish, seek, selectAnimation, selectIndex, setDesk, studioReducer } from "../src/api/cels/studio";
 import { emptyAnimation, entrance } from "../src/api/animation";
 import { emptyScene } from "../src/api/scene";
-import { insertCel, removeCel, showAt, splitCel, toggleParagraph } from "../src/api/cels/author";
+import { setEmphasis, insertCel, removeCel, showAt, splitCel, toggleParagraph } from "../src/api/cels/author";
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
 import { eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
@@ -402,4 +402,24 @@ test("the HTML morph consumes Hello even with Show keyed on both endpoints", () 
   expect(previewScene(base, cursor).objects.b.show).toBe(true);
   step.morphs[0].copy = true;
   expect(previewScene(base, cursor).objects.a.show).toBe(true);
+});
+
+test("new objects can use emphasis without a source file and keep independent edits", () => {
+  const data = structuredClone(emptyAnimation);
+  const step = insertCel(data, "s", 0, false, "cue");
+  setEmphasis(step, "a", "temporaryOpacity", .35);
+  expect(linkTiming(step, "a")).toEqual({ease:"linear",duration:.6,temporaryOpacity:.35});
+  const base = { ...document(), animation: data };
+  const cursor = {owner:"s",index:1};
+  expect(previewScene(base, cursor, .5).objects.a.opacity).toBeCloseTo(.35);
+  expect(previewScene(base, cursor).objects.a.opacity ?? 1).toBe(1);
+  setEmphasis(step, "a", "hue", 120);
+  expect(step.changes.a.timing).toEqual({ease:"linear",duration:.6,hue:120});
+  setEmphasis(step, "a");
+  expect(step.changes).toEqual({});
+  step.changes.a = {x:30, timing:{ease:"ease",duration:2,offset:.3}};
+  setEmphasis(step, "a", "blinks", 2);
+  expect(step.changes.a.timing?.blinks).toBe(2);
+  setEmphasis(step, "a");
+  expect(step.changes.a).toEqual({x:30,timing:{ease:"ease",duration:2,offset:.3}});
 });

@@ -1,3 +1,4 @@
+import { EmphasisFields } from "./emphasis-fields";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { Property } from "./property";
@@ -7,7 +8,7 @@ import { toggleParagraph } from "../../api/cels/author";
 const s = STRINGS.animation;
 export function PoseFields({ id }: { id: string }) {
   const item = useAppSelector(state => state.slides.objects[id]);
-  const { change, index } = useCel();
+  const { change, index, link } = useCel();
   const content = item.content;
   const text = content.kind === "text";
   const lines = text ? content.text.split("\n") : [];
@@ -16,6 +17,7 @@ export function PoseFields({ id }: { id: string }) {
   </h2>;
   return <section className="grid gap-2" aria-label={s.properties}>
     {!!index && !text && <AppearanceFields id={id} />}
+    {!!index && !link && <EmphasisFields id={id} />}
     {text && heading}
     {lines.length > 1 && <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>
       <button key={i} aria-label={s.paragraph + " " + (i + 1)} aria-pressed={item.paragraphs?.[i] !== 0}
