@@ -1,3 +1,5 @@
+import { driveField } from "../../api/cels/drive";
+import { connections } from "../../api/animation";
 import { useContext } from "react";
 import { setDesk } from "../../api/cels/studio";
 import { WidgetContext } from "./widget-context";
@@ -15,12 +17,15 @@ import { Lock, LockOpen } from "lucide-react";
 
 export function Property({ id, path, commit }: { id: string; path: string; commit?: (value: number) => void }) {
   const dispatch = useAppDispatch();
-  const { change } = useCel();
+  const { change, data, owner, index } = useCel();
   const item = useAppSelector(state => state.slides.objects[id]);
   const slide = useAppSelector(state => state.slides.slides[id]);
-  const widget = useContext(WidgetContext).get(id);
+  const points = useContext(WidgetContext);
+  const widget = points.get(id);
+  const links = widget ? connections(data,owner,index) : [];
+  const linked = links.some(l => l.factor !== undefined && l.target === id && (l.targetProperty ?? l.property) === path);
   if (widget) return <div className="flex min-w-0 items-center gap-1">
-    <button type="button" data-lock={path} aria-pressed={!!widget.locks[path]}
+    <button type="button" disabled={linked} data-lock={path} aria-pressed={!!widget.locks[path]}
       title={widget.locks[path]?STRINGS.animation.unlock:STRINGS.animation.lock}
       aria-label={(widget.locks[path]?STRINGS.animation.unlock:STRINGS.animation.lock)+" "+labelFor(path)}
       className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-control-muted hover:bg-control aria-pressed:text-tool-active"
@@ -29,9 +34,10 @@ export function Property({ id, path, commit }: { id: string; path: string; commi
     </button>
     <NumericProperty path={path} value={Number(widget[path])} onCancel={() => dispatch(setDesk({widgetDraft:undefined}))}
       update={(n, live) => {
-        const value={ ...widget, [path]: n, locks: { ...widget.locks, [path]: true } };
-        dispatch(setDesk({widgetDraft:live ? {id,value}:undefined}));
-        if (!live) change(id, value);
+        const driven = driveField(points,links,id,path,n);
+        if (!driven) return;
+        dispatch(setDesk({widgetDraft:live ? driven:undefined}));
+        if (!live) change(driven.id, driven.value);
       }} />
   </div>;
   if (!item && !slide) return null;

@@ -167,6 +167,7 @@ impl Scene {
                 || step.connect.iter().any(|c| {
                     (!exists(&c.source) && !widgets.contains(&c.source))
                         || (!exists(&c.target) && !widgets.contains(&c.target))
+                        || c.factor.is_some_and(|f| !f.is_finite() || f == 0.)
                         || c.property.is_empty()
                 })
             {

@@ -19,7 +19,8 @@ impl Connection {
                     }
                 })
             };
-            if !step.connect.contains(self)
+            if self.factor.is_none()
+                && !step.connect.contains(self)
                 && edited(&self.target, self.target_property())
                 && !edited(&self.source, &self.property)
             {
@@ -63,7 +64,7 @@ impl Connection {
             {
                 match source {
                     Value::Number(n) if slot.is_number() => {
-                        *slot = json!(n.as_f64().unwrap() + link.offset)
+                        *slot = json!(n.as_f64().unwrap() * link.factor.unwrap_or(1.) + link.offset)
                     }
                     Value::String(_) if slot.is_string() => *slot = source,
                     Value::Bool(_) if slot.is_boolean() => *slot = source,

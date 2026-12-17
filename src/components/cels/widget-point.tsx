@@ -1,3 +1,5 @@
+import { driveObject } from "../../api/cels/drive";
+import { MeasureConnector } from "./relationship";
 import { useRef, useContext, type PointerEvent } from "react";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setDesk } from "../../api/cels/studio";
@@ -18,11 +20,13 @@ export function WidgetPoint({
   active: boolean;
   select: () => void;
 }) {
-  const { modify, change } = useCel();
+  const { modify, change, data, owner, index } = useCel();
   const widgets = useContext(WidgetContext);
   const dispatch = useAppDispatch();
-  const box = useAppSelector((state) => (value.object ? state.slides.objects[value.object] : undefined));
+  const objects = useAppSelector((state) => state.slides.objects);
+  const box = value.object && objects[value.object];
   const origin = useRef<{ x: number; y: number; point: Widget; others: Widget[] } | undefined>(undefined);
+  const connecting = useAppSelector((state) => state.studio.tool === "connect");
   const measure = value.widget === "measure";
   const drag = (event: PointerEvent, live: boolean) => {
     const from = origin.current;
@@ -30,6 +34,12 @@ export function WidgetPoint({
     const dx = (event.clientX - from.x) / zoom,
       dy = (event.clientY - from.y) / zoom;
     const point = from.point;
+    const driven = driveObject(data, owner, index, objects, { handle: id }, point, { x: dx, y: dy });
+    if (driven) {
+      dispatch(setDesk({ widgetDraft: live ? driven : undefined }));
+      if (!live) change(driven.id, driven.value);
+      return;
+    }
     if (box && point.object && !point.locks.x && !point.locks.y) {
       const pose = fitHandles(box, [...from.others, { ...point, x: point.x + dx, y: point.y + dy }]);
       const value = from.others.length ? pose : { x: pose.x, y: pose.y };
@@ -56,9 +66,10 @@ export function WidgetPoint({
           <circle r={3.25} strokeWidth={1.25} className={active ? "fill-tool-active" : "fill-tray"} />
         </g>
       )}
+      {connecting && measure && !!value.distance && <MeasureConnector id={id} zoom={zoom} />}
       <circle
         r={9}
-        pointerEvents="all"
+        pointerEvents={connecting && measure ? "none" : "all"}
         stroke="none"
         className="cursor-pointer"
         onPointerDownCapture={(e) => {

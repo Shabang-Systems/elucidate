@@ -314,6 +314,7 @@ fn pinned_background_and_linked_paint_survive_sampling_without_changing_the_slid
         .changes
         .insert("s".into(), json!({"background":"#B9314F"}));
     entry.connect.push(Connection {
+        factor: None,
         id: Uuid::new_v4().to_string(),
         source: "s".into(),
         target: "a".into(),

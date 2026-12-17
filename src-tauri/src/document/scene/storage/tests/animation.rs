@@ -350,3 +350,55 @@ fn measured_angle_drives_an_attached_object_through_a_quarter_turn() {
         }
     }
 }
+
+#[test]
+fn linked_mechanisms_keep_their_ratios_during_playback() {
+    let f = Fixture::new();
+    let deck =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/mechanics.elucidation");
+    for file in ["slides.org", "layout.lisp", "warp.lisp", "constraints.lisp"] {
+        std::fs::copy(deck.join(file), f.0.root.join(file)).unwrap();
+    }
+    let session = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(session.issue, None);
+    let scene = &session.history.current().scene;
+    assert_eq!(scene.order.len(), 4);
+
+    for (i, owner) in scene.order.iter().enumerate() {
+        let step = &scene.animation.transitions[owner];
+        let link = &step.connect[0];
+        let endpoint = |measure: &str| {
+            let b = step.changes[measure]["b"].as_str().unwrap();
+            step.changes[b]["object"].as_str().unwrap()
+        };
+        let (a, b) = (endpoint(&link.source), endpoint(&link.target));
+        for (frame, t, fraction) in [(1, 0., 0.), (1, 0.5, 0.5), (1, 1., 1.), (2, 1., 0.)] {
+            let pose = scene.evaluate(owner, frame, t).unwrap();
+            let (first, second) = (&pose.objects[a], &pose.objects[b]);
+            let (actual, expected) = match i {
+                0 => (
+                    [first.height, second.height],
+                    [170. + 320. * fraction, 490. - 320. * fraction],
+                ),
+                1 => (
+                    [first.playback.rotation, second.playback.rotation],
+                    [100. * fraction, -150. * fraction],
+                ),
+                2 => (
+                    [first.playback.rotation, second.playback.rotation],
+                    [-20. + 40. * fraction, 20. - 40. * fraction],
+                ),
+                _ => (
+                    [first.local.y, second.local.y],
+                    [347. + 320. * fraction, 607. - 160. * fraction],
+                ),
+            };
+            for (value, want) in actual.into_iter().zip(expected) {
+                assert!(
+                    (value - want).abs() < 1e-6,
+                    "{owner} frame {frame} at {t}: {actual:?} vs {expected:?}"
+                );
+            }
+        }
+    }
+}

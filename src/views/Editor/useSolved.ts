@@ -19,7 +19,7 @@ export function useSolved(items: Item[], placement: Preview | undefined) {
   return useMemo(() => {
     const { enabled, widgetDraft, progress } = studio;
     if (progress !== undefined || placement?.copying || placement?.source.kind === "slide") return;
-    if (!enabled && !resize && !placement?.source.id) return;
+    if (!enabled && !widgetDraft && !resize && !placement?.source.id) return;
     const next = { ...objects };
     const edits: Record<string, Change> = {};
     if (widgetDraft) {
@@ -69,6 +69,7 @@ export function useSolved(items: Item[], placement: Preview | undefined) {
     // affected slide first, then its nested groups on their displayed clocks.
     const scopes = new Map<string, number>();
     if (enabled) scopes.set(owner, index);
+    else if (widgetDraft?.owner) scopes.set(widgetDraft.owner, position(studio, widgetDraft.owner));
     else
       for (const id of Object.keys(edits)) {
         const obj = objects[id];

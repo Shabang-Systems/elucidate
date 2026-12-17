@@ -87,6 +87,8 @@ pub(crate) struct Connection {
     pub property: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_property: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub factor: Option<f64>,
     pub offset: f64,
 }
 

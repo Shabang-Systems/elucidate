@@ -11,9 +11,9 @@ export function solveWidgets(data: Animation, owner: string, index: number, obje
     const patch = step?.changes[id];
     return patch?.widget ? widgets.get(id)?.locks[path] : field(patch, path) !== undefined;
   };
-  const links = connections(data, owner, index).map((link) => {
+  const pending = connections(data, owner, index).map((link) => {
     const path = link.targetProperty ?? link.property;
-    if (step?.connect.includes(link) || !edited(link.target, path) || edited(link.source, link.property)) return link;
+    if (link.factor !== undefined || step?.connect.includes(link) || !edited(link.target, path) || edited(link.source, link.property)) return link;
     return {
       ...link,
       source: link.target,
@@ -23,6 +23,14 @@ export function solveWidgets(data: Animation, owner: string, index: number, obje
       offset: -link.offset,
     };
   });
+  // Evaluate each source before its followers, as in Connection::solve.
+  const links: typeof pending = [];
+  while (pending.length) {
+    const ready = pending.findIndex(l => !pending.some(other =>
+      other.target === l.source && (other.targetProperty ?? other.property) === l.property));
+    if (ready < 0) break;
+    links.push(...pending.splice(ready, 1));
+  }
   const driven = (id: string, path: string) =>
     links.some((l) => l.target === id && (l.targetProperty ?? l.property) === path);
   const axes = ["x", "y"] as const;
@@ -83,7 +91,7 @@ export function solveWidgets(data: Animation, owner: string, index: number, obje
       const target = widgets.get(link.target);
       if (value === undefined || (!target && !objects[link.target])) continue;
       const obj = target ?? (objects[link.target] = structuredClone(properties(objects[link.target])));
-      assignField(obj, link.targetProperty ?? link.property, typeof value === "number" ? value + link.offset : value);
+      assignField(obj, link.targetProperty ?? link.property, typeof value === "number" ? value * (link.factor ?? 1) + link.offset : value);
     }
     let error = 0;
     for (const id of ordered) {

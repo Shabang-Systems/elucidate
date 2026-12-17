@@ -1,0 +1,45 @@
+import { expect, test } from "bun:test";
+import { emptyAnimation, entrance } from "../src/api/animation";
+import { driveField, driveObject } from "../src/api/cels/drive";
+import { solveWidgets } from "../src/api/cels/solve";
+
+function mechanism() {
+  const data = structuredClone(emptyAnimation);
+  const step = entrance(data, "slide");
+  for (const [i, id] of ["red", "blue", "wheel"].entries()) {
+    const distance = [170, 490, 153][i];
+    const x = i * 100;
+    step.changes[id + "top"] = { widget: "handle", x, y: 0, locks: { x: true, y: true } };
+    step.changes[id + "tip"] = { widget: "handle", x, y: distance, locks: {} };
+    step.changes[id] = {
+      widget: "measure", a: id + "top", b: id + "tip", distance, angle: 90,
+      locks: { distance: id !== "blue", angle: id !== "wheel" },
+    };
+  }
+  step.connect = [
+    { id: "turn", source: "blue", target: "wheel", property: "distance", targetProperty: "angle", factor: -0.5, offset: 245 },
+    { id: "sum", source: "red", target: "blue", property: "distance", factor: -1, offset: 660 },
+  ];
+  return { data, step };
+}
+
+test("pulling either end edits the same channel and propagates through out-of-order links", () => {
+  for (const [handle, y] of [["redtip", 50], ["bluetip", -50]] as const) {
+    const { data, step } = mechanism();
+    const edit = driveObject(data, "slide", 0, {}, { handle }, { x: 0, y: 0 }, { x: 0, y })!;
+    expect(edit.id).toBe("red");
+    step.changes[edit.id] = edit.value;
+    const points = solveWidgets(data, "slide", 0, {});
+    expect(points.get("red")?.distance).toBeCloseTo(220);
+    expect(points.get("blue")?.distance).toBeCloseTo(440);
+    expect(points.get("wheel")?.angle).toBeCloseTo(25);
+  }
+});
+
+test("editing a driven angle inverts the chain and respects the input travel limit", () => {
+  const { data, step } = mechanism();
+  step.changes.red.maximum = 300;
+  const points = solveWidgets(data, "slide", 0, {});
+  expect(driveField(points, step.connect, "wheel", "angle", 25)?.value.distance).toBeCloseTo(220);
+  expect(driveField(points, step.connect, "wheel", "angle", 120)?.value.distance).toBe(300);
+});

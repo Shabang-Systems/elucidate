@@ -1,3 +1,7 @@
+import { createNextState } from "@reduxjs/toolkit";
+import { driveObject } from "../../api/cels/drive";
+import { entrance } from "../../api/animation";
+import { animate, position, selectAnimation, selectOwner, selectIndex, setDesk } from "../../api/cels/studio";
 import { useCallback } from "react";
 import type { Handler } from "@use-gesture/react";
 import { preview } from "../../api/history";
@@ -28,6 +32,7 @@ export function useCanvasDrag(pan: boolean) {
   const world = (px: number, py: number) => ({ x: (px - x) / zoom, y: (py - y) / zoom });
   const clear = useCallback(() => {
     cancel();
+    if (store.getState().studio.widgetDraft) dispatch(setDesk({ widgetDraft: undefined }));
     reset();
     dispatch(previewResize(null));
     dispatch(setMarquee(null));
@@ -189,6 +194,24 @@ export function useCanvasDrag(pan: boolean) {
         cancel();
       } else {
         const constrain = event[SHORTCUTS.components.canvas.constrainMove];
+        const state = store.getState();
+        const slide = item.parent && state.slides.slides[item.parent];
+        const single = !selection.ids.includes(id) || selection.ids.length <= 1;
+        if (slide && item.parent && single && !mode.copying && !event[SHORTCUTS.components.canvas.duplicate]) {
+          const owner = state.studio.enabled ? selectOwner(state) : item.parent;
+          const index = state.studio.enabled ? selectIndex(state) : position(state.studio, owner);
+          const data = selectAnimation(state), cursor = world(left, top);
+          const start = { x: cursor.x - slide.x, y: cursor.y - slide.y };
+          const driven = driveObject(data, owner, index, state.slides.objects, { object: id }, start, movement);
+          if (driven) {
+            dispatch(setDesk({ widgetDraft: drop ? undefined : { ...driven, owner } }));
+            if (drop) dispatch(animate(createNextState(data, draft => {
+              const key = draft.sequences[owner]?.[index - 1]?.id ?? owner;
+              entrance(draft, key).changes[driven.id] = driven.value;
+            })));
+            return mode;
+          }
+        }
         const raw = dragPoint(item, movement, constrain);
         const pointer = dragPoint(world(left, top), movement, constrain);
         mode.copying ||= !store.getState().studio.enabled && event[SHORTCUTS.components.canvas.duplicate];

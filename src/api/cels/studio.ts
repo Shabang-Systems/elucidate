@@ -12,7 +12,7 @@ export type Desk = {
   positions: Record<string, string>;
   draft?: Cursor & { id: string };
   tool?: AnimationTool;
-  widgetDraft?: { id:string; value:import("../animation").Change };
+  widgetDraft?: { owner?:string; id:string; value:import("../animation").Change };
   ghosts: boolean;
   playing: boolean;
   turnSheet?: boolean;

@@ -1,3 +1,4 @@
+import { Relationship } from "./relationship";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { labelFor } from "../../api/cels/handles";
@@ -57,7 +58,7 @@ export function Wires({ items, zoom }: { items: Map<string, Item>; zoom: number 
             t.connect = t.connect.filter(c => c.id !== link.id);
             for (const step of Object.values(a.transitions)) step.disconnect = step.disconnect.filter(id => id !== link.id);
           } else t.disconnect.push(link.id);
-        })} />;
+        })}>{link.factor !== undefined && <Relationship link={link} />}</Edge>;
     })}
     {data.handles.map(h => {
       const item = items.get(h.object);

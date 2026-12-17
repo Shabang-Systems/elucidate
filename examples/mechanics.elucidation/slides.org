@@ -1,0 +1,348 @@
+* Fixed pulley [[file:layout.lisp::96607d5f-9e69-4cc3-ab2a-75547c789c24][layout]]
+:PROPERTIES:
+:ID: 96607d5f-9e69-4cc3-ab2a-75547c789c24
+:END:
+** Text [[file:layout.lisp::75e049bb-a083-4e90-9530-809eb6780462][layout]]
+:PROPERTIES:
+:ID: 75e049bb-a083-4e90-9530-809eb6780462
+:END:
+MECHANICS     /     01
+** Text [[file:layout.lisp::56048656-051f-4cd3-8c2b-18dcebfcb35a][layout]]
+:PROPERTIES:
+:ID: 56048656-051f-4cd3-8c2b-18dcebfcb35a
+:END:
+Fixed pulley
+** Text [[file:layout.lisp::29cb4612-d616-4d0f-b221-6d0d77eeaa70][layout]]
+:PROPERTIES:
+:ID: 29cb4612-d616-4d0f-b221-6d0d77eeaa70
+:END:
+Pull the red weight down.
+** Text [[file:layout.lisp::9ad42844-3aeb-4718-9913-0369881d1942][layout]]
+:PROPERTIES:
+:ID: 9ad42844-3aeb-4718-9913-0369881d1942
+:END:
+The blue weight rises
+** Text [[file:layout.lisp::4d096c66-73a3-40fe-bb68-15d28ecffacd][layout]]
+:PROPERTIES:
+:ID: 4d096c66-73a3-40fe-bb68-15d28ecffacd
+:END:
+by the same distance.
+** Rectangle [[file:layout.lisp::2daa6640-40a9-433f-8d9e-e75a1501f25d][layout]]
+:PROPERTIES:
+:ID: 2daa6640-40a9-433f-8d9e-e75a1501f25d
+:END:
+** Text [[file:layout.lisp::1c570501-c2cb-4a7b-a14b-a813e2ea3769][layout]]
+:PROPERTIES:
+:ID: 1c570501-c2cb-4a7b-a14b-a813e2ea3769
+:END:
+1 : 1
+** Text [[file:layout.lisp::0e4a3e3c-0f03-4588-8f85-be7ff86e2f62][layout]]
+:PROPERTIES:
+:ID: 0e4a3e3c-0f03-4588-8f85-be7ff86e2f62
+:END:
+Distance ratio
+** Circle [[file:layout.lisp::0fe0162b-fb31-4e03-bb18-87eec5cce5f2][layout]]
+:PROPERTIES:
+:ID: 0fe0162b-fb31-4e03-bb18-87eec5cce5f2
+:END:
+** Circle [[file:layout.lisp::a8280a39-f2db-4f6d-89c1-71b7f8b2e0bb][layout]]
+:PROPERTIES:
+:ID: a8280a39-f2db-4f6d-89c1-71b7f8b2e0bb
+:END:
+** Circle [[file:layout.lisp::a3dd530e-da64-423a-a94d-6e2a1c304d0d][layout]]
+:PROPERTIES:
+:ID: a3dd530e-da64-423a-a94d-6e2a1c304d0d
+:END:
+** Circle [[file:layout.lisp::143cf608-af06-4296-8ee5-6a9784d93231][layout]]
+:PROPERTIES:
+:ID: 143cf608-af06-4296-8ee5-6a9784d93231
+:END:
+** Circle [[file:layout.lisp::c29aa1d3-877a-49ef-94bb-8747c5b500d2][layout]]
+:PROPERTIES:
+:ID: c29aa1d3-877a-49ef-94bb-8747c5b500d2
+:END:
+** Path [[file:layout.lisp::85dc2e44-65b4-434e-b577-b65e50aa305e][layout]]
+:PROPERTIES:
+:ID: 85dc2e44-65b4-434e-b577-b65e50aa305e
+:END:
+** Line [[file:layout.lisp::a83a0a3c-3072-44e9-9cce-2ad9259dcc0e][layout]]
+:PROPERTIES:
+:ID: a83a0a3c-3072-44e9-9cce-2ad9259dcc0e
+:END:
+** Rectangle [[file:layout.lisp::f3c85a63-8e55-40a6-b602-265408eb438c][layout]]
+:PROPERTIES:
+:ID: f3c85a63-8e55-40a6-b602-265408eb438c
+:END:
+** Line [[file:layout.lisp::7c575fb0-a347-4f56-b5e9-79963bfd0b13][layout]]
+:PROPERTIES:
+:ID: 7c575fb0-a347-4f56-b5e9-79963bfd0b13
+:END:
+** Rectangle [[file:layout.lisp::fbe5200c-5178-4683-8436-667540723570][layout]]
+:PROPERTIES:
+:ID: fbe5200c-5178-4683-8436-667540723570
+:END:
+** Keyframe: Lift [[file:warp.lisp::67440e8b-78cf-4ecf-9d40-fc6db10c0dfa][warp]] :click:
+:PROPERTIES:
+:ID: 67440e8b-78cf-4ecf-9d40-fc6db10c0dfa
+:END:
+** Keyframe: Return [[file:warp.lisp::6bfeae0e-e4e6-4d9d-afa2-e4610e81a829][warp]] :click:
+:PROPERTIES:
+:ID: 6bfeae0e-e4e6-4d9d-afa2-e4610e81a829
+:END:
+* Gear train [[file:layout.lisp::5c291a8d-4ad0-42ac-bf88-66091a4ef044][layout]]
+:PROPERTIES:
+:ID: 5c291a8d-4ad0-42ac-bf88-66091a4ef044
+:END:
+** Text [[file:layout.lisp::acef194f-164b-49dd-947e-67771af75bda][layout]]
+:PROPERTIES:
+:ID: acef194f-164b-49dd-947e-67771af75bda
+:END:
+MECHANICS     /     02
+** Text [[file:layout.lisp::8757c825-0667-4770-83b4-ec5146550eb9][layout]]
+:PROPERTIES:
+:ID: 8757c825-0667-4770-83b4-ec5146550eb9
+:END:
+Gear train
+** Text [[file:layout.lisp::f87d73ae-3f5c-4ad2-9427-fe36621c7f4d][layout]]
+:PROPERTIES:
+:ID: f87d73ae-3f5c-4ad2-9427-fe36621c7f4d
+:END:
+Turn either gear.
+** Text [[file:layout.lisp::15acd795-d2bd-4a98-9c0f-e42eb5754327][layout]]
+:PROPERTIES:
+:ID: 15acd795-d2bd-4a98-9c0f-e42eb5754327
+:END:
+The smaller gear turns
+** Text [[file:layout.lisp::b06228ad-0fab-41f6-bdb1-b63cd502d502][layout]]
+:PROPERTIES:
+:ID: b06228ad-0fab-41f6-bdb1-b63cd502d502
+:END:
+faster in reverse.
+** Rectangle [[file:layout.lisp::39c09200-2199-43ca-9b8a-034f53698762][layout]]
+:PROPERTIES:
+:ID: 39c09200-2199-43ca-9b8a-034f53698762
+:END:
+** Text [[file:layout.lisp::a888d358-5732-41e4-8cbc-52b593834809][layout]]
+:PROPERTIES:
+:ID: a888d358-5732-41e4-8cbc-52b593834809
+:END:
+24 : 16
+** Text [[file:layout.lisp::184e062d-2752-4439-942e-78d5cb6c6859][layout]]
+:PROPERTIES:
+:ID: 184e062d-2752-4439-942e-78d5cb6c6859
+:END:
+Teeth per gear
+** Path [[file:layout.lisp::c77324e3-d265-4f17-ae0a-442b0c486dae][layout]]
+:PROPERTIES:
+:ID: c77324e3-d265-4f17-ae0a-442b0c486dae
+:END:
+** Circle [[file:layout.lisp::c6c40790-fade-4e42-a02e-2191c7c9116f][layout]]
+:PROPERTIES:
+:ID: c6c40790-fade-4e42-a02e-2191c7c9116f
+:END:
+** Circle [[file:layout.lisp::ccdc4016-4a34-48ce-9f66-8fc432051f8e][layout]]
+:PROPERTIES:
+:ID: ccdc4016-4a34-48ce-9f66-8fc432051f8e
+:END:
+** Circle [[file:layout.lisp::d6206f5c-8864-4d3a-b1dd-b05b02222ba1][layout]]
+:PROPERTIES:
+:ID: d6206f5c-8864-4d3a-b1dd-b05b02222ba1
+:END:
+** Path [[file:layout.lisp::676f20bf-d266-49d0-a738-55aaa351186e][layout]]
+:PROPERTIES:
+:ID: 676f20bf-d266-49d0-a738-55aaa351186e
+:END:
+** Circle [[file:layout.lisp::4f44c3f7-f0d4-4468-bc4b-c2c56367c379][layout]]
+:PROPERTIES:
+:ID: 4f44c3f7-f0d4-4468-bc4b-c2c56367c379
+:END:
+** Circle [[file:layout.lisp::ec9dad98-cf35-4268-9f77-54db91f57b3f][layout]]
+:PROPERTIES:
+:ID: ec9dad98-cf35-4268-9f77-54db91f57b3f
+:END:
+** Circle [[file:layout.lisp::863055be-cd58-4b7d-9359-be0f3370b05b][layout]]
+:PROPERTIES:
+:ID: 863055be-cd58-4b7d-9359-be0f3370b05b
+:END:
+** Keyframe: Drive [[file:warp.lisp::8dd2b175-ef2e-4341-92ba-4829d89f9461][warp]] :click:
+:PROPERTIES:
+:ID: 8dd2b175-ef2e-4341-92ba-4829d89f9461
+:END:
+** Keyframe: Return [[file:warp.lisp::1595cd22-6262-4c13-955b-342139399943][warp]] :click:
+:PROPERTIES:
+:ID: 1595cd22-6262-4c13-955b-342139399943
+:END:
+* Pendulums [[file:layout.lisp::881aa1de-43d9-4d3d-8285-259fb2bf8bee][layout]]
+:PROPERTIES:
+:ID: 881aa1de-43d9-4d3d-8285-259fb2bf8bee
+:END:
+** Text [[file:layout.lisp::661e244a-9d52-4deb-b150-0a5b3ad735e2][layout]]
+:PROPERTIES:
+:ID: 661e244a-9d52-4deb-b150-0a5b3ad735e2
+:END:
+MECHANICS     /     03
+** Text [[file:layout.lisp::ae0e0bc9-4f01-4efb-aaa9-77de891b5bd1][layout]]
+:PROPERTIES:
+:ID: ae0e0bc9-4f01-4efb-aaa9-77de891b5bd1
+:END:
+Pendulums
+** Text [[file:layout.lisp::83be950e-6383-457d-bee5-940947dd3ca9][layout]]
+:PROPERTIES:
+:ID: 83be950e-6383-457d-bee5-940947dd3ca9
+:END:
+Drag either bob.
+** Text [[file:layout.lisp::6f96b57e-cd00-4a29-8268-1fbca47684de][layout]]
+:PROPERTIES:
+:ID: 6f96b57e-cd00-4a29-8268-1fbca47684de
+:END:
+The other follows
+** Text [[file:layout.lisp::82a686cc-f696-448d-9877-f14fd6231e1d][layout]]
+:PROPERTIES:
+:ID: 82a686cc-f696-448d-9877-f14fd6231e1d
+:END:
+in mirror symmetry.
+** Rectangle [[file:layout.lisp::2288109a-ffb6-4278-963a-bf712ff37902][layout]]
+:PROPERTIES:
+:ID: 2288109a-ffb6-4278-963a-bf712ff37902
+:END:
+** Text [[file:layout.lisp::dcbcf418-e232-4143-8836-0866af443518][layout]]
+:PROPERTIES:
+:ID: dcbcf418-e232-4143-8836-0866af443518
+:END:
+1 : −1
+** Text [[file:layout.lisp::30d0df5c-c86c-481d-96c9-9de1ce808f28][layout]]
+:PROPERTIES:
+:ID: 30d0df5c-c86c-481d-96c9-9de1ce808f28
+:END:
+Angular displacement
+** Rectangle [[file:layout.lisp::a56ae184-a4da-4188-b3c0-1f9cd3db4ca1][layout]]
+:PROPERTIES:
+:ID: a56ae184-a4da-4188-b3c0-1f9cd3db4ca1
+:END:
+** Line [[file:layout.lisp::c94d9935-8ee8-4ab4-9056-71697b6b56ff][layout]]
+:PROPERTIES:
+:ID: c94d9935-8ee8-4ab4-9056-71697b6b56ff
+:END:
+** Circle [[file:layout.lisp::e9e94bb4-2385-42e8-bfef-d88757810e47][layout]]
+:PROPERTIES:
+:ID: e9e94bb4-2385-42e8-bfef-d88757810e47
+:END:
+** Circle [[file:layout.lisp::d8704f82-708e-4116-af23-e51cd317b221][layout]]
+:PROPERTIES:
+:ID: d8704f82-708e-4116-af23-e51cd317b221
+:END:
+** Circle [[file:layout.lisp::0afd0c87-19ce-4185-a920-45e80e81aa7a][layout]]
+:PROPERTIES:
+:ID: 0afd0c87-19ce-4185-a920-45e80e81aa7a
+:END:
+** Line [[file:layout.lisp::7280235e-66b1-46a1-838d-6d293cce08c6][layout]]
+:PROPERTIES:
+:ID: 7280235e-66b1-46a1-838d-6d293cce08c6
+:END:
+** Circle [[file:layout.lisp::40fac90b-67e9-4440-b99b-9119499c6ffd][layout]]
+:PROPERTIES:
+:ID: 40fac90b-67e9-4440-b99b-9119499c6ffd
+:END:
+** Circle [[file:layout.lisp::5de7b862-1740-4bb6-b80a-563febbcd84e][layout]]
+:PROPERTIES:
+:ID: 5de7b862-1740-4bb6-b80a-563febbcd84e
+:END:
+** Circle [[file:layout.lisp::142aa967-7b8a-4b27-bb32-393ff103eb2e][layout]]
+:PROPERTIES:
+:ID: 142aa967-7b8a-4b27-bb32-393ff103eb2e
+:END:
+** Keyframe: Drive [[file:warp.lisp::72ae186e-975c-46a7-a98f-4f4cecd6f64b][warp]] :click:
+:PROPERTIES:
+:ID: 72ae186e-975c-46a7-a98f-4f4cecd6f64b
+:END:
+** Keyframe: Return [[file:warp.lisp::1d9a38fd-1d03-47c6-82a6-e9e6e9fcd22f][warp]] :click:
+:PROPERTIES:
+:ID: 1d9a38fd-1d03-47c6-82a6-e9e6e9fcd22f
+:END:
+* Hydraulics [[file:layout.lisp::6d2950aa-2952-4971-8e5c-2ed5e4390b02][layout]]
+:PROPERTIES:
+:ID: 6d2950aa-2952-4971-8e5c-2ed5e4390b02
+:END:
+** Text [[file:layout.lisp::c977923a-b5ed-4e13-b1a7-fd60a9acce40][layout]]
+:PROPERTIES:
+:ID: c977923a-b5ed-4e13-b1a7-fd60a9acce40
+:END:
+MECHANICS     /     04
+** Text [[file:layout.lisp::9c68f211-2609-4734-9ef9-be0851c1c19f][layout]]
+:PROPERTIES:
+:ID: 9c68f211-2609-4734-9ef9-be0851c1c19f
+:END:
+Hydraulics
+** Text [[file:layout.lisp::5196e811-e621-4ecd-98ee-f5443e0f5231][layout]]
+:PROPERTIES:
+:ID: 5196e811-e621-4ecd-98ee-f5443e0f5231
+:END:
+Push either piston.
+** Text [[file:layout.lisp::95de9c52-c20b-49fc-a12f-46b23d905a0b][layout]]
+:PROPERTIES:
+:ID: 95de9c52-c20b-49fc-a12f-46b23d905a0b
+:END:
+Twice the area means
+** Text [[file:layout.lisp::0ce8c62f-4077-47a1-acb7-a27b081b6719][layout]]
+:PROPERTIES:
+:ID: 0ce8c62f-4077-47a1-acb7-a27b081b6719
+:END:
+half the travel.
+** Rectangle [[file:layout.lisp::736e2f1f-388c-448d-988b-51d77063083d][layout]]
+:PROPERTIES:
+:ID: 736e2f1f-388c-448d-988b-51d77063083d
+:END:
+** Text [[file:layout.lisp::dd7427ab-25a0-43d4-a1ab-b14c26bc3d88][layout]]
+:PROPERTIES:
+:ID: dd7427ab-25a0-43d4-a1ab-b14c26bc3d88
+:END:
+1 : 2
+** Text [[file:layout.lisp::524499f0-e661-4234-b0f3-03841ee93061][layout]]
+:PROPERTIES:
+:ID: 524499f0-e661-4234-b0f3-03841ee93061
+:END:
+Piston area
+** Rectangle [[file:layout.lisp::6f5558b3-25f0-4c17-9df1-ce0b0b66d518][layout]]
+:PROPERTIES:
+:ID: 6f5558b3-25f0-4c17-9df1-ce0b0b66d518
+:END:
+** Rectangle [[file:layout.lisp::9d4188c6-c1cb-4900-8294-73adacfdf460][layout]]
+:PROPERTIES:
+:ID: 9d4188c6-c1cb-4900-8294-73adacfdf460
+:END:
+** Rectangle [[file:layout.lisp::d2f1596e-81a2-47ac-b578-bb2fa6077811][layout]]
+:PROPERTIES:
+:ID: d2f1596e-81a2-47ac-b578-bb2fa6077811
+:END:
+** Rectangle [[file:layout.lisp::3df0957c-5353-4457-8c27-31c7267d559c][layout]]
+:PROPERTIES:
+:ID: 3df0957c-5353-4457-8c27-31c7267d559c
+:END:
+** Rectangle [[file:layout.lisp::ae5a7c52-1767-41aa-b40b-63e438cfdd85][layout]]
+:PROPERTIES:
+:ID: ae5a7c52-1767-41aa-b40b-63e438cfdd85
+:END:
+** Rectangle [[file:layout.lisp::5a8e4b78-f10b-46a7-81b5-83504c2834f3][layout]]
+:PROPERTIES:
+:ID: 5a8e4b78-f10b-46a7-81b5-83504c2834f3
+:END:
+** Rectangle [[file:layout.lisp::5ff36f05-0493-41d6-8917-90f351c6f610][layout]]
+:PROPERTIES:
+:ID: 5ff36f05-0493-41d6-8917-90f351c6f610
+:END:
+** Rectangle [[file:layout.lisp::c6d60c3e-0229-4e06-b538-d4d0e3579453][layout]]
+:PROPERTIES:
+:ID: c6d60c3e-0229-4e06-b538-d4d0e3579453
+:END:
+** Rectangle [[file:layout.lisp::cb9e7e54-e9af-42d4-8fc0-284d74fcdce5][layout]]
+:PROPERTIES:
+:ID: cb9e7e54-e9af-42d4-8fc0-284d74fcdce5
+:END:
+** Keyframe: Drive [[file:warp.lisp::b20be5a1-2ce0-47b7-b109-21d1f2b8c615][warp]] :click:
+:PROPERTIES:
+:ID: b20be5a1-2ce0-47b7-b109-21d1f2b8c615
+:END:
+** Keyframe: Return [[file:warp.lisp::55657edc-d123-40f3-a763-cf583a5584a9][warp]] :click:
+:PROPERTIES:
+:ID: 55657edc-d123-40f3-a763-cf583a5584a9
+:END:
