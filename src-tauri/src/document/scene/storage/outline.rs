@@ -2,10 +2,11 @@ use super::diagnostic::excerpt;
 use super::{
     super::animation::Animation,
     Content, Scene,
+    comments::{Comments, commented, ignored},
     keyframes::{Heading, Timeline},
     kind::Kind,
     lists::{self, List},
-    style::Bullet,
+    style::{Bullet, TextRun, markup},
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -44,6 +45,7 @@ pub(super) struct Field {
     pub kind: Kind,
     pub frame: Option<String>,
     pub text: String,
+    pub emphasis: Vec<TextRun>,
     pub bullet: Option<Bullet>,
 }
 
@@ -54,7 +56,7 @@ pub(super) fn check_id(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn heading(line: &str) -> bool {
+pub(super) fn heading(line: &str) -> bool {
     line.starts_with('*') && line.trim_start_matches('*').starts_with(' ')
 }
 
@@ -89,7 +91,7 @@ struct Body<'a> {
 
 fn read_body<'a>(
     source: &'a str,
-    lines: &mut std::iter::Peekable<std::str::Lines<'a>>,
+    lines: &mut std::iter::Peekable<impl Iterator<Item = &'a str>>,
 ) -> Result<Body<'a>, String> {
     let mut timing = Timing::default();
     let mut pdf = None;
@@ -175,10 +177,11 @@ impl Outline {
         if source.trim().is_empty() {
             return Err("slides.org is empty".into());
         }
+        let (active, _) = Comments::split(source)?;
         let mut outline = Self::default();
-        let mut lines = source.lines().peekable();
+        let mut lines = active.iter().copied().peekable();
         while let Some(&line) = lines.peek().filter(|line| !heading(line)) {
-            if !line.trim().is_empty() && !line.starts_with('#') {
+            if !line.trim().is_empty() && !line.trim_start().starts_with('#') {
                 return Err(excerpt("slides.org", source, line, "expected * Title"));
             }
             writeln!(outline.preamble, "{line}").unwrap();
@@ -186,7 +189,7 @@ impl Outline {
         }
         // A plain outline may be saved repeatedly from a buffer that predates
         // ID insertion. Reuse slots only when the whole buffer is anonymous.
-        let plain = !source.lines().any(|line| {
+        let plain = !active.iter().any(|line| {
             line.get(..4)
                 .is_some_and(|key| key.eq_ignore_ascii_case(":ID:"))
         });
@@ -243,6 +246,11 @@ impl Outline {
                 ));
             }
             if let Some(name) = title.strip_prefix("* ") {
+                let name = if commented(name.trim_start_matches(',')) {
+                    name.strip_prefix(',').unwrap_or(name)
+                } else {
+                    name
+                };
                 if timing.appear.is_some() {
                     return Err(excerpt(
                         "slides.org",
@@ -515,7 +523,9 @@ impl Outline {
             let unescaped = text
                 .split('\n')
                 .map(|line| {
-                    if lists::item(line.trim_start_matches(',')).is_some() {
+                    if lists::item(line.trim_start_matches(',')).is_some()
+                        || ignored(line.trim_start_matches(','))
+                    {
                         line.strip_prefix(',').unwrap_or(line)
                     } else {
                         line
@@ -527,7 +537,13 @@ impl Outline {
         } else {
             (text, None)
         };
+        let (text, emphasis) = if kind == Kind::Text {
+            markup::decode(&text)
+        } else {
+            (text, vec![])
+        };
         self.sections.last_mut().unwrap().fields.push(Field {
+            emphasis,
             pdf,
             groups,
             bullet,
@@ -578,9 +594,14 @@ fn write_heading(
     appear: Option<&String>,
     pdf: Option<&String>,
 ) {
+    let quote = if stars == "*" && commented(name.trim_start_matches(',')) {
+        ","
+    } else {
+        ""
+    };
     writeln!(
         out,
-        "{stars} {name} [[file:layout.lisp::{id}][layout]]\n:PROPERTIES:\n:ID: {id}"
+        "{stars} {quote}{name} [[file:layout.lisp::{id}][layout]]\n:PROPERTIES:\n:ID: {id}"
     )
     .unwrap();
     if let Some(key) = appear {
@@ -663,27 +684,42 @@ impl Scene {
                     writeln!(out, "{end}").unwrap();
                 }
                 if let Content::Text { text, .. } = content {
-                    let marker = self.objects[child]
+                    let typography = self.objects[child]
                         .style
                         .as_ref()
-                        .and_then(|style| style.typography.as_ref()?.bullet)
-                        .unwrap_or(Bullet::None);
+                        .and_then(|style| style.typography.as_ref());
+                    let marker = typography.and_then(|t| t.bullet).unwrap_or(Bullet::None);
+                    let marked = typography
+                        .and_then(|t| markup::encode(text, &t.runs).map(|(source, _)| source));
                     let mut counters = Vec::new();
-                    for line in text.split('\n') {
+                    for line in marked.as_deref().unwrap_or(text).split('\n') {
+                        let escape = marked.is_none() && markup::needs_escape(line);
                         if marker != Bullet::None {
                             let body = line.trim_start_matches('\t');
                             let depth = line.len() - body.len();
+                            let quote = if escape { "," } else { "" };
                             if marker == Bullet::Number {
                                 counters.resize(depth + 1, 0usize);
                                 counters[depth] += 1;
-                                writeln!(out, "{}{}. {body}", "   ".repeat(depth), counters[depth])
-                                    .unwrap();
+                                writeln!(
+                                    out,
+                                    "{}{}. {quote}{body}",
+                                    "   ".repeat(depth),
+                                    counters[depth]
+                                )
+                                .unwrap();
                             } else {
-                                writeln!(out, "{}- {body}", "  ".repeat(depth)).unwrap();
+                                writeln!(out, "{}- {quote}{body}", "  ".repeat(depth)).unwrap();
                             }
                             continue;
                         }
-                        if special(line) || lists::item(line.trim_start_matches(',')).is_some() {
+                        if special(line)
+                            || ignored(line.trim_start_matches(','))
+                            || lists::item(line.trim_start_matches(',')).is_some()
+                        {
+                            out.push(',');
+                        }
+                        if escape {
                             out.push(',');
                         }
                         writeln!(out, "{line}").unwrap();

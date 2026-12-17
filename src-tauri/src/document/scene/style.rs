@@ -1,3 +1,4 @@
+pub(super) mod markup;
 use super::{Content, Object};
 use serde::{Deserialize, Serialize};
 
@@ -162,7 +163,7 @@ pub(super) fn valid_color(value: &str) -> bool {
 
 // Half-open UTF-16 offsets correspond to the browser selection. Omitted
 // attributes inherit the box typography even after the base face changes.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Default, Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct TextRun {
     pub(super) start: usize,

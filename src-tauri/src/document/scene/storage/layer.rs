@@ -11,7 +11,7 @@ use crate::document::scene::{
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Default, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Layer {
     #[serde(rename = "pdfIndex")]
@@ -156,6 +156,7 @@ impl Field {
         let mut style = l.style.clone().unwrap_or_else(|| default.clone());
         // Org owns list membership. The layout keeps the chosen glyph.
         if let Some(t) = &mut style.typography {
+            super::style::markup::overlay(&mut t.runs, &self.emphasis);
             t.bullet = match (self.bullet, t.bullet) {
                 (Some(Bullet::Disc), Some(Bullet::None | Bullet::Number) | None) => {
                     Some(Bullet::Disc)

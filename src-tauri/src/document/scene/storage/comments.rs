@@ -1,0 +1,158 @@
+use super::outline::heading;
+use std::{collections::HashMap, fmt::Write};
+
+pub(super) fn commented(title: &str) -> bool {
+    title.split_whitespace().next() == Some("COMMENT")
+}
+
+pub(super) fn ignored(line: &str) -> bool {
+    let line = line.trim_start();
+    line == "#"
+        || line.starts_with("# ")
+        || line.starts_with("#\t")
+        || line.strip_prefix("#+").is_some_and(|key| {
+            key.split_whitespace().next().is_some_and(|k| {
+                k.contains(':')
+                    || k.eq_ignore_ascii_case("begin_comment")
+                    || k.eq_ignore_ascii_case("end_comment")
+            })
+        })
+}
+
+#[derive(Default)]
+pub(super) struct Comments {
+    by_id: HashMap<String, String>,
+    trailing: String,
+    before: HashMap<String, String>,
+    pub inactive: std::collections::HashSet<String>,
+}
+
+impl Comments {
+    pub fn split(source: &str) -> Result<(Vec<&str>, Self), String> {
+        let mut clean = Vec::new();
+        let mut comments = Self::default();
+        let mut lines = source.lines().peekable();
+        let mut current = None;
+        let mut started = false;
+        let mut literal = None;
+        while let Some(line) = lines.next() {
+            let trimmed = line.trim();
+            if let Some(end) = literal {
+                clean.push(line);
+                if trimmed.eq_ignore_ascii_case(end) {
+                    literal = None;
+                }
+                continue;
+            }
+            if heading(line) {
+                let title = line.trim_start_matches('*');
+                let depth = line.len() - title.len();
+                if commented(title) {
+                    let deeper = "*".repeat(depth + 1);
+                    writeln!(comments.trailing, "{line}").unwrap();
+                    while let Some(next) =
+                        lines.next_if(|next| !heading(next) || next.starts_with(&deeper))
+                    {
+                        if next
+                            .get(..4)
+                            .is_some_and(|key| key.eq_ignore_ascii_case(":ID:"))
+                        {
+                            comments.inactive.insert(next[4..].trim().to_owned());
+                        }
+                        writeln!(comments.trailing, "{next}").unwrap();
+                    }
+                    continue;
+                }
+                current = None;
+                started = true;
+            }
+            if trimmed.eq_ignore_ascii_case("#+begin_comment") {
+                let block = comments
+                    .by_id
+                    .entry(current.unwrap_or("").to_owned())
+                    .or_default();
+                writeln!(block, "{line}").unwrap();
+                loop {
+                    let next = lines.next().ok_or_else(|| {
+                        super::diagnostic::excerpt(
+                            "slides.org",
+                            source,
+                            line,
+                            "missing #+end_comment",
+                        )
+                    })?;
+                    writeln!(block, "{next}").unwrap();
+                    if next.trim().eq_ignore_ascii_case("#+end_comment") {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if started && ignored(line) {
+                writeln!(
+                    comments
+                        .by_id
+                        .entry(current.unwrap_or("").to_owned())
+                        .or_default(),
+                    "{line}"
+                )
+                .unwrap();
+                continue;
+            }
+            if trimmed
+                .split_whitespace()
+                .next()
+                .is_some_and(|s| s.eq_ignore_ascii_case("#+begin_src"))
+            {
+                literal = Some("#+end_src");
+            } else if trimmed == r"\begin{equation*}" {
+                literal = Some(r"\end{equation*}");
+            } else if line
+                .get(..4)
+                .is_some_and(|key| key.eq_ignore_ascii_case(":ID:"))
+            {
+                let id = line[4..].trim();
+                current = Some(id);
+                if !comments.trailing.is_empty() {
+                    comments
+                        .before
+                        .entry(id.to_owned())
+                        .or_default()
+                        .push_str(&std::mem::take(&mut comments.trailing));
+                }
+            }
+            clean.push(line);
+        }
+        Ok((clean, comments))
+    }
+
+    // Keep annotations outside the drawer and outside literal source blocks.
+    pub fn restore(&mut self, org: String) -> String {
+        let mut result = String::with_capacity(org.len());
+        let mut id = None;
+        let mut start = 0;
+        for line in org.lines() {
+            if heading(line) {
+                start = result.len();
+            }
+            writeln!(result, "{line}").unwrap();
+            if let Some(key) = line.strip_prefix(":ID: ") {
+                if let Some(subtree) = self.before.remove(key) {
+                    result.insert_str(start, &subtree);
+                }
+                id = Some(key);
+            }
+            if line == ":END:"
+                && let Some(key) = id.take()
+                && let Some(notes) = self.by_id.remove(key)
+            {
+                result.push_str(&notes);
+            }
+        }
+        for notes in self.by_id.values().chain(self.before.values()) {
+            result.push_str(notes);
+        }
+        result.push_str(&self.trailing);
+        result
+    }
+}

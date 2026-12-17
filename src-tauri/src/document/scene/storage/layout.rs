@@ -13,7 +13,7 @@ use std::{collections::HashMap, sync::Arc};
 pub(super) struct Layout {
     version: u8,
     viewport: Viewport,
-    entries: Vec<(String, Layer)>,
+    pub(super) entries: Vec<(String, Layer)>,
 }
 
 impl From<&Document> for Layout {
@@ -52,9 +52,14 @@ impl From<&Document> for Layout {
                 ..Default::default()
             };
             match &o.content {
-                Content::Text {
-                    auto_size: true, ..
-                } => layer.auto_size = Some(true),
+                Content::Text { text, auto_size } => {
+                    layer.auto_size = auto_size.then_some(true);
+                    if let Some(t) = layer.style.as_mut().and_then(|s| s.typography.as_mut())
+                        && let Some((_, runs)) = super::style::markup::encode(text, &t.runs)
+                    {
+                        t.runs = runs;
+                    }
+                }
                 Content::Image { crop, mirror, transpose, .. } => {
                     layer.crop = *crop;
                     layer.mirror = *mirror;
@@ -82,6 +87,13 @@ impl From<&Document> for Layout {
 }
 
 impl Layout {
+    pub fn runs(&self) -> impl Iterator<Item = (&str, &[super::style::TextRun])> {
+        self.entries.iter().filter_map(|(id, layer)| {
+            let runs = &layer.style.as_ref()?.typography.as_ref()?.runs;
+            (!runs.is_empty()).then_some((id.as_str(), runs.as_slice()))
+        })
+    }
+
     // Only recognize a header produced by our own writer. Hand-edited plists
     // with different spacing or key order still go through the full decoder.
     pub(super) fn viewport_prefix(viewport: Viewport) -> Result<String, String> {

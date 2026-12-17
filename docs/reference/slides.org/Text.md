@@ -32,3 +32,28 @@ One box holds the complete multiline body. Use a comma before a literal heading 
 ```
 
 Set `:auto-size t` to grow during editing. A manual resize fixes the box. A supplied style requires [Typography](../types/Typography.md). Use `:style :fill` for glyphs and `:style :background` for the box. Runs use UTF-16 offsets. A body of `{{{page}}}` renders the route number. See [Typography fields](../layout.lisp/Typography.md).
+
+## Inline emphasis
+
+Write emphasis within a line. The same syntax works in paragraphs, explicit text boxes and list items.
+
+```org
+* Forecast
+** Text
+- *Revenue* rose /slightly/.
+  - _April_ exceeded +March+ expectations.
+- *Review /both/ forecasts*
+```
+
+| Markup | Text style |
+| --- | --- |
+| `*Revenue*` | Bold |
+| `/slightly/` | Italic |
+| `_April_` | Underline |
+| `+March+` | Strikethrough |
+
+Start and end on word boundaries. Keep the markers against the text. Nested spans combine their styles. The word “both” in the example is bold and italic. A marker inside a word, as in `file_name_here`, stays literal.
+
+To show the markers themselves, prefix the line with a comma, as in `,Show *stars*`. In a list, put the comma after the bullet and space. The editor adds escapes automatically for literal text.
+
+Ranges in [layout.lisp](../layout.lisp/Typography.md) count the displayed text, excluding emphasis markers. A nested list level contributes one tab. A color or font override can overlap emphasis. Formatting that cannot be written as Org emphasis without changing the selection stays in layout.lisp.

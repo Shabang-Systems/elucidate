@@ -17,3 +17,23 @@ The outline assigns identity, parentage, painting order and introduction time. U
 | Linked or embedded source | [Image](Image.md), [HTML](HTML.md), [Math](Math.md) |
 
 Each heading accepts a [property drawer](Drawers.md). At the same level, later objects paint over earlier ones. Add a star to descend into a Frame or introduce artwork beneath a Keyframe. See [identity and ordering](../storage.md#identity-and-ordering).
+
+## Comments and metadata
+
+A line beginning with `#` followed by whitespace or the end of the line is a comment. Indentation is allowed. A hashtag such as `#forecast` stays visible. A comma before the hash, as in `,# Visible`, quotes a literal comment line.
+
+```org
+* Results
+# Check this figure before presenting.
+#+begin_comment
+These notes can span lines.
+#+end_comment
+** Text
+The visible result
+** COMMENT Alternate caption
+This whole subtree is omitted.
+```
+
+A heading whose first word is `COMMENT` hides its entire subtree through the next heading of the same or a higher level. Keep its IDs to recover object geometry when you uncomment it. Use `* ,COMMENT notes` for a visible slide named “COMMENT notes”.
+
+Metadata lines such as `#+TITLE: Forecast` do not become objects. HTML and LaTeX source blocks retain their contents. Rewriting the outline can move comments next to a property drawer or to the end of the file when no matching ID exists.

@@ -2,6 +2,7 @@ pub(crate) mod assets;
 pub(crate) mod powerpoint;
 pub(crate) use assets::valid_asset;
 pub(crate) mod clipboard;
+mod comments;
 mod constraints;
 mod diagnostic;
 use constraints::Constraints;
@@ -133,7 +134,7 @@ impl Session {
         let layout: Layout = sexp::decode(&raw.lisp)?;
         let mut doc = local.clone();
         let mut notes = raw.notes.clone();
-        let mut org = raw.org.clone();
+        let rewrite;
         let mut warp = raw.warp.clone();
         let disk_constraints = Constraints::read(&raw.constraints)?;
         let mut disk_warp = None;
@@ -162,13 +163,10 @@ impl Session {
                 }
             }
             self.preamble = outline.preamble;
-            if outline.generated || dirty {
-                org = doc.scene.outline(&self.preamble);
-            }
-        } else if !Arc::ptr_eq(&doc.scene, &self.saved.scene)
-            && doc.scene.outline("") != self.saved.scene.outline("")
-        {
-            org = doc.scene.outline(&self.preamble);
+            rewrite = outline.generated || dirty;
+        } else {
+            rewrite = !Arc::ptr_eq(&doc.scene, &self.saved.scene)
+                && doc.scene.outline("") != self.saved.scene.outline("");
         }
         if !external && !doc.scene.note_entries().eq(self.saved.scene.note_entries()) {
             notes = doc.scene.notes_source();
@@ -176,7 +174,32 @@ impl Session {
         if notes.is_empty() && !raw.notes.is_empty() {
             notes = notes::HEADER.into();
         }
-        let output = Layout::from(&doc);
+        let mut output = Layout::from(&doc);
+        // When a layout run becomes Org markup, save both halves together.
+        let rewrite = rewrite || (external && !layout.runs().eq(output.runs()));
+        let mut annotations = comments::Comments::default();
+        if rewrite || raw.org.contains(" COMMENT") {
+            annotations = comments::Comments::split(&raw.org)?.1;
+        }
+        let org = if rewrite {
+            annotations.restore(doc.scene.outline(&self.preamble))
+        } else {
+            raw.org.clone()
+        };
+        if !annotations.inactive.is_empty() {
+            output.entries.extend(
+                layout
+                    .entries
+                    .iter()
+                    .filter(|(id, _)| {
+                        annotations.inactive.contains(id)
+                            && !doc.scene.objects.contains_key(id)
+                            && !doc.scene.slides.contains_key(id)
+                    })
+                    .cloned(),
+            );
+            output.entries.sort_by(|a, b| a.0.cmp(&b.0));
+        }
         let lisp = if layout == output {
             raw.lisp.clone()
         } else {
