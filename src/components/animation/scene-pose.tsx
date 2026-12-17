@@ -17,7 +17,7 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
   if (transition && from && to) {
     const timing = transition.timings?.get(id);
     if (timing?.offset && transition.progress * transition.duration < timing.offset) {
-      return <ScenePose {...props} item={from} />;
+      return <ScenePose {...props} item={transition.changes[id]?.rotationTiming ? { ...from, rotation: item.rotation } : from} />;
     }
     const progress = linkProgress(timing, transition.progress, transition.duration);
     if (timing?.blinks && progress < 1 && (progress * timing.blinks) % 1 < .5) return null;

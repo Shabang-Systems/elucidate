@@ -35,14 +35,23 @@ export function LinkTiming({ id }: { id: string }) {
   const groups = useAppSelector(selectGroups);
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
-  const timing = linkTiming(transition, id);
   const patch = transition?.changes[id];
+  const [spin, setSpin] = useState(false);
+  const rotation = spin && patch?.rotationTiming;
+  const timing = rotation || linkTiming(transition, id);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
-    setLinkTiming(step, id, value, data.slideLinks?.[key]?.to, group ? groups.members.get(group) : undefined);
+    if (rotation) step.changes[id].rotationTiming = value;
+    else setLinkTiming(step, id, value, data.slideLinks?.[key]?.to, group ? groups.members.get(group) : undefined);
   });
   return <>
+    {patch?.rotationTiming && <div className="grid grid-cols-2 gap-1">
+      {[s.transition, s.rotation].map((label, i) =>
+        <button key={label} type="button" aria-pressed={spin === !!i}
+          className="control cursor-pointer aria-pressed:text-tool-active"
+          onClick={() => { setDraft(undefined); setSpin(!!i); }}>{label}</button>)}
+    </div>}
     <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.ease}</span>
       <select className="control cursor-pointer" value={timing.ease}
@@ -54,7 +63,7 @@ export function LinkTiming({ id }: { id: string }) {
         {Object.entries(s.eases).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
-    {Object.values(transition?.changes ?? {}).some(c => c.timing?.offset !== undefined) &&
+    {Object.values(transition?.changes ?? {}).some(c => c.timing?.offset !== undefined || c.rotationTiming?.offset !== undefined) &&
       <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.offset}</span>
         <NumberField label={s.offset} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}

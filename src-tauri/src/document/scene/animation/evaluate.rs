@@ -253,11 +253,23 @@ impl Animation {
                         if prev.is_none() && patch["timing"]["autoReverse"] == true {
                             // Absolute motion paths may start away from the last pose.
                             super::motion::apply_offset(target, &patch["motion"], 0.);
+                            if patch.get("rotationTiming").is_some()
+                                && patch["rotationTiming"]["autoReverse"] != true
+                            {
+                                target["rotation"] = patch["rotation"].clone();
+                            }
                             continue;
                         }
+                        let restore = (prev.is_none()
+                            && patch["rotationTiming"]["autoReverse"] == true)
+                            .then(|| target["rotation"].clone());
                         merge(target, patch);
+                        if let Some(angle) = restore {
+                            target["rotation"] = angle;
+                        }
                         if let Some(fields) = target.as_object_mut() {
                             fields.remove("timing");
+                            fields.remove("rotationTiming");
                             fields.remove("motion");
                         }
                     }
@@ -284,8 +296,13 @@ impl Animation {
                 for (id, value) in values.iter_mut() {
                     let Some(old) = prev.get(id) else { continue };
                     let change = transition.and_then(|step| step.changes.get(id));
+                    let turn = transition
+                        .filter(|_| change.is_some_and(|v| v.get("rotationTiming").is_some()))
+                        .map(|step| step.track_progress(id, "rotationTiming", t, span));
+                    let waiting =
+                        transition.is_some_and(|step| t * span < step.link_offset(id, "timing"));
                     if change.is_some_and(|patch| patch["unlinked"] == true)
-                        || transition.is_some_and(|step| t * span < step.link_offset(id))
+                        || (waiting && turn.is_none())
                     {
                         value.clone_from(old);
                         continue;
@@ -296,11 +313,11 @@ impl Animation {
                     if widgets.contains(id) && t > 0. {
                         sample["locks"] = value["locks"].clone();
                     }
-                    if change.is_some_and(|p| p["timing"]["spin"] == true)
+                    if (turn.is_some() || change.is_some_and(|p| p["timing"]["spin"] == true))
                         && let (Some(a), Some(b)) =
                             (old["rotation"].as_f64(), value["rotation"].as_f64())
                     {
-                        sample["rotation"] = json!(a + t * (b - a));
+                        sample["rotation"] = json!(a + turn.unwrap_or(t) * (b - a));
                     }
                     super::line::interpolate(old, value, t, &mut sample);
                     if let Some(p) = centers.get(id) {
@@ -308,7 +325,7 @@ impl Animation {
                         sample["y"] = json!(p.y - sample["height"].as_f64().unwrap() / 2.);
                     }
                     *value = sample;
-                    if let Some(patch) = change {
+                    if !waiting && let Some(patch) = change {
                         super::motion::apply_offset(value, &patch["motion"], t);
                     }
                 }

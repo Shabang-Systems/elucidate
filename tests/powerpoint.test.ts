@@ -980,3 +980,30 @@ test("one click can start the first listed effect later than its siblings", () =
   expect(playbackDuration(step)).toBe(1.5);
   expect(linkProgress(linkTiming(step,"2"),.9,1.5)).toBe(0);
 });
+
+test("simultaneous Spin and Grow preserve separate clocks in either source order", () => {
+  const grow = {target:"9",period:600,grow:[1.5,1.5] as [number,number]};
+  const spin = {target:"9",period:400,offset:.2,autoReverse:true,spin:5400000};
+  for (const tracks of [[grow,spin],[spin,grow]]) {
+    const slide = page("s",["9"]);
+    const root = node("sld");
+    const original = structuredClone(emptyAnimation);
+    writeBuilds(root,[{automatic:false,delay:0,effects:tracks}],new Map([["9",9]]));
+    const effects = builds(original,slide,root);
+    expect(original.sequences.s).toHaveLength(1);
+    const frame = original.sequences.s[0].id;
+    const step = original.transitions[frame];
+    expect(playbackDuration(step)).toBe(1);
+    expect(step.changes["9"].rotationTiming).toEqual({ease:"linear",spin:true,offset:.2,duration:.8,autoReverse:true});
+    expect(linkTiming(step,"9")).toEqual({ease:"linear",duration:.6});
+    const initial = [{id:"s",x:0,y:0,width:1920,height:1080},...slide.sheet.items];
+    expect(nativeBuilds(original,"s",initial)?.[0].effects).toEqual([grow,spin]);
+    const next = structuredClone(original);
+    next.transitions[frame].changes["9"].rotationTiming!.duration = .4;
+    const edits = timingEdits(original,next,{s:{part:"slide",shape:"",effects}})!;
+    expect(writeTiming(root,edits.get("slide")!)).toBe(true);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy,slide,root);
+    expect(nativeBuilds(copy,"s",initial)?.[0].effects).toEqual([grow,{...spin,period:200}]);
+  }
+});

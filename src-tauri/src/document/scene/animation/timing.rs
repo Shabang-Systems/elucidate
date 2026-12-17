@@ -7,9 +7,9 @@ fn cubic(a: f64, b: f64, u: f64) -> f64 {
 }
 
 impl Transition {
-    fn link_duration(&self, id: &str) -> f64 {
+    fn link_duration(&self, id: &str, field: &str) -> f64 {
         let patch = self.changes.get(id).unwrap_or(&Value::Null);
-        let timing = &patch["timing"];
+        let timing = &patch[field];
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);
         let visibility = patch.as_object().is_none_or(|fields| {
             fields
@@ -25,14 +25,14 @@ impl Transition {
         timing["duration"].as_f64().unwrap_or(self.duration)
     }
 
-    pub(super) fn link_offset(&self, id: &str) -> f64 {
+    pub(super) fn link_offset(&self, id: &str, field: &str) -> f64 {
         self.changes
             .get(id)
             .and_then(|patch| {
                 if patch["unlinked"] == true {
                     None
                 } else {
-                    patch["timing"]["offset"].as_f64()
+                    patch[field]["offset"].as_f64()
                 }
             })
             .unwrap_or_default()
@@ -42,14 +42,26 @@ impl Transition {
         self.changes
             .keys()
             .chain(self.morphs.iter().map(|m| &m.to))
-            .map(|id| self.link_offset(id) + self.link_duration(id))
+            .flat_map(|id| {
+                ["timing", "rotationTiming"]
+                    .into_iter()
+                    .filter(move |field| {
+                        *field == "timing"
+                            || self.changes.get(id).is_some_and(|v| v.get(field).is_some())
+                    })
+                    .map(move |field| self.link_offset(id, field) + self.link_duration(id, field))
+            })
             .fold(0., f64::max)
     }
 
     // Keep the cubic inversion and spring in sync with the interactive scrubber.
     pub(super) fn progress(&self, id: &str, t: f64, span: f64) -> f64 {
+        self.track_progress(id, "timing", t, span)
+    }
+
+    pub(super) fn track_progress(&self, id: &str, field: &str, t: f64, span: f64) -> f64 {
         let patch = self.changes.get(id).unwrap_or(&Value::Null);
-        let timing = &patch["timing"];
+        let timing = &patch[field];
         let reverse = timing["autoReverse"] == true;
         let end = if reverse { 0. } else { 1. };
         if t >= 1. {
@@ -59,11 +71,11 @@ impl Transition {
             return 0.;
         }
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);
-        let local = t * span - self.link_offset(id);
+        let local = t * span - self.link_offset(id, field);
         if local < 0. {
             return 0.;
         }
-        let duration = self.link_duration(id);
+        let duration = self.link_duration(id, field);
         if duration == 0. {
             return if span > 0. { end } else { 0. };
         }

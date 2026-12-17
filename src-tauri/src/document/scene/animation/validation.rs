@@ -250,7 +250,10 @@ impl Scene {
                 {
                     return Err("invalid_motion_path");
                 }
-                if let Some(timing) = patch.get("timing") {
+                for timing in ["timing", "rotationTiming"]
+                    .into_iter()
+                    .filter_map(|field| patch.get(field))
+                {
                     if !matches!(
                         timing["ease"].as_str(),
                         Some(

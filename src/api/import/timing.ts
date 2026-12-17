@@ -1,7 +1,7 @@
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { zoomEffects } from "../cels/zoom";
 import { flightEdges } from "../cels/flight";
-import { entrance, type Animation, type Keyframe, type Timing } from "../animation";
+import { entrance, type Animation, type Change, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
@@ -10,7 +10,20 @@ import { child, first, num } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
 
-export type EffectMap = Record<string, { node: string; targets: string[] }[]>;
+export type EffectMap = Record<string, { node: string; spin?: boolean; targets: string[] }[]>;
+
+// Spin and another effect can target the same shape in either XML order.
+function combineEffect(previous: Change | undefined, next: Change): Change {
+  if (!previous) return next;
+  const combined = { ...previous, ...next };
+  if (next.timing?.spin && !previous.timing?.spin) {
+    combined.timing = previous.timing;
+    combined.rotationTiming = next.timing;
+  } else if (previous.timing?.spin && !next.timing?.spin) {
+    combined.rotationTiming = previous.timing;
+  }
+  return combined;
+}
 
 export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
@@ -41,8 +54,9 @@ export function builds(data: Animation, page: Page, root: Element) {
       frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:earliest/1000};
       (data.sequences[owner] ??= []).push(frame);
     }
+    const spin = first(node, "animRot");
     const source = node.getAttribute("id");
-    if (source) (effects[frame.id] ??= []).push({ node: source, targets: layers.map(layer => layer.id) });
+    if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && { spin: true }), targets: layers.map(layer => layer.id) });
     const step = entrance(data,frame.id);
     const kind = node.getAttribute("presetClass");
     const repeat = num(node,"repeatCount",1000)/1000;
@@ -70,17 +84,16 @@ export function builds(data: Animation, page: Page, root: Element) {
         if (!reverse) sizes.set(id, { ...items[i], ...box });
         const offset = offsets.get(id);
         if (offset) { box.x += offset.x; box.y += offset.y; }
-        step.changes[id] = { ...step.changes[id], ...box, timing: travel };
+        step.changes[id] = combineEffect(step.changes[id], { ...box, timing: travel });
       }
       continue;
     }
-    const spin = first(node, "animRot");
     if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
       for (const layer of layers) {
         const id = layer.id, start = angles.get(id) ?? layer.rotation ?? 0;
         const rotation = spin.hasAttribute("by") ? start + (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000 : num(spin, "to") / 60000;
         if (!reverse) angles.set(id, rotation);
-        step.changes[id] = { ...step.changes[id], rotation, timing: { ...travel, spin: true } };
+        step.changes[id] = combineEffect(step.changes[id], { rotation, timing: { ...travel, spin: true } });
       }
       continue;
     }
@@ -93,7 +106,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const previous = offsets.get(id) ?? { x: 0, y: 0 };
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
-        step.changes[id] = { ...step.changes[id], x: (sizes.get(id)?.x ?? x) + end.x, y: (sizes.get(id)?.y ?? y) + end.y, motion, timing: travel };
+        step.changes[id] = combineEffect(step.changes[id], { x: (sizes.get(id)?.x ?? x) + end.x, y: (sizes.get(id)?.y ?? y) + end.y, motion, timing: travel });
         offsets.set(id, reverse ? nodes[0] : end);
       }
       continue;
@@ -107,7 +120,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       : undefined;
     for (const {id,content} of layers) {
       if (kind === "emph" && preset === 35) {
-        step.changes[id] = {timing:{...travel,ease:"linear",blinks:repeat}};
+        step.changes[id] = combineEffect(step.changes[id], {timing:{...travel,ease:"linear",blinks:repeat}});
         continue;
       }
       const show = kind !== "exit";
@@ -126,12 +139,12 @@ export function builds(data: Animation, page: Page, root: Element) {
           rows[i]=Number(show);
         }
         paragraphs.add(id);
-        step.changes[id]={...step.changes[id], paragraphs:[...rows], timing,
-          ...(duration > .001 ? { [show ? "appear" : "disappear"]: effect } : {})};
+        step.changes[id] = combineEffect(step.changes[id], { paragraphs:[...rows], timing,
+          ...(duration > .001 ? { [show ? "appear" : "disappear"]: effect } : {})});
       } else {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
-        step.changes[id]={...step.changes[id],show,timing,[show?"appear":"disappear"]:effect};
+        step.changes[id] = combineEffect(step.changes[id], {show,timing,[show?"appear":"disappear"]:effect});
       }
     }
   }

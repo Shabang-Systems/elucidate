@@ -78,6 +78,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
         const change = t.changes[to.id];
         if (change) {
           delete change.timing;
+          delete change.rotationTiming;
           if (route) delete change.motion;
           if (!Object.keys(change).length) delete t.changes[to.id];
         }

@@ -57,37 +57,38 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       const step = projected.transitions[frame.id];
       const target = next.transitions[frame.id];
       if (!update || !step || !target) return;
-      for (const { node, targets } of addresses[owner]?.effects?.[frame.id] ?? []) {
+      for (const { node, targets, spin } of addresses[owner]?.effects?.[frame.id] ?? []) {
         const patch: EffectEdit = {};
         const source = step.changes[targets[0]];
-        const timing = target.changes[targets[0]]?.timing;
+        const field = spin && source?.rotationTiming ? "rotationTiming" : "timing";
+        const timing = target.changes[targets[0]]?.[field];
         const delay = update.delay + (timing?.offset ?? 0);
-        if (delay !== frame.delay + (source?.timing?.offset ?? 0)) patch.delay = delay;
-        if (source?.timing && timing && source.timing.offset !== timing.offset) {
+        if (delay !== frame.delay + (source?.[field]?.offset ?? 0)) patch.delay = delay;
+        if (source?.[field] && timing && source[field].offset !== timing.offset) {
           for (const key of targets) {
             const change = step.changes[key];
-            if (!change?.timing || target.changes[key]?.timing?.offset !== timing.offset) return;
-            change.timing = { ...change.timing, offset: timing.offset };
-            if (timing.offset === undefined) delete change.timing.offset;
+            if (!change?.[field] || target.changes[key]?.[field]?.offset !== timing.offset) return;
+            change[field] = { ...change[field], offset: timing.offset };
+            if (timing.offset === undefined) delete change[field].offset;
           }
         }
         if (timing?.blinks && timing.duration && !equivalent(timing, step.changes[targets[0]]?.timing)) {
           if (timing.ease !== "linear" || timing.curve || !Number.isInteger(timing.blinks)) return;
           for (const key of targets) {
-            if (!step.changes[key]?.timing?.blinks) return;
-            step.changes[key].timing = timing;
+            if (!step.changes[key]?.[field]?.blinks) return;
+            step.changes[key][field] = timing;
           }
           patch.timing = timing;
         }
-        if (timing?.duration && (source?.stretch || source?.motion || source?.timing?.spin) &&
-            !equivalent(timing, source.timing)) {
+        if (timing?.duration && (source?.stretch || source?.motion || source?.[field]?.spin) &&
+            !equivalent(timing, source[field])) {
           if (timing.ease !== "linear" && timing.ease !== "smooth") return;
           // A different resting pose can change later relative transforms.
-          if (!!timing.autoReverse !== !!source.timing?.autoReverse && frames.slice(index+1).some(
+          if (!!timing.autoReverse !== !!source[field]?.autoReverse && frames.slice(index+1).some(
             later => targets.some(key => projected.transitions[later.id]?.changes[key]))) return;
           for (const key of targets) {
-            if (!step.changes[key]?.timing || !equivalent(target.changes[key]?.timing, timing)) return;
-            step.changes[key].timing = timing;
+            if (!step.changes[key]?.[field] || !equivalent(target.changes[key]?.[field], timing)) return;
+            step.changes[key][field] = timing;
           }
           patch.timing = timing;
         }

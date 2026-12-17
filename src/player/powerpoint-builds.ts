@@ -38,10 +38,18 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     const step = animation.transitions[frame.id];
     if (!step || step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
-    const growth = growthTargets(bases, step.changes, offsets);
-    const flights = flightGroups(objects, step.changes);
-    for (const [target, change] of Object.entries(step.changes)) {
-      const timing = linkTiming(step, target);
+    const changes = { ...step.changes };
+    const tracks: [string, Change][] = [];
+    for (const [id, patch] of Object.entries(changes)) {
+      if (!patch.rotationTiming) continue;
+      const { rotation, rotationTiming, ...primary } = patch;
+      changes[id] = primary;
+      tracks.push([id, { rotation, timing: rotationTiming }]);
+    }
+    const growth = growthTargets(bases, changes, offsets);
+    const flights = flightGroups(objects, changes);
+    for (const [target, change] of [...Object.entries(changes), ...tracks]) {
+      const timing = change.timing?.spin && step.changes[target].rotationTiming ? change.timing : linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
@@ -102,7 +110,8 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     }
     if (!effects.length) return;
     for (const effect of effects) {
-      const offset = step.changes[effect.target].timing?.offset;
+      const patch = step.changes[effect.target];
+      const offset = (effect.spin !== undefined ? patch.rotationTiming ?? patch.timing : patch.timing)?.offset;
       if (offset) effect.offset = offset;
     }
     builds.push({ delay: Math.round(frame.delay * 1000), automatic: frame.automatic, effects });
@@ -220,7 +229,7 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         if (!preset) throw new Error("unknown_animation_filter");
         clock.setAttribute("presetID", String(preset[1]));
         clock.setAttribute("presetSubtype", String(preset[2]));
-        setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period, effect.paragraph);
+        setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period - 1, effect.paragraph);
         const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
         // Holding the filter masks subsequent builds on the same object.
         behaviorFor(animation, next++, id, effect.period, "remove", effect.paragraph);

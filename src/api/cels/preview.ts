@@ -39,10 +39,11 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
     const raw = key === target ? progress : 1;
     const span = key === target ? duration ?? playbackDuration(t) : playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
-    for (const [id, { timing: _timing, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
-      if (_timing?.offset && raw < 1 && raw * span < _timing.offset) continue;
+    for (const [id, { timing: _timing, rotationTiming, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
+      const waiting = _timing?.offset && raw < 1 && raw * span < _timing.offset;
+      if (waiting && !rotationTiming) continue;
       const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
-      if (_timing?.autoReverse && !motion && p === 0) continue;
+      if (!rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
@@ -52,16 +53,17 @@ export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1
         const end = { ...start, ...mergeFields(properties(start), change) };
         Object.assign(item, interpolateLine(start, end, p));
       }
-      if (_timing?.spin && change.rotation !== undefined) {
+      if ((rotationTiming || _timing?.spin) && change.rotation !== undefined) {
         const from = start.rotation ?? 0;
-        item.rotation = from + (change.rotation - from) * p;
+        const turn = rotationTiming ? linkProgress(rotationTiming, raw, span) : p;
+        item.rotation = from + (change.rotation - from) * turn;
       }
       const center = centers.get(id);
       if (center) {
         item.x = center.x - item.width / 2;
         item.y = center.y - item.height / 2;
       }
-      if (motion) {
+      if (motion && !waiting) {
         item.x += motionOffset(motion, p, "x");
         item.y += motionOffset(motion, p, "y");
       }

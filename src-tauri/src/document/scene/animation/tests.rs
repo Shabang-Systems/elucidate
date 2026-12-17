@@ -763,3 +763,22 @@ fn staggered_links_hold_the_previous_pose_until_their_start() {
     assert_eq!(after.objects["a"].local.x, 200.);
     assert_eq!(after.objects["b"].local.x, 600.);
 }
+
+#[test]
+fn rotation_and_position_have_independent_clocks_and_resting_poses() {
+    let (mut scene, [key, _, _]) = demo();
+    let step = scene.animation.transitions.entry(key).or_default();
+    for (id, reverse) in [("a", true), ("b", false)] {
+        step.changes.insert(id.into(),json!({"x":800,"rotation":360,
+            "timing":{"ease":"linear","duration":0.5,"autoReverse":reverse},
+            "rotationTiming":{"ease":"linear","spin":true,"offset":0.5,"duration":1,"autoReverse":!reverse}}));
+    }
+    let sample = scene.evaluate("s", 1, 2. / 3.).unwrap();
+    assert_eq!(sample.objects["a"].local.x, 100.);
+    assert_eq!(sample.objects["a"].playback.rotation, 180.);
+    assert_eq!(sample.objects["b"].local.x, 800.);
+    assert_eq!(sample.objects["b"].playback.rotation, 360.);
+    let after = scene.evaluate("s", 2, 1.).unwrap();
+    assert_eq!(after.objects["a"].playback.rotation, 360.);
+    assert_eq!(after.objects["b"].playback.rotation, 0.);
+}
