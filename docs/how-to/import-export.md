@@ -8,7 +8,7 @@
 
 **PDF.** File import creates a slide for each page. Double-click a group to reach its members. An embedded font subset may lack characters you add later. If a replacement character appears, choose a font that includes it. To put a PDF on the canvas as artwork instead, choose **PDF** from the multimedia tool family.
 
-**PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Importing into an empty deck also preserves the source package so compatible edits can reuse its existing shapes and timing. Keep the original file when comparing complex effects or fonts.
+**PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts.
 
 **Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML + CSS** to edit a responsive object with a live preview. Double-click it to return to its source.
 

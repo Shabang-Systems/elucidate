@@ -1,0 +1,31 @@
+- [Home](index.md)
+- Tutorials
+    - [Animate a signal](tutorials/editor.md)
+    - [Edit a deck by hand](tutorials/programming.md)
+- How-to guides
+    - [Basic interactions](how-to/editing.md)
+    - [Animation](how-to/animation.md)
+    - [Simulations](how-to/simulations.md)
+    - [Import and export](how-to/import-export.md)
+- Reference
+    - Using Elucidate
+        - [Editor](usage/editor.md)
+        - [Playback](usage/playback.md)
+        - [Keyboard shortcuts](usage/shortcuts.md)
+        - [Tools](usage/tools/)
+    - Programming
+        - [Deck format](reference/storage.md)
+        - [Animation format](reference/animation.md)
+        - [Scene types](reference/types.md)
+        - [Data exchange](reference/api.md)
+        - [slides.org](reference/slides.org/)
+        - [layout.lisp](reference/layout.lisp/)
+        - [warp.lisp](reference/warp.lisp/)
+        - [constraints.lisp](reference/constraints.lisp/)
+        - [template.lisp](reference/template.lisp/)
+        - [playheads.json](reference/playheads.json/)
+        - [assets](reference/assets/)
+        - [Types](reference/types/)
+- Explanation
+    - [Objects and time](explanation/model.md)
+    - [Editing and playback](explanation/state.md)

@@ -43,3 +43,9 @@ When a design choice has meaningful tradeoffs, steelman the proposal by explaini
 - Give native text editing first priority. Otherwise resolve each key through the hovered component, the clicked component, then the current view. Only consume a key when a binding handles it.
 - Activate work surfaces on click. Floating controls such as the Undo Tree temporarily override that focus on hover. Restore the underlying focus on exit and preserve gesture ownership until completion or cancellation.
 - Indicate the active scope with a subtle blue tint on the existing border and a short color transition.
+
+### Keep the manual current
+
+Update `docs/` in the same change as any affected interaction, shortcut, file format, API, animation rule, import or export behavior. Keep the Diátaxis sections distinct. Walk through a complete example in tutorials, solve a specific task in how-to guides, document exact behavior in the usage and programming references, and explain design choices in explanations. Check examples against the implementation and keep the UI illustrations consistent with the editor. Maintain Zensical navigation in `docs/SUMMARY.md`. The navigation discovers individual tools, Org headings and types automatically. Maintain a directory with an index and property pages for each storage file under `docs/reference/`. Link new storage directories from the Programming section of the navigation. When changing the TypeScript model, run `bun scripts/reference.mjs` to regenerate the type pages and `bun scripts/reference.mjs --check` to verify them.
+
+Build with `uvx zensical@0.1.7 build --clean --strict` at the repository root. Open `site/index.html` locally and check links, search and any changed examples. Keep fonts, styles and scripts local, including the offline search worker.

@@ -1,0 +1,13 @@
+# Pan
+
+<span class="tray"><span class="tool active">Pan</span><kbd>H</kbd></span> &nbsp; Design · Animate
+
+## Move the camera
+
+Drag to move the viewport. In Design, holding Space temporarily activates Pan. Trackpad scrolling pans and pinching zooms. Shift directs scrolling horizontally and Option or Alt vertically.
+
+## Behavior
+
+Pan changes the visible area. A slide’s coordinates remain the same. Return to [Select](select.md) before repositioning an object. In Animate, Space controls the preview.
+
+[All editor tools](../editor.md#design-tools) · [Playback](../playback.md) · [Shortcuts](../shortcuts.md)

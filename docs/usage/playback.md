@@ -1,0 +1,104 @@
+# Playback reference
+
+## Animate controls
+
+### Keyframe
+
+A numbered circle is a pose. **0** is the initial state. Click a number to show it. Right at the end starts a draft. **+** or Shift+Right inserts a draft after the current pose. A draft with no edits disappears when you leave it.
+
+### Interval
+
+The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline.
+
+### Play and pause
+
+Space previews the next interval. Automatic intervals follow until a click is required. Play on the last pose restarts from the first interval. Pause preserves the current fraction. **Present** runs the deck from its start marker.
+
+### Show shadows
+
+The overlapping dots toggle earlier positions. The previous pose is more prominent than the one before it. Shadows are editor aids. The audience sees only the playback result.
+
+### Visibility
+
+The dot at an object’s upper right is filled when visible and hollow when hidden. A list also has per-item visibility controls. **Delete** on artwork in Animate hides the object for this and subsequent poses until shown again. A hidden object’s editing outline can still be visible where the change occurs.
+
+### Appear and Disappear
+
+The incoming and outgoing visibility effects can differ. A change to visibility alone defaults to **Cut**. Choose an easing with a duration to see the effect unfold. Available presets include the following families.
+
+| Family | Choices |
+| --- | --- |
+| Basic | Instant, Fade, Typewriter, Draw, Scale, Dissolve |
+| Directional | Wipe, Crawl, Peek or Fly from a side. Fly also offers corners |
+| Size and rotation | Faded Zoom, Zoom at 67%, 133% or 400%, Zoom from the slide center or bottom, Stretch, Swivel, Spiral |
+| Patterns | Blinds, Random bars, Strips, Checkerboard, Wedge, Wheel with 1, 2, 3, 4 or 8 spokes |
+| Opening and closing | Inward or outward Plus, Box, Circle, Diamond and horizontal or vertical Split |
+
+### Motion path
+
+The line from an earlier position to the destination opens the movement settings. **Bend** edits its geometry. Turn on shadows and select the destination if a movement is difficult to find. Spatial shape and timing are separate.
+
+### Connect
+
+[Connect](tools/connect.md) · <kbd>C</kbd> · Link objects or measurements.
+
+### Easing and duration
+
+A link’s **Duration** sets its running time in seconds. **Cut** is instantaneous. **Linear** advances uniformly. **Ease**, **Ease in** and **Ease out** change speed. **Smooth** controls acceleration and deceleration, **Bézier** exposes the timing curve and **Spring** provides spring motion. A slide transition can use **Morph**. The longest participating track determines when the next automatic interval can begin.
+
+Additional controls depend on what changes in the link.
+
+| Control | Meaning |
+| --- | --- |
+| Transition · Rotation | Switch between independently timed tracks when the object has both |
+| Color space | RGB or Oklab for a changing fill, background or stroke |
+| Offset | Start time within the interval when it contains offset tracks |
+| Cycles | Number of repeats within the track’s duration |
+| Auto-reverse | Return to the initial value in each cycle |
+| Smooth start · Smooth end | Fractions of the duration allocated to acceleration and deceleration. Their sum cannot exceed 100% |
+
+### Text transition
+
+**Move** matches units such as words or characters. **Content** matches by value, **Position** by order. **Morph** changes outlines. **Crossfade** blends the two appearances. **Typewriter** reveals text progressively. The **Unit** menu offers Textbox, Paragraph, Line, Word, Character, Glyph and Custom when the selected method supports it. Choose **Manual** to supply anchor pairs in reading or drawing order. In the panel, the first unit is 1. For example, **2 → 3** matches the second source word to the third destination word in Word mode. Changing the method, unit or match setting resets the pairs. **Keep source** retains the source when the linked objects are distinct.
+
+### Emphasis
+
+[Emphasis](tools/emphasis.md) · <kbd>E</kbd> · Highlight an object during a keyframe.
+
+### Handle
+
+[Handle](tools/handle.md) · <kbd>A</kbd> · Attach a control point.
+
+### Measure
+
+[Measure](tools/measure.md) · <kbd>M</kbd> · Constrain distance and angle.
+
+## Slide connections
+
+### Start and end
+
+The triangle selects the first slide and the square selects the end. With no pins, start follows outline order. End follows the longest route from the start, or the last slide if there are no links. Pins are independent. An end slide plays all its keyframes before stopping.
+
+### Connector
+
+In Design, click the arrow between slides for its trigger, delay, easing, duration and **Disconnect slides**. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
+
+### Page order
+
+With no connectors, playback follows the outline from the start. Once a connector exists, the player follows explicit links. An unconnected destination can therefore become unreachable. The page field shows **1** at the start and one more than the shortest number of links to any reachable slide. Two branches can share a page number. A slide without a route from the start has a blank field.
+
+### Branch
+
+At a slide with several exits, **Tab** cycles the next destination in outline order. Advance confirms it. Automatic playback waits for a choice when several routes are available. Previous follows the path you actually took.
+
+## Presenter
+
+### Audience
+
+**F5** starts the show. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape exits.
+
+### Presenter window
+
+The presenter sees navigation, the timer and a preview. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback.
+
+See [all presentation shortcuts](shortcuts.md#menus-and-presentation) and [export options](../how-to/import-export.md).

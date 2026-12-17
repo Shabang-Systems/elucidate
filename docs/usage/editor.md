@@ -1,0 +1,102 @@
+# Editor reference
+
+Choose an entry from the page contents or search for the tool name. For a guided exercise, start with [Animate a signal](../tutorials/editor.md).
+
+## Workspace
+
+### New, Open and Recent
+
+**New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** lists decks you have already opened. **File → New Window** opens another workspace. Each window has its own selection and camera. Changes save to the open deck as you edit.
+
+### Import and export
+
+**File → Import…** reads a PDF or PPTX as slides. **File → Export** offers HTML, PDF and PPTX. The [format guide](../how-to/import-export.md) describes which results can be edited or played back.
+
+### Design and Animate
+
+<span class="tray"><span class="tool active">Design</span><span class="tool">Animate</span></span>
+
+**Design** places artwork on the canvas. **Animate** fits the slide under the pointer or uses the most visible slide when the pointer is outside. An open group can supply its own timeline. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
+
+### Copy and paste
+
+Select artwork and use Command+C and Command+V on Mac, or Ctrl+C and Ctrl+V on Windows. Paste in Design to keep the artwork editable, including when moving between decks. Copy the owning slide or group to include its timeline. Connections to objects outside the selection are omitted. A text caret gives ordinary text editing priority. Press Escape to finish typing before copying a whole text box.
+
+### Undo Tree
+
+**Edit → Undo Tree** lists the states in the open session. Select a node to return to it. Editing from an earlier state creates a branch. Pan and zoom can appear in the tree alongside document edits. The tree lives in memory. To keep a version across sessions, copy the deck package.
+
+### Minimap
+
+**View → Minimap** toggles the small canvas overview in Design. Its visible area changes with the viewport. In Animate, the slide and timeline take priority and the minimap is unavailable.
+
+## Design tools
+
+A corner triangle means the button has alternatives. Right-click it, or drag into the menu and release over the desired tool. The button remembers the last choice. [Keyboard shortcuts](shortcuts.md) select tools directly.
+
+| Tool | Key | Purpose |
+| --- | --- | --- |
+| [Select](tools/select.md) | <kbd>V</kbd> | Select objects and resize their boxes. |
+| [Resize](tools/resize.md) | <kbd>K</kbd> | Scale artwork as a unit. |
+| [Pan](tools/pan.md) | <kbd>H</kbd> | Move the camera. |
+| [Slide](tools/slide.md) | <kbd>S</kbd> | Create a presentation surface. |
+| [Frame](tools/frame.md) | <kbd>F</kbd> | Lay out children automatically. |
+| [Rectangle](tools/rectangle.md) | <kbd>R</kbd> | Draw a box with optional rounded corners. |
+| [Circle](tools/circle.md) | <kbd>C</kbd> | Draw a disk, arc or ring. |
+| [Line](tools/line.md) | <kbd>L</kbd> | Connect two endpoints visually. |
+| [Sketch](tools/sketch.md) | <kbd>B</kbd> | Draw a freehand stroke. |
+| [Pen](tools/pen.md) | <kbd>P</kbd> | Create a Bézier path. |
+| [Bend](tools/bend.md) | <kbd>U</kbd> | Change curve geometry. |
+| [Text](tools/text.md) | <kbd>T</kbd> | Insert editable text. |
+| [Math](tools/math.md) | <kbd>M</kbd> | Typeset an equation. |
+| [HTML + CSS](tools/html.md) | <kbd>E</kbd> | Place a responsive HTML object. |
+| [Image](tools/image.md) | <kbd>I</kbd> | Place a raster image. |
+| [PDF](tools/pdf.md) | <kbd>D</kbd> | Place imported document artwork. |
+
+For animation controls see [Playback](playback.md).
+
+### Page number
+
+Select a slide border and enable **Page number**. The resulting text object can be moved and styled. Its value follows [route distance](playback.md#page-order). Replacing the field with digits makes the value literal.
+
+### Group
+
+**Edit → Group** keeps selected artwork together with its relative layout. Double-click to enter the group, Escape to step out, and **Ungroup** to release its members. A group can also carry its own animation.
+
+## Property controls
+
+### Placement and alignment
+
+X and Y set position. Width and height set dimensions. Rotation uses degrees and opacity uses percent. Click a number to type or drag it horizontally. Hold Shift for fine adjustment. Align one item to its slide or several to the selection. For items inside a frame, sizing rules govern the box. A slide selection exposes opacity separately from the background.
+
+| Operation | Selection behavior |
+| --- | --- |
+| Align left, center, right, top, middle or bottom | Match one axis of the reference bounds |
+| Distribute horizontally or vertically | Space the selected objects along an axis |
+| Flip horizontally or vertically | Reflect the selection |
+| Rotate left or right | Turn by 90° |
+| Bring forward · Send backward | Change the stacking order one step |
+| Bring to front · Send to back | Move to an extreme of the stack |
+
+### Fill, stroke and swatches
+
+Open a color chip for HEX, RGB, HSV and HSL. **Transparent** removes visible paint. **On this page** samples existing colors. **Add swatch** stores the color in the deck. Right-click a saved swatch to delete it. **Color Picker** opens the system picker where supported.
+
+### Gradient
+
+**None** uses the ordinary fill. Direction presets include horizontal, vertical, diagonal and radial. Custom linear gradients expose an angle. A color stop has a position and color. **+** beside End color inserts a stop. **−** removes the corresponding stop. Angle accepts 0–360°. A stop has a percentage position between its neighbors.
+
+### Blend and effects
+
+**Blend** changes how the object combines with the layers behind it. **Multiply** darkens, **Screen** lightens and **Difference** exposes contrasting areas. Other modes include Overlay, Darken, Lighten, Color dodge, Color burn, Hard light, Soft light, Exclusion, Hue, Saturation, Color and Luminosity.
+
+| Control | Values and availability |
+| --- | --- |
+| Effect | None, Shadow, Glow or Glass. Glass requires a rectangle, circle or frame |
+| Blur | 0–100 px for an active effect, initially 12 px |
+| Refraction | 0–100 px for Glass, initially 18 px. Place glass over detailed artwork to see it |
+| Radius | 0–10000 px for rectangles, text, images and HTML. Frames have a separate radius in layout |
+
+### Templates
+
+**Tab** with one selected item opens the deck’s templates. Type to filter, hover to preview and press Enter to apply. Entering an unused name creates a template. Slide templates carry their children and animations. Escape dismisses the menu and returns to the editor.

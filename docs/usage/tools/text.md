@@ -1,0 +1,24 @@
+# Text
+
+<span class="tray"><span class="tool active">Text</span><kbd>T</kbd></span> &nbsp; Design
+
+## Insert editable text
+
+Click to place and type. Automatic growth ends on the first manual resize. Click existing text to place the caret. Dragging inside an active editor selects characters. Escape ends editing. An empty box is removed on blur.
+
+| Field | Scope |
+| --- | --- |
+| Family, style, size and line height | Text box typography, with font previews |
+| Horizontal and vertical alignment | Text placement within the box |
+| Case | Original, small caps, uppercase or lowercase |
+| Bullet style | None, Disc, Ring, Square, Dash, Diamond or Numbered |
+| Bullet gap | Horizontal spacing between marker and text, when bullets are enabled |
+| Fill · Stroke · Box | Letter interiors · outlines · text box background |
+
+Selected words accept bold, italic, underline and strikethrough. With an insertion point, formatting shortcuts affect subsequent typing.
+
+## Behavior
+
+The box initially grows as you type. Manually resizing it fixes the box dimensions. A long line can wrap outside the visible selection bounds. See [text shortcuts](../shortcuts.md#text) for inline styling and list nesting.
+
+[All editor tools](../editor.md#design-tools) · [Playback](../playback.md) · [Shortcuts](../shortcuts.md)

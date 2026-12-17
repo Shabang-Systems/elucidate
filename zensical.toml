@@ -1,0 +1,21 @@
+[project]
+site_name = "Elucidate"
+site_description = "Make, animate and present slides. Read and write Elucidate decks."
+extra_css = ["assets/editor.css"]
+use_directory_urls = false
+exclude_docs = "SUMMARY.md"
+
+[project.theme]
+variant = "classic"
+font = false
+logo = "assets/mark.svg"
+favicon = "assets/mark.svg"
+features = ["navigation.sections", "navigation.footer", "content.code.copy"]
+
+[project.extra]
+generator = false
+polyfills = ["assets/vendor/iframe-worker/shim.js"]
+
+[project.plugins.search]
+[project.plugins.offline]
+[project.plugins.literate-nav]

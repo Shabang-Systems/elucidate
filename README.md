@@ -1,0 +1,31 @@
+# Elucidate
+
+An offline presentation editor for arranging slides on a canvas, animating objects and presenting connected slides.
+
+- [Animate a signal](docs/tutorials/editor.md) walks through a first presentation.
+- [Edit a deck by hand](docs/tutorials/programming.md) introduces Org, layout and transitions.
+- [Browse the manual](docs/index.md) or jump to the [deck format](docs/reference/storage.md).
+
+## Run the desktop app
+
+With Bun, Rust and the platform’s Tauri build prerequisites installed, run these commands from the repository root.
+
+```sh
+bun install --frozen-lockfile
+bun run tauri dev
+```
+
+Choose **New** and save a deck, or choose **Open…** to load an existing `.elucidation` package.
+
+## Build the manual
+
+Zensical renders the Markdown under `docs/`. With [uv](https://docs.astral.sh/uv/) installed, run the following commands from the repository root.
+
+```sh
+bun scripts/reference.mjs --check
+uvx zensical@0.1.7 build --clean --strict
+```
+
+Open `site/index.html` directly in a browser. Share the entire `site/` directory to preserve navigation, styles and full-text search. The first build needs the build tools installed or cached. The generated manual runs offline. Its local search shim is [iframe-worker 1.0.4](docs/assets/vendor/iframe-worker/LICENSE.txt).
+
+For live editing, run `uvx zensical@0.1.7 serve`. Edit [the navigation](docs/SUMMARY.md) to add sections. Directory links include their Markdown pages automatically. Maintain one folder per storage file, with an index and property pages. Regenerate the TypeScript reference with `bun scripts/reference.mjs` whenever the scene model changes.
