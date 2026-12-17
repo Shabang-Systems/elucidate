@@ -25,7 +25,7 @@ function App() {
           {isTauri() && !path ? <Welcome /> : <Editor />}
           {isTauri() && navigator.platform.startsWith("Mac") && (
             <header data-tauri-drag-region className="fixed inset-x-0 top-0 flex h-8 select-none items-center bg-canvas pl-[84px] pr-4">
-              <span className="pointer-events-none truncate text-base font-semibold leading-none tracking-tight text-ink">
+              <span className="pointer-events-none truncate text-sm font-medium leading-none text-control-muted">
                 {path ? deckName(path) : STRINGS.files.name}
               </span>
             </header>
