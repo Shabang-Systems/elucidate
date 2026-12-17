@@ -83,6 +83,8 @@ pub(super) struct Typography {
     face: String,
     pub(super) size: f64,
     line_height: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    letter_spacing: Option<f64>,
     align: String,
     vertical: String,
     casing: String,
@@ -208,6 +210,7 @@ impl Object {
                     )
                     && (1.0..=1024.0).contains(&t.size)
                     && t.bullet_gap.is_none_or(|gap| (0.0..=1024.).contains(&gap))
+                    && t.letter_spacing.is_none_or(|v| v.is_finite())
                     && (50.0..=500.0).contains(&t.line_height)
                     && matches!(t.align.as_str(), "left" | "center" | "right")
                     && matches!(t.vertical.as_str(), "top" | "middle" | "bottom")
@@ -272,6 +275,7 @@ impl From<&Content> for Style {
                 face: "regular".into(),
                 size: 48.,
                 line_height: 125.,
+                letter_spacing: None,
                 align: "left".into(),
                 vertical: "middle".into(),
                 casing: "normal".into(),

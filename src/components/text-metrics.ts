@@ -34,7 +34,7 @@ export function textLayout(t: Typography): CSSProperties {
     textDecorationLine: textDecorationLine(t),
     fontKerning: "normal",
     // Keep the same slight Arial tracking in the editor, markers and sizing probes.
-    letterSpacing: t.font === "Arial" ? "0.0125em" : "normal",
+    letterSpacing: t.letterSpacing == null ? (t.font === "Arial" ? "0.0125em" : "normal") : t.letterSpacing + "px",
     paddingLeft: gutter + "px",
     tabSize: gutter ? gutter + "px" : "8",
     fontSize: `${t.size}px`,
@@ -64,7 +64,7 @@ export function renderRuns(parent: HTMLElement, text: string, type: Typography, 
 
 // The browser has the actual system font and fallback glyphs. Preserve trailing
 // spaces and the empty line after a final newline when measuring the draft.
-export function measureTextSize(text: string, type: Typography): [number, number] {
+export function naturalTextSize(text: string, type: Typography) {
   const span = document.createElement("span");
   span.className = "invisible pointer-events-none fixed top-0 left-0 w-max whitespace-pre";
   Object.assign(span.style, textLayout(type));
@@ -72,6 +72,11 @@ export function measureTextSize(text: string, type: Typography): [number, number
   document.body.append(span);
   const { width, height } = span.getBoundingClientRect();
   span.remove();
+  return { width, height };
+}
+
+export function measureTextSize(text: string, type: Typography): [number, number] {
+  const { width, height } = naturalTextSize(text, type);
   const w = Math.max(initialTextSize.width, Math.ceil(width) + 2);
   const h = Math.max(initialTextSize.height, Math.ceil(height));
   return type.transpose ? [h, w] : [w, h];

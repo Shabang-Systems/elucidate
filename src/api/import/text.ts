@@ -3,13 +3,16 @@ import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
+import { naturalTextSize } from "../../components/text-metrics";
 import { latex } from "./equation";
 
 const attr = (list: (Element|undefined)[], key:string) => list.find(n => n?.hasAttribute(key))?.getAttribute(key);
 
-function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette, fallback: string) {
+function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette, fallback: string, fontScale: number) {
+  const points = Number(attr(nodes, "sz") ?? 1800) / 100;
+  const fitted = fontScale === 1 ? points : Math.round(points * fontScale);
   return {
-    size: Math.max(1, Math.min(1024, Number(attr(nodes, "sz") ?? 1800) * 127 * scale)),
+    size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
     fill: palette.paint(nodes.find(r => child(r, "solidFill")), fallback),
     bold: attr(nodes, "b") === "1",
     italic: attr(nodes, "i") === "1",
@@ -34,9 +37,9 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const width = Math.max(1,box.width-l-inset("rIns",91440));
   const height = Math.max(1,box.height-t-inset("bIns",45720));
   const autoFit = child(bodyProps.find(Boolean), "normAutofit");
-  const fontScale = scale * num(autoFit, "fontScale", 100000) / 100000;
+  const fontScale = num(autoFit, "fontScale", 100000) / 100000;
   const fallback = palette.paint(first(chain[0],"fontRef"),palette.paint(first(theme,"dk1"),"#000000"));
-  const base = readRun(runs, fontScale, palette, fallback);
+  const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, bold, italic, underline, strikethrough } = base;
   const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
   const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
@@ -54,6 +57,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const font = faces.get(requested)!;
   const type: Typography = { ...defaultType, size, face, font,
     underline, strikethrough,
+    letterSpacing: Number(attr(runs, "spc") ?? 0) * 127 * scale,
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",
     vertical: anchor === "ctr" ? "middle" : anchor === "b" ? "bottom" : "top",
     lineHeight: Math.min(500,Math.max(50,120*num(first(para.find(n => first(n,"lnSpc")),"spcPct"),"val",100000)/100000)),
@@ -64,8 +68,11 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   const area = {x:box.x+l,y:box.y+t,width,height};
   if (first(body,"oMath")) {
-    const source = paragraphs.map(p => Array.from(p.children).map(n => n.localName === "r" ?
-      (first(n,"t")?.textContent ? "\\text{"+latex(n)+"}" : "") : latex(n)).join("")).join("\\\\ ");
+    const lines = paragraphs.map(p => Array.from(p.children).map(n => n.localName === "r" ?
+      (first(n,"t")?.textContent ? "\\text{"+latex(n)+"}" : "") : latex(n)).join("")).filter(Boolean);
+    const source = lines.length > 1
+      ? "\\begin{gathered}" + lines.join("\\\\ ") + "\\end{gathered}"
+      : lines[0];
     if (source) return {...area,content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
   }
   let text = "";
@@ -79,15 +86,14 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       if (text.length === start) continue;
       const props = child(run,"rPr");
       const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
-      const current = readRun(inherited, fontScale, palette, fallback);
+      const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
       if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
     }
   }
   if (!text.trim()) return;
   if (marks.length) type.runs = marks;
-  measure.font = (bold ? "bold " : "")+size+'px "'+font+'", Arial';
-  const measured = Math.max(...text.split("\n").map(line => measure.measureText(line).width));
+  const { width: measured } = naturalTextSize(text, type);
   if (measured > width && (measured < 1.1*width || attr(bodyProps,"wrap") === "none")) {
     area.width = measured + size*.1;
     area.x -= (area.width-width)*(type.align === "center" ? .5 : type.align === "right" ? 1 : 0);

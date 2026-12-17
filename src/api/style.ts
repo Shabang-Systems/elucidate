@@ -24,6 +24,7 @@ export type Typography = {
   face: "regular" | "italic" | "bold" | "boldItalic";
   size: number;
   lineHeight: number;
+  letterSpacing?: number;
   align: "left" | "center" | "right";
   vertical: "top" | "middle" | "bottom";
   casing: "normal" | "small-caps" | "uppercase" | "lowercase";
