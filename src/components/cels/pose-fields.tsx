@@ -37,7 +37,7 @@ export function AppearanceFields({ id }: { id: string }) {
   const { transition, change } = useCel();
   const patch = transition?.changes[id];
   return <div className="grid grid-cols-2 gap-1.5">{(["appear","disappear"] as const).map(effect =>
-      <label key={effect} className="grid gap-1 text-control-muted">{s[effect]}
+      <label key={effect} className="grid grid-cols-1 gap-1 text-control-muted">{s[effect]}
         <select className="control text-ink" value={patch?.[effect] ?? "fade"} onChange={e => change(id, { [effect]: e.target.value })}>
           {Object.entries(s.effects).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
         </select>

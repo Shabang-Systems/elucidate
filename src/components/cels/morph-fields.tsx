@@ -29,7 +29,7 @@ export function MorphFields({ heading, morph, update, remove }: Props) {
   const matches = !html && !mixed && (morph.mode === "morph" || (text && morph.mode === "move"));
   const { draw, scale, wipe, instant } = labels.effects;
   const modes = { ...labels.modes, draw, scale, wipe, instant };
-  return <div className="grid gap-2 border-t border-tray-edge pt-2">
+  return <div className="grid grid-cols-1 gap-2 border-t border-tray-edge pt-2">
     {heading}
     <Choice label={labels.mode} options={modes} value={morph.mode} onChange={mode => update({
       mode, matching: text ? "content" : "position", anchors: [],

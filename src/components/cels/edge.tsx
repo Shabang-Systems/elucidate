@@ -118,7 +118,7 @@ export function SelectableEdge({ attachment, label, remove, removeLabel, path, t
     {createPortal(<div ref={panel} popover="auto" data-animation="true" data-properties="" data-cel-control=""
       onToggle={e => setOpen(e.newState === "open")} onClick={e => e.stopPropagation()}
       className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-60 overflow-auto rounded-lg border border-tray-edge bg-tray p-2 text-xs text-ink shadow-tray">
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <span className="font-medium">{label}</span>
         {open && fields}
         <button className="control flex cursor-pointer items-center justify-center gap-1" onClick={unlink}>
