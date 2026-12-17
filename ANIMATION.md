@@ -8,6 +8,8 @@ Draw a slide and a circle. Press **Shift+Tab** or select **Animate**. The editor
 4. Press **Right** once more. Click the blue dot to hide the circle. Right-click the dot to select it and set **Disappear** to **Fade**.
 5. Click cel 0. Press **Space** to preview each step. To run the entire sequence on one click, select cels 2 and 3 in turn and press **Enter** on each to switch to automatic playback.
 
+Design shows each slide at its saved keyframe. Dragging an object or group whose placement is already animated updates the visible keyframe. To move its starting position, return to keyframe 0 first.
+
 ## Working with time
 
 | Interaction | Result |

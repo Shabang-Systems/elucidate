@@ -78,7 +78,9 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
         if (!pending) {
           dispatch(publish(scene));
           if (getState().studio.pending) dispatch(setDesk({ pending: false }));
-          if (!getState().studio.slide || !scene.order.length) dispatch(restoreScene(scene));
+          // Keep the optimistic pose visible until useSheets samples the accepted keyframe.
+          const pose = typeof request === "object" && request.type === "edit" && request.edit.type === "pose";
+          if ((!getState().studio.slide && !pose) || !scene.order.length) dispatch(restoreScene(scene));
         }
         if (!pending && !gesture.length && !getState().studio.enabled) {
           const { x, y, zoom } = confirmed.viewport;
@@ -121,9 +123,9 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
     let edit: AuthorEdit | undefined;
     if (animate.match(action)) edit = { type: "animate", animation: action.payload };
     if (editScene.match(action)) {
-      edit = authorEdit(action.payload, { owner, index }, state.studio.enabled);
+      edit = authorEdit(action.payload, { owner, index }, state.studio);
       if (!edit) return;
-      if (edit.type === "pose" && state.studio.draft?.owner === owner) edit.draft = state.studio.draft.id;
+      if (edit.type === "pose" && state.studio.draft?.owner === edit.owner && state.studio.draft.index === edit.index) edit.draft = state.studio.draft.id;
       if (state.studio.enabled && action.payload.type === "deleteItems") dispatch(setSelection([]));
     }
     if (isTauri() && endsGesture(action)) {

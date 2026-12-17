@@ -33,12 +33,13 @@ test("a slide is cel zero and moving a pose keeps the design unchanged", () => {
   insertCel(data,"s",1).changes.a = { x: 180 };
   const base = { ...document(), animation: data };
   const cursor = { owner: "s", index: 1 };
-  const edit = authorEdit({ type: "moveObjects", ids: ["a"], delta: { x: 10, y: 25 } }, cursor, true)!;
+  const studio = studioReducer(studioReducer(undefined, publish(base)), setDesk({ enabled: true, slide: "s" }));
+  const edit = authorEdit({ type: "moveObjects", ids: ["a"], delta: { x: 10, y: 25 } }, cursor, studio)!;
   const next = browserEdit(base, edit);
   expect(next.objects.a).toMatchObject({ x: 20, y: 10 });
   expect(previewScene(next, cursor).objects.a).toMatchObject({ x: 30, y: 35 });
   expect(previewScene(next, { owner: "s", index: 2 }).objects.a).toMatchObject({ x: 180, y: 35 });
-  expect(authorEdit({ type: "transform", ids: ["a"], action: "flipX" }, cursor, true)).toBeUndefined();
+  expect(authorEdit({ type: "transform", ids: ["a"], action: "flipX" }, cursor, studio)).toBeUndefined();
 });
 
 test("disconnecting motion holds the previous pose until the destination", () => {
@@ -204,4 +205,32 @@ test("a nested group turns and scales together while its neighbor stays still", 
   expect(a).toEqual(scene.objects.a);
   step.changes.left.x = 140;
   expect(previewScene({ ...scene, animation }, cursor, 0.5).objects.left.x).toBe(70);
+});
+
+test("Design drags move the visible keyed group after reopen without moving the base", () => {
+  const base = document();
+  base.objects.b = { ...base.objects.a, x: 120 };
+  base.objectOrder.push("b");
+  base.slides.s.children.push("b");
+  const ids = ["a", "b"];
+  for (const id of ids) base.objects[id].groups = ["g"];
+  const animation = structuredClone(emptyAnimation);
+  const first = insertCel(animation, "s", 0);
+  first.changes.a = { x: 300, y: 300, rotation: -145 };
+  first.changes.b = { x: 380, y: 330, rotation: -145 };
+  insertCel(animation, "s", 1);
+  const initial = studioReducer(undefined, publish({ ...base, animation }));
+  const move = { type: "moveObjects" as const, ids, delta: { x: -80, y: 40 } };
+  const cursor = { owner: "", index: 0 };
+  expect(authorEdit(move, cursor, initial)).toEqual(move);
+  for (const [i, frame] of animation.sequences.s.entries()) {
+    const studio = studioReducer(initial, setDesk({ positions: { s: frame.id } }));
+    const edit = authorEdit(move, cursor, studio)!;
+    expect(edit).toMatchObject({ type: "pose", owner: "s", index: i + 1 });
+    const result = browserEdit(studio.base, edit);
+    expect(result.objects).toEqual(base.objects);
+    const visible = previewScene(result, cursor, 1, studio.positions);
+    expect(visible.objects.a).toMatchObject({ x: 220, y: 340, rotation: -145 });
+    expect(visible.objects.b).toMatchObject({ x: 300, y: 370, rotation: -145 });
+  }
 });
