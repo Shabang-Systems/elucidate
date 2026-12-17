@@ -21,11 +21,12 @@ function Choice<T extends string>({ label, value, options, onChange }: {
 
 export function MorphFields({ heading, morph, update, remove }: Props) {
   const text = useAppSelector(state => [morph.from, morph.to].every(id => state.slides.objects[id]?.content.kind === "text"));
+  const html = useAppSelector(state => [morph.from, morph.to].every(id => state.slides.objects[id]?.content.kind === "html"));
   const mixed = useAppSelector(state => (state.slides.objects[morph.from]?.content.kind === "text") !==
     (state.slides.objects[morph.to]?.content.kind === "text"));
   const [draft, setDraft] = useState<[number, number][]>();
   const pairs = draft ?? morph.anchors ?? [];
-  const matches = !mixed && (morph.mode === "morph" || (text && morph.mode === "move"));
+  const matches = !html && !mixed && (morph.mode === "morph" || (text && morph.mode === "move"));
   const { draw, scale, wipe, instant } = labels.effects;
   const modes = { ...labels.modes, draw, scale, wipe, instant };
   return <div className="grid gap-2 border-t border-tray-edge pt-2">

@@ -1,3 +1,4 @@
+import { fontStack } from "../media/document-fonts";
 import type { Typography } from "../style";
 import type { Run } from "./fragments";
 import type { Outline } from "./vector";
@@ -49,7 +50,7 @@ export function glyphContours(run: Run, type: Typography) {
   ctx.scale(scale, scale);
   const italic = type.face === "italic" || type.face === "boldItalic";
   const bold = type.face === "bold" || type.face === "boldItalic";
-  ctx.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${type.size}px ${JSON.stringify(type.font)}, Arial, sans-serif`;
+  ctx.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${type.size}px ${fontStack(type.font)}`;
   ctx.letterSpacing = type.font === "Arial" ? type.size * 0.0125 + "px" : "0px";
   const text = type.casing === "uppercase" ? run.text.toUpperCase() : type.casing === "lowercase" ? run.text.toLowerCase() : run.text;
   const metrics = ctx.measureText(text);

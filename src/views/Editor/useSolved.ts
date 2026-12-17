@@ -46,7 +46,7 @@ export function useSolved(items: Item[], placement: Preview | undefined) {
             .filter((item) => {
               const edit = resize.edit;
               return edit.type === "resizeGroup"
-                ? objects[item.id]?.groups?.includes(edit.id)
+                ? edit.single ? item.id === edit.id : objects[item.id]?.groups?.includes(edit.id)
                 : edit.type === "transformSelection" && edit.ids.includes(item.id);
             })
             .map((item) => ({ id: item.id, box: item, content: item.content }));

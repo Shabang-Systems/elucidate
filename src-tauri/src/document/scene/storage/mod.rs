@@ -1,3 +1,5 @@
+pub(crate) mod assets;
+pub(crate) use assets::valid_asset;
 mod constraints;
 use constraints::Constraints;
 mod files;
@@ -104,6 +106,22 @@ impl Session {
         let local = self.history.current();
         let dirty = local != &self.saved;
         if !external && !dirty {
+            return Ok(());
+        }
+        // Camera history shares the same immutable scene. Preserve the validated
+        // entry bytes and retain the normal stale-write check on atomic save.
+        if !external
+            && Arc::ptr_eq(&local.scene, &self.saved.scene)
+            && let Some(entries) = raw
+                .lisp
+                .strip_prefix(&Layout::viewport_prefix(self.saved.viewport)?)
+        {
+            let mut lisp = Layout::viewport_prefix(local.viewport)?;
+            lisp.push_str(entries);
+            let next = Files { lisp, ..raw };
+            next.save(&self.root, self.files.as_ref()).map_err(io)?;
+            self.saved = local.clone();
+            self.files = Some(next);
             return Ok(());
         }
         let layout: Layout = sexp::decode(&raw.lisp)?;

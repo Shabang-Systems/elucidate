@@ -36,7 +36,7 @@ export function PlacementFields({ ids }: { ids: string[] }) {
       if (preview?.type === "transformSelection" && preview.field === field) {
         value = field === "opacity" ? preview.value : base + preview.value;
       } else if (preview?.type === "resizeGroup" && bounds && (field === "width" || field === "height")) {
-        value *= groupScale(bounds, preview.handle, preview.delta)?.scale ?? 1;
+        value *= groupScale(bounds, preview)?.[field] ?? 1;
       }
       const mixed = field === "opacity" && !(preview?.type === "transformSelection" && preview.field === "opacity") && items.some(o => (o.opacity ?? 1) !== base);
       return <NumericProperty key={field} path={field} value={value} mixed={mixed} onCancel={cancel}
@@ -45,7 +45,7 @@ export function PlacementFields({ ids }: { ids: string[] }) {
           let edit: GroupResize | SelectionTransform;
           if (field === "width" || field === "height") {
             if (!group) return;
-            edit = { type: "resizeGroup", id: group, handle: field === "width" ? "e" : "s",
+            edit = { type: "resizeGroup", id: group, scale: viewport.tool === "resize", handle: field === "width" ? "e" : "s",
               delta: field === "width" ? { x: delta, y: 0 } : { x: 0, y: delta } };
           } else edit = { type: "transformSelection", ids, field, value: field === "opacity" ? next : delta };
           dispatch(previewResize(live ? { edit } : null));

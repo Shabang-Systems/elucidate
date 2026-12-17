@@ -1,3 +1,4 @@
+import { chosenFont } from "./media/document-fonts";
 import { clearOverrides } from "./text-format";
 import { shallowEqual } from "react-redux";
 import type { Scene } from "./scene";
@@ -16,6 +17,8 @@ export function hasFill(object: Scene["objects"][string]) {
 
 export function savedStyle(object: Scene["objects"][string]) {
   if (object.style) return object.style;
+  if (object.content.kind === "math") return { ...defaultCircle, fill: defaultText.fill };
+  if (object.content.kind === "image" || object.content.kind === "html") return { ...defaultCircle, fill: "#00000000" };
   if (object.content.kind === "frame") return defaultFrame;
   if (object.content.kind === "path") return defaultPath;
   return object.content.kind === "text" ? defaultText : defaultCircle;
@@ -45,6 +48,7 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
         ...patch.typography, ...(patch.typography.face ? clearOverrides(type, "bold", "italic") : {}),
       };
       const typography = { ...type, ...change };
+      if (change.font && objects[id].pdf) typography.font = chosenFont(objects[id], change.font);
       if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };
     } else {
       const next = { ...saved, ...patch, typography: saved.typography };

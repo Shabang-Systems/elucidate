@@ -136,6 +136,9 @@ mod tests {
     #[test]
     fn resizing_preserves_anchor_and_membership() {
         let mut object = Object {
+            pdf: None,
+            pdf_index: None,
+            pdf_page: None,
             playback: Default::default(),
             groups: vec![],
             style: None,
@@ -173,6 +176,9 @@ mod tests {
     #[test]
     fn wrapping_does_not_change_the_text_frame() {
         let original = Object {
+            pdf: None,
+            pdf_index: None,
+            pdf_page: None,
             playback: Default::default(),
             groups: vec![],
             style: None,

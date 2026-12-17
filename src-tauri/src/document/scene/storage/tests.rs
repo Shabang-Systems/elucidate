@@ -790,6 +790,7 @@ fn nested_groups_preserve_geometry_membership_and_history() {
 }
 
 mod animation;
+mod media;
 
 #[test]
 fn design_placement_round_trips_without_keyframes() {
@@ -843,7 +844,7 @@ fn resizing_a_group_scales_nested_members_as_one_history_edit() {
         .map(|o| o.local.x + o.width)
         .reduce(f64::max)
         .unwrap();
-    f.edit(json!({"type":"resizeGroup","id":outer,"handle":"e","delta":{"x":right-left,"y":0}}));
+    f.edit(json!({"type":"resizeGroup","scale":true,"id":outer,"handle":"e","delta":{"x":right-left,"y":0}}));
     let after = &f.0.history.current().scene;
     for id in &ids {
         let old = &before.objects[id];
@@ -866,4 +867,113 @@ fn resizing_a_group_scales_nested_members_as_one_history_edit() {
     assert!(Session::open(f.0.root.clone(), 800.).history.current() == f.0.history.current());
     f.0.history.undo();
     assert!(f.0.history.current().scene == before);
+}
+
+#[test]
+fn camera_only_history_preserves_layout_entries_and_external_changes() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Demo\n** Circle\n** Text\nHello\n");
+    let before = Files::read(&f.0.root).unwrap();
+    let saved = f.0.history.current().viewport;
+    let entries = before
+        .lisp
+        .strip_prefix(&Layout::viewport_prefix(saved).unwrap())
+        .unwrap();
+    let moved = crate::document::Viewport {
+        x: 55.,
+        y: -42.,
+        zoom: 2.,
+    };
+    Command::Commit { viewport: moved }
+        .apply(&mut f.0.history)
+        .unwrap();
+    f.0.refresh();
+    let after = Files::read(&f.0.root).unwrap();
+    assert_eq!(
+        after.lisp,
+        Layout::viewport_prefix(moved).unwrap() + entries
+    );
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.history.current().viewport, moved);
+    f.0.history.undo();
+    f.0.refresh();
+    assert_eq!(Files::read(&f.0.root).unwrap().lisp, before.lisp);
+    fs::write(
+        f.0.root.join("slides.org"),
+        before.org.replace("Hello", "New"),
+    )
+    .unwrap();
+    Command::Commit { viewport: moved }
+        .apply(&mut f.0.history)
+        .unwrap();
+    f.0.refresh();
+    assert_eq!(f.0.issue, None);
+    assert!(Files::read(&f.0.root).unwrap().org.contains("New"));
+    assert_eq!(f.0.history.current().viewport, moved);
+}
+
+#[test]
+fn group_stretch_and_proportional_resize_leave_paint_and_type_alone() {
+    for proportional in [false, true] {
+        let mut f = Fixture::new();
+        f.replace(
+            "slides.org",
+            "* Slide\n** Rectangle\n** Circle\n** Text\nCaption\n** Line\n",
+        );
+        let before = f.0.history.current().scene.clone();
+        let ids = &before.object_order;
+        let group = Uuid::new_v4().to_string();
+        f.edit(json!({"type":"group","id":group,"ids":ids}));
+        let width = before.objects[&ids[2]].width;
+        f.edit(json!({"type":"resizeGroup","id":group,"handle":"e","proportional":proportional,"delta":{"x":width,"y":600}}));
+        let scene = &f.0.history.current().scene;
+        for id in ids {
+            let old = &before.objects[id];
+            let new = &scene.objects[id];
+            assert_eq!(new.style, old.style);
+            assert_eq!(new.height, old.height * if proportional { 2. } else { 1. });
+            if id == &ids[1] {
+                assert_eq!(new.width, new.height);
+                assert_eq!(new.local.x + new.width / 2., old.local.x + old.width);
+            } else {
+                assert_eq!(new.width, old.width * 2.);
+            }
+        }
+        assert_eq!(
+            Session::open(f.0.root.clone(), 800.)
+                .history
+                .current()
+                .scene,
+            *scene
+        );
+    }
+}
+
+#[test]
+fn single_frame_scale_includes_only_its_subtree() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Frame\n*** Text\nInside\n** Text\nOutside\n",
+    );
+    let before = f.0.history.current().scene.clone();
+    let ids = &before.object_order;
+    f.edit(json!({"type":"resizeGroup","id":ids[0],"single":true,"scale":true,"handle":"s","delta":{"x":0,"y":before.objects[&ids[0]].height}}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(
+        scene.objects[&ids[0]].width,
+        2. * before.objects[&ids[0]].width
+    );
+    assert_eq!(
+        scene.objects[&ids[1]]
+            .style
+            .as_ref()
+            .unwrap()
+            .typography
+            .as_ref()
+            .unwrap()
+            .size,
+        96.
+    );
+    assert_eq!(scene.objects[&ids[2]], before.objects[&ids[2]]);
 }

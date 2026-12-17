@@ -1,0 +1,78 @@
+import { useEffect, useState } from "react";
+import type { Layout } from "../../api/media/pdf-layout";
+
+// Share the same decoded image across the canvas, minimap, ghosts and playback.
+// Hold it briefly on unmount so flipping sheets never starts another render.
+type Page = { layout: Layout; url: string };
+type Entry = { ready: Promise<Page>; users: number; expiry?: number };
+const cache = new Map<string, Entry>();
+
+export function usePdfPages(sources: string, zoom: number) {
+  const [pages, setPages] = useState(new Map<string, Page>());
+  const resolution = Math.max(2, Math.min(4, Math.ceil(zoom * devicePixelRatio)));
+  useEffect(() => {
+    const names: string[] = JSON.parse(sources);
+    const retained = new Set(names);
+    setPages((previous) =>
+      Array.from(previous.keys()).every((key) => retained.has(key))
+        ? previous
+        : new Map([...previous].filter(([key]) => retained.has(key))),
+    );
+    if (!names.length) return;
+    let active = true;
+    const release = names.map((key) => {
+      const [src, number] = JSON.parse(key);
+      const id = key + resolution;
+      let entry = cache.get(id);
+      if (!entry) {
+        const ready = import("../../api/media/pdf").then(async ({ pdfSource }) => {
+          const { page, layout } = await pdfSource(src, number);
+          const scale = Math.min(
+            resolution * Math.min(1440 / layout.width, 864 / layout.height),
+            6144 / Math.max(layout.width, layout.height),
+            Math.sqrt(16_777_216 / (layout.width * layout.height)),
+          );
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          await page.render({ canvasContext: canvas.getContext("2d")!, viewport, background: "white" }).promise;
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+          canvas.width = canvas.height = 0;
+          if (!blob) throw new Error("pdf_paint");
+          const url = URL.createObjectURL(blob);
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          return { layout, url };
+        });
+        entry = { ready, users: 0 };
+        cache.set(id, entry);
+      }
+      const held = entry;
+      clearTimeout(held.expiry);
+      held.users++;
+      held.ready
+        .then((page) => {
+          if (active) setPages((prev) => (prev.get(key) === page ? prev : new Map(prev).set(key, page)));
+        })
+        .catch((error) => console.error(error));
+      return () => {
+        if (--held.users === 0)
+          held.expiry = window.setTimeout(() => {
+            cache.delete(id);
+            void held.ready.then(
+              (page) => URL.revokeObjectURL(page.url),
+              () => {},
+            );
+          }, 15000);
+      };
+    });
+    return () => {
+      active = false;
+      release.forEach((drop) => drop());
+    };
+  }, [sources, resolution]);
+
+  return pages;
+}

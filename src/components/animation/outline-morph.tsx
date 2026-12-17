@@ -1,3 +1,5 @@
+import { mathGlyphs } from "../../api/media/math";
+import { glyphOutlines } from "../../api/media/math-contours";
 import { useMemo } from "react";
 import type { Morph } from "../../api/animation";
 import { matchContours, contourPath, mix } from "../../api/morph/contour";
@@ -11,6 +13,7 @@ import type { Item } from "../scene";
 type Props = { from: Item; to: Item; progress: number; morph: Morph; left?: Run; right?: Run };
 
 function contours(item: Item, run?: Run) {
+  if (item.content?.kind === "math") return mathGlyphs(item.content.source, item, paint(item).fill).flatMap(glyphOutlines);
   if (item.content?.kind !== "text") return vectorContours(item);
   const type = paint(item).typography ?? defaultType;
   const runs = run ? [run] : textRuns(item, item.content.text, "textbox").flatMap(f => [...f.markers, ...f.runs]);

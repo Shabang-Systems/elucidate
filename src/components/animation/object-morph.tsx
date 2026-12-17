@@ -1,3 +1,5 @@
+import { HtmlMorph } from "./html-morph";
+import { MathMorph } from "./math-morph";
 import type { ReactNode } from "react";
 import type { Morph } from "../../api/animation";
 import { mix, mixAngle } from "../../api/morph/contour";
@@ -30,7 +32,11 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   const angle = mixAngle(from.rotation ?? 0, to.rotation ?? 0, t);
   let body: ReactNode;
   if (t === 0 || t === 1) body = t === 0 ? source : target;
-  else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
+  else if (mode !== "crossfade" && from.content?.kind === "html" && to.content?.kind === "html") {
+    body = <HtmlMorph from={{...from,source:from.content.source}} to={{...to,source:to.content.source}} progress={t} />;
+  } else if (mode !== "crossfade" && from.content?.kind === "math" && to.content?.kind === "math") {
+    body = <MathMorph from={from} to={to} progress={t} />;
+  } else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
     const move = mode === "move";
     body = <>
       <g opacity={1 - t} transform={move ? `translate(${x-start.x} ${y-start.y})` : undefined}>{source}</g>

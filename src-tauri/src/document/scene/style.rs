@@ -127,6 +127,9 @@ impl Object {
                     ) => {}
             (
                 Content::Circle { .. }
+                | Content::Math { .. }
+                | Content::Html { .. }
+                | Content::Image { .. }
                 | Content::Rectangle
                 | Content::Frame { .. }
                 | Content::Path { .. },
@@ -149,7 +152,9 @@ impl From<&Content> for Style {
             end_cap: None,
             fill: if matches!(content, Content::Frame { .. }) {
                 "#FFFFFF"
-            } else if text {
+            } else if matches!(content, Content::Html { .. } | Content::Image { .. }) {
+                "#00000000"
+            } else if text || matches!(content, Content::Math { .. }) {
                 "#0D1821"
             } else if path {
                 "#A0EEC0"

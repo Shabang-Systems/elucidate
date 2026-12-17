@@ -34,6 +34,7 @@ pub(super) struct Section {
 }
 
 pub(super) struct Field {
+    pub pdf: Option<String>,
     pub groups: Vec<String>,
     pub id: String,
     pub kind: Kind,
@@ -53,6 +54,14 @@ fn heading(line: &str) -> bool {
     line.starts_with('*') && line.trim_start_matches('*').starts_with(' ')
 }
 
+fn asset_link(line: &str, pdf: bool) -> Result<String, String> {
+    line.trim()
+        .strip_prefix("[[file:")
+        .and_then(|s| s.strip_suffix("]]"))
+        .filter(|s| super::valid_asset(s, pdf))
+        .map(String::from)
+        .ok_or_else(|| "slides.org: invalid asset link".into())
+}
 fn special(line: &str) -> bool {
     let plain = line.trim_start_matches(',');
     heading(plain) || plain.eq_ignore_ascii_case(":PROPERTIES:")
@@ -67,6 +76,7 @@ pub(super) struct Timing {
 
 struct Body<'a> {
     timing: Timing,
+    pdf: Option<String>,
     groups: Vec<String>,
     id: Option<String>,
     canvas: bool,
@@ -75,6 +85,7 @@ struct Body<'a> {
 
 fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result<Body<'a>, String> {
     let mut timing = Timing::default();
+    let mut pdf = None;
     let mut id = None;
     let mut canvas = false;
     let mut groups = Vec::new();
@@ -102,6 +113,10 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
             {
                 continue;
             }
+            if key.eq_ignore_ascii_case("PDF") && pdf.is_none() {
+                pdf = Some(asset_link(value, true)?);
+                continue;
+            }
             if key.eq_ignore_ascii_case("GROUPS") && groups.is_empty() {
                 for group in value.split_whitespace() {
                     check_id(group)?;
@@ -127,6 +142,7 @@ fn read_body<'a>(lines: &mut std::iter::Peekable<std::str::Lines<'a>>) -> Result
         });
     }
     Ok(Body {
+        pdf,
         timing,
         groups,
         id,
@@ -166,12 +182,16 @@ impl Outline {
                 .and_then(|s| s.rsplit_once(" [[file:layout.lisp::"))
                 .map_or((title, None), |(name, id)| (name, Some(id)));
             let Body {
+                pdf,
                 id,
                 canvas,
                 groups,
                 timing,
                 lines: mut body,
             } = read_body(&mut lines)?;
+            if pdf.is_some() && (title.starts_with("* ") || Heading::parse(title).is_some()) {
+                return Err("slides.org: PDF links belong on objects".into());
+            }
             if title.starts_with("** ") || title.starts_with("* ") {
                 cel = None;
             }
@@ -243,7 +263,7 @@ impl Outline {
                 });
                 if kind == Kind::Frame {
                     let frame = outline.add_field(
-                        (id, groups, appear),
+                        (id, groups, appear, pdf),
                         frames.last().cloned(),
                         kind,
                         String::new(),
@@ -253,14 +273,46 @@ impl Outline {
                     frames.push(frame);
                     continue;
                 }
-                if kind != Kind::Text && body.iter().any(|line| !line.trim().is_empty()) {
-                    return Err(format!("slides.org: unexpected text under {label}"));
-                }
+                let text = match kind {
+                    Kind::Image => asset_link(&body.join("\n"), false)?,
+                    Kind::Html | Kind::Math => {
+                        let lang = if kind == Kind::Html { "html" } else { "latex" };
+                        while body.last().is_some_and(|l| l.trim().is_empty()) {
+                            body.pop();
+                        }
+                        let [start, lines @ .., end] = body.as_slice() else {
+                            return Err("slides.org: missing source block".into());
+                        };
+                        if !start
+                            .trim()
+                            .eq_ignore_ascii_case(&format!("#+begin_src {lang}"))
+                            || !end.trim().eq_ignore_ascii_case("#+end_src")
+                        {
+                            return Err(format!("slides.org: expected {lang} source block"));
+                        }
+                        lines
+                            .iter()
+                            .map(|line| {
+                                if line.trim_start_matches(',').starts_with("#+") {
+                                    line.strip_prefix(',').unwrap_or(line)
+                                } else {
+                                    *line
+                                }
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    }
+                    Kind::Text => body.join("\n"),
+                    _ if body.iter().any(|line| !line.trim().is_empty()) => {
+                        return Err(format!("slides.org: unexpected text under {label}"));
+                    }
+                    _ => String::new(),
+                };
                 outline.add_field(
-                    (id, groups, appear),
+                    (id, groups, appear, pdf),
                     frames.last().cloned(),
                     kind,
-                    body.join("\n"),
+                    text,
                     prior,
                 )?;
             }
@@ -345,7 +397,7 @@ impl Outline {
                 lines.next();
             }
             self.add_field(
-                (None, vec![], appear.map(String::from)),
+                (None, vec![], appear.map(String::from), None),
                 frame.clone(),
                 Kind::Text,
                 block.join("\n"),
@@ -357,7 +409,7 @@ impl Outline {
 
     fn add_field(
         &mut self,
-        (id, groups, appear): (Option<String>, Vec<String>, Option<String>),
+        (id, groups, appear, pdf): (Option<String>, Vec<String>, Option<String>, Option<String>),
         frame: Option<String>,
         kind: Kind,
         text: String,
@@ -374,7 +426,9 @@ impl Outline {
             check_id(&key)?;
             self.animation.introduced.insert(id.clone(), key);
         }
-        let (text, bullet) = if let Some(list) = List::parse(&text) {
+        let (text, bullet) = if kind != Kind::Text {
+            (text, None)
+        } else if let Some(list) = List::parse(&text) {
             (list.text, Some(list.marker))
         } else if text.contains(',') {
             let unescaped = text
@@ -393,6 +447,7 @@ impl Outline {
             (text, None)
         };
         self.sections.last_mut().unwrap().fields.push(Field {
+            pdf,
             groups,
             bullet,
             id: id.clone(),
@@ -440,6 +495,7 @@ fn write_heading(
     id: &str,
     groups: &[String],
     appear: Option<&String>,
+    pdf: Option<&String>,
 ) {
     writeln!(
         out,
@@ -451,6 +507,9 @@ fn write_heading(
     }
     if !groups.is_empty() {
         writeln!(out, ":GROUPS: {}", groups.join(" ")).unwrap();
+    }
+    if let Some(src) = pdf {
+        writeln!(out, ":PDF: [[file:{src}]]").unwrap();
     }
     out.push_str(":END:\n");
 }
@@ -473,7 +532,7 @@ impl Scene {
                 )
                 .unwrap();
             } else {
-                write_heading(&mut out, "*", name, id, &[], None);
+                write_heading(&mut out, "*", name, id, &[], None, None);
             }
             let mut timeline = Timeline::new(self, id, children, &mut seen);
             let mut depths = HashMap::new();
@@ -504,7 +563,26 @@ impl Scene {
                     child,
                     &self.objects[child].groups,
                     appear,
+                    self.objects[child].pdf.as_ref(),
                 );
+                if let Content::Image { src } = content {
+                    writeln!(out, "[[file:{src}]]").unwrap();
+                }
+                if let Content::Html { source } | Content::Math { source } = content {
+                    let lang = if matches!(content, Content::Html { .. }) {
+                        "html"
+                    } else {
+                        "latex"
+                    };
+                    writeln!(out, "#+begin_src {lang}").unwrap();
+                    for line in source.split('\n') {
+                        if special(line) || line.trim_start_matches(',').starts_with("#+") {
+                            out.push(',');
+                        }
+                        writeln!(out, "{line}").unwrap();
+                    }
+                    writeln!(out, "#+end_src").unwrap();
+                }
                 if let Content::Text { text, .. } = content {
                     let marker = self.objects[child]
                         .style

@@ -37,6 +37,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(target_os = "macos")]
             color_panel::color_panel,
+            document::assets::save_asset,
+            document::assets::read_asset,
             document::document,
             document::preview_layout,
             document::evaluate_animation,

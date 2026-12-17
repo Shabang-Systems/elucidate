@@ -3,6 +3,9 @@ use super::{Content, path::Tool};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Kind {
     Text,
+    Image,
+    Html,
+    Math,
     Frame,
     Rectangle,
     Circle,
@@ -12,6 +15,9 @@ pub(super) enum Kind {
 impl Kind {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Image => "Image",
+            Self::Html => "HTML",
+            Self::Math => "Math",
             Self::Text => "Text",
             Self::Frame => "Frame",
             Self::Rectangle => "Rectangle",
@@ -26,6 +32,9 @@ impl Kind {
 impl From<&Content> for Kind {
     fn from(content: &Content) -> Self {
         match content {
+            Content::Image { .. } => Self::Image,
+            Content::Html { .. } => Self::Html,
+            Content::Math { .. } => Self::Math,
             Content::Text { .. } => Self::Text,
             Content::Frame { .. } => Self::Frame,
             Content::Circle { .. } => Self::Circle,
@@ -39,6 +48,9 @@ impl std::str::FromStr for Kind {
     type Err = ();
     fn from_str(value: &str) -> Result<Self, ()> {
         [
+            Self::Image,
+            Self::Html,
+            Self::Math,
             Self::Text,
             Self::Frame,
             Self::Rectangle,

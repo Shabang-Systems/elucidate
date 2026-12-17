@@ -1,5 +1,6 @@
 mod scene;
 pub(crate) use scene::storage::Session;
+pub(crate) use scene::storage::assets;
 mod slide;
 mod viewport;
 
@@ -115,7 +116,8 @@ pub(crate) fn preview_layout(
     Ok(scene)
 }
 
-#[tauri::command]
+// Never hold the WebView event loop while saving a large deck.
+#[tauri::command(async)]
 pub(crate) fn document(
     state: tauri::State<'_, Mutex<Session>>,
     command: Command,

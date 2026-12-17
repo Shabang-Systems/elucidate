@@ -51,7 +51,7 @@ export function TextFormatFields({ types, update }: Props) {
     if (!command) return;
     event.preventDefault();
     if (!event.repeat) apply(command);
-  }, { enableOnContentEditable: true, enableOnFormTags: ["textbox"] });
+  }, { useKey: true, enableOnContentEditable: true, enableOnFormTags: ["textbox"] });
 
   return <div className="flex h-7 gap-0.5 rounded-md bg-control p-0.5">
     {formats.map(([key, Icon, label]) => <div key={key} className="flex flex-1 items-center">

@@ -17,7 +17,11 @@ export function ScenePose({ from, to, transition, morph, ...props }: Props) {
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };
     }
-    // A self-link describes how visible text changes. Show and Hide own the fade.
+    if (!morph && !transition.changes[id]?.unlinked && (from.content?.kind === "math" || from.content?.kind === "html") &&
+        to.content?.kind === from.content.kind && from.content.source !== to.content.source) {
+      morph = { from: id, to: id, mode: "morph", matching: "content", unit: "textbox" };
+    }
+    // A self-link describes how visible content changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {
       return <ObjectMorph from={from} to={to} progress={progress} morph={morph}
         source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;

@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Default, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Layer {
+    #[serde(rename = "pdfIndex")]
+    pub pdf_index: Option<usize>,
+    #[serde(rename = "pdfPage")]
+    pub pdf_page: Option<usize>,
     pub background: Option<String>,
     pub layout: Option<Flex>,
     pub sizing: Option<Sizing>,
@@ -72,6 +76,15 @@ impl Field {
                 auto_size: l.auto_size.unwrap_or(false),
                 text: self.text.clone(),
             },
+            Kind::Image => Content::Image {
+                src: self.text.clone(),
+            },
+            Kind::Html => Content::Html {
+                source: self.text.clone(),
+            },
+            Kind::Math => Content::Math {
+                source: self.text.clone(),
+            },
             Kind::Rectangle => Content::Rectangle,
             Kind::Frame => Content::Frame {
                 layout: l.layout.clone().unwrap_or_default(),
@@ -95,6 +108,9 @@ impl Field {
             }
         };
         let mut object = Object {
+            pdf: self.pdf.clone(),
+            pdf_index: self.pdf.as_ref().and(l.pdf_index),
+            pdf_page: self.pdf.as_ref().map(|_| l.pdf_page.unwrap_or(1)),
             playback: crate::document::scene::animation::Playback {
                 rotation: l.rotation.unwrap_or_default(),
                 opacity: l.opacity.unwrap_or(1.),
@@ -113,6 +129,9 @@ impl Field {
             content,
             parent,
         };
+        if object.pdf_page == Some(0) {
+            return Err("layout.lisp: PDF page numbers start at 1".into());
+        }
         if !object.local.valid()
             || !object.playback.rotation.is_finite()
             || !(0.0..=1.0).contains(&object.playback.opacity)

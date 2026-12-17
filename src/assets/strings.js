@@ -1,4 +1,28 @@
 export const STRINGS = {
+  media: {
+    title: "Multimedia", html: "HTML + CSS", pdf: "PDF", image: "Image", loading: "Importing…",
+    failed: "Couldn’t import this file. Choose a supported image or an unencrypted PDF up to 64 MB.",
+  },
+  equation: {
+    tools: "Text and math", label: "Math", title: "Math · LaTeX", source: "LaTeX source",
+    hint: "Supports physics and \\color{red} commands.", error: "Check the LaTeX expression.",
+    example: "E = {\\color{#B9314F}m}c^2",
+  },
+  html: {
+    title: "HTML + CSS", source: "Source", preview: "HTML preview", open: "Import", ok: "OK",
+    cancel: "Cancel", insert: "Insert", save: "Apply", error: "Enter HTML or open a readable HTML file.",
+    example: `<style>
+  main {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    background: #A0EEC0;
+    color: #0D1821;
+    font: bold 10vw Arial, sans-serif;
+  }
+</style>
+<main>Hello</main>`,
+  },
   storagePaused: "Editing paused. Check slides.org, layout.lisp and warp.lisp.",
   menu: { edit: "Edit", view: "View", minimap: "Minimap" },
   tree: {
@@ -125,7 +149,8 @@ export const STRINGS = {
     textBox: "Text box",
     renameSlide: "Rename slide",
     slideLabel: "Slide",
-    select: "Select",
+    selectionTools: "Selection tools", select: "Select",
+    resize: "Resize",
     pan: "Pan",
     undo: "Undo",
     redo: "Redo",

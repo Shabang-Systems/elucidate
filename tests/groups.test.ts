@@ -32,11 +32,11 @@ test("group handles scale around the opposite anchor and mirror through it", () 
       groups: i < 2 ? ["outer", "inner"] : ["outer"],
       content: i ? { kind: "circle" } : { kind: "text", text: "Hello", autoSize: true } };
   }
-  editScene(scene, { type: "edit", payload: { type: "resizeGroup", id: "inner", handle: "se", delta: { x: 150, y: 50 } } });
+  editScene(scene, { type: "edit", payload: { type: "resizeGroup", scale: true, id: "inner", handle: "se", delta: { x: 150, y: 50 } } });
   expect(scene.objects.a).toMatchObject({ x: 0, y: 20, width: 100, height: 100, content: { autoSize: false }, style: { typography: { size: 96 } } });
   expect(scene.objects.b).toMatchObject({ x: 200, y: 20, width: 100, height: 100 });
   expect(scene.objects.c).toMatchObject({ x: 200, width: 50 });
-  editScene(scene, { type: "edit", payload: { type: "resizeGroup", id: "inner", handle: "e", delta: { x: -600, y: 0 } } });
+  editScene(scene, { type: "edit", payload: { type: "resizeGroup", scale: true, id: "inner", handle: "e", delta: { x: -600, y: 0 } } });
   expect(scene.objects.a).toMatchObject({ x: -100, y: 20, style: { typography: { mirror: [true, false] } } });
   expect(scene.objects.b.x).toBe(-300);
 });
@@ -72,4 +72,24 @@ test("a protruding marker leaves the dial center fixed across repeated and quart
   editScene(scene, { type: "edit", payload: { type: "transform", ids, action: "right" } });
   expect(scene.objects.ring).toMatchObject({ x: 200, y: 100 });
   expect(scene.objects.tick.x).toBeCloseTo(570);
+});
+
+test("cursor resize stretches child boxes, Shift constrains geometry, and K also scales styles", () => {
+  for (const mode of ["cursor", "shift", "scale"]) {
+    const scene = structuredClone(emptyScene);
+    scene.objectOrder = ["label", "edge"];
+    const box = { parent: null, x: 10, y: 20, width: 100, height: 50, groups: ["row"] };
+    scene.objects.label = { ...box, content: { kind: "text", text: "Title" } };
+    scene.objects.edge = { ...box, x: 110, content: { kind: "rectangle" },
+      style: { fill: "#FFFFFF", stroke: "#0D1821", strokeWidth: 4, typography: null } };
+    editScene(scene, { type: "edit", payload: {
+      type: "resizeGroup", id: "row", handle: "e", delta: {x: 200, y: 0},
+      scale: mode === "scale", proportional: mode === "shift",
+    } });
+    expect(scene.objects.edge.x).toBe(210);
+    expect(scene.objects.label.width).toBe(200);
+    expect(scene.objects.label.height).toBe(mode === "cursor" ? 50 : 100);
+    expect(scene.objects.edge.style?.strokeWidth).toBe(mode === "scale" ? 8 : 4);
+    expect(scene.objects.label.style?.typography?.size ?? 48).toBe(mode === "scale" ? 96 : 48);
+  }
 });

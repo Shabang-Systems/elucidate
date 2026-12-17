@@ -10,9 +10,10 @@ import { slideSize, editScene as applySceneEdit, emptyScene, type Box, type Poin
 type Marquee = Point & { width: number; height: number };
 export type Camera = Point & { zoom: number };
 type Viewport = Camera & {
+  pointerTool: "select" | "resize";
   penTool: "pen" | "bend";
   shape: "rectangle" | "circle" | "line" | "sketch";
-  tool: DrawingTool | "bend" | "select" | "pan" | "slide" | "frame" | "rectangle" | "circle" | "text";
+  tool: DrawingTool | "bend" | "select" | "resize" | "pan" | "slide" | "frame" | "rectangle" | "circle" | "text";
   scope?: string;
   selection: Selection;
   hovered: string | null;
@@ -42,7 +43,7 @@ export function fitSlide(box: Box, width: number, height: number): Camera {
 
 function defaultView(width: number): Viewport {
   const zoom = Math.max(zoomBounds.min, Math.min(zoomBounds.max, width * 0.8 / slideSize.width));
-  return { x: 0, y: 0, zoom, tool: "select", shape: "circle", penTool: "pen",
+  return { x: 0, y: 0, zoom, tool: "select", pointerTool:"select", shape: "circle", penTool: "pen",
     selection: { ids: [], editing: null }, hovered: null, editingPath: null, spacingHint: null, layoutPreview: null, arcPreview: null, stylePreview: null, resize: null, marquee: null };
 }
 
@@ -159,6 +160,7 @@ const slides = createSlice({
       state.viewport.editingPath = null;
       const tool = action.payload;
       if (tool === "rectangle" || tool === "circle" || tool === "line" || tool === "sketch") state.viewport.shape = tool;
+      if (tool === "select" || tool === "resize") state.viewport.pointerTool = tool;
       if (tool === "pen" || tool === "bend") state.viewport.penTool = tool;
       state.viewport.tool = tool;
       state.viewport.hovered = null;
@@ -169,7 +171,7 @@ const slides = createSlice({
       state.viewport.y += payload.y;
     },
     resetView(state, { payload }: PayloadAction<number>) {
-      Object.assign(state.viewport, { ...defaultView(payload), shape: state.viewport.shape, penTool: state.viewport.penTool, tool: state.viewport.tool, selection: state.viewport.selection });
+      Object.assign(state.viewport, { ...defaultView(payload), pointerTool: state.viewport.pointerTool, shape: state.viewport.shape, penTool: state.viewport.penTool, tool: state.viewport.tool, selection: state.viewport.selection });
     },
     zoomAt(state, { payload }: PayloadAction<{ origin: Point; factor: number }>) {
       const { origin, factor } = payload;

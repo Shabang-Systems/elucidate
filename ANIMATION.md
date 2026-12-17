@@ -25,6 +25,7 @@ Design shows each slide at its saved keyframe. Dragging an object or group whose
 | Delete a selected object | Same as turning off Show. Visibility carries forward until restored. Design mode deletes the underlying artwork. |
 | Double-click a group | Open its timeline. Escape returns to its parent. |
 | Shift+Tab | Change modes and keep your place. |
+| K or V | Switch to Resize or Select in either mode while keeping your selection. |
 
 A new cel remains provisional until its first edit. Motion defaults to **Ease** and visibility changes to **Cut**. Text edits use **Move** by word. A dot above a cel means playback waits for input.
 
@@ -64,3 +65,11 @@ On a new cel, switch to **Design**, draw the destination, and switch back to **A
 Use **Move** to rearrange text fragments or **Morph** to interpolate outlines. With **Word** and **Content**, Morph keeps matching words together, then pairs replacements in reading order. Choose **Position** to pair words strictly by index. Manual pairs count from 1 in the inspector. Custom text pairs work on words. All object pairs offer the same effects. A text-to-shape connection starts with Crossfade. Choose Morph to interpolate outlines, Move to travel between centers, or Typewriter to erase and reveal in steps.
 
 Group timelines follow the parent cel index and hold their final pose. Nested groups share the parent's playback clock. See [the storage guide](STORAGE.md) for editing sequences from Org and Lisp.
+
+## Media transitions
+
+Use Connect between two HTML objects, or change the HTML source on a later keyframe. Give matching elements the same `id` or `data-layout-id` in both versions, especially for reordered lists. Without IDs, the editor matches unchanged text first and then positions in the element tree. The timeline drives layout and paint together. Choose Crossfade on the edge to dissolve the entire object.
+
+Linked equations keep shared symbols and interpolate the outlines of changed symbols. Use braces around a local LaTeX color change, such as `{\color{red}x}`.
+
+Select (V) resizes boxes within a group and preserves font sizes and stroke widths. Shift keeps the aspect ratio. Resize (K) scales boxes and styles together. Circles stay round in either tool.

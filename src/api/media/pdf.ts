@@ -1,0 +1,149 @@
+import { readAsset, saveAsset } from "./assets";
+import { CMapReaderFactory, StandardFontDataFactory } from "./pdf-fonts";
+import { getDocument, GlobalWorkerOptions, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import worker from "../../../vendor/pdfjs/pdf.worker.min.mjs?url";
+import type { Box, Content } from "../scene";
+import type { ObjectStyle } from "../style";
+import { defaultFrame, transparent } from "../style";
+import { appendPath, paintPath } from "./pdf-path";
+import { textDefaults, textOperator } from "./pdf-text";
+import { paintImage } from "./pdf-image";
+
+GlobalWorkerOptions.workerSrc = worker;
+export type Artwork = Box & { content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+export type Graphics = typeof textDefaults & {
+  transform: DOMMatrix;
+  width: number;
+  fill: string;
+  stroke: string;
+  alpha: number;
+  strokeAlpha: number;
+};
+const imageOps = [
+  OPS.paintInlineImageXObject,
+  OPS.paintImageXObject,
+  OPS.paintInlineImageXObjectGroup,
+  OPS.paintImageXObjectRepeat,
+];
+
+async function decodePage(page: Page, persist: boolean) {
+  const { width, height, transform } = page.getViewport({ scale: 1 });
+  const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: 0 });
+  const items: Artwork[] = [];
+  let state: Graphics = {
+    ...textDefaults,
+    transform: new DOMMatrix(transform),
+    width: 1,
+    fill: "#000000",
+    stroke: "#000000",
+    alpha: 1,
+    strokeAlpha: 1,
+  };
+  const stack: Graphics[] = [];
+  const paths: Parameters<typeof appendPath>[0] = [];
+  for (const [i, op] of fnArray.entries()) {
+    const args = argsArray[i] ?? [];
+    if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
+      stack.push({ ...state });
+      if (args[0]) state.transform = state.transform.multiply(new DOMMatrix(args[0] as number[]));
+    } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd) state = stack.pop() ?? state;
+    else if (op === OPS.transform) state.transform = state.transform.multiply(new DOMMatrix(args as number[]));
+    else if (op === OPS.setLineWidth) state.width = Math.abs(Number(args[0]));
+    else if (op === OPS.setFillRGBColor || op === OPS.setStrokeRGBColor) {
+      const rgb = Array.from(args, (n) => Number(n).toString(16).padStart(2, "0")).join("");
+      state[op === OPS.setFillRGBColor ? "fill" : "stroke"] = "#" + rgb;
+    } else if (op === OPS.setFillTransparent || op === OPS.setStrokeTransparent)
+      state[op === OPS.setFillTransparent ? "fill" : "stroke"] = transparent;
+    else if (op === OPS.setGState) {
+      for (const [key, value] of args[0] as [string, number][]) {
+        if (key === "ca") state.alpha = value;
+        if (key === "CA") state.strokeAlpha = value;
+        if (key === "LW") state.width = value;
+      }
+    } else if (op === OPS.constructPath)
+      appendPath(paths, state.transform, args[0] as number[], args[1] as number[]);
+    else if (op >= OPS.stroke && op <= OPS.endPath) {
+      if (op !== OPS.endPath) paintPath(items, paths, state, op);
+      paths.length = 0;
+    } else if (op >= OPS.beginText && op <= OPS.showText) await textOperator(page, items, state, op, args);
+    else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);
+    if (items.length > 10000) throw new Error("pdf_too_complex");
+  }
+  if (!items.length)
+    items.push({
+      x: 0,
+      y: 0,
+      width,
+      height,
+      content: { kind: "rectangle" },
+      style: { ...defaultFrame, fill: transparent },
+    });
+  return { width, height, items };
+}
+
+const pages = new Map<string, Promise<Source[]>>();
+type Source = { task: ReturnType<typeof getDocument>; page: Page; layout: Awaited<ReturnType<typeof decodePage>> };
+
+async function openPdf(file: Blob, persist: boolean): Promise<Source[]> {
+  if (file.size > 64 * 1024 * 1024) throw new Error("pdf_too_large");
+  const task = getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    isEvalSupported: false,
+    StandardFontDataFactory,
+    CMapReaderFactory,
+    useWorkerFetch: false,
+    disableFontFace: true,
+    fontExtraProperties: true,
+    maxImageSize: 16_777_216,
+    stopAtErrors: true,
+  });
+  try {
+    const pdf = await task.promise;
+    const opened: Source[] = [];
+    let count = 0;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const layout = await decodePage(page, persist);
+      count += layout.items.length;
+      if (count > 20000) throw new Error("pdf_too_complex");
+      opened.push({ task, page, layout });
+    }
+    return opened;
+  } catch (error) {
+    await task.destroy();
+    throw error;
+  }
+}
+
+export async function decodePdf(file: File) {
+  const opened = await openPdf(file, true);
+  const src = await saveAsset(file);
+  pages.set(src, Promise.resolve(opened));
+  return { src, layouts: opened.map((source) => source.layout) };
+}
+
+export function pdfPages(src: string) {
+  let found = pages.get(src);
+  if (!found) {
+    found = readAsset(src).then((file) => openPdf(file, false));
+    pages.set(src, found);
+    found.catch(() => pages.delete(src));
+  }
+  return found;
+}
+
+// Deck edits can remove all artwork from a file while retaining its fonts.
+// Only release a worker once neither source objects nor font references need it.
+export function retainPdfs(sources: readonly string[]) {
+  for (const [src, pending] of pages) {
+    if (sources.includes(src)) continue;
+    pages.delete(src);
+    void pending.then((document) => document[0]?.task.destroy()).catch(console.error);
+  }
+}
+
+export async function pdfSource(src: string, number = 1) {
+  const page = (await pdfPages(src))[number - 1];
+  if (!page) throw new Error("pdf_page_missing");
+  return page;
+}

@@ -1,0 +1,143 @@
+import { glyphProgram, type GlyphProgram } from "./pdf-glyph-program";
+import { embeddedFamily } from "./pdf-fonts";
+import type { Embedded } from "./pdf-font-map";
+import { OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import { pageGlyphs, type GlyphPath } from "./pdf-glyphs";
+import { defaultText, defaultType, type Typography } from "../style";
+import type { Artwork, Graphics } from "./pdf";
+
+type Glyph = {
+  fontChar: string;
+  operatorListId?: string;
+  accent?: { fontChar: string; offset: { x: number; y: number } };
+  unicode: string;
+  width: number;
+  isSpace: boolean;
+};
+type Font = Embedded & {
+  charProcOperatorList?: Record<string, GlyphProgram>;
+  name?: string;
+  bold?: boolean;
+  italic?: boolean;
+  fontMatrix?: number[];
+};
+
+export const textDefaults = {
+  line: new DOMMatrix(),
+  advance: 0,
+  leading: 0,
+  rise: 0,
+  spacing: 0,
+  word: 0,
+  scale: 1,
+  mode: 0,
+  font: {} as Font,
+  size: 12,
+};
+
+export async function textOperator(page: Page, items: Artwork[], state: Graphics, op: number, args: unknown[]) {
+  const [x, y] = args as number[];
+  if (op === OPS.beginText || op === OPS.setTextMatrix) {
+    state.line = new DOMMatrix(op === OPS.beginText ? undefined : (args as number[]));
+    state.advance = 0;
+  } else if (op === OPS.setFont) {
+    state.font = await new Promise((resolve) =>
+      page.commonObjs.get(String(x), (font) => resolve((font ?? {}) as Font)),
+    );
+    state.size = y;
+  } else if (op === OPS.setLeading) state.leading = x;
+  else if (op === OPS.setTextRise) state.rise = x;
+  else if (op === OPS.setTextRenderingMode) state.mode = x;
+  else if (op === OPS.setCharSpacing) state.spacing = x;
+  else if (op === OPS.setWordSpacing) state.word = x;
+  else if (op === OPS.setHScale) state.scale = x / 100;
+  else if ([OPS.nextLine, OPS.moveText, OPS.setLeadingMoveText].includes(op)) {
+    if (op === OPS.setLeadingMoveText) state.leading = -y;
+    state.line = op === OPS.nextLine ? state.line.translate(0, -state.leading) : state.line.translate(x, y);
+    state.advance = 0;
+  } else if (op === OPS.showText) {
+    const matrix = state.transform.multiply(state.line).translate(state.advance, state.rise);
+    let advance = 0,
+      text = "";
+    const paths: GlyphPath[] = [];
+    let complete = true;
+    const outline = (char: string, x: number, y: number) => {
+      const key = state.font.loadedName + "_path_" + char;
+      const d = page.commonObjs.has(key) && page.commonObjs.get(key);
+      if (typeof d === "string" && d) paths.push({ d, x, y });
+      else complete = false;
+    };
+    for (const glyph of args[0] as (Glyph | number)[]) {
+      if (typeof glyph === "number") {
+        advance -= (glyph * state.size) / 1000;
+        if (glyph < -200 && !text.endsWith(" ")) text += " ";
+      } else {
+        if (glyph.unicode.trim() && state.size) {
+          const position = advance / state.size;
+          const program = glyph.operatorListId && state.font.charProcOperatorList?.[glyph.operatorListId];
+          const d = program && glyphProgram(program, state.font.fontMatrix);
+          if (d) paths.push({ d, x: position, y: 0 });
+          else if (!program || d === undefined) outline(glyph.fontChar, position, 0);
+          const accent = glyph.accent;
+          if (accent) outline(accent.fontChar, position + accent.offset.x, accent.offset.y);
+        }
+        text += glyph.unicode.replace(/[\x00-\x1f\x7f-\x9f]/g, "\ufffd");
+        advance +=
+          glyph.width * (state.font.fontMatrix?.[0] ?? 0.001) * state.size +
+          state.spacing +
+          (glyph.isSpace ? state.word : 0);
+      }
+    }
+    state.advance += advance * state.scale;
+    if (!text.trim() || state.mode % 4 === 3 || !state.size) return;
+    const name = state.font.name ?? "";
+    const bold = state.font.bold || /bold|black/i.test(name),
+      italic = state.font.italic || /italic|oblique/i.test(name);
+    const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
+    const legacyFont = /times|serif/i.test(name)
+      ? "Times New Roman"
+      : /courier|mono/i.test(name)
+        ? "Courier New"
+        : "Arial";
+    const family = await embeddedFamily(state.font);
+    const font = family && name ? name.replace(/^[A-Z]{6}\+/, "") : legacyFont;
+    const size = Math.max(1, Math.min(1024, Math.abs(state.size) * Math.hypot(matrix.c, matrix.d)));
+    const typography: Typography = { ...defaultType, font, face, size, lineHeight: 110, vertical: "top" };
+    const style = { ...defaultText, fill: state.mode % 4 === 1 ? state.stroke : state.fill, typography };
+    const width = Math.max(size, Math.abs(advance * state.scale) * Math.hypot(matrix.a, matrix.b) * 1.08);
+    const height = size * 1.1;
+    // Text matrices position a baseline. The editor rotates about the box center.
+    const angle = Math.atan2(matrix.b, matrix.a);
+    const x = matrix.e + ((Math.cos(angle) - 1) * width) / 2 + Math.sin(angle) * size * 0.35;
+    const y = matrix.f + (Math.sin(angle) * width) / 2 - Math.cos(angle) * size * 0.35 - height / 2;
+    if (family || (complete && paths.length)) {
+      // Strip the box rotation (already applied by SceneObject), preserving
+      // horizontal stretch, skew, kerning and the PDF baseline in em units.
+      const basis = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, 0, 0]);
+      const m = new DOMMatrix()
+        .rotate((-angle * 180) / Math.PI)
+        .multiply(basis)
+        .scale((state.scale * state.size) / size, state.size / size);
+      const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} 0 0.9)`;
+      pageGlyphs(page).set(items.length, {
+        transform,
+        paths: complete ? paths : [],
+        text,
+        font,
+        legacyFont,
+        family,
+        face,
+      });
+    }
+    items.push({
+      x,
+      y,
+      width,
+      height,
+      rotation: (angle * 180) / Math.PI,
+      style,
+      content: { kind: "text", text },
+      opacity: state.alpha,
+    });
+  }
+}

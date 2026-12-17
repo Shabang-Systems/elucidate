@@ -21,3 +21,11 @@ test("text links move words while mixed links crossfade and shapes morph", () =>
   expect(objectLink(circle, b).mode).toBe("crossfade");
   expect(objectLink(circle, { ...circle, id: "b" }).mode).toBe("morph");
 });
+
+test("linked HTML uses shared layout motion and mixed media defaults to crossfade", () => {
+  const first: Item = { ...a, content: { kind: "html", source: '<p id="title">First</p>' } };
+  const second: Item = { ...b, content: { kind: "html", source: '<p id="title">Second</p>' } };
+  expect(objectLink(first, second).mode).toBe("morph");
+  expect(objectLink(first, b).mode).toBe("crossfade");
+  expect(objectLink(first, { ...b, content: { kind: "image", src: "assets/a.png" } }).mode).toBe("crossfade");
+});

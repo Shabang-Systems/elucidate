@@ -1,0 +1,142 @@
+use super::*;
+
+#[test]
+fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
+    let mut f = Fixture::new();
+    f.replace("slides.org","* Media\n** Image\n[[file:assets/still.png]]\n** HTML\n#+BEGIN_SRC html\n<p>Hello</p>\n#+END_SRC\n** Math\n#+begin_src latex\nx^2\n#+end_src\n");
+    assert_eq!(f.0.issue, None);
+    let ids = f.0.history.current().scene.object_order.clone();
+    let html = "<style>\n* { color: red }\n</style>\n#+end_src\n,#+hello\n<p>Test</p>\n";
+    f.edit(json!({"type":"setHtml","id":ids[1],"source":html}));
+    f.edit(json!({"type":"setMath","id":ids[2],"source":r"\pi r^2"}));
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(raw.org.contains("[[file:assets/still.png]]"));
+    assert!(raw.org.contains("#+begin_src html\n<style>\n,*"));
+    assert!(raw.org.contains("#+begin_src latex\n\\pi r^2"));
+    assert!(!raw.lisp.contains("<style>"));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    assert_eq!(loaded.history.current().scene, f.0.history.current().scene);
+    f.replace(
+        "slides.org",
+        "* Unsafe\n** Image\n[[file:assets/../outside.png]]\n",
+    );
+    assert!(f.0.issue.is_some());
+}
+
+#[test]
+fn pdf_is_a_single_history_edit_with_native_grouped_children() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Slide\n");
+    let owner = f.0.history.current().scene.order[0].clone();
+    let [group, a, b, frame, c] = std::array::from_fn(|_| Uuid::new_v4().to_string());
+    let import = json!({"type":"importPdf","src":"assets/source.pdf","pages":[{
+        "id":group,"pointer":{"x":20,"y":20},"items":[
+            {"id":a,"x":10,"y":10,"width":500,"height":200,"content":{"kind":"rectangle"}},
+            {"id":b,"x":40,"y":40,"width":350,"height":90,"rotation":10,"content":{"kind":"text","text":"Sample"}}
+        ]
+    },{
+        "id":Uuid::new_v4().to_string(),"pointer":{"x":100,"y":100},"items":[
+            {"id":c,"x":100,"y":100,"width":20,"height":30,"content":{"kind":"rectangle"}}
+        ]
+    }]});
+    f.edit(json!({"type":"pose","owner":owner,"index":1,"draft":frame,"edit":import}));
+    let scene = &f.0.history.current().scene;
+    assert_eq!(scene.objects[&b].groups, [group]);
+    assert_eq!(scene.objects[&a].pdf_index, Some(0));
+    assert_eq!(scene.objects[&a].pdf_page, Some(1));
+    assert_eq!(scene.objects[&c].pdf_index, Some(0));
+    assert_eq!(
+        serde_json::to_value(&scene.objects[&c]).unwrap()["pdfPage"],
+        2
+    );
+    assert!(Files::read(&f.0.root).unwrap().lisp.contains(":pdf-page 2"));
+    assert_eq!(
+        serde_json::to_value(&scene.objects[&b]).unwrap()["pdfIndex"],
+        1
+    );
+    assert!(
+        Files::read(&f.0.root)
+            .unwrap()
+            .lisp
+            .contains(":pdf-index 1")
+    );
+    assert_eq!(scene.animation.introduced[&b], frame);
+    assert_eq!(scene.objects[&a].parent.as_ref(), Some(&owner));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    assert_eq!(loaded.history.current().scene, *scene);
+    assert_eq!(
+        Files::read(&f.0.root)
+            .unwrap()
+            .org
+            .matches(":PDF: [[file:assets/source.pdf]]")
+            .count(),
+        3
+    );
+    f.0.history.undo();
+    assert!(f.0.history.current().scene.objects.is_empty());
+}
+
+#[test]
+fn math_edits_update_intrinsic_size_on_the_displayed_keyframe() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Demo\n** Math\n#+begin_src latex\nx\n#+end_src\n** Keyframe: Second\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let id = scene.object_order[0].clone();
+    let key = scene.animation.sequences[&owner][0].id.clone();
+    f.edit(json!({"type":"setMath","id":id,"source":"abc","size":[120,48]}));
+    f.0.positions.insert(owner.clone(), key);
+    f.edit(json!({"type":"setMath","id":id,"source":"defg","size":[160,48]}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    for (index, source, width) in [(0, "abc", 120.), (1, "defg", 160.)] {
+        let pose = loaded
+            .history
+            .current()
+            .scene
+            .evaluate(&owner, index, 1.)
+            .unwrap();
+        let obj = &pose.objects[&id];
+        assert_eq!((obj.width, obj.height), (width, 48.));
+        assert_eq!(
+            obj.content,
+            Content::Math {
+                source: source.into()
+            }
+        );
+    }
+}
+
+#[test]
+fn existing_pdf_members_keep_source_indices_when_restacked() {
+    let mut f = Fixture::new();
+    let mut org = String::from("* Imported\n");
+    for _ in 0..2 {
+        let group = Uuid::new_v4();
+        for _ in 0..2 {
+            org.push_str(&format!("** Rectangle\n:PROPERTIES:\n:GROUPS: {group}\n:PDF: [[file:assets/source.pdf]]\n:END:\n"));
+        }
+    }
+    f.replace("slides.org", &org);
+    assert_eq!(f.0.issue, None);
+    let scene = &f.0.history.current().scene;
+    let ids = scene.object_order.clone();
+    for (i, id) in ids.iter().enumerate() {
+        assert_eq!(scene.objects[id].pdf_index, Some(i % 2));
+        assert_eq!(scene.objects[id].pdf_page, Some(1));
+    }
+    let raw = Files::read(&f.0.root).unwrap();
+    let mut parts = raw.org.split("** Rectangle").collect::<Vec<_>>();
+    parts.swap(1, 2);
+    f.replace("slides.org", &parts.join("** Rectangle"));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    assert_eq!(scene.object_order[0], ids[1]);
+    assert_eq!(scene.objects[&ids[1]].pdf_index, Some(1));
+}

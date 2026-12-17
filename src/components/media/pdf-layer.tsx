@@ -1,0 +1,80 @@
+import { ScenePose } from "../animation/scene-pose";
+import { usePdfPages } from "./use-pdf-pages";
+import { useAppSelector } from "../../api/store";
+import { pageTransform } from "../../api/media/pdf-layout";
+import type { Item } from "../scene";
+
+const pageKey = (item: Item) => JSON.stringify([item.pdf, item.pdfPage ?? 1]);
+
+export function usePdfLayers(
+  items: Item[],
+  zoom: number,
+  moving?: ReadonlySet<string>,
+  interactive?: boolean,
+  excluded?: Set<string>,
+) {
+  const editing = useAppSelector((state) => state.slides.viewport.selection.editing);
+  const preview = useAppSelector((state) => state.slides.viewport.stylePreview);
+  const resizing = useAppSelector((state) => state.slides.viewport.resize?.id);
+  const scope = useAppSelector((state) => state.slides.viewport.scope);
+  const sources = JSON.stringify([...new Set(items.filter((i) => i.pdf && i.pdfIndex === 0).map(pageKey))].sort());
+  const pages = usePdfPages(sources, zoom);
+  const paint = new Map<string, React.ReactNode>();
+  if (!pages.size) return paint;
+  for (let i = 0; i < items.length; i++) {
+    const first = items[i];
+    if (!first.pdf || first.pdfIndex !== 0) continue;
+    const page = pages.get(pageKey(first));
+    if (!page) continue;
+    const { layout, url } = page;
+    const members = items.slice(i, i + layout.items.length);
+    const group = first.groups?.[first.groups.length - 1];
+    // An open group keeps individual hit targets, even while the page
+    // image owns the paint. Only real changes require native rendering.
+    const inspect = interactive && (!group || scope === group);
+    const hit = interactive && !inspect;
+    if (
+      members.some(
+        (o) =>
+          o.pdf !== first.pdf ||
+          o.pdfPage !== first.pdfPage ||
+          o.groups?.[o.groups.length - 1] !== group ||
+          excluded?.has(o.id) ||
+          editing === o.id ||
+          preview?.[o.id] ||
+          resizing === o.id ||
+          moving?.has(o.id) !== moving?.has(first.id),
+      )
+    )
+      continue;
+    const transform = pageTransform(layout, members);
+    if (!transform) continue;
+    for (const item of members) paint.set(item.id, null);
+    paint.set(
+      first.id,
+      <image
+        data-pdf-page={first.pdfPage ?? 1}
+        data-object={hit ? first.id : undefined}
+        pointerEvents={hit ? "all" : "none"}
+        href={url}
+        transform={transform.toString()}
+        width={layout.width}
+        height={layout.height}
+        preserveAspectRatio="none"
+      />,
+    );
+    if (inspect)
+      for (const member of members)
+        paint.set(
+          member.id,
+          <>
+            {paint.get(member.id)}
+            <g opacity={0}>
+              <ScenePose item={member} zoom={zoom} interactive />
+            </g>
+          </>,
+        );
+    i += members.length - 1;
+  }
+  return paint;
+}

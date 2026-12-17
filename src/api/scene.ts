@@ -1,3 +1,4 @@
+import type { PdfImport } from "./media/import";
 import { transformSelection, type GroupResize, type SelectionTransform } from "./group-resize";
 import type { Animation, Pose } from "./animation";
 import type { GroupEdit } from "./groups";
@@ -20,20 +21,20 @@ export type Point = { x: number; y: number };
 export type Box = Point & { width: number; height: number };
 export const initialTextSize = { width: 108, height: 72 };
 export const slideSize = { width: 1920, height: 1080 };
-export type Content = { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+export type Content = {kind:"image";src:string} | {kind:"html" | "math";source:string} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 export type Scene = {
   animation?: Animation;
   alignment?: Alignment;
   slides: Record<string, Box & { name: string | null; opacity?: number; background?: string | null; children: string[] }>;
   order: string[];
   // parent indexes the slide for snapping. frame is the immediate flex container.
-  objects: Record<string, Box & Pose & { parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
+  objects: Record<string, Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
   objectOrder: string[];
 };
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
-export type SceneEdit = SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
@@ -52,6 +53,23 @@ export type SceneEdit = SelectionTransform | GroupResize | GroupEdit | LayoutEdi
 
 // Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
 export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
+  if (payload.type === "importPdf") {
+    for (const [pageNumber, page] of payload.pages.entries()) {
+      for (const [pdfIndex, {id, ...item}] of page.items.entries()) {
+        state.objectOrder.push(id);
+        state.objects[id] = { ...item, parent: null, pdf: payload.src, pdfPage: pageNumber + 1, pdfIndex, groups: page.items.length > 1 ? [page.id] : [] };
+        placeObject(state, id, item, page.pointer);
+      }
+    }
+    return;
+  }
+  if (payload.type === "setHtml" || payload.type === "setMath") {
+    if (payload.type === "setMath" && payload.size && state.objects[payload.id])
+      [state.objects[payload.id].width,state.objects[payload.id].height] = payload.size;
+    const content = state.objects[payload.id]?.content;
+    if (content?.kind === "html" || content?.kind === "math") content.source = payload.source;
+    return;
+  }
   if (payload.type === "resizeGroup" || payload.type === "transformSelection") return transformSelection(state, payload);
   if (payload.type === "group") {
     for (const id of payload.ids) {

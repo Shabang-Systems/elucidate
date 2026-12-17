@@ -4,6 +4,8 @@
 # A list becomes one text box. Indent nested items. Escape a literal marker with a comma.
 # ** Frame creates a flex container. Use *** Text or *** Frame to nest children.
 # ** Text, Circle, Rectangle, Line, Sketch or Path adds an object.
+# ** Image takes a [[file:assets/name.png]] link. :PDF: links extracted objects to the original.
+# ** HTML and ** Math take #+begin_src html or #+begin_src latex blocks.
 # ** Keyframe: Name :click: introduces *** objects. Use :auto: for automatic playback.
 # :DELAY: is in seconds. Follow the warp link to edit the incoming transition.
 # :GROUPS: lists shared group UUIDs, outermost first. Grouping leaves layout unchanged.

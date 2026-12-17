@@ -1,5 +1,8 @@
+import { useMedia } from "./useMedia";
+import { HtmlEditor } from "../../components/media/html-editor";
+import { MathEditor } from "../../components/media/math-editor";
 import { useEffect, useState } from "react";
-import { Frame, RectangleHorizontal, Circle, Hand, PenTool, Spline, Pencil, Slash, MousePointer2, SquarePlus, Type } from "lucide-react";
+import { CodeXml, Image, FileText, Sigma, Frame, RectangleHorizontal, Circle, PenTool, Spline, Pencil, Slash, SquarePlus, Type } from "lucide-react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { isTauri } from "@tauri-apps/api/core";
 import { joinSelection } from "../../api/menu";
@@ -10,6 +13,7 @@ import { useAppDispatch, useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { showTree } from "../../api/tree";
 import Properties from "../../components/properties";
+import { selectionTools } from "../../components/selection-tools";
 import Bottom from "../../components/bottom";
 import UndoTree from "../../components/undo-tree";
 import { SHORTCUTS } from "../../shotcuts.js";
@@ -23,9 +27,14 @@ const shapes = [
   { id: "sketch", label: STRINGS.editor.sketch, icon: <Pencil size={19} aria-hidden /> },
 ] as const;
 
+const formats = [
+  { id: "html", label: STRINGS.media.html, icon: <CodeXml size={20} aria-hidden /> },
+  { id: "image", label: STRINGS.media.image, icon: <Image size={20} aria-hidden /> },
+  { id: "pdf", label: STRINGS.media.pdf, icon: <FileText size={20} aria-hidden /> },
+] as const;
+
 const tools = [
-  { id: "select", label: STRINGS.editor.select, icon: <MousePointer2 size={20} aria-hidden /> },
-  { id: "pan", label: STRINGS.editor.pan, icon: <Hand size={20} aria-hidden /> },
+  ...selectionTools,
   { id: "slide", label: STRINGS.editor.slide, icon: <SquarePlus size={20} aria-hidden /> },
   { id: "frame", label: STRINGS.editor.frame, icon: <Frame size={20} aria-hidden /> },
   { label: STRINGS.editor.shapes, options: shapes },
@@ -33,23 +42,40 @@ const tools = [
     { id: "pen", label: STRINGS.editor.pen, icon: <PenTool size={20} aria-hidden /> },
     { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} aria-hidden /> },
   ] },
-  { id: "text", label: STRINGS.editor.text, icon: <Type size={20} aria-hidden /> },
+  { label: STRINGS.equation.tools, options: [
+    { id: "text", label: STRINGS.editor.text, icon: <Type size={20} aria-hidden /> },
+    { id: "math", label: STRINGS.equation.label, icon: <Sigma size={20} aria-hidden /> },
+  ] },
+  { label: STRINGS.media.title, options: formats },
 ] as const;
 
 const options = {
+  // Resolve printable shortcuts through the active keyboard layout, including modifiers.
+  useKey: true,
   preventDefault: true,
   ignoreEventWhen: (event: KeyboardEvent) => event.isComposing || event.defaultPrevented,
 };
 
-
+// A literal plus needs a different separator. Keypad and main keyboard minus
+// both produce "-", so register the character only once.
+function zoomKeys(bindings: readonly string[]) {
+  return [...new Set(bindings.map(binding => binding.split("+").join("|")
+    .replace(/shift\|equal$/, "shift|+").replace(/equal$/, "=")
+    .replace(/add$/, "+").replace(/minus$|subtract$/, "-")))];
+}
+const zoomIn = zoomKeys(SHORTCUTS.views.editor.zoomIn);
+const zoomOut = zoomKeys(SHORTCUTS.views.editor.zoomOut);
 
 export default function Editor() {
   const dispatch = useAppDispatch();
   const { enabled, toggle, notice } = useDesk();
-  const toolOptions = { ...options, useKey: true, enabled: !enabled };
+  const media = useMedia();
+  const original = useAppSelector(state => media.editor?.id ? state.slides.objects[media.editor.id] : undefined);
+  const toolOptions = { ...options, enabled: !enabled };
   const previewing = useAppSelector(state => state.studio.progress !== undefined);
   const animationTool = useAppSelector(state => state.studio.tool);
   const tool = useAppSelector(state => state.slides.viewport.tool);
+  const pointerTool = useAppSelector(state => state.slides.viewport.pointerTool);
   const penTool = useAppSelector(state => state.slides.viewport.penTool);
   const shape = useAppSelector(state => state.slides.viewport.shape);
   const selection = useAppSelector(state => state.slides.viewport.selection);
@@ -67,7 +93,7 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.toggleTree, () => dispatch(showTree(!treeOpen)), { ...options, enabled: isTauri() });
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
     dispatch(editScene({ type: "deleteItems", ids: selection.ids }));
-  }, { ...options, enabled: !!selection.ids.length && !selection.editing && !gesture && active === "select" }, [selection.ids]);
+  }, { ...options, enabled: !!selection.ids.length && !selection.editing && !gesture && (active === "select" || active === "resize") }, [selection.ids]);
   useHotkeys(SHORTCUTS.views.editor.joinPaths, joinSelection, {
     ...options, enabled: !enabled && joinable && !selection.editing && !editingPath && !gesture,
   });
@@ -79,6 +105,7 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.undo, () => dispatch(navigate("undo")), historyOptions);
   useHotkeys(SHORTCUTS.views.editor.redo, () => dispatch(navigate("redo")), historyOptions);
   useHotkeys(SHORTCUTS.views.editor.select, () => dispatch(setTool("select")), toolOptions);
+  useHotkeys(SHORTCUTS.views.editor.resize, () => dispatch(setTool("resize")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.pan, () => dispatch(setTool("pan")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.slide, () => dispatch(setTool("slide")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.frame, () => dispatch(setTool("frame")), toolOptions);
@@ -88,13 +115,19 @@ export default function Editor() {
   useHotkeys(SHORTCUTS.views.editor.bend, () => dispatch(setTool("bend")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.pen, () => dispatch(setTool("pen")), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.sketch, () => dispatch(setTool("sketch")), toolOptions);
-  useHotkeys(SHORTCUTS.views.editor.text, () => dispatch(setTool("text")), toolOptions);
+  useHotkeys(SHORTCUTS.views.editor.text, () => { media.setRecent("text"); dispatch(setTool("text")); }, toolOptions);
+  useHotkeys(formats.map(({id}) => SHORTCUTS.views.editor[id]), event => {
+    const format = formats.find(({id}) => SHORTCUTS.views.editor[id] === event.key.toLowerCase());
+    if (format && !event.repeat) media.choose(format.id);
+  }, toolOptions);
+  useHotkeys(SHORTCUTS.views.editor.math, () => media.choose("math"), toolOptions);
   useHotkeys(SHORTCUTS.views.editor.parentFrame, () => dispatch(selectParentFrame()), {
     ...options, enabled: !enabled && !!parent && !selection.editing && !editingPath && !gesture && active === "select" && !treeOpen && !minimapOpen,
     ignoreEventWhen: event => options.ignoreEventWhen(event) || !!document.querySelector(":popover-open"),
   });
-  useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => dispatch(setTool("select")), { ...options, enabled: tool !== "select" && tool !== "pan" });
-  useHotkeys(SHORTCUTS.views.editor.temporaryPan, event => setHeldKey(event.code), { ...options, enabled: !enabled });
+  useHotkeys(SHORTCUTS.views.editor.cancelPlacement, () => dispatch(setTool("select")), { ...options, enabled: !enabled && tool !== "select" && tool !== "pan" });
+  // Space is held and released by physical key, even across a layout change.
+  useHotkeys(SHORTCUTS.views.editor.temporaryPan, event => setHeldKey(event.code), { ...options, useKey: false, enabled: !enabled });
 
   useEffect(() => {
     if (!heldKey) return;
@@ -114,29 +147,47 @@ export default function Editor() {
     origin: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
     factor,
   }));
-  useHotkeys(SHORTCUTS.views.editor.zoomIn, () => zoomBy(1.25), options);
-  useHotkeys(SHORTCUTS.views.editor.zoomOut, () => zoomBy(0.8), options);
+  const zoomOptions = { ...options, splitKey: "|" };
+  useHotkeys(zoomIn, () => zoomBy(1.25), zoomOptions);
+  useHotkeys(zoomOut, () => zoomBy(0.8), zoomOptions);
   useHotkeys(SHORTCUTS.views.editor.resetView, () => dispatch(resetView(window.innerWidth)), options);
 
   return (
-    <main data-animation={enabled} className="relative h-dvh overflow-hidden bg-canvas">
+    <main onDrop={media.drop} onDragOver={event => {
+      if (event.dataTransfer.types.includes("Files")) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = enabled ? "none" : "copy";
+      }
+    }} data-animation={enabled} className="relative h-dvh overflow-hidden bg-canvas">
       {issue && <div role="alert" className="absolute inset-0 z-50 flex items-start justify-center pt-4">
         <div className="max-w-full rounded-md border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray">
           {STRINGS.storagePaused}
           <div className="text-ink wrap-anywhere">{issue}</div>
         </div>
       </div>}
-      <Canvas pan={active === "pan"} />
+      <Canvas pan={active === "pan"} editSource={media.open} />
+      <input hidden ref={media.input} type="file" multiple aria-label={STRINGS.media.title}
+        onChange={event => void media.importFiles(Array.from(event.currentTarget.files ?? []))} />
+      {media.editor?.kind === "html" && <HtmlEditor source={media.editor.source} width={original?.width} height={original?.height}
+        onSave={media.save} onClose={() => media.open(undefined)} />}
+      {media.editor?.kind === "math" && <MathEditor source={media.editor.source} fill={original?.style?.fill}
+        onSave={media.save} onClose={() => media.open(undefined)} />}
+      {media.status && <button role="status" onClick={() => media.setStatus("")}
+        className="absolute top-6 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{media.status}</button>}
       {notice && <div role="status" className="absolute bottom-22 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{notice}</div>}
       {enabled ? <AnimationDesk toggle={toggle} /> : <Bottom toggle={toggle}
         label={STRINGS.editor.tools}
         tools={tools}
         shortcuts={SHORTCUTS.views.editor}
         active={active}
-        recent={[shape, penTool]}
-        onSelect={id => dispatch(setTool(id))}
+        recent={[pointerTool, shape, penTool, media.recent, media.format]}
+        onSelect={id => {
+          if (id === "math" || id === "html" || id === "image" || id === "pdf") return media.choose(id);
+          if (id === "text") media.setRecent(id);
+          dispatch(setTool(id));
+        }}
       />}
-      {!previewing && !animationTool && selection.ids.length > 0 && tool === "select" &&
+      {!previewing && !animationTool && selection.ids.length > 0 && (tool === "select" || tool === "resize") &&
         <Properties key={selection.ids.join(",")} ids={selection.ids} />}
       {treeOpen && <UndoTree />}
     </main>

@@ -1,0 +1,90 @@
+import type { Item } from "../../components/scene";
+import type { Artwork } from "./pdf";
+
+export type Layout = { width: number; height: number; items: Artwork[] };
+
+// A page may move, rotate and scale as a unit. Derive its transform from
+// its largest member so hairlines cannot amplify round-off after reloading.
+export function pageTransform(layout: Layout, members: Item[]) {
+  if (!members.length || layout.items.length !== members.length) return;
+  const index = layout.items.reduce(
+    (best, o, i, all) => (o.width * o.height > all[best].width * all[best].height ? i : best),
+    0,
+  );
+  const a = layout.items[index],
+    b = members[index];
+  const scale = b.width / a.width;
+  const angle = (b.rotation ?? 0) - (a.rotation ?? 0);
+  const matrix = new DOMMatrix()
+    .translate(b.x + b.width / 2, b.y + b.height / 2)
+    .rotate(angle)
+    .scale(scale)
+    .translate(-a.x - a.width / 2, -a.y - a.height / 2);
+  const near = (n: number, m: number) => Math.abs(n - m) < 0.001;
+  for (const [i, item] of members.entries()) {
+    const ref = layout.items[i],
+      style = item.style,
+      type = style?.typography,
+      original = ref.style?.typography;
+    if (
+      item.pdfIndex !== i ||
+      item.show === false ||
+      item.frame ||
+      item.content?.kind !== ref.content.kind ||
+      !near(item.width, scale * ref.width) ||
+      !near(item.height, scale * ref.height) ||
+      !near(item.opacity ?? 1, ref.opacity ?? 1) ||
+      !near(((item.rotation ?? 0) - (ref.rotation ?? 0) - angle) % 360, 0)
+    )
+      return;
+    const center = matrix.transformPoint({ x: ref.x + ref.width / 2, y: ref.y + ref.height / 2 });
+    if (!near(item.x + item.width / 2, center.x) || !near(item.y + item.height / 2, center.y)) return;
+    if (
+      ref.style &&
+      (!style ||
+        style.fill !== ref.style.fill ||
+        style.stroke !== ref.style.stroke ||
+        !near(style.strokeWidth, Math.min(100, ref.style.strokeWidth * scale)))
+    )
+      return;
+    if (item.content.kind === "text" && ref.content.kind === "text" && original) {
+      if (
+        item.content.text !== ref.content.text ||
+        !type ||
+        (type.font !== original.font && type.font !== "Arial") ||
+        type.face !== original.face ||
+        !near(type.size, Math.max(1, Math.min(1024, original.size * scale))) ||
+        type.runs?.length ||
+        type.underline ||
+        type.strikethrough ||
+        type.mirror?.some(Boolean) ||
+        type.transpose ||
+        type.align !== original.align ||
+        type.vertical !== original.vertical ||
+        type.lineHeight !== original.lineHeight ||
+        type.casing !== original.casing ||
+        (type.bullet && type.bullet !== "none") ||
+        (style?.background && style.background !== "#00000000")
+      )
+        return;
+    }
+    if (item.content.kind === "image" && style && (style.strokeWidth || style.fill !== "#00000000")) return;
+    if (item.content.kind === "path" && ref.content.kind === "path") {
+      const path = ref.content;
+      if (
+        item.content.closed !== path.closed ||
+        item.content.nodes.length !== path.nodes.length ||
+        (style?.startCap && style.startCap !== "flat") ||
+        (style?.endCap && style.endCap !== "flat")
+      )
+        return;
+      for (const [j, n] of item.content.nodes.entries()) {
+        const p = path.nodes[j];
+        if (!near(n.x, p.x) || !near(n.y, p.y) || !!n.straight !== !!p.straight) return;
+        for (const k of ["incoming", "handle"] as const)
+          if (!near(n[k]?.x ?? 0, p[k]?.x ?? 0) || !near(n[k]?.y ?? 0, p[k]?.y ?? 0)) return;
+      }
+    }
+  }
+  return matrix;
+}

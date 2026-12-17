@@ -1,3 +1,4 @@
+import { usePdfLayers } from "./media/pdf-layer";
 import type { Change, Morph, Pose, Timing } from "../api/animation";
 import type { ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
@@ -6,7 +7,7 @@ import { useAppSelector } from "../api/store";
 import type { Box, Content } from "../api/scene";
 import SlideLabel from "./slide-label";
 
-export type Item = Box & Pose & { style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; background?: string | null; name?: string | null };
+export type Item = Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; groups?: string[]; style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; background?: string | null; name?: string | null };
 export type SceneTransition = {
   before: Item[];
   after: Item[];
@@ -56,6 +57,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
     }
     return node;
   };
+  const pdf = usePdfLayers(items,zoom ?? 1,movingIds,interactive,new Set([...morphs.keys(),...consumed]));
   const layer = items.map(item => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
@@ -66,6 +68,7 @@ function SceneLayer({ items, zoom, interactive, movingIds, ghost, transition }: 
         const parent = byFrame.get(item.frame);
         ancestors.set(id, parent?.kind === "frame" && parent.layout.clip ? [...clips, item.frame] : clips);
       }
+      if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.

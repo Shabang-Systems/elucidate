@@ -1,4 +1,4 @@
-import { Crosshair, Ruler, Hand, Link2, MousePointer2, Spline } from "lucide-react";
+import { Crosshair, Ruler, Link2, Spline } from "lucide-react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -8,19 +8,21 @@ import { slideAt, type Point } from "../../api/scene";
 import { setDesk, type AnimationTool } from "../../api/cels/studio";
 import { STRINGS } from "../../assets/strings.js";
 import { SHORTCUTS } from "../../shotcuts.js";
+import { pointers, selectionTools } from "../selection-tools";
 import Bottom from "../bottom";
 import { Timeline } from "./timeline";
 
 const s = STRINGS.animation;
 const keys = SHORTCUTS.components.animation;
-const tools = [
-  { id: "select", label: STRINGS.editor.select, icon: <MousePointer2 size={20} /> },
-  { id: "pan", label: STRINGS.editor.pan, icon: <Hand size={20} /> },
+const actions = [
   { id: "connect", label: s.connect, icon: <Link2 size={19} /> },
   { id: "handle", label: s.handle, icon: <Crosshair size={18} /> },
   { id: "measure", label: s.measure, icon: <Ruler size={18} /> },
   { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} /> },
 ] as const;
+
+const tools = [...selectionTools, ...actions] as const;
+const bindings = [...pointers, selectionTools[1], ...actions];
 
 export function useDesk() {
   const dispatch = useAppDispatch();
@@ -99,28 +101,29 @@ export function useDesk() {
 
 export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const dispatch = useAppDispatch();
-  const { tool, scope, editingPath, selection } = useAppSelector(state => state.slides.viewport);
+  const { tool, scope, editingPath, selection, pointerTool } = useAppSelector(state => state.slides.viewport);
   const { tool: selected, inspect, progress } = useAppSelector(state => state.studio);
-  const choose = (id: AnimationTool | "select" | "pan") => {
-    if (id !== "select" && id !== "pan") dispatch(setSelection([]));
-    dispatch(setTool(id === "pan" ? "pan" : "select"));
-    dispatch(setDesk({ tool: id === "select" || id === "pan" ? undefined : id, inspect: undefined, progress: undefined, playing: false, focused: false }));
+  const choose = (id: AnimationTool | typeof bindings[number]["id"]) => {
+    const shared = id === "select" || id === "pan" || id === "resize";
+    if (!shared) dispatch(setSelection([]));
+    dispatch(setTool(shared ? id : "select"));
+    dispatch(setDesk({ tool: shared ? undefined : id, inspect: undefined, progress: undefined, playing: false, focused: false }));
   };
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };
-  useHotkeys(tools.map(t => keys[t.id]), e => {
-    const tool = tools.find(t => keys[t.id] === e.key.toLowerCase());
+  useHotkeys(bindings.map(t => keys[t.id]), e => {
+    const tool = bindings.find(t => keys[t.id] === e.key.toLowerCase());
     if (tool) choose(tool.id);
   }, { ...options, useKey: true });
   useHotkeys(keys.leave, e => {
     if (e.repeat) return;
-    if (inspect || selected || progress !== undefined) choose("select");
+    if (inspect || selected || tool === "resize" || progress !== undefined) choose("select");
     else if (selection.ids.length) dispatch(setSelection([]));
     else if (scope) dispatch(leaveGroup());
     else void toggle();
   }, { ...options, enabled: !editingPath });
   return <>
     <Bottom animation toggle={toggle} label={s.tools} tools={tools} shortcuts={keys}
-      active={selected ?? (tool === "pan" ? "pan" : "select")} recent={[]} onSelect={choose} />
+      active={selected ?? (tool === "pan" || tool === "resize" ? tool : "select")} recent={[pointerTool]} onSelect={choose} />
     <Timeline />
   </>;
 }

@@ -30,6 +30,7 @@ export function useObjectMenu(enabled: boolean) {
     commands[command].run();
   };
   const options = {
+    useKey: true,
     enabled: enabled && !blocked && !editing, preventDefault: true,
     ignoreEventWhen: (event: KeyboardEvent) => event.isComposing || event.defaultPrevented,
   };

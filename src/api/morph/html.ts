@@ -1,0 +1,106 @@
+// Measure both endpoints in their own viewport. IDs survive reparenting,
+// text survives reordering, and structural paths handle edited labels.
+const paint = [
+  "backgroundColor",
+  "color",
+  "borderColor",
+  "borderRadius",
+  "boxShadow",
+  "opacity",
+  "filter",
+  "outlineColor",
+  "textShadow",
+] as const;
+
+function layout(doc: Document) {
+  const entries = new Map<
+    HTMLElement,
+    { path: string; key: string; text: string; rect: DOMRect; style: Keyframe }
+  >();
+  const win = doc.defaultView!;
+  for (const node of doc.body.querySelectorAll<HTMLElement>("*")) {
+    const rect = node.getBoundingClientRect();
+    if (!rect.width || !rect.height) continue;
+    const parent = node.parentElement!;
+    const path =
+      (entries.get(parent)?.path ?? "") +
+      "/" +
+      node.tagName +
+      ":" +
+      Array.prototype.indexOf.call(parent.children, node);
+    const key = node.dataset.layoutId || node.id || "";
+    const text = node.childElementCount ? "" : node.textContent?.trim() || "";
+    const css = win.getComputedStyle(node);
+    const style = Object.fromEntries(paint.map((k) => [k, css[k]]));
+    entries.set(node, { path, key, text, rect, style });
+  }
+  return entries;
+}
+
+type Layout = ReturnType<typeof layout>;
+
+function project(start: Layout, end: Layout, matches: Map<HTMLElement, HTMLElement>, reverse: boolean) {
+  const offsets = new Map<HTMLElement, DOMMatrix>();
+  const animations: { seek: (progress: number) => void; cancel: () => void }[] = [];
+  for (const [node, a] of start) {
+    const target = matches.get(node);
+    const b = target && end.get(target);
+    if (!b) continue;
+    let parent = node.parentElement;
+    while (parent && !offsets.has(parent)) parent = parent.parentElement;
+    const inherited = parent && offsets.get(parent);
+    const projection = new DOMMatrix();
+    offsets.set(node, projection);
+    const motion = node.animate(reverse ? [b.style, a.style] : [a.style, b.style], {
+      duration: 1000,
+      fill: "both",
+    });
+    motion.pause();
+    const original = node.style.cssText;
+    // Each projection maps an endpoint's viewport to the current pose.
+    // Undo the parent's projection before applying the child's local offset.
+    animations.push({
+      seek(progress) {
+        motion.currentTime = progress * 1000;
+        const t = reverse ? 1 - progress : progress;
+        projection.a = 1 + t * (b.rect.width / a.rect.width - 1);
+        projection.d = 1 + t * (b.rect.height / a.rect.height - 1);
+        projection.e = t * (b.rect.x - a.rect.x) + (1 - projection.a) * a.rect.x;
+        projection.f = t * (b.rect.y - a.rect.y) + (1 - projection.d) * a.rect.y;
+        const local = inherited ? inherited.inverse().multiply(projection) : projection;
+        node.style.transformOrigin = "0 0";
+        node.style.translate = `${local.e + (local.a - 1) * a.rect.x}px ${local.f + (local.d - 1) * a.rect.y}px`;
+        node.style.scale = `${local.a} ${local.d}`;
+      },
+      cancel() {
+        motion.cancel();
+        node.style.cssText = original;
+      },
+    });
+  }
+  return animations;
+}
+
+export function htmlMotion(source: Document, target: Document) {
+  const a = layout(source),
+    b = layout(target);
+  const forward = new Map<HTMLElement, HTMLElement>(),
+    backward = new Map<HTMLElement, HTMLElement>();
+  for (const field of ["key", "text", "path"] as const) {
+    const candidates = new Map<string, HTMLElement[]>();
+    for (const [node, entry] of b) {
+      if (backward.has(node) || !entry[field] || (field !== "key" && entry.key)) continue;
+      const group = candidates.get(entry[field]) ?? [];
+      group.push(node);
+      candidates.set(entry[field], group);
+    }
+    for (const [node, entry] of a) {
+      if (forward.has(node) || (field !== "key" && entry.key)) continue;
+      const match = candidates.get(entry[field])?.shift();
+      if (!match) continue;
+      forward.set(node, match);
+      backward.set(match, node);
+    }
+  }
+  return [...project(a, b, forward, false), ...project(b, a, backward, true)];
+}

@@ -35,6 +35,8 @@ impl From<&Document> for Layout {
         });
         let objects = scene.objects.iter().map(|(id, o)| {
             let mut layer = Layer {
+                pdf_index: o.pdf_index,
+                pdf_page: o.pdf_page,
                 rotation: (o.playback.rotation != 0.).then_some(o.playback.rotation),
                 opacity: (o.playback.opacity != 1.).then_some(o.playback.opacity),
                 x: o.frame.is_none().then_some(o.local.x),
@@ -70,6 +72,21 @@ impl From<&Document> for Layout {
 }
 
 impl Layout {
+    // Only recognize a header produced by our own writer. Hand-edited plists
+    // with different spacing or key order still go through the full decoder.
+    pub(super) fn viewport_prefix(viewport: Viewport) -> Result<String, String> {
+        let empty = Self {
+            version: 2,
+            viewport,
+            entries: Vec::new(),
+        }
+        .source()?;
+        empty
+            .strip_suffix("())\n")
+            .map(String::from)
+            .ok_or_else(|| "layout.lisp: unexpected empty layout encoding".into())
+    }
+
     pub fn source(&self) -> Result<String, String> {
         Ok(format!(
             "{}{}",
@@ -103,13 +120,22 @@ impl Layout {
         for (index, section) in outline.sections.iter().enumerate() {
             let mut children = vec![];
             let mut next_y = 96_f64;
+            let mut pdf_indices = HashMap::new();
             for field in &section.fields {
                 let source = outline
                     .originals
                     .get(&field.id)
                     .map_or(&field.id, |(source, _)| source);
                 let layer = layers.get(source).copied();
-                let object = field.object(layer, section.id.clone(), next_y)?;
+                let mut object = field.object(layer, section.id.clone(), next_y)?;
+                // An existing index is a stable source address, independent of later restacking.
+                if let Some(src) = &field.pdf {
+                    let ordinal = pdf_indices
+                        .entry((src, object.pdf_page, field.groups.last()))
+                        .or_insert(0);
+                    object.pdf_index.get_or_insert(*ordinal);
+                    *ordinal += 1;
+                }
                 if field.frame.is_none() {
                     next_y = next_y.max(object.local.y + object.height + 24.);
                 }

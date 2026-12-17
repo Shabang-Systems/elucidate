@@ -30,7 +30,7 @@ import { SHORTCUTS } from "../../shotcuts.js";
 
 const macOS = navigator.platform.startsWith("Mac");
 
-export default function Canvas({ pan }: { pan: boolean }) {
+export default function Canvas({ pan, editSource }: { pan: boolean; editSource: (object:{id:string;kind:"html"|"math";source:string})=>void }) {
   const dispatch = useAppDispatch();
   const { x, y, zoom, spacingHint, marquee, tool, selection, hovered, editingPath } = useAppSelector(state => state.slides.viewport);
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
@@ -47,7 +47,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
   const saved = useAppSelector(selectItemMap);
   const byId = useMemo(() => items === committed ? saved : new Map(items.map(item => [item.id, item])), [items, committed, saved]);
-  const menu = useObjectMenu(!enabled && !pan && tool === "select");
+  const menu = useObjectMenu(!enabled && !pan && (tool === "select" || tool === "resize"));
   const { hint, gesture, ...connect } = useConnect(byId, sheets.before);
   const source = gesture?.start, destination = gesture?.target;
   const showControls = enabled && !previewing && !pan && !editingPath;
@@ -148,6 +148,7 @@ export default function Canvas({ pan }: { pan: boolean }) {
             return;
           }
           const content = id && byId.get(id)?.content;
+          if (id && content && (content.kind === "html" || content.kind === "math")) editSource({id,...content});
           if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
         }}
         onPointerOver={({ target, buttons }) => {

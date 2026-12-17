@@ -26,6 +26,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
   let gesture: Edit[] = [];
   let confirmed = slidesReducer(undefined, { type: "init" });
   let scene = emptyScene;
+  let reconcileScene = false;
   let queue = Promise.resolve();
   let pending = 0;
   let saved: Desk["positions"] | undefined;
@@ -61,8 +62,9 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
           saved = reply.positions;
           dispatch(setDesk({ positions: saved }));
         }
-        dispatch(reportStorage(reply.issue));
+        if (reply.issue !== getState().slides.storageIssue) dispatch(reportStorage(reply.issue));
         confirmed = slidesReducer(confirmed, restoreCamera(reply.viewport));
+        if (reply.scene || "edit" in command) reconcileScene = true;
         if (reply.scene) {
           const alignment = reply.alignment ?? undefined;
           if (alignment && scene.alignment) {
@@ -76,10 +78,14 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       } catch (error) {
         console.error(error);
         if (getState().studio.enabled) dispatch(setDesk({ failed: true }));
+        reconcileScene = true;
         scene = { ...scene };
       } finally {
         pending--;
-        if (!pending) {
+        // A camera-only acknowledgement must not replace the displayed pose.
+        // Carry any earlier scene reply through a backlog of later pans.
+        if (!pending && reconcileScene) {
+          reconcileScene = false;
           dispatch(publish(scene));
           if (getState().studio.pending) dispatch(setDesk({ pending: false }));
           // Keep the optimistic pose visible until useSheets samples the accepted keyframe.
@@ -90,7 +96,8 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
         }
         if (!pending && !gesture.length && !getState().studio.enabled) {
           const { x, y, zoom } = confirmed.viewport;
-          dispatch(restoreCamera({ x, y, zoom }));
+          const shown = getState().slides.viewport;
+          if (shown.x !== x || shown.y !== y || shown.zoom !== zoom) dispatch(restoreCamera({ x, y, zoom }));
         }
       }
     });
@@ -104,7 +111,17 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       return result;
     }
     if (preview.match(action)) {
-      if (isTauri() && !getState().studio.enabled) gesture.push(action.payload);
+      if (isTauri() && !getState().studio.enabled) {
+        // Translation deltas add. Preserve every zoom boundary and anchor
+        // when replaying a long gesture over a delayed desktop reply.
+        const previous = gesture[gesture.length - 1];
+        if (panBy.match(previous) && panBy.match(action.payload)) {
+          gesture[gesture.length - 1] = panBy({
+            x: previous.payload.x + action.payload.payload.x,
+            y: previous.payload.y + action.payload.payload.y,
+          });
+        } else gesture.push(action.payload);
+      }
       return next(action.payload);
     }
     if (navigate.match(action) && action.payload !== "read") {
@@ -135,7 +152,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       if (state.studio.enabled && action.payload.type === "deleteItems") dispatch(setSelection([]));
     }
     if (isTauri() && endsGesture(action)) {
-      if (gesture.length) {
+      if (gesture.length && !(navigate.match(action) && action.payload === "read")) {
         enqueue("commit", gesture);
         gesture = [];
       }

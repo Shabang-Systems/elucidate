@@ -1,3 +1,4 @@
+import { resolvedFont, chosenFont, useDocumentFonts } from "../../api/media/document-fonts";
 import { driveField } from "../../api/cels/drive";
 import { connections } from "../../api/animation";
 import { useContext } from "react";
@@ -16,6 +17,7 @@ import { useCel } from "./use-cel";
 import { Lock, LockOpen } from "lucide-react";
 
 export function Property({ id, path, commit }: { id: string; path: string; commit?: (value: number) => void }) {
+  useDocumentFonts();
   const dispatch = useAppDispatch();
   const { change, data, owner, index } = useCel();
   const item = useAppSelector(state => state.slides.objects[id]);
@@ -64,8 +66,8 @@ export function Property({ id, path, commit }: { id: string; path: string; commi
       choices[path] ? <select className="control min-w-0" aria-label={label} title={label} value={String(value)}
         onChange={e => update(e.target.value)}>{Object.entries(choices[path]).map(([key, text]) =>
           <option key={key} value={key}>{text}</option>)}</select> :
-      path === "style.typography.font" ? <FontMenu mixed={false} value={String(value)} onCancel={cancel}
-        onPreview={name => update(name, true)} onChange={name => update(name)} /> :
+      path === "style.typography.font" ? <FontMenu mixed={false} value={item ? resolvedFont(item, String(value)) : String(value)} onCancel={cancel}
+        onPreview={name => update(item ? chosenFont(item, name) : name, true)} onChange={name => update(item ? chosenFont(item, name) : name)} /> :
       path === "content.text" ? <textarea className="control min-w-0 resize-none" key={String(value)}
         aria-label={label} defaultValue={String(value)} onBlur={e => { if (value !== e.target.value) update(e.target.value); }} /> :
       typeof value === "string" && value.startsWith("#") ?

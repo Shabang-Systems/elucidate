@@ -19,11 +19,11 @@ import { useDrawing } from "./useDrawing";
 import { usePlacement } from "./usePlacement";
 
 export const tapDistance = 3;
-type Mode = { group: string; handle: Handle } | { bend: ReturnType<typeof beginStroke>["move"]; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
+type Mode = { group: string; single?: boolean; handle: Handle } | { bend: ReturnType<typeof beginStroke>["move"]; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
 
 export function useCanvasDrag(pan: boolean) {
   const dispatch = useAppDispatch();
-  const { x, y, zoom, selection } = useAppSelector(state => state.slides.viewport);
+  const { x, y, zoom, selection, tool } = useAppSelector(state => state.slides.viewport);
   const groups = useAppSelector(selectGroups);
   const objects = useAppSelector(selectItemMap);
   const { preview: placement, placing, align, cancel, hover, place } = usePlacement(pan);
@@ -100,7 +100,9 @@ export function useCanvasDrag(pan: boolean) {
         document.activeElement.blur();
         if (hit.object && !store.getState().slides.objects[hit.object]) return "cancel";
       }
-      mode = group && handle ? { group, handle } : item ? { item, handle, endpoint, copying } : "marquee";
+      const proportional = tool === "resize" || event[SHORTCUTS.components.canvas.constrainRectangle];
+      mode = group && handle ? { group, handle } : item?.content && handle && proportional
+        ? { group: item.id, single: true, handle } : item ? { item, handle, endpoint, copying } : "marquee";
     }
 
     const drop = event.type === "pointerup";
@@ -108,7 +110,8 @@ export function useCanvasDrag(pan: boolean) {
     if (mode === "pan") {
       if (active) dispatch(preview(panBy({ x: delta[0], y: delta[1] })));
     } else if (typeof mode === "object" && "group" in mode) {
-      const edit = { type: "resizeGroup" as const, id: mode.group, handle: mode.handle, delta: { x: dx / zoom, y: dy / zoom } };
+      const edit = { type: "resizeGroup" as const, id: mode.group, scale: tool === "resize",
+        single: mode.single, proportional: event[SHORTCUTS.components.canvas.constrainRectangle], handle: mode.handle, delta: { x: dx / zoom, y: dy / zoom } };
       dispatch(previewResize(drop ? null : { edit }));
       if (drop && (dx || dy)) dispatch(editScene(edit));
     } else if (typeof mode === "object" && "bend" in mode) {

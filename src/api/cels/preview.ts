@@ -115,6 +115,12 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
   }
   const animation = scene.animation ??= structuredClone(emptyAnimation);
   const id = animation.sequences[edit.owner]?.[edit.index - 1]?.id ?? edit.owner;
+  if (edit.edit.type === "importPdf") {
+    editScene(scene, { payload: edit.edit, type: "edit" });
+    if (edit.index) for (const page of edit.edit.pages) for (const item of page.items)
+      if (scene.objects[item.id].parent === edit.owner) animation.introduced[item.id] = id;
+    return scene;
+  }
   if (edit.edit.type === "addObject") {
     editScene(scene, { payload: edit.edit, type: "edit" });
     if (edit.index) animation.introduced[edit.edit.id] = id;

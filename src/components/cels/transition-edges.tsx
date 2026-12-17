@@ -15,6 +15,8 @@ const s = STRINGS.animation;
 
 function label(item: Item) {
   const content = item.content;
+  if (content?.kind === "html" || content?.kind === "image") return STRINGS.media[content.kind];
+  if (content?.kind === "math") return STRINGS.equation.label;
   return STRINGS.editor[content?.kind === "path" ? content.tool : content?.kind ?? "slide"];
 }
 
@@ -44,11 +46,12 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     if (!from || (groups.scope && !groups.inside.has(to.id))) return null;
     if (selected.length && !selected.includes(to.id) && !selected.includes(from.id)) return null;
     const text = from.content?.kind === "text" && to.content?.kind === "text";
+    const html = from.content?.kind === "html" && to.content?.kind === "html" && from.content.source !== to.content.source;
     const patch = transition?.changes[to.id];
     const moved = Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8;
     const motion = !link && !patch?.unlinked && (ghosts || tool === "bend") && from.show !== false && to.show !== false &&
       (moved || patch?.motion) && <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
-    if (motion && (!text || tool === "bend")) return motion;
+    if (motion && ((!text && !html) || tool === "bend")) return motion;
     if (!link && (!ghosts || patch?.unlinked || (!patch && (from.show === false) === (to.show === false)))) return null;
     const morph = link ?? objectLink(from, to);
     const end = { x: to.x - 12/zoom, y: to.y - 12/zoom };
@@ -79,7 +82,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
       })}>
       <LinkTiming id={to.id} />
       {text && <AppearanceFields id={to.id} />}
-      {(text || link) && <MorphFields morph={morph} update={patch => modify((_, t) => {
+      {(text || html || link) && <MorphFields morph={morph} update={patch => modify((_, t) => {
         const current = t.morphs.find(m => m.to === to.id);
         if (current) Object.assign(current, patch);
         else t.morphs.push({ ...morph, ...patch });

@@ -7,6 +7,7 @@ mod duplicate;
 mod flex;
 mod group;
 mod group_resize;
+mod insert;
 mod membership;
 mod path;
 mod pivot;
@@ -40,6 +41,15 @@ pub(crate) struct Scene {
 pub(crate) enum Content {
     #[default]
     Rectangle,
+    Image {
+        src: String,
+    },
+    Html {
+        source: String,
+    },
+    Math {
+        source: String,
+    },
     Frame {
         #[serde(default)]
         layout: flex::Flex,
@@ -62,6 +72,12 @@ pub(crate) enum Content {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Object {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pdf: Option<String>,
+    #[serde(rename = "pdfIndex", skip_serializing_if = "Option::is_none")]
+    pdf_index: Option<usize>,
+    #[serde(rename = "pdfPage", skip_serializing_if = "Option::is_none")]
+    pdf_page: Option<usize>,
     #[serde(flatten)]
     playback: animation::Playback,
     #[serde(default)]
@@ -95,6 +111,19 @@ pub(crate) enum Placement {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(crate) enum Edit {
+    SetHtml {
+        id: String,
+        source: String,
+    },
+    SetMath {
+        id: String,
+        size: Option<[f64; 2]>,
+        source: String,
+    },
+    ImportPdf {
+        src: String,
+        pages: Vec<insert::Page>,
+    },
     Animate {
         animation: animation::Animation,
     },
@@ -204,6 +233,12 @@ pub(crate) enum Edit {
         height: f64,
     },
     ResizeGroup {
+        #[serde(default)]
+        proportional: bool,
+        #[serde(default)]
+        scale: bool,
+        #[serde(default)]
+        single: bool,
         id: String,
         handle: resize::Handle,
         delta: Point,
@@ -224,7 +259,38 @@ pub(crate) enum Edit {
     },
 }
 
+impl Object {
+    fn set_intrinsic_size(&mut self, size: Option<[f64; 2]>) -> Result<(), &'static str> {
+        if self.frame.is_none()
+            && let Some([width, height]) = size
+        {
+            if !width.is_finite() || !height.is_finite() || width <= 0. || height <= 0. {
+                return Err("invalid_text_size");
+            }
+            self.width = width;
+            self.height = height;
+        }
+        Ok(())
+    }
+}
+
 impl Scene {
+    fn set_source(
+        &mut self,
+        id: &str,
+        content: Content,
+        size: Option<[f64; 2]>,
+    ) -> Result<Change, &'static str> {
+        let object = self.objects.get_mut(id).ok_or("unknown_object")?;
+        if std::mem::discriminant(&object.content) != std::mem::discriminant(&content) {
+            return Err("wrong_source_type");
+        }
+        let object = Arc::make_mut(object);
+        object.set_intrinsic_size(size)?;
+        object.content = content;
+        Ok(Change::EditText)
+    }
+
     pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
         let change = match edit {
             Edit::Animate { animation } => {
@@ -405,22 +471,16 @@ impl Scene {
                 else {
                     return Err("not_text");
                 };
-                if *auto_size
-                    && object.frame.is_none()
-                    && let Some([width, height]) = size
-                {
-                    if !width.is_finite() || !height.is_finite() || width <= 0. || height <= 0. {
-                        return Err("invalid_text_size");
-                    }
-                    object.width = width;
-                    object.height = height;
-                }
+                let length = runs
+                    .as_ref()
+                    .map(|_| text.encode_utf16().count())
+                    .unwrap_or_default();
                 *value = text;
+                if *auto_size {
+                    object.set_intrinsic_size(size)?;
+                }
                 if let Some(runs) = runs {
-                    if runs
-                        .last()
-                        .is_some_and(|run| run.end > value.encode_utf16().count())
-                    {
+                    if runs.last().is_some_and(|run| run.end > length) {
                         return Err("invalid_text_range");
                     }
                     let mut style = object
@@ -432,6 +492,10 @@ impl Scene {
                 }
                 Ok(Change::EditText)
             }
+            Edit::SetHtml { id, source } => self.set_source(&id, Content::Html { source }, None),
+            Edit::SetMath { id, source, size } => {
+                self.set_source(&id, Content::Math { source }, size)
+            }
             Edit::AddObject {
                 id,
                 content,
@@ -440,47 +504,50 @@ impl Scene {
                 origin,
                 width,
                 height,
-            } if origin.valid()
-                && pointer.is_none_or(Point::valid)
-                && (!matches!(content, Content::Circle { .. }) || width == height)
-                && width.is_finite()
-                && height.is_finite()
-                && width > 0.0
-                && height > 0.0
-                && !self.slides.contains_key(&id)
-                && !self.objects.contains_key(&id) =>
+            } => self.insert_item(
+                insert::Item {
+                    id,
+                    content,
+                    origin,
+                    width,
+                    height,
+                    ..Default::default()
+                },
+                pointer.unwrap_or(origin),
+                absolute,
+                None,
+            ),
+            Edit::ImportPdf { src, pages }
+                if storage::valid_asset(&src, true) && !pages.is_empty() =>
             {
-                let change = match &content {
-                    Content::Path {
-                        tool,
-                        nodes,
-                        closed,
-                    } => tool.validate(nodes, *closed)?,
-                    Content::Circle { .. } => Change::AddCircle,
-                    Content::Text { .. } => Change::AddText,
-                    Content::Rectangle => Change::AddObject,
-                    Content::Frame { .. } => Change::AddFrame,
-                };
-                self.object_order.push(id.clone());
-                self.objects.insert(
-                    id.clone(),
-                    Arc::new(Object {
-                        playback: Default::default(),
-                        groups: vec![],
-                        style: None,
-                        frame: None,
-                        sizing: None,
-                        content,
-                        parent: None,
-                        local: origin,
-                        width,
-                        height,
-                    }),
-                );
-                self.place(&id, origin, pointer.unwrap_or(origin), absolute)?;
-                Ok(change)
+                for (page_index, page) in pages.into_iter().enumerate() {
+                    if page.items.is_empty() {
+                        return Err("empty_pdf_page");
+                    }
+                    let mut ids = Vec::with_capacity(page.items.len());
+                    for (index, item) in page.items.into_iter().enumerate() {
+                        ids.push(item.id.clone());
+                        self.insert_item(
+                            item,
+                            page.pointer,
+                            true,
+                            Some((src.clone(), page_index + 1, index)),
+                        )?;
+                    }
+                    if ids.len() > 1 {
+                        self.group(page.id, ids, None)?;
+                    }
+                }
+                Ok(Change::AddObject)
             }
-            Edit::ResizeGroup { id, handle, delta } => self.resize_group(&id, handle, delta),
+            Edit::ResizeGroup {
+                id,
+                handle,
+                delta,
+                proportional,
+                scale,
+                single,
+            } => self.resize_group(&id, handle, delta, proportional, scale, single),
             Edit::ResizeObject {
                 id,
                 handle,

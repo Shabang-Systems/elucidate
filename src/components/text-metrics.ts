@@ -1,3 +1,4 @@
+import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts } from "../api/text-runs";
 import type { CSSProperties } from "react";
 import { initialTextSize } from "../api/scene";
@@ -8,7 +9,7 @@ let probe: HTMLDivElement | undefined;
 
 export function fontFace(t: Pick<Typography, "font" | "face">): CSSProperties {
   return {
-    fontFamily: `${JSON.stringify(t.font)}, Arial, sans-serif`,
+    fontFamily: fontStack(t.font),
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
     fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
   };

@@ -135,3 +135,25 @@ The first materialized handle or measurement creates this file. Candidate crossi
 - Each entry in `:locks` names a `:property` and its inclusive `:from`. Optional `:until` is exclusive. An empty list leaves all fields free.
 
 Later edits use the same UUID under `:changes` in `warp.lisp`. For example, a change of `(:angle 90)` on a locked measurement turns it to 90 degrees. Solved positions are recomputed during playback. They do not add edits to dependent objects.
+
+## Media
+
+Keep original files in the package’s `assets/` directory. An image heading contains an Org link. HTML and Math headings contain editable source blocks.
+
+```org
+** Image
+[[file:assets/plot.png]]
+** HTML
+#+begin_src html
+<style>h1 {color: #B9314F}</style>
+<h1 id="title">The garden</h1>
+#+end_src
+** Math
+#+begin_src latex
+\dv{x}{t} = {\color{red} v}
+#+end_src
+```
+
+Importing a PDF creates a group for each page with multiple objects. Each label, path, rectangle or image has its own heading and UUID. The drawer contains a shared `:GROUPS:` path and a `:PDF:` link such as `[[file:assets/chart.pdf]]`. Edit a label’s text directly under its heading. Keep its UUID and PDF link. In `layout.lisp`, that UUID selects the geometry and appearance. `:pdf-page` counts pages from one and `:pdf-index` counts objects on that page from zero. Preserve these numbers when reordering objects. Keyframe edits live in `warp.lisp`.
+
+The editor uses the original PDF to render intact pages and recover embedded fonts. Individual edits use the editable objects, so complex clipping, shading and transparency can change. Editing never rewrites the original PDF. Choosing an embedded font for another text box stores a reference like `pdf:assets/chart.pdf#FaceName` in its typography. Keep that PDF even if you delete its group. A box represents a character missing from a subset.

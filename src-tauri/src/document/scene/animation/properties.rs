@@ -61,7 +61,14 @@ impl Object {
         }
         let mut object: Object = serde_json::from_value(value).map_err(|_| "invalid_pose")?;
 
-        if object.groups != self.groups
+        if matches!(&object.content,Content::Image{src} if !super::super::storage::valid_asset(src,false))
+        {
+            return Err("invalid_asset");
+        }
+        if object.pdf != self.pdf
+            || object.pdf_index != self.pdf_index
+            || object.pdf_page != self.pdf_page
+            || object.groups != self.groups
             || object.parent != self.parent
             || object.frame != self.frame
             || std::mem::discriminant(&object.content) != std::mem::discriminant(&self.content)

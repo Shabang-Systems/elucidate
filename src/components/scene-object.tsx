@@ -1,3 +1,7 @@
+import { fontStack, resolvedFont } from "../api/media/document-fonts";
+import { ImageObject } from "./media/image";
+import { HtmlObject } from "./media/html";
+import { MathObject } from "./media/math";
 import { arcData } from "../api/arc";
 import { VectorPath } from "./vector-path";
 import { transparent, defaultCircle, defaultFrame, defaultPath, defaultText } from "../api/style";
@@ -26,6 +30,18 @@ export function SceneObject({ item, interactive, zoom, ghost }: SceneObjectProps
   const content = preview?.content ?? item.content;
   const { x, y, width, height } = preview?.box ?? item;
   const events = interactive ? "all" : "none";
+  if (content?.kind === "image" || content?.kind === "html" || content?.kind === "math") {
+    return <g transform={`translate(${x} ${y})`}>
+      {content.kind !== "math" && <rect width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
+      <g pointerEvents="none">
+        {content.kind === "image" ? <ImageObject src={content.src} width={width} height={height} />
+          : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
+          : <MathObject source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}
+      </g>
+      <rect data-object={id} width={width} height={height} fill="none" stroke={style?.stroke}
+        strokeWidth={style?.strokeWidth} className="cursor-move" pointerEvents={events} />
+    </g>;
+  }
   if (content?.kind === "frame") {
     const paint = style ?? defaultFrame;
     return <rect data-object={id} x={x} y={y} width={width} height={height} rx={content.layout.radius}
@@ -56,9 +72,9 @@ export function SceneObject({ item, interactive, zoom, ghost }: SceneObjectProps
     const matrix = transpose ? `0 ${sy} ${sx} 0` : `${sx} 0 0 ${sy}`;
     return <g transform={`matrix(${matrix} ${sx < 0 ? x + width : x} ${sy < 0 ? y + height : y})`}>
       <rect {...box} fill={style?.background ?? transparent} pointerEvents="none" />
-      {zoom ? <TextBox ghost={ghost} paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
+      {zoom ? <TextBox ghost={ghost} pdf={item.pdf} pdfPage={item.pdfPage} pdfIndex={item.pdfIndex} paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
         : <text x={0} y={0} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
-            fontFamily={style?.typography?.font ?? defaultText.typography?.font} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
+            fontFamily={fontStack(resolvedFont(item, style?.typography?.font ?? defaultText.typography!.font))} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
     </g>;
   }
   return <rect x={x} y={y} width={width} height={height} data-object={id} pointerEvents={events}

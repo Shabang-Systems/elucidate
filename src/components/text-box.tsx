@@ -1,3 +1,4 @@
+import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/media/document-fonts";
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
 import { selectGroups } from "../api/groups";
@@ -13,13 +14,22 @@ import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
 
-type TextBoxProps = { ghost?: boolean; paragraphs?: number[]; appearance: ObjectStyle; id: string; box: Box; text: string; interactive?: boolean };
+type TextBoxProps = { pdf?: string; pdfPage?: number; pdfIndex?: number; ghost?: boolean; paragraphs?: number[]; appearance: ObjectStyle; id: string; box: Box; text: string; interactive?: boolean };
 
-export default function TextBox({ ghost, paragraphs, appearance, id, box, text, interactive }: TextBoxProps) {
+export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, appearance, id, box, text, interactive }: TextBoxProps) {
   const type = appearance.typography ?? defaultType;
   const editing = useAppSelector(state => !ghost && state.slides.viewport.selection.editing === id);
   const paused = useAppSelector(state => !!state.slides.storageIssue);
   const visible = useAppSelector(state => editing ? text : displayText(text, state.slides));
+  const fonts = useDocumentFonts();
+  const source = { pdf, pdfIndex, pdfPage };
+  const run = sourceGlyphs(source);
+  const resolved = resolvedFont(source, type.font);
+  const sameFont = run && (type.font === run.font || resolved === `pdf:${pdf}#${run.font}`);
+  const embedded = sameFont && run.family;
+  const glyphs = !editing && sameFont && run.paths.length && visible === run.text && type.face === run.face &&
+    !type.runs?.length && !type.underline && !type.strikethrough && type.casing === "normal" &&
+    type.align === "left" && type.vertical === "top" && (!type.bullet || type.bullet === "none") ? run : undefined;
   const field = useRef<HTMLDivElement>(null);
   const autoSize = useAppSelector(state => {
     const item = state.slides.objects[id];
@@ -39,16 +49,20 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   // The drawing surface can extend past the frame. Never feed the measured
   // line height back into selection bounds, alignment or document geometry.
   const [measured, setMeasured] = useState(0);
+  // PDF text operators describe one baseline. Preserve explicit newlines after edits.
+  const textHeight = (value: string, typography: typeof type) => pdf
+    ? value.split("\n").length * typography.size * typography.lineHeight / 100
+    : measureTextHeight(value, box.width, typography);
   const edit = useTextEdit(id, text, field, editing, type, !!autoSize, caret, (value, typography) => {
     setDraft(value);
-    setMeasured(measureTextHeight(value, box.width, typography));
+    setMeasured(textHeight(value, typography));
   });
 
   useLayoutEffect(() => {
     const value = field.current?.textContent ?? visible;
     if (editing) setDraft(value);
-    setMeasured(measureTextHeight(value, box.width, type));
-  }, [visible, box.width, editing, type]);
+    setMeasured(textHeight(value, type));
+  }, [visible, pdf, box.width, editing, type, fonts]);
 
   useLayoutEffect(() => {
     const input = field.current;
@@ -64,6 +78,12 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   const space = Math.max(0, box.height - measured);
   const style = {
     ...textLayout(type),
+    ...(embedded && {
+      fontFamily: fontStack(resolved, embedded),
+      fontSynthesis: "none",
+      letterSpacing: "normal",
+    }),
+    ...(pdf && { whiteSpace: "pre" as const, overflowWrap: "normal" as const, overflow: "visible" }),
     textDecorationLine: "none",
     gridArea: "1 / 1",
     ...textPaint(appearance),
@@ -71,8 +91,13 @@ export default function TextBox({ ghost, paragraphs, appearance, id, box, text, 
   };
 
   return <>
-    <foreignObject x={box.x} y={box.y} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
-      <div ref={grid} className="grid size-full grid-cols-1 grid-rows-1">
+    {glyphs && <g pointerEvents="none" aria-hidden="true" transform={`scale(${type.size}) ${glyphs.transform}`}
+      fill={appearance.fill} stroke={appearance.stroke} strokeWidth={appearance.strokeWidth/type.size}
+      opacity={paragraphs?.[0]}>
+      {glyphs.paths.map(({ d, x, y }, i) => <path key={i} d={d} transform={`translate(${x} ${y})`} />)}
+    </g>}
+    <foreignObject overflow={pdf ? "visible" : undefined} opacity={glyphs ? 0 : undefined} x={box.x} y={box.y} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
+      <div ref={grid} className={`grid size-full grid-cols-1 grid-rows-1 ${embedded ? "[&_span]:[font-family:inherit]!" : ""}`}>
         {bullet && <ListMarkers appearance={appearance} paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
         {editing && !draft && (
           <div aria-hidden="true" style={{ ...style, color: "var(--color-text-placeholder)", WebkitTextStroke: "none" }} className="pointer-events-none select-none" data-placeholder="">

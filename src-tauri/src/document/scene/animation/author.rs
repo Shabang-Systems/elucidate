@@ -21,18 +21,27 @@ impl Scene {
         if !self.slides.contains_key(owner) && groups.is_none() {
             return Err("unknown_sequence");
         }
-        if let Edit::AddObject { ref id, .. } = edit {
-            let id = id.clone();
+        let inserted: Vec<_> = match &edit {
+            Edit::AddObject { id, .. } => vec![id.clone()],
+            Edit::ImportPdf { pages, .. } => pages
+                .iter()
+                .flat_map(|p| p.items.iter().map(|i| i.id.clone()))
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !inserted.is_empty() {
             let change = self.apply(edit)?;
-            let object = Arc::make_mut(self.objects.get_mut(&id).unwrap());
-            if let Some(groups) = groups {
-                object.groups = groups;
-            }
-            if index > 0
-                && (object.parent.as_deref() == Some(owner)
-                    || object.groups.iter().any(|g| g == owner))
-            {
-                self.animation.introduced.insert(id, key);
+            for id in inserted {
+                let object = Arc::make_mut(self.objects.get_mut(&id).unwrap());
+                if let Some(groups) = &groups {
+                    object.groups.splice(0..0, groups.iter().cloned());
+                }
+                if index > 0
+                    && (object.parent.as_deref() == Some(owner)
+                        || object.groups.iter().any(|g| g == owner))
+                {
+                    self.animation.introduced.insert(id, key.clone());
+                }
             }
             return Ok(change);
         }
@@ -66,6 +75,8 @@ impl Scene {
                 }
             }
             Edit::SetStyle { .. }
+            | Edit::SetHtml { .. }
+            | Edit::SetMath { .. }
             | Edit::SetText { .. }
             | Edit::SetLayout { .. }
             | Edit::SetBackground { .. }

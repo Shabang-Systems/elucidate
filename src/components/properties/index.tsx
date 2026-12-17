@@ -1,3 +1,4 @@
+import { resolvedFont, useDocumentFonts } from "../../api/media/document-fonts";
 import { PlacementFields } from "./placement";
 import { PoseFields } from "../cels/pose-fields";
 import { CapFields } from "./caps";
@@ -17,6 +18,7 @@ import { TextFormatFields } from "./text-format";
 import { TypographyFields } from "./typography";
 
 export default function Properties({ ids }: { ids: string[] }) {
+  useDocumentFonts();
   const animating = useAppSelector(state => state.studio.enabled);
   const dispatch = useAppDispatch();
   const scope = useShortcutScope("properties", { activate: "hover" });
@@ -30,7 +32,12 @@ export default function Properties({ ids }: { ids: string[] }) {
   if (slide) return <aside {...tray}><BackgroundField id={ids[0]} /><PlacementFields ids={ids} /></aside>;
   if (!ids.every(id => objects[id])) return null;
   const circles = ids.filter(id => objects[id].content.kind === "circle");
-  const saved = ids.map(id => savedStyle(objects[id]));
+  const saved = ids.map(id => {
+    const style = savedStyle(objects[id]);
+    const type = style.typography;
+    if (!type || !objects[id].pdf) return style;
+    return { ...style, typography: { ...type, font: resolvedFont(objects[id], type.font) } };
+  });
   const values = ids.map((id, i) => preview?.[id] ?? saved[i]);
   const paths = values.filter((_, i) => hasCaps(objects[ids[i]]));
   const fills = values.filter((_, i) => hasFill(objects[ids[i]]));
