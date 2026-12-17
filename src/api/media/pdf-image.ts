@@ -1,4 +1,5 @@
 import { ImageKind, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import type { ImageCrop } from "../scene";
 import { saveAsset } from "./assets";
 import type { Artwork, Graphics } from "./pdf";
 
@@ -75,9 +76,26 @@ export async function paintImage(
           ),
         );
     const m = state.transform.multiply(new DOMMatrix(placement.transform));
-    const center = m.transformPoint({ x: 0.5, y: 0.5 }),
-      w = Math.hypot(m.a, m.b),
-      h = Math.hypot(m.c, m.d);
+    // PDF image space starts at the bottom left. Resolve clips there before
+    // converting to the editor’s top-left crop and applying rotation.
+    let left = 0, bottom = 0, right = 1, top = 1;
+    if (state.clips) {
+      const inverse = m.inverse();
+      for (const clip of state.clips) {
+        const [a, b, c] = clip.map(point => inverse.transformPoint(point));
+        if (Math.abs(a.x - b.x) > 1e-7 && Math.abs(a.y - b.y) > 1e-7) continue;
+        if (Math.abs(b.x - c.x) > 1e-7 && Math.abs(b.y - c.y) > 1e-7) continue;
+        left = Math.max(left, Math.min(a.x, c.x));
+        right = Math.min(right, Math.max(a.x, c.x));
+        bottom = Math.max(bottom, Math.min(a.y, c.y));
+        top = Math.min(top, Math.max(a.y, c.y));
+      }
+    }
+    if (left >= right || bottom >= top) continue;
+    const edges: ImageCrop = [left, 1 - top, 1 - right, bottom];
+    for (const [i, edge] of edges.entries()) if (edge < 1e-12) edges[i] = 0;
+    const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
+    const w = Math.hypot(m.a, m.b) * (right - left), h = Math.hypot(m.c, m.d) * (top - bottom);
     if (!w || !h) continue;
     items.push({
       x: center.x - w / 2,
@@ -86,7 +104,11 @@ export async function paintImage(
       height: h,
       rotation: (Math.atan2(m.b, m.a) * 180) / Math.PI,
       opacity: state.alpha,
-      content: { kind: "image", src: asset },
+      content: {
+        kind: "image", src: asset,
+        crop: edges.some(Boolean) ? edges : undefined,
+        mirror: m.a * m.d > m.b * m.c ? [false, true] : undefined,
+      },
     });
   }
 }

@@ -3,7 +3,7 @@ import { fitPath, type Knot } from "../path";
 import { defaultPath, transparent } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
-type Subpath = { nodes: Knot[]; closed: boolean; rectangle?: boolean };
+type Subpath = { nodes: Knot[]; closed: boolean; rectangle?: "aligned" | "rotated" };
 
 // PDF paths can accumulate over several operator batches before a single paint.
 export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[], coords: number[]) {
@@ -24,9 +24,9 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
         { x: x + w, y: y + h },
         { x, y: y + h },
       ];
-      const rectangle = ((!transform.b && !transform.c) || (!transform.a && !transform.d)) && !!w && !!h;
+      const aligned = (!transform.b && !transform.c) || (!transform.a && !transform.d);
       paths.push({
-        rectangle,
+        rectangle: w && h ? (aligned ? "aligned" : "rotated") : undefined,
         nodes: (w && h ? corners : [corners[0], corners[2]]).map(project),
         closed: !!(w && h),
       });
@@ -79,6 +79,6 @@ export function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, o
       node.x = Math.min(1, Math.max(0, node.x));
       node.y = Math.min(1, Math.max(0, node.y));
     }
-    items.push({ ...box, style, opacity, content: rectangle ? { kind: "rectangle" } : content });
+    items.push({ ...box, style, opacity, content: rectangle === "aligned" ? { kind: "rectangle" } : content });
   }
 }
