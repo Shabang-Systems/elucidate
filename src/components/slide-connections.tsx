@@ -13,12 +13,6 @@ import { SHORTCUTS } from "../shotcuts.js";
 import type { Item } from "./scene";
 
 const labels = STRINGS.routes;
-const flags = (s: Item) => [0,1].map(i => ({
-  x: s.x + (s.x < 46 ? 12 : -34) + i*23, y: s.y + (s.x < 46 || s.y < 26 ? 14 : -14),
-}));
-function flagAt(box: Item, point: Point) {
-  return flags(box).findIndex(p => Math.hypot(point.x-p.x, point.y-p.y)<13);
-}
 type Drag = { from: Item; start: Point; target?: Item; point: Point };
 const ports = (s: Item) => [
   { x: s.x - 9, y: s.y + s.height/2 }, { x: s.x + s.width + 9, y: s.y + s.height/2 },
@@ -48,6 +42,16 @@ function Wire({ a, b, active, open }: { a: Point; b: Point; active: boolean; ope
 export function SlideConnections({ items, camera: { x,y,zoom }, interactive }: { items: Item[]; camera: Camera; interactive: boolean }) {
   const dispatch = useAppDispatch();
   const data = useAppSelector(selectAnimation);
+  // A lone mark hugs the title. Hover reveals the other choice farther out.
+  const flags = (slide: Item) => {
+    const first = data.start === slide.id && !data.ends?.includes(slide.id);
+    return [0, 1].map(i => ({
+      x: slide.x + (slide.x < 44 ? 12 : -12) + (i === Number(!first) ? 0 : slide.x < 44 ? 21 : -21),
+      y: slide.y + (slide.x < 44 || slide.y < 26 ? 14 : -15.5),
+    }));
+  };
+  const flagAt = (slide: Item, point: Point) =>
+    flags(slide).findIndex(p => Math.hypot(point.x - p.x, point.y - p.y) <= 10.5);
   const all = useAppSelector(state => state.studio.showLinks);
   const [hover, setHover] = useState<string>();
   const [drag, setDrag] = useState<Drag>();
@@ -138,10 +142,10 @@ export function SlideConnections({ items, camera: { x,y,zoom }, interactive }: {
           const label = i ? labels.finish : labels.start;
           return <g key={label} role={interactive ? "button" : "img"} aria-label={label} aria-pressed={!!marked || drag?.from.id === slide.id && flagAt(slide,drag.point) === i} pointerEvents={interactive ? "all" : "none"}
             className="cursor-pointer text-slide-label hover:text-slide-focus aria-pressed:text-slide-focus"
-            transform={`translate(${p.x-11} ${p.y-12})`}
+            transform={`translate(${p.x-10} ${p.y-12})`}
             onClick={() => mark(slide.id,i)}>
-            <title>{label}</title><rect width={22} height={24} fill="transparent" />
-            <Icon size={13} x={4.5} y={5.5} fill={marked ? "currentColor" : "none"} />
+            <title>{label}</title><rect width={20} height={24} fill="transparent" />
+            <Icon size={13} x={3.5} y={5.5} fill={marked ? "currentColor" : "none"} />
           </g>;
         })}
       </g>;
