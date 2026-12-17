@@ -84,6 +84,12 @@ export function eased(t: Timing | undefined, progress: number) {
   if (!t || t.ease === "cut" || progress <= 0) return 0;
   if (t.ease === "ease" && progress === 0.5) return progress;
   if (t.ease === "linear") return progress;
+  if (t.ease === "morph") {
+    // Fit to PowerPoint's normalized travel at 0.5, 0.7 and 2 seconds.
+    const travel = progress ** 2 * (10 - 2 * progress);
+    const remaining = (1 - progress) ** 2 * (1 + 4 * progress);
+    return travel / (travel + remaining);
+  }
   if (t.ease === "smooth") {
     const [a, b] = t.ramp ?? [.5, .5];
     const span = 1 - (a + b) / 2;

@@ -262,6 +262,7 @@ impl Scene {
                                 | "ease-in"
                                 | "ease-out"
                                 | "linear"
+                                | "morph"
                                 | "smooth"
                                 | "spring"
                                 | "bezier"

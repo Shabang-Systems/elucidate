@@ -140,7 +140,7 @@ export const STRINGS = {
     linkLabel: (from, to) => `${from} → ${to}`,
     cycles: "Cycles", autoReverse: "Auto-reverse", blinks: "Blinks", delay: "Delay", duration: "Duration", offset: "Offset", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",
     smoothStart: "Smooth start", smoothEnd: "Smooth end",
-    eases: { cut: "Cut", linear: "Linear", smooth: "Smooth", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", spring: "Spring", bezier: "Bézier" },
+    eases: { cut: "Cut", linear: "Linear", smooth: "Smooth", morph: "Morph", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", spring: "Spring", bezier: "Bézier" },
     modes: { move: "Move", morph: "Morph", crossfade: "Crossfade", typewriter: "Typewriter" },
     units: { textbox: "Textbox", paragraph: "Paragraph", line: "Line", word: "Word", character: "Character", glyph: "Glyph", custom: "Custom" },
     matches: { content: "Content", position: "Position", manual: "Manual" },

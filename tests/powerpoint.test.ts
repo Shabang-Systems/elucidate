@@ -181,7 +181,13 @@ test("untimed Morph uses half a second and shortening the slide also retimes inh
   connect(animation, page("a", ["x"]), page("b", ["y"], node("transition", {}, node("morph"))));
   const [step] = Object.values(animation.transitions);
   expect(playbackDuration(step)).toBe(.5);
-  expect(linkProgress(linkTiming(step, "y"), .5, .5)).toBeCloseTo(.74, 1);
+  // Distances in pixels from a 1600 px PowerPoint Morph at 33 ms intervals.
+  for (const id of ["b", "y"]) {
+    const timing = linkTiming(step, id);
+    for (const [ms, distance] of [[33, 59.83], [66, 205.22], [165, 790.57], [330, 1440.02], [462, 1593.89]]) {
+      expect(Math.abs(1600 * linkProgress(timing, ms / 500, .5) - distance)).toBeLessThan(.5);
+    }
+  }
   setLinkTiming(step, "b", { ease: "ease", duration: .25 }, "b");
   expect(playbackDuration(step)).toBe(.25);
   setLinkTiming(step, "y", { ease: "linear", duration: .4 }, "b");

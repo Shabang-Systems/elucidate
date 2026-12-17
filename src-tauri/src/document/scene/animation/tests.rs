@@ -782,3 +782,18 @@ fn rotation_and_position_have_independent_clocks_and_resting_poses() {
     assert_eq!(after.objects["a"].playback.rotation, 360.);
     assert_eq!(after.objects["b"].playback.rotation, 0.);
 }
+
+#[test]
+fn morph_motion_matches_recorded_positions() {
+    let (mut scene, [key, _, _]) = demo();
+    let step = scene.animation.transitions.entry(key).or_default();
+    step.changes.insert(
+        "a".into(),
+        json!({"x":1700,"timing":{"ease":"morph","duration":0.7}}),
+    );
+    scene.validate_animation().unwrap();
+    for (ms, distance) in [(66., 114.36), (231., 790.57), (429., 1383.09)] {
+        let sample = scene.evaluate("s", 1, ms / 700.).unwrap();
+        assert!((sample.objects["a"].local.x - 100. - distance).abs() < 0.5);
+    }
+}
