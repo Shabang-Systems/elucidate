@@ -1,3 +1,4 @@
+import { imageMorphs } from "../../api/cels/image-morphs";
 import type { SlideLink, Transition } from "../../api/animation";
 import { linkProgress, linkTiming, slideDuration, slideEffect } from "../../api/cels/timing";
 import type { Scene } from "../../api/scene";
@@ -26,21 +27,9 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   // Reserve authored endpoints first. Repeated images pair in stacking order.
   const clock = timings.get(route.to);
   if (clock && kind === "morph") {
-    const reserved = new Set(step.morphs.flatMap(pair => [pair.from, pair.to]));
-    const available = new Map<string, string[]>();
-    for (const item of before) {
-      if (item.content?.kind !== "image" || item.show === false || reserved.has(item.id) || step.changes[item.id]?.unlinked) continue;
-      const src = item.content.src;
-      const queue = available.get(src) ?? [];
-      queue.push(item.id);
-      available.set(src, queue);
-    }
-    for (const item of after) {
-      if (item.content?.kind !== "image" || item.show === false || reserved.has(item.id) || step.changes[item.id]?.unlinked) continue;
-      const from = available.get(item.content.src)?.shift();
-      if (!from) continue;
-      morphs.push({ from, to: item.id, mode: "move", matching: "content", unit: "textbox" });
-      if (!step.changes[item.id]?.timing) timings.set(item.id, clock);
+    for (const pair of imageMorphs(step, before, after)) {
+      morphs.push(pair);
+      if (!step.changes[pair.to]?.timing) timings.set(pair.to, clock);
     }
   }
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };

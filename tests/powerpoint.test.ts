@@ -75,6 +75,18 @@ test("Morph reserves a named target even when a closer shape occurs first", () =
   expect(step.morphs.map(m => [m.from,m.to])).toEqual([["other","near"], ["named","far"]]);
 });
 
+test("unmatched forced Morph names never fall back to identical geometry on either side", () => {
+  for (const [source, target] of [["!!old", "!!new"], ["!!old", "new"], ["old", "!!new"]]) {
+    const data = structuredClone(emptyAnimation);
+    const from = page("a", ["old"]);
+    const to = page("b", ["new"], node("transition", {}, node("morph")));
+    from.drawing.identities.set("old", ":" + source);
+    to.drawing.identities.set("new", ":" + target);
+    connect(data, from, to);
+    expect(Object.values(data.transitions)[0].morphs).toEqual([]);
+  }
+});
+
 test("Morph reserves stationary objects before pairing new objects in drawing order", () => {
   const data = structuredClone(emptyAnimation);
   const from = page("a", ["stationary", "moving"]);

@@ -162,6 +162,13 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
         Object.assign(addition, pageInsertion(deck, addition.key, addition.item, number));
       }
       if (builds && patch.insertions) patch.insertions = labeledShapes(patch.insertions, builds);
+      // Generated shape numbers repeat on every page. Give unpaired layers
+      // distinct Morph names so a matching stack index cannot invent a link.
+      if (timing.pages.get(number)?.morph || timing.pages.get(number + 1)?.morph) {
+        for (const addition of patch.insertions ?? []) {
+          if (addition.key) addition.name ??= "!!" + addition.key;
+        }
+      }
       const ids = new Map<string, number>();
       if (!writeSlide(root, patch, scale, await pictures.attach(key, patch), ids)) throw new Error("invalid_slide");
       if (builds?.length) writeBuilds(root, builds, ids);

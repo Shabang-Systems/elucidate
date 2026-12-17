@@ -1,3 +1,5 @@
+import { imageMorphs } from "../api/cels/image-morphs";
+import { playbackPose } from "./pose";
 import { routeMarkers } from "../api/slide-route";
 import type { Scene } from "../api/scene";
 import type { SlideLink } from "../api/animation";
@@ -13,6 +15,7 @@ type PageTiming = { effect?: SlideLink["effect"]; advance?: Pick<SlideLink, "aut
 export function presentationTimings(deck: Scene, split: boolean) {
   const pages = new Map<number, PageTiming>();
   const names = new Map<string, string>();
+  const imageSlides = new Set(Object.values(deck.objects).filter(layer => layer.content.kind === "image").map(layer => layer.parent));
   const routes = new Map(Object.entries(deck.animation?.slideLinks ?? {}).map(([key, route]) =>
     [route.from + "/" + route.to, { key, route }]));
   const { ends } = routeMarkers(deck.order, deck.animation);
@@ -34,7 +37,14 @@ export function presentationTimings(deck: Scene, split: boolean) {
     if (slideEffect(route, step) === "morph") {
       const units = new Set(step.morphs.map(m => m.unit));
       timing.morph = units.has("character") ? "byChar" : units.has("word") ? "byWord" : "byObject";
-      for (const pair of step.morphs) {
+      const pairs = [...step.morphs];
+      if (imageSlides.has(id) && imageSlides.has(route.to)) {
+        const index = deck.animation?.sequences[id]?.length ?? 0;
+        const before = playbackPose(deck, { owner: id, index }, id)();
+        const after = playbackPose(deck, { owner: route.to, index: 0 }, route.to)();
+        pairs.push(...imageMorphs(step, before, after));
+      }
+      for (const pair of pairs) {
         const name = names.get(pair.from) ?? "!!" + pair.from;
         names.set(pair.from, name);
         names.set(pair.to, name);

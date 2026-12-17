@@ -207,7 +207,7 @@ export function builds(data: Animation, page: Page, root: Element) {
 function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candidates: Set<Layer>, limit: number) {
   const left = from.drawing.labels, right = to.drawing.labels;
   for (const item of to.sheet.items) {
-    if (pairs.has(item.id)) continue;
+    if (pairs.has(item.id) || to.drawing.identities.get(item.id)?.includes(":!!")) continue;
     const b = item.content;
     let best: Layer | undefined, distance = limit;
     for (const source of candidates) {
@@ -285,6 +285,12 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
     if (left.has(source.id) !== right.has(item.id) && !identity.includes(":!!")) continue;
     if (candidates.delete(source)) pairs.set(item.id, source);
   }
+  // A forced name without a partner should fade, even over a perfect lookalike.
+  for (const source of candidates) {
+    if (!from.drawing.identities.get(source.id)?.includes(":!!")) continue;
+    candidates.delete(source);
+    if (source.content.kind === "image") step.changes[source.id] = { unlinked: true };
+  }
   // Resolve stationary pairs before new objects can claim a nearby source.
   // PowerPoint often regenerates creation IDs when copying a slide.
   pairByGeometry(from, to, pairs, candidates, .01);
@@ -293,7 +299,10 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   for (const item of to.sheet.items) {
     const b = item.content;
     const same = pairs.get(item.id);
-    if (!same) continue;
+    if (!same) {
+      if (b.kind === "image" && to.drawing.identities.get(item.id)?.includes(":!!")) step.changes[item.id] = { unlinked: true };
+      continue;
+    }
     const unit = b.kind !== "text" ? "textbox" : option === "byWord" ? "word" :
       option === "byChar" ? "character" : "textbox";
     step.morphs.push({from:same.id,to:item.id,mode:"move",matching:"content",unit});
