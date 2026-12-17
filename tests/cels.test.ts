@@ -516,3 +516,22 @@ test("first crop and spacing keys interpolate from their displayed defaults", ()
   expect(mergeFields({}, { crop:[.2,-.1,.3,0] }, .5).crop).toEqual([.1,-.05,.15,0]);
   expect(mergeFields({font:"Arial",size:40}, {letterSpacing:2}, .5).letterSpacing).toBe(1.25);
 });
+
+import { propertyLink } from "../src/api/cels/property-links";
+
+test("pins preserve the initial gap and reject cycles or a second driver on any later build", () => {
+  const data = structuredClone(emptyAnimation);
+  const layer = { x:10, y:0, width:40, height:20, parent:"s", content:{kind:"rectangle" as const} };
+  const objects = { a:layer, b:{...layer,x:80}, c:{...layer,x:100} };
+  const a = { id:"p", object:"a", property:"x", start:"s", owner:"s", x:0, y:0 };
+  const b = { ...a, id:"q", object:"b" };
+  const c = { ...a, id:"r", object:"c" };
+  const step = insertCel(data, "s", 0);
+  const link = propertyLink(data, 0, objects, a, b)!;
+  expect(link.offset).toBe(70);
+  step.connect.push(link);
+  expect(propertyLink(data, 0, objects, c, b)).toBeUndefined();
+  expect(propertyLink(data, 0, objects, b, a)).toBeUndefined();
+  expect(propertyLink(data, 0, objects, b, { ...c, property:"style.fill" })).toBeUndefined();
+  expect(propertyLink(data, 0, objects, b, c)?.offset).toBe(20);
+});

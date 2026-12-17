@@ -37,3 +37,12 @@ For two meshing gears, use **Angle** for both ends. A factor of −2 makes the s
 
 !!! tip "If nothing moves"
     Check the upper rings first. Only the supports need both coordinates locked. A second position lock on the weight can remove the motion you intended. Select a connection and press Delete to test each side independently.
+
+## Link properties directly
+
+1. In Animate, select one object. Choose **Pin property → X**. Repeat on another object.
+2. Drag the chain icon on one pin onto the other pin. Move either object on the next keyframe. The horizontal gap stays constant.
+3. Click the line between the pins. **Offset** sets the difference. Turn off **Two-way** to set a **Factor** and drive the second value from the first.
+4. Use **Unlink** on the line to release the constraint. The × on a pin only hides its control.
+
+You can also link a fill to a stroke, connect two text values or pin individual curve coordinates. Each destination can have one driver. A link that would create a cycle or conflict with a later build is skipped.

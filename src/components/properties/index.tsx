@@ -1,6 +1,7 @@
 import { toggleProperties } from "../../api/workspace";
 import { resolvedFont, useDocumentFonts } from "../../api/media/document-fonts";
 import { PlacementFields } from "./placement";
+import { PinMenu } from "../cels/pin-menu";
 import { PoseFields } from "../cels/pose-fields";
 import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
@@ -81,7 +82,7 @@ export default function Properties({ ids }: { ids: string[] }) {
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
     {!animating && <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />}
     <PlacementFields ids={ids} />
-    {animating && ids.length === 1 && <PoseFields id={ids[0]} />}
+    {animating && ids.length === 1 && <><PinMenu id={ids[0]} /><PoseFields id={ids[0]} /></>}
     <hr className="border-control-edge first:hidden" />
     {images.length > 0 && <><CropFields ids={images} /><hr className="border-control-edge" /></>}
     {circles.length > 0 && <><ArcFields ids={circles} /><hr className="border-control-edge" /></>}
