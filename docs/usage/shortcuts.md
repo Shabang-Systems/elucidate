@@ -17,7 +17,7 @@
 | Mod+= or Mod++ · Mod+− | Zoom in · Zoom out |
 | Mod+0 | Reset view |
 | Shift+Tab | Switch Design and Animate |
-| F5 | Present |
+| F5 | Preview from the slide under the pointer or the start marker |
 
 ## Design
 

@@ -1,7 +1,7 @@
 import { StorageAlert } from "./components/storage-alert";
 import { useCallback } from "react";
 import { ExportOptions } from "./components/export-options";
-import { Player } from "./player/player";
+import { Preview } from "./player/preview";
 import { DesktopPresenter } from "./player/desktop";
 import { isTauri } from "@tauri-apps/api/core";
 import { HashRouter, Route, Routes } from "react-router";
@@ -16,14 +16,13 @@ function App() {
   const { path, failed, importing: load, format, presenting, exporting: status } = useAppSelector(state => state.workspace);
   const dispatch = useAppDispatch();
   const deck = useAppSelector(state => presenting ? state.studio.base : undefined);
-  const exit = useCallback(() => { dispatch(present(false)); }, [dispatch]);
-  if (deck?.order.length) return <Player deck={deck} onExit={exit}/>;
+  const exit = useCallback(() => { dispatch(present(null)); }, [dispatch]);
   if (path === undefined) return null;
   return (
     <HashRouter>
       <Routes>
         <Route path="/" element={<>
-          {isTauri() && !path ? <Welcome /> : <Editor />}
+          {isTauri() && !path ? <Welcome /> : deck?.order.length ? <Preview deck={deck} onExit={exit}/> : <Editor />}
           {isTauri() && navigator.platform.startsWith("Mac") && (
             <header data-tauri-drag-region className={`fixed inset-x-px top-0 flex h-8 select-none items-center bg-canvas pl-[83px] pr-4 ${path ? "border-b-[0.5px] border-tray-edge/60" : ""}`}>
               {path && <span className="pointer-events-none truncate text-[13px] font-semibold leading-none text-control-muted">

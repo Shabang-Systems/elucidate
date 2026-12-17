@@ -1,4 +1,4 @@
-import { runPresentation } from "../api/presentation";
+import { editorCommand } from "../api/tool-menu";
 import { useAppSelector } from "../api/store";
 import { Presentation, DraftingCompass, Sparkles } from "lucide-react";
 import { ToolMenu, type Tool } from "./ui/tool-menu";
@@ -85,7 +85,7 @@ export default function Bottom<T extends string>({ animation, toggle, label, too
       {!animation && <div className={trayClass}><button disabled={!hasSlides}
         className={buttonClass + " disabled:opacity-30"} aria-label={STRINGS.player.present} data-tooltip-id={tooltipId}
         data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", STRINGS.player.present).replace("{key}", SHORTCUTS.views.editor.present.toUpperCase())}
-        onClick={() => void runPresentation("present")}><Presentation size={20}/></button></div>}
+        onClick={() => window.dispatchEvent(new CustomEvent(editorCommand, { detail: "present" }))}><Presentation size={20}/></button></div>}
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}
     </div>
   );

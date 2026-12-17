@@ -1,8 +1,8 @@
 import { chooseImport } from "./import/picker";
 import { groupItem, viewCommands, insertMenu } from "./tool-menu";
-import { runPresentation } from "./presentation";
+import { chooseExport } from "./presentation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { chooseDecks, exportOptions, showTemplates } from "./workspace";
+import { chooseDecks, showTemplates } from "./workspace";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { setDesk } from "./cels/studio";
 import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
@@ -145,10 +145,7 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       items: (["html", "pdf", "pptx"] as const).map(format => ({
         text: STRINGS.player[format],
         accelerator: format === "html" ? accelerator(SHORTCUTS.views.files.export) : undefined,
-        action: () => {
-          if (format !== "html" && !navigator.platform.startsWith("Mac")) store.dispatch(exportOptions(format));
-          else void runPresentation(format);
-        },
+        action: () => chooseExport(format),
       })),
     }));
     await file.prepend({ text: STRINGS.files.import, action: chooseImport });

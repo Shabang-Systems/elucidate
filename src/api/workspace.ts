@@ -3,10 +3,10 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 const workspace = createSlice({
   name: "workspace",
-  initialState: { importing: "idle" as "busy" | "idle" | "failed", format: null as "pdf" | "pptx" | null, path: isTauri() ? undefined : "", failed: null as string | null, busy: false, templateTarget: null as string | null, presenting: false, exporting: "idle" as "busy" | "idle" | "failed" },
+  initialState: { importing: "idle" as "busy" | "idle" | "failed", format: null as "pdf" | "pptx" | null, path: isTauri() ? undefined : "", failed: null as string | null, busy: false, templateTarget: null as string | null, presenting: null as string | null, exporting: "idle" as "busy" | "idle" | "failed" },
   reducers: {
     exportOptions(state, action: PayloadAction<"pdf" | "pptx" | null>) { state.format = action.payload; },
-    present(state, action: PayloadAction<boolean>) { state.presenting = action.payload; },
+    present(state, action: PayloadAction<string | null>) { state.presenting = action.payload; },
     importing(state, action: PayloadAction<"busy" | "idle" | "failed">) { state.importing = action.payload; },
     exporting(state, action: PayloadAction<"busy" | "idle" | "failed">) { state.exporting = action.payload; },
     showTemplates(state, action: PayloadAction<string | null>) { state.templateTarget = action.payload; },

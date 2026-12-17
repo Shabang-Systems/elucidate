@@ -31,7 +31,7 @@ export type Scene = {
   library?: Library;
   animation?: Animation;
   alignment?: Alignment;
-  slides: Record<string, Box & { name: string | null; opacity?: number; gradient?: Gradient; background?: string | null; children: string[] }>;
+  slides: Record<string, Box & { notes?: string; name: string | null; opacity?: number; gradient?: Gradient; background?: string | null; children: string[] }>;
   order: string[];
   // parent indexes the slide for snapping. frame is the immediate flex container.
   objects: Record<string, Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
@@ -51,7 +51,7 @@ export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryE
   | { type: "arrange"; ids: string[]; action: Arrangement }
   | { type: "deleteItems"; ids: string[] }
   | ResizeEdit
-  | { type: "setText"; id: string; text: string; runs?: TextRun[]; size?: [number, number] } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
+  | { type: "setText"; id: string; text: string; runs?: TextRun[]; size?: [number, number] } | { type: "setNotes"; id: string; notes: string } | { type: "renameSlide"; id: string; name: string } | { id: string; origin: Point } & (
   | { type: "addSlide" | "moveSlide" }
   | { type: "addObject"; width: number; height: number; content: Content; absolute?: boolean; pointer?: Point }
   | { type: "moveObject"; absolute?: boolean; pointer: Point }
@@ -230,6 +230,10 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
       [object.width, object.height] = payload.size;
       state.alignment = undefined;
     }
+    return;
+  }
+  if (payload.type === "setNotes") {
+    if (state.slides[id]) state.slides[id].notes = payload.notes || undefined;
     return;
   }
   if (payload.type === "renameSlide") {

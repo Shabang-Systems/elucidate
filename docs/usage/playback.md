@@ -12,7 +12,7 @@ The short timeline segment leading to a keyframe controls **On click**, **Automa
 
 ### Play and pause
 
-Space previews the next interval. Automatic intervals follow until a click is required. Play on the last pose restarts from the first interval. Pause preserves the current fraction. **Present** runs the deck from its start marker.
+Space previews the next interval. Automatic intervals follow until a click is required. Play on the last pose restarts from the first interval. Pause preserves the current fraction. **Present** opens a preview in the editor window.
 
 ### Show shadows
 
@@ -83,6 +83,8 @@ The triangle selects the first slide and the square selects the end. With no pin
 
 In Design, hover over a slide to see its incoming and outgoing arrows. Move along an arrow and click it for its trigger, delay, easing, duration and **Disconnect slides**. Use **View → Slide Connections** to show all arrows. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
 
+With **Morph**, visible images that use the same asset on both slides move and resize together. Explicit links take priority. Repeated copies pair in stacking order.
+
 ### Page order
 
 With no connectors, playback follows the outline from the start. Once a connector exists, the player follows explicit links. An unconnected destination can therefore become unreachable. The page field shows **1** at the start and one more than the shortest number of links to any reachable slide. Two branches can share a page number. A slide without a route from the start has a blank field.
@@ -95,7 +97,11 @@ At a slide with several exits, **Tab** cycles the next destination in outline or
 
 ### Audience
 
-**F5** starts the show. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape exits.
+Press **F5** over a slide to preview from there. Outside all slides, preview starts at the start marker. Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
+
+### Presenter notes
+
+Type below the preview to save [notes for this slide](../reference/notes.org/index.md). Automatic advance pauses while you type. Escape leaves the notes field. Full screen hides the notes.
 
 ### Presenter window
 

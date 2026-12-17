@@ -45,7 +45,7 @@ export function editLibrary(scene: Scene, edit: LibraryEdit) {
       for (const key of ids) for (const group of scene.objects[key]?.groups ?? []) copies.set(group, group);
       copyTracks(scene.animation, animation, copies);
     }
-    library.templates.push({ name, kind, animation, root: edit.id, slide: scene.slides[edit.id],
+    library.templates.push({ name, kind, animation, root: edit.id, slide: kind === "slide" ? { ...scene.slides[edit.id], notes: undefined } : undefined,
       objects: scene.objectOrder.filter(key => ids.has(key)).map(key => [key, scene.objects[key]]) });
     return;
   }

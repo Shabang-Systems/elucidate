@@ -75,7 +75,7 @@ Return to the end of `slides.org`. Add a sibling of Circle.
 :END:
 ```
 
-The slide already describes the first pose, numbered **0**. This [keyframe](../reference/slides.org/Keyframe.md) names pose **1**. The tag means the presenter advances to it with a click. Save the outline. Leave the timeline alone until you’ve given this keyframe an edit, since the editor discards empty steps when you leave them.
+The slide already describes the first pose, numbered **0**. This [keyframe](../reference/slides.org/Keyframe.md) names pose **1**. The tag means the presenter advances to it with a click. Save the outline. Even with no edits, the new keyframe stays in the timeline.
 
 Open [warp.lisp](../reference/warp.lisp/index.md). Create it next to the outline if necessary. For this first transition, the following is the **entire file**.
 

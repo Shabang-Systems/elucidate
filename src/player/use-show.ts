@@ -5,8 +5,8 @@ import { beginning, cueProgress, successors, type Cue } from "./sequence";
 export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch";
 export type Monitor = { current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
 
-export function useShow(deck: Scene, exit: () => void) {
-  const [history, visit] = useState(() => [beginning(deck)]);
+export function useShow(deck: Scene, exit: () => void, editing = false, start?: string | null) {
+  const [history, visit] = useState(() => [start && deck.slides[start] ? { ...beginning(deck), owner: start } : beginning(deck)]);
   const [branch, choose] = useState(0);
   const [black, blank] = useState(false);
   const [review, hold] = useState(false);
@@ -39,7 +39,7 @@ export function useShow(deck: Scene, exit: () => void) {
     }
   }, [deck, exit, next, running, options.length, advance]);
   useEffect(() => {
-    const automatic = !review && next?.automatic && !black && options.length === 1;
+    const automatic = !editing && !review && next?.automatic && !black && options.length === 1;
     if (!running && !automatic) return;
     let request = 0;
     const tick = (time: number) => {
@@ -54,13 +54,13 @@ export function useShow(deck: Scene, exit: () => void) {
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [current, running, next, advance, review, black, options.length]);
+  }, [current, running, next, advance, review, black, options.length, editing]);
   const endDelay = deck.animation?.endDelays?.[current.owner];
   useEffect(() => {
-    if (running || review || black || options.length || endDelay === undefined) return;
+    if (editing || running || review || black || options.length || endDelay === undefined) return;
     const timer = window.setTimeout(exit, endDelay * 1000);
     return () => window.clearTimeout(timer);
-  }, [current, running, review, black, options.length, endDelay, exit]);
+  }, [current, running, review, black, options.length, endDelay, exit, editing]);
   const monitor = useMemo(() => ({ current, next, options, black, canBack: history.length > 1 }),
     [current, next, options, black, history.length]);
   return { monitor, progress, send };

@@ -12,6 +12,12 @@
 
 **Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML + CSS** to edit a responsive object with a live preview. Double-click it to return to its source.
 
+## Rehearse and add notes
+
+Point at a slide and press <kbd>F5</kbd>. Step through the builds with the arrows below the preview. Type your speaking cues in the field below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
+
+Use the export button below the preview to choose HTML, PDF or PPTX. The HTML file includes the notes for the presenter window. Anyone with the file can read them, so remove private notes before sharing.
+
 ## Choose a delivery format
 
 | Deliverable | File menu | What to check |

@@ -33,7 +33,7 @@ function Timer() {
 
 export function Presenter({ send, deck, monitor, layout = "next", progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
-  return <main className="grid h-dvh grid-rows-[auto_1fr_auto] gap-4 bg-canvas p-5 pt-10 text-tray-icon select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
+  return <main className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 bg-canvas p-5 pt-10 text-tray-icon select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
     <div className="flex items-center justify-between"><Timer/>
       <div className="flex items-center gap-2">
         <button title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
@@ -55,6 +55,7 @@ export function Presenter({ send, deck, monitor, layout = "next", progress }: Co
         </section>;
       })}
     </div>
+    {deck.slides[current.owner].notes && <p className="max-h-[24dvh] select-text overflow-auto whitespace-pre-wrap text-base leading-relaxed">{deck.slides[current.owner].notes}</p>}
     <div className="flex items-center justify-between">
       <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length}</span>
       <div className="flex gap-3">
