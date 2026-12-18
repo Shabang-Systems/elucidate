@@ -58,5 +58,5 @@ export function glyphContours(run: Run, type: Typography) {
   const descent = metrics.fontBoundingBoxDescent ?? type.size * 0.2;
   ctx.fillText(text, pad, pad + (run.height + ascent - descent) / 2);
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  return traceInk(data, canvas.width, canvas.height, run.x - pad - (run.marker ? metrics.width : 0), run.y - pad, scale);
+  return traceInk(data, canvas.width, canvas.height, run.x - pad - (run.marker === "end" ? metrics.width : 0), run.y - pad, scale);
 }

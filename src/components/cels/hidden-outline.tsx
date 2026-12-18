@@ -24,7 +24,7 @@ function HiddenText({ item }: { item: Item }) {
       if (show !== false && run.opacity !== 0) return null;
       const face = runType(type, type.runs?.find(r => r.start === run.offset) ?? {});
       return <text key={i} x={run.x} y={run.y + run.height / 2} dominantBaseline="central"
-        textAnchor={run.marker ? "end" : "start"} style={{ ...textLayout(face), textDecorationLine: "none" }}>{run.text}</text>;
+        textAnchor={run.marker ?? "start"} style={{ ...textLayout(face), textDecorationLine: "none" }}>{run.text}</text>;
     })}
   </g>;
 }

@@ -3,14 +3,19 @@ import type { Bullet } from "./style";
 
 export function listRows(text: string, bullet: Bullet) {
   const counters: number[] = [];
-  return text.split("\n").map(line => {
+  let anchor: "start" | "end" = bullet === "number" ? "start" : "end";
+  const rows = text.split("\n").map(line => {
     const tabs = line.match(/^\t*/)?.[0] ?? "";
     const depth = tabs.length;
     counters.length = depth + 1;
     counters[depth] = (counters[depth] ?? 0) + 1;
+    if (counters[depth] >= 10) anchor = "end";
     const marker = STRINGS.properties.markers[bullet].replace("{n}", String(counters[depth]));
-    return { tabs, marker, body: line.slice(depth) };
+    return { tabs, marker, anchor, body: line.slice(depth) };
   });
+  // Keep a common decimal edge once any level needs two digits.
+  if (rows[0].anchor !== anchor) for (const row of rows) row.anchor = anchor;
+  return rows;
 }
 
 // Offsets refer to the editable field’s UTF-16 selection. A selection ending

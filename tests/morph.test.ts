@@ -22,7 +22,7 @@ test("unmatched Morph lines and bullets follow the translating textbox", () => {
   const start = { x: 96, y: 96, width: 1728, height: 240 };
   const end = { ...start, x: 118, y: 505 };
   const word = { x: 190, y: 685, width: 120, height: 60, text: "new", opacity: 1 };
-  const bullet = { ...word, x: 166, text: "•", marker: true };
+  const bullet = { ...word, x: 166, text: "•", marker: "end" as const };
   const middle = movingRun(word, end, start, 0.25);
   expect(middle).toMatchObject({ x: 184.5, y: 582.75 });
   expect(movingRun(bullet, end, start, 0.25)).toMatchObject({ x: middle.x - 24, y: middle.y });

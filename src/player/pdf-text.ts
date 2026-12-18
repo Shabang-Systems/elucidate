@@ -81,7 +81,7 @@ export class PdfText {
         this.baselines.set(key,baseline);
       }
       if (!resources.has(face)) resources.set(face,page.node.newFontDictionary(font.name,font.ref));
-      const x = run.marker ? run.x - font.widthOfTextAtSize(run.text,size) : run.x;
+      const x = run.marker === "end" ? run.x - font.widthOfTextAtSize(run.text,size) : run.x;
       const opacity = alpha(fill)*run.opacity*(layer.opacity ?? 1);
       page.pushOperators(pushGraphicsState());
       if (opacity < 1) {

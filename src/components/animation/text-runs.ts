@@ -63,8 +63,10 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
       // Keep the marker with its first visible word without changing text matching or manual indices.
       if (rows[paragraph] && marked !== paragraph) {
         marked = paragraph;
-        part.markers.push({ x: x - (type.bulletGap ?? type.size / 2), y, width: type.size, height: lineHeight,
-          text: rows[paragraph].marker, marker: true, opacity: item.paragraphs?.[paragraph] ?? 1 });
+        const { marker: text, anchor } = rows[paragraph];
+        const inset = (type.bulletGap ?? type.size / 2) + (anchor === "start" ? type.size : 0);
+        part.markers.push({ x: x - inset, y, width: type.size, height: lineHeight,
+          text, marker: anchor, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && last.offset === start && last.y === y && (positioned || Math.abs(last.x + last.width - x) < 1.5)) {
         last.positions?.push(x);

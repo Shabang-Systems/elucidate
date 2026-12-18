@@ -13,6 +13,14 @@ test("nesting preserves UTF-16 selections and leaves the next item untouched", (
     .toEqual(["1.", "1.", "2.", "2.", "1."]);
 });
 
+test("list numbers start at the margin and share a decimal edge for longer lists", () => {
+  const nine = Array(9).fill("item").join("\n");
+  expect(listRows(nine, "number").every(row => row.anchor === "start")).toBe(true);
+  expect(listRows(nine + "\nitem", "number").every(row => row.anchor === "end")).toBe(true);
+  expect(listRows(nine + "\n\tchild", "number").at(-1)?.anchor).toBe("start");
+  expect(listRows("item", "disc")[0].anchor).toBe("end");
+});
+
 test("bullet gap only affects horizontal list metrics", () => {
   const style = { ...defaultType, bullet: "disc" as const };
   expect(textLayout(style).paddingLeft).toBe("72px");
