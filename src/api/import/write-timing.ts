@@ -1,5 +1,6 @@
 import { setSlideEffect } from "../cels/slide-effect";
-import { writePageEffect, type PageEffect } from "./write-page-effect";
+import type { Scene } from "../scene";
+import { morphOption, writePageEffect, type PageEffect } from "./write-page-effect";
 import { filterRevision, writeFilter, type VisibilityFilter } from "./write-filter";
 import type { Animation, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
@@ -8,7 +9,14 @@ import { child, first, timingNamespace } from "./xml";
 
 type EffectEdit = { visibility?: VisibilityFilter; automatic?: boolean; delay?: number; timing?: Timing };
 const transitionFields = ["dir", "orient", "spokes"] as const;
-type SlideEdit = { replacement?: PageEffect; incoming?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
+type SlideEdit = {
+  morph?: PageEffect["morph"];
+  replacement?: PageEffect;
+  incoming?: SlideLink["effect"];
+  advance?: Pick<SlideLink, "automatic" | "delay">;
+  duration?: number;
+  effects: Map<string, EffectEdit>;
+};
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
 
@@ -27,7 +35,7 @@ export function writeCycles(clock: Element, timing: Pick<Timing, "cycles" | "aut
 
 // Mirror only edits representable by the original timing graph. Any other
 // difference must prevent a stale source presentation from being exported.
-export function timingEdits(original: Animation | undefined, next: Animation | undefined, addresses: Addresses, last?: string) {
+export function timingEdits(original: Animation | undefined, next: Animation | undefined, addresses: Addresses, last?: string, objects?: Scene["objects"]) {
   const edits = new Map<string, SlideEdit>();
   if (equivalent(original, next)) return edits;
   if (!original || !next) return;
@@ -62,11 +70,25 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       setSlideEffect(route, step, effect, update.throughBlack);
       const destination = slide(route.to);
       destination.replacement = { effect, black: update.throughBlack,
-        morph: effect.kind === "morph" ? "byObject" : undefined };
+        morph: effect.kind === "morph" ? morphOption(step.morphs) : undefined };
       destination.duration = step.duration;
     } else if (route.effect && effect && !equivalent(route.effect, effect)) {
       if (route.effect.kind !== effect.kind || route.effect.variant !== effect.variant) return;
       slide(route.to).incoming = route.effect = effect;
+    }
+    // Office sets one unit for the whole slide. Only patch existing text
+    // matches when all of them agree. Other edits still fail the final comparison.
+    const pairs = next.transitions[id]?.morphs;
+    if (objects && step && pairs && effect?.kind === "morph" && !equivalent(step.morphs, pairs)) {
+      const text = pairs.filter(pair => objects[pair.to]?.content.kind === "text");
+      const unit = text[0]?.unit;
+      if (!["textbox","word","character"].includes(unit) || text.some(pair => pair.unit !== unit)) return;
+      for (const [index, pair] of step.morphs.entries()) {
+        if (objects[pair.to]?.content.kind !== "text") continue;
+        pair.unit = unit;
+        if (pairs[index]?.anchors?.length === 0 && !pair.anchors) pair.anchors = [];
+      }
+      slide(route.to).morph = morphOption(text);
     }
     const current = step?.changes[route.to]?.timing;
     const duration = next.transitions[id]?.changes[route.to]?.timing?.duration;
@@ -150,6 +172,11 @@ function timingClocks(root: Element) {
 export function writeTiming(root: Element, edit: SlideEdit) {
   if (edit.replacement && !writePageEffect(root, edit.replacement)) return false;
   const transitions = Array.from(root.getElementsByTagNameNS("*", "transition"));
+  if (edit.morph) {
+    const matches = transitions.map(entry => child(entry,"morph")).filter(entry => entry !== undefined);
+    if (!matches.length) return false;
+    for (const morph of matches) morph.setAttribute("option", edit.morph);
+  }
   if (!transitions.length && edit.advance) {
     const transition = root.ownerDocument.createElementNS(root.namespaceURI, "p:transition");
     root.insertBefore(transition, child(root, "timing") ?? child(root, "extLst") ?? null);

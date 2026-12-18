@@ -4,7 +4,7 @@ import { routeMarkers } from "../api/slide-route";
 import type { Scene } from "../api/scene";
 import type { SlideLink } from "../api/animation";
 import { slideDuration, slideEffect } from "../api/cels/timing";
-import { writePageEffect, type PageEffect } from "../api/import/write-page-effect";
+import { morphOption, writePageEffect, type PageEffect } from "../api/import/write-page-effect";
 import { writeTiming } from "../api/import/write-timing";
 
 type PageTiming = PageEffect & { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number };
@@ -34,8 +34,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
     if (!step || (!duration && route.effect?.kind !== "cut")) continue;
     const timing: PageTiming = { duration, black: route.throughBlack };
     if (slideEffect(route, step) === "morph") {
-      const units = new Set(step.morphs.map(m => m.unit));
-      timing.morph = units.has("character") ? "byChar" : units.has("word") ? "byWord" : "byObject";
+      timing.morph = morphOption(step.morphs);
       const pairs = [...step.morphs];
       if (imageSlides.has(id) && imageSlides.has(route.to)) {
         const index = deck.animation?.sequences[id]?.length ?? 0;

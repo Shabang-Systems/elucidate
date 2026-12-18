@@ -1,8 +1,13 @@
-import type { SlideLink } from "../animation";
+import type { Morph, SlideLink } from "../animation";
 import { presentationNode } from "./insert-shape";
 import { child, first, timingNamespace } from "./xml";
 
-export type PageEffect = { effect?: SlideLink["effect"]; morph?: string; black?: boolean };
+export function morphOption(pairs: Morph[]) {
+  const units = new Set(pairs.map(pair => pair.unit));
+  return units.has("character") ? "byChar" : units.has("word") ? "byWord" : "byObject";
+}
+
+export type PageEffect = { effect?: SlideLink["effect"]; morph?: ReturnType<typeof morphOption>; black?: boolean };
 
 const compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 const morphNamespace = "http://schemas.microsoft.com/office/powerpoint/2015/09/main";

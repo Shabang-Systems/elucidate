@@ -290,6 +290,36 @@ test("round-trip advance belongs to source, duration to destination and other ed
   expect(timingEdits(original, next, addresses)).toBeUndefined();
 });
 
+test("editing the shared Morph unit preserves fallback transitions and non-text pairs", () => {
+  const original = structuredClone(emptyAnimation);
+  const from = page("a", ["x","y","z"]), to = page("b", ["u","v","w"], node("transition", {}, node("morph")));
+  for (const slide of [from,to]) {
+    for (const item of slide.sheet.items.slice(0,2)) item.content = {kind:"text",text:"one two"};
+  }
+  connect(original, from, to);
+  const addresses = {a:{part:"one",shape:""}, b:{part:"two",shape:""}};
+  const objects = Object.fromEntries(to.sheet.items.map(item => [item.id,item]));
+  const morph = node("morph", {option:"byObject"});
+  const fallback = node("transition", {}, node("fade"));
+  const root = node("sld", {}, node("transition", {}, morph), fallback);
+  for (const [unit,option] of [["word","byWord"],["character","byChar"],["textbox","byObject"]] as const) {
+    const next = structuredClone(original);
+    const pairs = Object.values(next.transitions)[0].morphs;
+    expect(pairs).toHaveLength(3);
+    for (const pair of pairs.slice(0,2)) Object.assign(pair, {unit,anchors:[]});
+    const edits = timingEdits(original,next,addresses,"b",objects)!;
+    expect(writeTiming(root,edits.get("two")!)).toBe(true);
+    expect(morph.getAttribute("option")).toBe(option);
+    expect(fallback.firstElementChild?.localName).toBe("fade");
+    expect(writeTiming(node("sld",{},fallback),edits.get("two")!)).toBe(false);
+    pairs[0].matching = "manual";
+    expect(timingEdits(original,next,addresses,"b",objects)).toBeUndefined();
+    pairs[0].matching = "content";
+    pairs[0].unit = unit === "word" ? "character" : "word";
+    expect(timingEdits(original,next,addresses,"b",objects)).toBeUndefined();
+  }
+});
+
 test("grouped label and shape share one native blink and a keyframe delay", () => {
   const original = structuredClone(emptyAnimation);
   const slide = page("s", ["shape", "label"]);
