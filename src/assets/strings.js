@@ -75,7 +75,7 @@ export const STRINGS = {
     },
   },
   routes: { connect: "Connect slide", open: "Edit transition", start: "Start here", finish: "End here", endpoints: ["A", "B"], remove: "Disconnect slides" },
-  menu: { insert: "Insert", zoomIn: "Zoom In", zoomOut: "Zoom Out", links: "Slide Connections", edit: "Edit", view: "View", minimap: "Minimap" },
+  menu: { reset: "Reset View", switchMode: "Switch Mode", insert: "Insert", zoomIn: "Zoom In", zoomOut: "Zoom Out", links: "Slide Connections", edit: "Edit", view: "View", minimap: "Minimap" },
   tree: {
     swatches: "Change swatches", saveTemplate: "Edit templates", applyTemplate: "Apply template",
     title: "Undo Tree", animate: "Edit animation",

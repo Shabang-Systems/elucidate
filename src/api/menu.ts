@@ -1,5 +1,5 @@
 import { chooseImport } from "./import/picker";
-import { editorCommand, groupItem, viewCommands, insertMenu } from "./tool-menu";
+import { accelerator, editorCommand, groupItem, viewCommands, insertMenu } from "./tool-menu";
 import { chooseExport } from "./presentation";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { chooseDecks } from "./workspace";
@@ -13,8 +13,6 @@ import { canJoin, joinPaths } from "./join";
 import { editScene, showMinimap } from "./slides";
 import { showTree } from "./tree";
 import { store } from "./store";
-
-const accelerator = (binding: string) => binding.replace("mod+", "CmdOrCtrl+");
 
 export function joinSelection() {
   const { slides, focus, studio } = store.getState();
@@ -114,9 +112,10 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       await menu.insert(view, viewIndex);
     }
     await menu.insert(await insertMenu(), viewIndex);
-    await viewCommands(view);
     let animating = store.getState().studio.enabled;
-    const minimap = await MenuItem.new({
+    let checked = store.getState().slides.minimapOpen;
+    const minimap = await CheckMenuItem.new({
+      checked,
       enabled: !animating,
       text: STRINGS.menu.minimap,
       accelerator: accelerator(SHORTCUTS.views.editor.toggleMinimap),
@@ -129,10 +128,11 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       text: STRINGS.menu.links, enabled: !animating, checked: false,
       action: () => store.dispatch(setDesk({ showLinks: !store.getState().studio.showLinks })),
     });
-    await view.prepend(links);
-    await view.prepend(minimap);
+    await viewCommands(view, minimap, links);
     store.subscribe(() => {
-      const next = store.getState().studio.enabled;
+      const { studio, slides } = store.getState();
+      if (checked !== slides.minimapOpen) void minimap.setChecked(checked = slides.minimapOpen).catch(console.error);
+      const next = studio.enabled;
       if (next === animating) return;
       animating = next;
       void links.setEnabled(!next).catch(console.error);

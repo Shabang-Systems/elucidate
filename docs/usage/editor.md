@@ -28,9 +28,13 @@ Artwork stays editable across decks. Selected text carries its font, size, color
 
 **Edit → Undo Tree** lists the states in the open session. Select a node to return to it. Editing from an earlier state creates a branch. Pan and zoom can appear in the tree alongside document edits. The tree lives in memory. To keep a version across sessions, copy the deck package.
 
-### Minimap
+### View menu
 
 **View → Minimap** toggles the small canvas overview in Design. Its visible area changes with the viewport. In Animate, the slide and timeline take priority and the minimap is unavailable.
+
+**Slide Connections** keeps all slide links visible. Clear it to follow the last slide you hovered over.
+
+**Zoom In**, **Zoom Out** and **Reset View** control the canvas. **Switch Mode** toggles between Design and Animate. **Practice** opens the preview or returns to editing. On macOS, **Toggle Full Screen** controls the window independently.
 
 ## Design tools
 

@@ -7,6 +7,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useDeckFonts } from "../api/media/use-deck-fonts";
 import { beforeHistory } from "../api/history";
+import { editorCommand } from "../api/tool-menu";
 import { chooseExport } from "../api/presentation";
 import type { Scene } from "../api/scene";
 import { editScene } from "../api/slides";
@@ -48,19 +49,27 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
     saved.current = slide.notes ?? "";
     if (field.current && document.activeElement !== field.current) field.current.value = saved.current;
   }, [slide.notes, id]);
-  useEffect(() => {
-    window.addEventListener(beforeHistory, save);
-    return () => window.removeEventListener(beforeHistory, save);
-  }, [save]);
-  usePlayerKeys(send);
-  useHotkeys(SHORTCUTS.views.editor.present, () => {
+  const close = useCallback(() => {
     save();
     onExit();
-  }, {
+  }, [save, onExit]);
+  useEffect(() => {
+    const run = (event: Event) => {
+      if ((event as CustomEvent).detail === "present") close();
+    };
+    window.addEventListener(editorCommand, run);
+    window.addEventListener(beforeHistory, save);
+    return () => {
+      window.removeEventListener(editorCommand, run);
+      window.removeEventListener(beforeHistory, save);
+    };
+  }, [save, close]);
+  usePlayerKeys(send);
+  useHotkeys(SHORTCUTS.views.editor.present, close, {
     useKey: true, preventDefault: true, enableOnFormTags: ["textarea"],
     ignoreEventWhen: event => event.repeat || event.isComposing || event.defaultPrevented ||
       !!document.querySelector("dialog[open], :popover-open"),
-  }, [save, onExit]);
+  }, [close]);
   useEffect(() => {
     if (!full) return;
     if (!isTauri()) {
@@ -123,7 +132,7 @@ export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
                 {(["html","pdf","pptx"] as const).map(format => <button key={format} className="block w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-tool-hover"
                   onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>{s[format]}</button>)}
               </div>
-              <button className={control} title={s.exit} onClick={onExit}><X/></button>
+              <button className={control} title={s.exit} onClick={close}><X/></button>
             </div>
           </div>
           <textarea key={id} ref={field} aria-label={s.notes} placeholder={s.notes} defaultValue={slide.notes}
