@@ -19,6 +19,7 @@ type Font = Embedded & {
   name?: string;
   bold?: boolean;
   italic?: boolean;
+  vertical?: boolean;
   fontMatrix?: number[];
 };
 

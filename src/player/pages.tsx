@@ -53,6 +53,10 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           const sources = await pdfPages(pdf);
           layout = sources[(layers[1].pdfPage ?? 1) - 1]?.layout;
           base = sourcePage(layers, sources);
+          if (!base) {
+            const { translatedPage } = await import("./pdf-text-moves");
+            base = await translatedPage(layers, sources);
+          }
           if (base && (!base.overlay || base.overlay.layers.every(vectorOverlay))) {
             yield base;
             continue;

@@ -1,5 +1,22 @@
 declare class PDFObject { private readonly object: symbol }
-declare class PDFContext { obj(values: (PDFObject | number)[] | { Type:string; ca:number }): PDFObject }
+declare class PDFContext {
+  register(value: PDFObject): PDFObject;
+  flateStream(bytes: Uint8Array): PDFObject;
+  obj(values: (PDFObject | number)[] | { Type:string; ca:number }): PDFObject;
+}
+export function mergeUint8Arrays(parts: Uint8Array[]): Uint8Array;
+export class PDFRawStream extends PDFObject {}
+export class PDFArray extends PDFObject {
+  size(): number;
+  lookup(index: number): PDFObject;
+}
+export function decodePDFRawStream(stream: PDFRawStream): { decode(): Uint8Array };
+export class PDFObjectParser {
+  static forBytes(data: Uint8Array, context: PDFContext): PDFObjectParser;
+  bytes: { offset(): number; done(): boolean; peek(): number; next(): number };
+  skipWhitespaceAndComments(): void;
+  parseObject(): PDFObject;
+}
 export class PDFName extends PDFObject {
   static of(name: string): PDFName;
 }
@@ -24,6 +41,7 @@ export class PDFDocument {
   addPage(page: PDFPage): void;
   static create(): Promise<PDFDocument>;
   getPageCount(): number;
+  getPages(): PDFPage[];
   embedPng(data: string | ArrayBuffer): Promise<unknown>;
   embedJpg(data: ArrayBuffer): Promise<unknown>;
   addPage(size: [number, number]): PDFPage;
@@ -50,6 +68,8 @@ export function setTextMatrix(a:number,b:number,c:number,d:number,e:number,f:num
 export class PDFPage {
   pushOperators(...ops: PDFOperator[]): void;
   readonly node: {
+    Contents(): PDFObject | undefined;
+    set(key: PDFName, value: PDFObject): void;
     newFontDictionary(name:string, ref:PDFObject): PDFName;
     newExtGState(name:string, state:PDFObject): PDFName;
   };

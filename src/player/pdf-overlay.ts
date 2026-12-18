@@ -13,7 +13,7 @@ export type Overlay = {
   data?: string;
 };
 
-export type SourcePage = { pdf: string; pdfPage: number; pageCount: number; overlay?: Overlay };
+export type SourcePage = { pdf: string; pdfPage: number; pageCount: number; contents?: Uint8Array; overlay?: Overlay };
 
 // Only the original, contiguous bottom layer can be copied. Effects which
 // sample the backdrop must be rendered together with the PDF.
