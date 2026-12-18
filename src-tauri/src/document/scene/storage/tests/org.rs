@@ -252,3 +252,20 @@ fn first_save_keeps_comments_with_anonymous_headings() {
         f.0.history.current().scene
     );
 }
+
+#[test]
+fn leading_comment_block_stays_above_formatted_slide_text() {
+    let mut f = Fixture::new();
+    let comment = "#+begin_comment\n*private* /draft/\n#+end_comment\n";
+    f.replace("slides.org", &format!("{comment}* Talk\n*One* /two/\n"));
+    let saved = Files::read(&f.0.root).unwrap().org;
+    assert!(saved.split_once("* Talk").unwrap().0.contains(comment), "{saved}");
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    let scene = &loaded.history.current().scene;
+    let text = json!(scene.objects[&scene.object_order[0]]);
+    assert_eq!(text["content"]["text"], "One two");
+    assert_eq!(text["style"]["typography"]["runs"], json!([
+        {"start":0,"end":3,"bold":true},
+        {"start":4,"end":7,"italic":true}
+    ]));
+}

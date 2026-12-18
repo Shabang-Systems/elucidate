@@ -141,7 +141,9 @@ impl Comments {
 
     // Keep annotations outside the drawer and outside literal source blocks.
     pub fn restore(&mut self, org: String) -> String {
-        let mut result = String::with_capacity(org.len());
+        // Blocks before the first heading have no object ID.
+        let mut result = self.by_id.remove("").unwrap_or_default();
+        result.reserve(org.len());
         let mut id = None;
         let mut start = 0;
         for line in org.lines() {
