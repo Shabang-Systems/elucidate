@@ -7,7 +7,7 @@ import { embeddedAssets } from "../api/media/assets";
 import { Player } from "./player";
 import type { Scene } from "../api/scene";
 import { Recorded, type Film } from "./frames/film";
-import "../App.css";
+import "./standalone.css";
 
 const source = document.getElementById("deck")!;
 const data: { deck: Scene; film: Film; file?: string; assets: Record<string,string> } = JSON.parse(source.textContent!);

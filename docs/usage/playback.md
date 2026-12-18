@@ -125,6 +125,8 @@ The dot beside the timer is red during a transition, including its delay, and gr
 
 ### Recorded HTML playback
 
+Open the HTML file in a text editor to see the Elucidate wordmark and a short description at the top. The source comments explain what each bundled component does and include its license. The player controls use system fonts.
+
 The HTML file includes pre-rendered vector frames for every slide, build and connection. Motion is sampled at 60 frames per second with an exact final pose. A delay holds the previous pose without adding repeated frames. Clicks, automatic advances, branch choices and slide jumps remain interactive.
 
 The audience and current-slide preview use the same playback clock. After a slow refresh they resume at the next distinct pose. A slow display can extend a transition. The next-slide preview stays on its settled pose.

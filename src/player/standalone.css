@@ -1,0 +1,14 @@
+@import "tailwindcss" source("../");
+@import "../colors.css";
+@import "../carlito.css";
+
+@theme {
+  --font-presentation: Arial, sans-serif;
+  --font-sans: system-ui, sans-serif;
+}
+
+/* Only the canvas and individual panels own scrolling in the desktop shell. */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
