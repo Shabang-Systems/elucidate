@@ -34,6 +34,8 @@ To change a PowerPoint entrance or exit, select the object’s transition line a
 
 To adjust an imported fade, click the connector between slides. An ordinary PowerPoint fade uses an editable Bézier curve. A fade through black uses a linear clock because the blackout already eases in and out. Linked text takes its color from the presentation theme when available.
 
+During an imported Morph transition, the old page number fades out before the new one appears. To move the number continuously instead, use the same forced name for both fields.
+
 To force two shapes to morph, give them the same unique name beginning with `!!` in the PowerPoint Selection Pane. An unmatched forced name keeps a shape separate even if another object occupies the same position. When rebuilding a PPTX, Elucidate writes these names for Morph partners.
 
 On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns. Double-click a sum, product or integral to edit its LaTeX. Use `\limits` to stack the bounds above and below the symbol or `\nolimits` to put them beside it. These export as editable PowerPoint equations.

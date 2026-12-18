@@ -1,3 +1,4 @@
+import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
@@ -210,10 +211,16 @@ export function builds(data: Animation, page: Page, root: Element) {
   return effects;
 }
 
+// Equal page macros expand to different numbers on successive slides.
+// Leave those layers to the staged fade unless the author forced a match.
+function pageLabel(item: Layer) {
+  return item.content.kind === "text" && item.content.text.includes(pageField);
+}
+
 function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candidates: Set<Layer>, limit: number) {
   const left = from.drawing.labels, right = to.drawing.labels;
   for (const item of to.sheet.items) {
-    if (pairs.has(item.id) || to.drawing.identities.get(item.id)?.includes(":!!")) continue;
+    if (pairs.has(item.id) || pageLabel(item) || to.drawing.identities.get(item.id)?.includes(":!!")) continue;
     const b = item.content;
     let best: Layer | undefined, distance = limit;
     for (const source of candidates) {
@@ -288,7 +295,8 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
     if (!identity) continue;
     const source = sources.get(identity);
     if (!source) continue;
-    if (left.has(source.id) !== right.has(item.id) && !identity.includes(":!!")) continue;
+    if (!identity.includes(":!!") &&
+        (pageLabel(source) || pageLabel(item) || left.has(source.id) !== right.has(item.id))) continue;
     if (candidates.delete(source)) pairs.set(item.id, source);
   }
   // A forced name without a partner should fade, even over a perfect lookalike.

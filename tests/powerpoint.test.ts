@@ -1,3 +1,4 @@
+import { pageField } from "../src/api/page-number";
 import { setAppearance } from "../src/api/cels/author";
 import { Parts, relationship } from "../src/api/import/xml";
 import { JSZip } from "../vendor/export/pptxgen.mjs";
@@ -82,6 +83,22 @@ test("Morph reserves a named target even when a closer shape occurs first", () =
   const step = animation.transitions[key];
   expect(playbackDuration(step)).toBe(.7);
   expect(step.morphs.map(m => [m.from,m.to])).toEqual([["other","near"], ["named","far"]]);
+});
+
+test("Morph stages page fields separately unless explicitly linked", () => {
+  for (const name of [undefined, "text:Slide Number", ":!!footer"]) {
+    const data = structuredClone(emptyAnimation);
+    const from = page("a", ["old", "title"]), to = page("b", ["new", "copy"], node("transition", {}, node("morph")));
+    for (const slide of [from, to]) {
+      const [field, title] = slide.sheet.items;
+      field.content = {kind:"text", text:pageField};
+      title.content = {kind:"text", text:"Chapter"};
+      if (name) slide.drawing.identities.set(field.id, name);
+    }
+    connect(data, from, to);
+    const targets = Object.values(data.transitions)[0].morphs.map(pair => pair.to);
+    expect(targets).toEqual(name === ":!!footer" ? ["new", "copy"] : ["copy"]);
+  }
 });
 
 test("unmatched forced Morph names never fall back to identical geometry on either side", () => {
