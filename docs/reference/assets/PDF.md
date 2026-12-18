@@ -14,6 +14,8 @@ The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-inde
 
 Text with a supported embedded font can retain a selectable text layer with separate fill and stroke colors, widths and opacities. A PDF can split differently styled words into separate text objects. A stroke-only text object imports with a transparent fill.
 
+A list with selectable body text can use a separate marker font. If the marker uses a local system font, PDF export traces the visible glyph into a vector path. On reimport, select that path to edit the marker independently. Changing the text no longer renumbers outlined markers.
+
 PDF export draws the shaft and decorative tips of an arrow separately. When you import it again, enter the page group to select a tip or edit the curve. A custom tip size can shorten the shaft. Its endpoint then lies inside the tip and the shaft remains an editable curve. When a PDF shape uses different opacities for its fill and stroke, each color carries its own alpha.
 
 Open solid lines keep their flat, round or square ends. Changing either end updates the preview and the exported PDF, even when the rest of the page stays unchanged. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.

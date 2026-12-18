@@ -1,3 +1,4 @@
+import { markerType } from "../list";
 import { fontStack } from "../media/document-fonts";
 import { textTracking, type Typography } from "../style";
 import type { Run } from "./fragments";
@@ -39,11 +40,14 @@ export function traceInk(data: Uint8ClampedArray, width: number, height: number,
   return outlines;
 }
 
-export function glyphContours(run: Run, type: Typography) {
+export function glyphContours(run: Run, body: Typography, resolution = 128) {
+  const type = run.marker ? markerType(body) : body;
   const canvas = document.createElement("canvas");
   const pad = type.size / 2;
-  const scale = Math.min(128 / type.size, 4096 / (run.width + 2 * pad));
-  canvas.width = Math.ceil((run.width + 2 * pad) * scale);
+  // A marker's layout box is one em even for multi-digit numbers.
+  const width = run.marker ? Math.max(run.width, run.text.length * (type.size + Math.abs(textTracking(body)))) : run.width;
+  const scale = Math.min(resolution / type.size, 4096 / (width + 2 * pad));
+  canvas.width = Math.ceil((width + 2 * pad) * scale);
   canvas.height = Math.ceil((run.height + 2 * pad) * scale);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return [];
@@ -51,12 +55,12 @@ export function glyphContours(run: Run, type: Typography) {
   const italic = type.face === "italic" || type.face === "boldItalic";
   const bold = type.face === "bold" || type.face === "boldItalic";
   ctx.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${type.size}px ${fontStack(type.font)}`;
-  ctx.letterSpacing = textTracking(type) + "px";
+  ctx.letterSpacing = textTracking(body) + "px";
   const text = type.casing === "uppercase" ? run.text.toUpperCase() : type.casing === "lowercase" ? run.text.toLowerCase() : run.text;
   const metrics = ctx.measureText(text);
   const ascent = metrics.fontBoundingBoxAscent ?? type.size * 0.9;
   const descent = metrics.fontBoundingBoxDescent ?? type.size * 0.2;
-  ctx.fillText(text, pad, pad + (run.height + ascent - descent) / 2);
+  ctx.fillText(text, pad, pad + (run.baseline ?? (run.height + ascent - descent) / 2));
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   return traceInk(data, canvas.width, canvas.height, run.x - pad - (run.marker === "end" ? metrics.width : 0), run.y - pad, scale);
 }

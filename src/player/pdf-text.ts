@@ -7,6 +7,7 @@ import bold from "../../vendor/carlito/carlito-700-normal.woff?inline";
 import italic from "../../vendor/carlito/carlito-400-italic.woff?inline";
 import boldItalic from "../../vendor/carlito/carlito-700-italic.woff?inline";
 import { listRows, markerType } from "../api/list";
+import { PdfMarkers } from "./pdf-markers";
 import { segments } from "../api/morph/fragments";
 import { runPaint, runType, textParts } from "../api/text-runs";
 import { textRuns } from "../components/animation/text-runs";
@@ -33,8 +34,9 @@ export async function preparePdfText(layer: Item) {
   const spans = textParts(type.runs,0,text.length).map(run => ({
     type: runType(type,run), text: text.slice(run.start,run.end),
   }));
-  if (type.bullet && type.bullet !== "none") {
-    spans.push({ type: markerType(type), text: listRows(text,type.bullet).map(row => row.marker).join("") });
+  const marker = markerType(type);
+  if (type.bullet && type.bullet !== "none" && pdfFontKey(marker)) {
+    spans.push({ type: marker, text: listRows(text,type.bullet).map(row => row.marker).join("") });
   }
   const files = new Map<string, PdfFace>();
   try {
@@ -80,6 +82,7 @@ export async function preparePdfText(layer: Item) {
 export class PdfText {
   private readonly resources = new WeakMap<PDFPage, Map<string,PDFName>>();
   private readonly faces = new Map<string, PDFFont>();
+  private readonly markers = new PdfMarkers();
   private readonly baselines = new Map<string,number>();
   constructor(private readonly doc: PDFDocument) {
     doc.registerFontkit(fontkit);
@@ -102,7 +105,17 @@ export class PdfText {
       const { type: faceType, fill, stroke, strokeWidth } = runPaint(style,run.offset);
       const type = run.marker ? markerType(faceType) : faceType;
       const { size } = type;
-      const face = pdfFontKey(type)!;
+      const coverage = run.opacity * (layer.opacity ?? 1);
+      const opacity = alpha(fill) * coverage;
+      const strokeOpacity = strokeWidth ? alpha(stroke) * coverage : 1;
+      const face = pdfFontKey(type);
+      if (!face) {
+        const d = this.markers.path(run, faceType);
+        if (d) page.drawSvgPath(d, { x: run.x, y: height - run.y, color: ink(fill), opacity,
+          borderColor: ink(stroke), borderWidth: strokeWidth, borderOpacity: strokeOpacity });
+        continue;
+      }
+
       const file = prepared.get(layer)!.get(face)!;
       let font = this.faces.get(face);
       if (!font) {
@@ -117,9 +130,6 @@ export class PdfText {
       }
       if (!resources.has(face)) resources.set(face,page.node.newFontDictionary(font.name,font.ref));
       const x = run.marker === "end" ? run.x - font.widthOfTextAtSize(run.text,size) : run.x;
-      const coverage = run.opacity * (layer.opacity ?? 1);
-      const opacity = alpha(fill) * coverage;
-      const strokeOpacity = strokeWidth ? alpha(stroke) * coverage : 1;
       page.pushOperators(pushGraphicsState());
       if (strokeWidth) page.pushOperators(setLineWidth(strokeWidth), setStrokingColor(ink(stroke)));
       if (opacity < 1 || strokeOpacity < 1) {

@@ -78,7 +78,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
         const { marker: text, anchor } = rows[paragraph];
         const inset = (type.bulletGap ?? type.size / 2) + (anchor === "start" ? type.size : 0);
         part.markers.push({ x: x - inset, y: baseline - markerBox.baseline, width: type.size, height: markerBox.height,
-          text, marker: anchor, opacity: item.paragraphs?.[paragraph] ?? 1 });
+          text, marker: anchor, baseline: markerBox.baseline, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && last.offset === start && last.y === y && (positioned || Math.abs(last.x + last.width - x) < 1.5)) {
         last.positions?.push(x);

@@ -290,3 +290,38 @@ test("custom arrow sizes shorten the PDF centerline without converting it to das
   expect(ops).toContain("25 0.5 m\n170 0.5 l");
   expect(ops.match(/^S$/gm)).toHaveLength(1);
 });
+
+import { PdfMarkers } from "../src/player/pdf-markers";
+
+test("PDF list markers trace the local font at the text baseline and reuse geometry across rows", () => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const draws: [string, number, number][] = [];
+  const ctx = {
+    font: "", letterSpacing: "", scale() {},
+    measureText: () => ({ width: 30 }),
+    fillText(text: string, x: number, y: number) { draws.push([text, x, y]); },
+    getImageData: () => {
+      const data = new Uint8ClampedArray(canvas.width * canvas.height * 4);
+      for (let i = 20; i < 100; i++) data.fill(255, 4*(i*canvas.width+20), 4*(i*canvas.width+100));
+      return { data };
+    },
+  };
+  const canvas = { width:0, height:0, getContext: () => ctx };
+  Object.defineProperty(globalThis, "document", { configurable:true, value:{ createElement: () => canvas } });
+  try {
+    const markers = new PdfMarkers();
+    const type = { ...defaultType, size:20, font:"Carlito", bulletFont:"Arial", letterSpacing:1 };
+    const run = { x:30, y:50, width:20, height:24, marker:"end" as const, text:"10.", baseline:18, opacity:1 };
+    const path = markers.path(run,type);
+    expect(path).toMatch(/^M.*[zZ]$/);
+    expect(ctx.font).toContain("Arial");
+    expect(ctx.letterSpacing).toBe("1px");
+    expect(canvas.width).toBeGreaterThan(2*384);
+    expect(markers.path({...run,y:80,opacity:.5},type)).toBe(path);
+    expect(draws).toEqual([["10.",10,28]]);
+    expect(markers.path({...run,marker:"start"},type)).not.toBe(path);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "document", prior);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});

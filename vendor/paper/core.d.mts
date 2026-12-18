@@ -10,6 +10,7 @@ type Shape = {
 type Path = {
   length: number;
   pathData: string;
+  simplify(tolerance: number): boolean;
   splitAt(offset: number): Path | null;
 };
 declare const paper: {
