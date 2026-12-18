@@ -66,3 +66,18 @@ test("Office measurements wait for both italic faces on first use", async () => 
   await loading;
   expect(ready).toBe(true);
 });
+
+test("fallback wrapping only spends a fractional point when it moves a word within the same rows", () => {
+  const box = { ...title, width: 401.25 };
+  const layout = (width: number, fragments?: number[]) => {
+    fragments?.push(...(width > 400 ? [401, 230] : [320, 311]));
+    return 130;
+  };
+  const fit = (measure: typeof layout, substitute = true) =>
+    placeTextBox(box, style, metrics, substitute ? "fallback" : "auto", 2, measure);
+  expect(fit(layout).width).toBe(400);
+  expect(fit(layout, false).width).toBe(box.width);
+  expect(fit((_, rows) => layout(400, rows)).width).toBe(box.width);
+  expect(fit((width, rows) => layout(width, rows) + (width <= 400 ? 64 : 0)).width).toBe(box.width);
+  expect(placeTextBox(box, style, metrics, "fixed", 2, layout).width).toBe(box.width);
+});

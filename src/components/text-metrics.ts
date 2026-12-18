@@ -89,7 +89,7 @@ export function measureTextSize(text: string, type: Typography): [number, number
 }
 
 // Measure in world coordinates with the same line breaking as the editable field.
-export function measureTextHeight(text: string, width: number, type: Typography) {
+export function measureTextHeight(text: string, width: number, type: Typography, fragments?: number[]) {
   if (!probe) {
     probe = document.createElement("div");
     probe.className = `${textStyle} invisible pointer-events-none fixed top-0 left-0 h-0 resize-none overflow-hidden p-0`;
@@ -98,9 +98,12 @@ export function measureTextHeight(text: string, width: number, type: Typography)
   }
   Object.assign(probe.style, textLayout(type));
   probe.style.width = `${width}px`;
-  renderRuns(probe, text, type);
+  const spans = renderRuns(probe, text, type);
   document.body.append(probe);
   const height = probe.scrollHeight;
+  if (fragments) {
+    for (const span of spans) for (const rect of span.getClientRects()) fragments.push(rect.width);
+  }
   probe.remove();
   return height;
 }

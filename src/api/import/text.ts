@@ -141,7 +141,8 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   if (marks.length) type.runs = marks;
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
+  const automatic = font === requested ? "auto" : "fallback";
   const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale,
-    wrap === "none" ? "none" : fixed ? "fixed" : "auto", exact > 0 ? "read-exact" : "read");
+    wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
   return {...bounds,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};
 }

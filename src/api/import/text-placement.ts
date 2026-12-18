@@ -5,7 +5,7 @@ import type { Typography } from "../style";
 type Metrics = { width: number; height: number; baseline?: number };
 type Format = Pick<Typography, "size" | "align" | "vertical" | "lineHeight">;
 
-type Wrap = "fixed" | "none" | "auto";
+type Wrap = "fixed" | "none" | "auto" | "fallback";
 
 // Measuring a run before its italic face loads can bake a fallback baseline into the deck.
 export function loadOfficeFonts(fonts: Pick<FontFaceSet, "load">) {
@@ -21,12 +21,13 @@ export function officeTextBox(box: Box, type: Typography, text: string, scale: n
     !text.includes("\n") && !type.runs?.some(mark => mark.size || mark.font);
   if (writing && !uniform) return box;
   const natural = naturalTextSize(text, type, uniform);
-  const area = placeTextBox(box, type, natural, wrap, 12700 * scale, width => measureTextHeight(text, width, type), mode === "read-exact");
+  const area = placeTextBox(box, type, natural, wrap, 12700 * scale, (width, fragments) =>
+    measureTextHeight(text, width, type, fragments), mode === "read-exact");
   return writing ? { ...box, y: box.y - (area.y - box.y) } : area;
 }
 
 export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wrap,
-  point: number, measureHeight: (width: number) => number, exact = false) {
+  point: number, measureHeight: (width: number, fragments?: number[]) => number, exact = false) {
   const area = { ...box };
   const { width, height } = box;
   const { width: measured, height: line, baseline } = natural;
@@ -34,9 +35,21 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
   const fraction = type.vertical === "bottom" ? 1 : type.vertical === "middle" ? .5 : 0;
   // Absorb small fallback-font overflows only when wrapping would exceed
   // the authored box. A spare line is often intentional in slide titles.
-  const close = wrap === "auto" && measured > width && measured < 1.1 * width;
-  const wrapped = close ? measureHeight(width) : 0;
-  if (measured > width && (wrap === "none" || wrapped > Math.ceil(height))) {
+  const close = (wrap === "auto" || wrap === "fallback") && measured > width && measured < 1.1 * width;
+  // A substitute can squeeze a word into the fractional point at the right edge.
+  // Keep the original bounds unless the narrower measure actually reflows a row.
+  const whole = Math.floor(width / point) * point;
+  const compare = wrap === "fallback" && baseline !== undefined && measured > width && type.align === "left" &&
+    whole > 0 && width - whole > 0 && width - whole < point;
+  const original: number[] | undefined = compare ? [] : undefined;
+  const wrapped = close || compare ? measureHeight(width, original) : 0;
+  if (original && wrapped <= Math.ceil(height)) {
+    const candidate: number[] = [];
+    if (measureHeight(whole, candidate) === wrapped && original.some((length, i) => length !== candidate[i])) {
+      area.width = whole;
+    }
+  }
+  if (measured > width && (wrap === "none" || (close && wrapped > Math.ceil(height)))) {
     area.width = measured + size * .1;
     area.x -= (area.width - width) * (type.align === "center" ? .5 : type.align === "right" ? 1 : 0);
   }
