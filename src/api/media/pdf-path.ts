@@ -1,6 +1,6 @@
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPolygon } from "./pdf-clip";
-import { fitPath, type Knot } from "../path";
+import { pathData, fitPath, type Knot } from "../path";
 import { defaultPath, transparent } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
@@ -57,10 +57,39 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
 }
 
 export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
+  if (op !== OPS.fill && op !== OPS.eoFill && state.clips?.length) {
+    const t = state.transform;
+    const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
+    const radius = (state.width || 1 / scale) * Math.hypot(t.a, t.b, t.c, t.d) / 2;
+    const reach = state.join === 0 && paths.some(p => p.nodes.length > 2)
+      ? state.miter : state.cap === 2 ? Math.SQRT2 : 1;
+    const contained = state.clips.every(clip => "points" in clip &&
+      paths.every(p => clipPolygon(p.nodes, clip, radius * reach) === p.nodes));
+    if (!contained) {
+      if (op !== OPS.stroke && op !== OPS.closeStroke) {
+        const evenOdd = op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
+        await paintContours(items, paths, state, evenOdd ? OPS.eoFill : OPS.fill);
+      }
+      const close = op === OPS.closeStroke || op === OPS.closeFillStroke || op === OPS.closeEOFillStroke;
+      const data = paths.map((part, i) =>
+        pathData(part.nodes, part.closed || (close && i === paths.length - 1))).join("");
+      if (!data) return;
+      const { strokeOutline } = await import("./pdf-stroke");
+      const nodes = await strokeOutline(data, state);
+      if (nodes.length) await paintContours(items, [{ nodes, closed: true }],
+        { ...state, clips: undefined, fill: state.stroke, alpha: state.strokeAlpha }, OPS.fill);
+      return;
+    }
+  }
+  return paintContours(items, paths, state, op);
+}
+
+async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
   const fill = op !== OPS.stroke && op !== OPS.closeStroke;
   const stroke = op !== OPS.fill && op !== OPS.eoFill;
   const t = state.transform;
   const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
+  const evenOdd = op === OPS.eoFill || op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
   const style = {
     ...defaultPath,
     fill: fill ? state.fill : transparent,
@@ -69,7 +98,6 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
   };
   const opacity = fill ? state.alpha : state.strokeAlpha;
   const clips = fill && !stroke ? state.clips ?? [] : [];
-  const evenOdd = op === OPS.eoFill || op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
   const original = paths;
   let intersect = evenOdd && paths.length > 1;
   for (const clip of clips) {

@@ -31,7 +31,7 @@ export function convexClip(mask: Knot[], rectangle: boolean): Polygon | undefine
 }
 
 // Sutherland–Hodgman keeps each resulting straight edge editable.
-export function clipPolygon(nodes: Knot[], { points: mask, winding }: Polygon) {
+export function clipPolygon(nodes: Knot[], { points: mask, winding }: Polygon, clearance = 0) {
   if (!winding) return [];
   const curved = nodes.some(n => n.handle || n.incoming);
   const count = mask.length;
@@ -39,14 +39,15 @@ export function clipPolygon(nodes: Knot[], { points: mask, winding }: Polygon) {
     const a = mask[i], b = mask[(i + 1) % count];
     // The cubic stays inside a convex clip if its control hull does. Keep
     // original anchors in that case. Otherwise request a curve intersection.
-    const inside = (p: Point) => side(a, b, p) * winding >= 0;
+    const threshold = clearance * Math.hypot(b.x - a.x, b.y - a.y);
+    const inside = (p: Point) => side(a, b, p) * winding >= threshold;
     if (nodes.every(p => {
       if (!inside(p)) return false;
       if (p.handle && !inside({ x: p.x + p.handle.x, y: p.y + p.handle.y })) return false;
       const control = incoming(p);
       return !control || inside({ x: p.x + control.x, y: p.y + control.y });
     })) continue;
-    if (curved) return undefined;
+    if (curved || clearance) return undefined;
     const kept: Knot[] = [];
     let prev = nodes[nodes.length - 1];
     let from = side(a, b, prev) * winding;

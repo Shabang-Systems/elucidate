@@ -15,6 +15,10 @@ export type Artwork = Box & { content: Content; style?: ObjectStyle; rotation?: 
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
   clips?: PdfClip[];
+  cap: number;
+  join: number;
+  miter: number;
+  dash?: [number[], number];
   width: number;
   fill: string;
   stroke: string;
@@ -35,6 +39,9 @@ async function decodePage(page: Page, persist: boolean) {
   let state: Graphics = {
     ...textDefaults,
     transform: new DOMMatrix(transform),
+    cap: 0,
+    join: 0,
+    miter: 10,
     width: 1,
     fill: "#000000",
     stroke: "#000000",
@@ -61,13 +68,24 @@ async function decodePage(page: Page, persist: boolean) {
     } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd) state = stack.pop() ?? state;
     else if (op === OPS.transform) state.transform = state.transform.multiply(new DOMMatrix(args as number[]));
     else if (op === OPS.setLineWidth) state.width = Math.abs(Number(args[0]));
+    else if (op === OPS.setLineCap) state.cap = Number(args[0]);
+    else if (op === OPS.setLineJoin) state.join = Number(args[0]);
+    else if (op === OPS.setMiterLimit) state.miter = Number(args[0]);
+    else if (op === OPS.setDash) state.dash = args as [number[], number];
     else if (op === OPS.setFillRGBColor || op === OPS.setStrokeRGBColor) {
       const rgb = Array.from(args, (n) => Number(n).toString(16).padStart(2, "0")).join("");
       state[op === OPS.setFillRGBColor ? "fill" : "stroke"] = "#" + rgb;
     } else if (op === OPS.setFillTransparent || op === OPS.setStrokeTransparent)
       state[op === OPS.setFillTransparent ? "fill" : "stroke"] = transparent;
     else if (op === OPS.setGState) {
-      for (const [key, value] of args[0] as [string, number][]) {
+      for (const [key, value] of args[0] as [string, number | [number[], number]][]) {
+        if (typeof value !== "number") {
+          if (key === "D") state.dash = value;
+          continue;
+        }
+        if (key === "LC") state.cap = value;
+        if (key === "LJ") state.join = value;
+        if (key === "ML") state.miter = value;
         if (key === "ca") state.alpha = value;
         if (key === "CA") state.strokeAlpha = value;
         if (key === "LW") state.width = value;

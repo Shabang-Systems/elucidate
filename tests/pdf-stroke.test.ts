@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import init from "../vendor/pathkit/pathkit.mjs";
+import { clipPolygon, convexClip } from "../src/api/media/pdf-clip";
+import { strokeOutline } from "../src/api/media/pdf-stroke";
+import type { Graphics } from "../src/api/media/pdf";
+import { contours } from "../src/api/path";
+
+const kit = await init({
+  wasmBinary: await Bun.file(new URL("../vendor/pathkit/pathkit.wasm", import.meta.url)).bytes(),
+});
+const box = [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }, { x: 0, y: 20 }];
+const mask = convexClip(box, true)!;
+const state = {
+  transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() { return this; } },
+  width: 4, cap: 0, join: 0, clips: [mask],
+} as Graphics;
+
+test("a stroke keeps its centerline only when the whole width clears the clip", async () => {
+  const line = [{ x: 3, y: 3 }, { x: 17, y: 3 }];
+  expect(clipPolygon(line, mask, 2)).toBe(line);
+  expect(clipPolygon(line, mask, 4)).toBeUndefined();
+  const edge = await strokeOutline("M-3 -1L25 -1", state, kit);
+  expect(edge).toHaveLength(4);
+  for (const [i, x] of edge.map(p => p.x).sort((a, b) => a - b).entries())
+    expect(x).toBeCloseTo([0, 0, 20, 20][i], 8);
+  for (const [i, y] of edge.map(p => p.y).sort((a, b) => a - b).entries())
+    expect(y).toBeCloseTo([0, 0, 1, 1][i], 8);
+  expect(await strokeOutline("M-3 -4L25 -4", state, kit)).toHaveLength(0);
+});
+
+test("stroke width and dash phase follow the PDF user transform before clipping", async () => {
+  const transform = { ...state.transform, a: 2, inverse: () => ({ ...state.transform, a: .5 }) } as DOMMatrix;
+  const vertical = await strokeOutline("M10 -5L10 25", { ...state, transform }, kit);
+  expect(vertical.map(p => p.x).sort((a, b) => a - b)).toEqual([6, 6, 14, 14]);
+  const dashed = await strokeOutline("M0 10L20 10", { ...state, transform, dash: [[3, 2], 1] }, kit);
+  const spans = contours(dashed).map(part => {
+    const xs = part.map(p => p.x);
+    return [Math.min(...xs), Math.max(...xs)];
+  });
+  expect(spans.sort((a, b) => a[0] - b[0])).toEqual([[0, 4], [8, 14], [18, 20]]);
+});

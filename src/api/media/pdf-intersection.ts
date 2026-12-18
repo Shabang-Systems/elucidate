@@ -5,15 +5,15 @@ import type { PdfClip } from "./pdf-clip";
 paper.setup(new paper.Size(1, 1));
 paper.settings.insertItems = false;
 
-function shape(contours: Knot[][], evenOdd: boolean) {
-  const path = new paper.CompoundPath(contours.map(nodes => pathData(nodes, true)).join(""));
+function shape(contours: Knot[][] | string, evenOdd: boolean) {
+  const path = new paper.CompoundPath(typeof contours === "string" ? contours : contours.map(nodes => pathData(nodes, true)).join(""));
   path.fillRule = evenOdd ? "evenodd" : "nonzero";
   return path;
 }
 
 // Operate on the complete fill so holes and disconnected islands survive.
 // Copy only geometry back to the scene. Paper handles are relative vectors.
-export function intersectFill(contours: Knot[][], evenOdd: boolean, masks: PdfClip[]) {
+export function intersectFill(contours: Knot[][] | string, evenOdd: boolean, masks: PdfClip[]) {
   let result = shape(contours, evenOdd);
   for (const mask of masks) {
     const clip = "points" in mask ? shape([mask.points], false) : shape(mask.contours, mask.evenOdd);

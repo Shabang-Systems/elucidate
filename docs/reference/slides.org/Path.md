@@ -30,3 +30,9 @@ A pen curve can be open or closed. Open paths need at least two knots and closed
 ```
 
 Each [Knot](../types/Knot.md) has normalized X and Y. The outgoing handle and incoming vector are offsets. An omitted incoming vector reflects the outgoing one. Use `:straight t` for a straight preceding segment and `:move t` for a new subpath. End caps apply to open paths.
+
+## Clipped PDF strokes
+
+A stroke that crosses a mask becomes a filled path tracing the visible ink. Double-click the path to adjust its outline. Use **Fill** to recolor it. If the original shape had a fill too, the fill and outline are separate objects.
+
+Lines with enough clearance inside a convex mask retain their stroke controls. Curved and compound masks can produce outlines even for lines fully inside them. Outlined dashes support a repeating pair of ink and gap lengths or a single length for both. More complex dash patterns currently appear solid.
