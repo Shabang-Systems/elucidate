@@ -27,7 +27,7 @@ export function templateKind(scene: Scene, id: string) {
   return content?.kind === "path" ? content.tool : content?.kind ?? "slide";
 }
 
-export function editLibrary(scene: Scene, edit: LibraryEdit) {
+export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
   const library: Library = scene.library ??= { templates: [], swatches: [] };
   if (edit.type === "swatches") {
     library.swatches = edit.colors;
@@ -59,7 +59,7 @@ export function editLibrary(scene: Scene, edit: LibraryEdit) {
     return;
   }
   const t = library.templates.find(matches);
-  if (t) applyTemplate(scene, edit.id, t);
+  if (t) applyTemplate(scene, edit.id, t, keyed);
 }
 
 export function applyDefault(scene: Scene, id: string) {
@@ -68,7 +68,7 @@ export function applyDefault(scene: Scene, id: string) {
 }
 
 // Also used for transient hover previews. Rust assigns the permanent UUIDs.
-export function applyTemplate(scene: Scene, id: string, t: Template) {
+export function applyTemplate(scene: Scene, id: string, t: Template, keyed = false) {
   const target = scene.objects[id];
   const slide = scene.slides[id];
   if (slide && t.slide) {
@@ -82,7 +82,7 @@ export function applyTemplate(scene: Scene, id: string, t: Template) {
     target.opacity = root.opacity;
     target.rotation = root.rotation;
     if (root.content.kind === "circle" || root.content.kind === "frame") target.content = root.content;
-    if (root.content.kind !== "frame") return;
+    if (root.content.kind !== "frame" || keyed) return;
   }
   const removed = subtree(scene, [id]);
   removed.delete(id);

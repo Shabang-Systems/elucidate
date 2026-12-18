@@ -1,17 +1,17 @@
 # Animate a change
 
-![Animate and Select active](../assets/controls/animate.png){ width="430" }
+![Animate and Select active](../assets/controls/animate.png){ width="472" }
 
 ## Move once, then reveal a label
 
 1. In Design, draw a circle and a text label. Hover over the slide and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The timeline starts at **0** on a new slide. On a slide you have animated before, click **0** to return to its initial state.
-2. Hover over the label and click its visibility dot to hide it. The faint outline lets you find the label while editing.
+2. Press <kbd>I</kbd> for [Visibility](../usage/tools/visibility.md), click the label to hide it and press <kbd>V</kbd> for Select. The faint outline lets you find the label while editing.
 3. Click empty space to clear any selection. Press <kbd>→</kbd> at the end of the timeline to add a keyframe. Drag the circle to its destination. Turn on **Show shadows** to compare with the previous pose.
 4. Click the movement line on the canvas. Set **Duration** to 0.6 seconds and **Easing** to **Ease**. The duration belongs to this movement.
-5. Press <kbd>→</kbd> again, hover where the label was and click its hollow dot to show it. Click the short line between **1** and **2** on the timeline. Choose **Automatic** and a delay of 0 for a reveal after the move, or **On click** to wait for the presenter.
+5. Press <kbd>→</kbd> again, press <kbd>I</kbd> and click the outline to show the label. Press <kbd>V</kbd>. Click the short line between **1** and **2** on the timeline. Choose **Automatic** and a delay of 0 for a reveal after the move, or **On click** to wait for the presenter.
 6. Return to **0** and press <kbd>Space</kbd> to preview. Drag along a timeline interval to inspect intermediate positions. Double-click an interval to split it at the position you clicked.
 
-To soften an instant reveal, click the object’s transition line on the canvas and choose **Fade** under **Appear**. A cut with no visible duration starts at 0.6 seconds with **Linear** easing. Use **Disappear** for an exit. Group members with identical changes follow the same choice. Choose **Wipe from left** to reveal the group in one sweep. Enter the group first to edit a single member.
+To soften an instant reveal, click the object’s transition line on the canvas and choose **Fade** under **Appear**. A cut with no visible duration starts at 0.6 seconds with **Linear** easing. Use **Disappear** for an exit. Group members with identical changes follow the same choice. Choose **Wipe from left** to reveal the group in one sweep. Click a member directly to edit it.
 
 Edits carry forward until another keyframe changes the same property. A blank keyframe keeps the previous pose until the next advance. To stagger two changes, put the second on a later keyframe. To change how long each takes, edit its own link.
 
@@ -35,7 +35,7 @@ The triangle marks the start and the square marks the end. By default, the first
 
 Turning off an object leaves a faint outline on that keyframe and later ones until you show it again. A hidden paragraph keeps its outline too. A morph that consumes its source removes the outline. The audience never sees these editing guides.
 
-If part of a group is missing, double-click a visible member to enter the group. Pause over the missing part’s outline and click its hollow dot. Press <kbd>Esc</kbd> to clear the selection and again to leave the group.
+If part of a group is missing, press <kbd>I</kbd> and click its outline. If a containing frame is hidden, show that frame first. Use the breadcrumb to target a specific level.
 
 ## Time an individual change
 
@@ -43,7 +43,7 @@ Click a movement or visibility link. **Offset** delays its start in seconds. **C
 
 To name a keyframe, click the timeline interval leading to it and enter a name. Hover over the keyframe to read it. To dim one paragraph, select its text box and drag the percentage beside that paragraph in Animate.
 
-In Animate, open **Content scale** to stretch the artwork horizontally or vertically inside its current box. Set both values to 100% to restore the original proportions.
+In Animate, adjust X and Y under **Content scale** to stretch the artwork horizontally or vertically inside its current box. Set both values to 100% to restore the original proportions.
 
 For a rotation from 0° to 360°, open the movement link and enable **Preserve full turns**. Otherwise the shortest path between those angles is zero. Separate rotation timing already preserves turns.
 

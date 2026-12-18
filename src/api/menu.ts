@@ -150,12 +150,11 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       })),
     }));
     await file.prepend({ text: STRINGS.files.import, action: chooseImport });
-    for (const key of ["open", "window", "create"] as const) {
+    for (const key of ["open", "create"] as const) {
       await file.prepend({
         text: STRINGS.files[key], accelerator: accelerator(SHORTCUTS.views.files[key]),
         action: () => {
-          if (key === "window") void invoke("new_window");
-          else if (!store.getState().workspace.busy) void store.dispatch(chooseDecks(key === "create"));
+          if (!store.getState().workspace.busy) void store.dispatch(chooseDecks(key === "create"));
         },
       });
     }

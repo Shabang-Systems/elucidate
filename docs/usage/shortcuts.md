@@ -69,6 +69,7 @@
 | Keys | Action |
 | --- | --- |
 | V · K · H | Select · Resize · Pan |
+| I | [Visibility](tools/visibility.md) |
 | A · M · C | Handle · Measure · Connect |
 | E · U | Emphasis · Bend |
 | Left · Right | With nothing selected, previous · next keyframe. Right at the end adds a keyframe |

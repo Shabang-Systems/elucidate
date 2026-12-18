@@ -1,20 +1,24 @@
-import { Asterisk, Crosshair, Ruler, Link2, Spline } from "lucide-react";
+import { Eye, Asterisk, Crosshair, Ruler, Link2, Spline } from "lucide-react";
 import { canvasPointer as pointer, visibleSlide } from "../../api/visible-slide";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
-import { enterGroup, leaveGroup, fitSlide, restoreCamera, setSelection, setTool } from "../../api/slides";
+import { enterGroup, fitSlide, restoreCamera, setSelection, setTool } from "../../api/slides";
+import { parentSelection, selectGroups } from "../../api/groups";
 import { slideAt } from "../../api/scene";
 import { setDesk, type AnimationTool } from "../../api/cels/studio";
 import { STRINGS } from "../../assets/strings.js";
 import { SHORTCUTS } from "../../shotcuts.js";
 import { pointers, selectionTools } from "../selection-tools";
 import Bottom from "../bottom";
+import { objectHierarchy } from "./visibility";
+import { selectItemMap } from "../../views/Editor/layout";
 import { Timeline } from "./timeline";
 
 const s = STRINGS.animation;
 const keys = SHORTCUTS.components.animation;
 const actions = [
+  { id: "visibility", label: s.visibility, icon: <Eye size={19} /> },
   { id: "connect", label: s.connect, icon: <Link2 size={19} /> },
   { id: "handle", label: s.handle, icon: <Crosshair size={18} /> },
   { id: "measure", label: s.measure, icon: <Ruler size={18} /> },
@@ -83,7 +87,7 @@ export function useDesk() {
       const target = slideUnderPointer() ?? parent;
       owner = target || await visibleSlide(slides, innerWidth, innerHeight) || "";
       if (!owner) { setNotice(true); return; }
-      if (scope && owner !== parent) dispatch(enterGroup(undefined));
+      if (scope) dispatch(enterGroup(undefined));
     }
     dispatch(setTool("select"));
     dispatch(setSelection([]));
@@ -98,7 +102,7 @@ export function useDesk() {
 
 export function AnimationDesk({ toggle }: { toggle: () => void }) {
   const dispatch = useAppDispatch();
-  const { tool, scope, editingPath, selection, pointerTool } = useAppSelector(state => state.slides.viewport);
+  const { tool, editingPath, selection, pointerTool } = useAppSelector(state => state.slides.viewport);
   const { link, tool: selected, inspect, progress } = useAppSelector(state => state.studio);
   const choose = (id: AnimationTool | typeof bindings[number]["id"]) => {
     const shared = id === "select" || id === "pan" || id === "resize";
@@ -113,9 +117,23 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
   }, { ...options, useKey: true });
   useHotkeys(keys.leave, e => {
     if (e.repeat) return;
+    if (selected === "visibility") {
+      const state = store.getState();
+      const hovered = state.slides.viewport.hovered;
+      if (hovered) {
+        const path = objectHierarchy(selectItemMap(state), hovered);
+        const parent = path[path.findIndex(([key]) => key === (state.studio.visibilityTarget ?? hovered)) - 1];
+        if (parent) {
+          dispatch(setDesk({ visibilityTarget: parent[0] }));
+          return;
+        }
+      }
+    }
     if (inspect || selected || tool === "resize" || progress !== undefined) choose("select");
-    else if (selection.ids.length) dispatch(setSelection([]));
-    else if (scope) dispatch(leaveGroup());
+    else if (selection.ids.length) {
+      const state = store.getState();
+      dispatch(setSelection(parentSelection(state.slides, selectGroups(state), selection.ids)));
+    }
     else void toggle();
   }, { ...options, enabled: !editingPath });
   return <>

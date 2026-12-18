@@ -8,13 +8,15 @@ import { preview } from "../../api/history";
 import { beginStroke, splitSegment } from "../../api/bend";
 import { fitPath, lineTip, worldKnots } from "../../api/path";
 import { directions, dragPoint, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
+import { groupBounds } from "../../api/pivot";
 import { selectGroups } from "../../api/groups";
-import { editPath, setTool, enterGroup, editScene, editText, panBy, previewResize, setSelection, setMarquee } from "../../api/slides";
+import { editPath, setTool, enterGroup, editScene, editText, panBy, previewResize, previewSolved, setSelection, setMarquee } from "../../api/slides";
 import { subtree } from "../../api/frame";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import type { Item } from "../../components/scene";
 import { SHORTCUTS } from "../../shotcuts.js";
-import { selectItemMap } from "./layout";
+import { useSolved } from "./useSolved";
+import { selectItemMap, selectItems } from "./layout";
 import { useDrawing } from "./useDrawing";
 import { usePlacement } from "./usePlacement";
 
@@ -27,6 +29,13 @@ export function useCanvasDrag(pan: boolean) {
   const groups = useAppSelector(selectGroups);
   const objects = useAppSelector(selectItemMap);
   const { preview: placement, placing, align, cancel, hover, place } = usePlacement(pan);
+  const solved = useSolved(useAppSelector(selectItems), placement);
+  const commit = (action: ReturnType<typeof animate | typeof editScene>) => {
+    dispatch(action);
+    // Keep the last drag sample for followers while Rust resolves the final pointer.
+    // Let the local edit win for anything directly moved, resized or reparented.
+    if (solved) dispatch(previewSolved({ baseline: solved.baseline, projected: solved.projected }));
+  };
   const drawing = useDrawing();
   const { reset } = drawing;
   const world = (px: number, py: number) => ({ x: (px - x) / zoom, y: (py - y) / zoom });
@@ -94,7 +103,11 @@ export function useCanvasDrag(pan: boolean) {
         return { draw: true, extend: item ? { item, reversed: hit.end === "start" } : undefined };
       }
       if (placing) return "place";
-      const item = objects.get(hit.object ?? hit.slide ?? hit.slideLabel ?? "");
+      const members = hit.groupEdge && groups.members.get(hit.groupEdge);
+      const bounds = members && groupBounds(members.map(key => objects.get(key)));
+      const item: Item | undefined = bounds && hit.groupEdge
+        ? { ...bounds, id: hit.groupEdge, parent: studio.slide, kind: "object" }
+        : objects.get(hit.object ?? hit.slide ?? hit.slideLabel ?? "");
       const endpoint = hit.endpoint === "0" ? 0 : hit.endpoint === "1" ? 1 : undefined;
       if (handle || endpoint !== undefined) event.preventDefault();
       else if (document.activeElement instanceof HTMLTextAreaElement) {
@@ -114,7 +127,7 @@ export function useCanvasDrag(pan: boolean) {
       const edit = { type: "resizeGroup" as const, id: mode.group, scale: tool === "resize",
         single: mode.single, proportional: event[SHORTCUTS.components.canvas.constrainRectangle], handle: mode.handle, delta: { x: dx / zoom, y: dy / zoom } };
       dispatch(previewResize(drop ? null : { edit }));
-      if (drop && (dx || dy)) dispatch(editScene(edit));
+      if (drop && (dx || dy)) commit(editScene(edit));
     } else if (typeof mode === "object" && "bend" in mode) {
       const { id, bend, closed } = mode;
       if (drop && tap) {
@@ -127,7 +140,7 @@ export function useCanvasDrag(pan: boolean) {
       const { content, ...box } = fitPath("pen", nodes, closed);
       const edit = { type: "setPath" as const, id, content, origin: { x: box.x, y: box.y }, width: box.width, height: box.height };
       dispatch(previewResize(drop ? null : { id, box, content, edit }));
-      if (drop && !tap) dispatch(editScene(edit));
+      if (drop && !tap) commit(editScene(edit));
     } else if (typeof mode === "object" && "draw" in mode) {
       drawing.draw(world(left, top), world(...xy), drop, event[SHORTCUTS.components.canvas.constrainLine], mode.extend);
     } else if (mode === "place") {
@@ -180,7 +193,7 @@ export function useCanvasDrag(pan: boolean) {
       }
       if (resize) {
         dispatch(previewResize(drop ? null : resize));
-        if (drop && (dx || dy)) dispatch(editScene(resize.edit));
+        if (drop && (dx || dy)) commit(editScene(resize.edit));
       } else if (tap || Math.max(...distance) <= tapDistance) {
         if (drop && tap) {
           const unit = groups.expand([id]);
@@ -189,7 +202,7 @@ export function useCanvasDrag(pan: boolean) {
           if (content && event[SHORTCUTS.components.canvas.toggleSelection]) {
             const ids = outside ? [] : selection.ids.filter(key => objects.get(key)?.content);
             dispatch(setSelection(ids.includes(unit[0]) ? ids.filter(key => !unit.includes(key)) : [...ids, ...unit]));
-          } else if (groups.unit.has(id)) {
+          } else if (groups.unit.has(id) || groups.members.has(id)) {
             dispatch(setSelection(unit));
           } else if (content?.kind === "text" && element instanceof HTMLElement) dispatch(editText(id));
           else if (content || (element instanceof SVGElement && element.dataset.slide === id)) dispatch(setSelection([id]));
@@ -209,7 +222,7 @@ export function useCanvasDrag(pan: boolean) {
           const driven = driveObject(data, owner, index, state.slides.objects, { object: id }, start, movement);
           if (driven) {
             dispatch(setDesk({ widgetDraft: drop ? undefined : { ...driven, owner } }));
-            if (drop) dispatch(animate(createNextState(data, draft => {
+            if (drop) commit(animate(createNextState(data, draft => {
               const key = draft.sequences[owner]?.[index - 1]?.id ?? owner;
               entrance(draft, key).changes[driven.id] = driven.value;
             })));
@@ -233,10 +246,10 @@ export function useCanvasDrag(pan: boolean) {
           dispatch(setSelection(content ? ids.map(key => copies[key]) : []));
           return mode;
         }
-        if (ids.length > 1) {
-          dispatch(editScene({ type: "moveObjects", ids,
+        if (ids.length > 1 || groups.members.has(id)) {
+          commit(editScene({ type: "moveObjects", ids,
             delta: { x: origin.x - item.x, y: origin.y - item.y } }));
-        } else dispatch(editScene(item.kind === "slide"
+        } else commit(editScene(item.kind === "slide"
           ? { type: "moveSlide", id, origin }
           : { type: "moveObject", id, origin, pointer, absolute }));
       }
@@ -244,5 +257,5 @@ export function useCanvasDrag(pan: boolean) {
     return mode;
   };
 
-  return { onDrag, placement, placing, clear, hover, drawing };
+  return { onDrag, solved, placement, placing, clear, hover, drawing };
 }

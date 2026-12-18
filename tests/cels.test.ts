@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { publish, seek, selectAnimation, selectIndex, setDesk, studioReducer } from "../src/api/cels/studio";
 import { emptyAnimation, entrance } from "../src/api/animation";
 import { emptyScene } from "../src/api/scene";
-import { setEmphasis, insertCel, removeCel, showAt, splitCel, toggleParagraph } from "../src/api/cels/author";
+import { setEmphasis, insertCel, removeCel, showAt, showGroupAt, showThroughout, splitCel, toggleParagraph } from "../src/api/cels/author";
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
 import { animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
@@ -106,7 +106,50 @@ test("a group hide takes precedence over slide show while editing and after leav
   expect(previewScene(base, { owner: "s", index: 0 }).objects.a.show).toBe(false);
 });
 
-test("the group visibility dot updates all members on one keyframe and preserves their other edits", () => {
+test("Design visibility rewrites the whole track from birth without touching timing", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data, "s", 0, false, "birth").changes.a = { x: 50 };
+  insertCel(data, "s", 1, false, "later").changes.a = { show: true, timing: { duration: 2 } };
+  data.introduced.a = "birth";
+  showAt(data, "s", 0, ["a"], true);
+  showAt(data, "s", 1, ["a"], true, true);
+  expect(data.transitions.s).toBeUndefined();
+  const scene = { ...document(), animation: data };
+  for (const visible of [false, true]) {
+    showThroughout(data, "s", ["a"], visible);
+    expect([0, 1, 2].map(index => previewScene(scene, { owner:"s", index }).objects.a.show))
+      .toEqual([false, visible, visible]);
+    expect(data.transitions.birth.changes.a.x).toBe(50);
+    expect(data.transitions.later.changes.a.timing?.duration).toBe(2);
+    expect(data.transitions.s).toBeUndefined();
+  }
+});
+
+test("showing a group restores only the members hidden together on the latest key", () => {
+  const data = structuredClone(emptyAnimation);
+  insertCel(data, "s", 0, false, "first");
+  insertCel(data, "s", 1, false, "second");
+  insertCel(data, "s", 2, false, "third");
+  data.introduced.future = "third";
+  const members = ["a", "b", "c", "future"];
+  showAt(data, "s", 0, ["a"], false);
+  showGroupAt(data, "s", 1, members, false);
+  expect([...hiddenObjects(data, "s", 1)]).toEqual(["a", "b", "c"]);
+  showGroupAt(data, "s", 2, members, true);
+  expect([...hiddenObjects(data, "s", 2)]).toEqual(["a"]);
+  expect(data.transitions.second.changes.future).toBeUndefined();
+});
+
+test("a self-morph cannot accidentally show hidden text", () => {
+  const data = structuredClone(emptyAnimation);
+  showAt(data, "s", 0, ["a"], false);
+  const step = insertCel(data, "s", 0);
+  step.morphs.push({ from:"a", to:"a", mode:"move", matching:"content", unit:"word" });
+  expect([...hiddenObjects(data, "s", 1)]).toEqual(["a"]);
+  expect(previewScene({ ...document(), animation:data }, {owner:"s", index:1}).objects.a.show).toBe(false);
+});
+
+test("group visibility updates all members on one keyframe and preserves their other edits", () => {
   const data = structuredClone(emptyAnimation);
   const group = ["crop", "bar", "label"];
   const step = insertCel(data, "s", 0);
@@ -429,6 +472,9 @@ test("the HTML morph consumes Hello even with Show keyed on both endpoints", () 
   expect(playbackDuration(step)).toBeGreaterThan(0);
   expect(previewScene(base, cursor).objects.a.show).toBe(false);
   expect(previewScene(base, cursor).objects.b.show).toBe(true);
+  showThroughout(animation, "s", ["b"], false);
+  expect(previewScene(base, cursor).objects.b.show).toBe(false);
+  expect([...hiddenObjects(animation, "s", 1)]).toEqual(["b"]);
   step.morphs[0].copy = true;
   expect(previewScene(base, cursor).objects.a.show).toBe(true);
 });
@@ -591,4 +637,35 @@ test("tracking pins read automatic spacing and accept negative offsets", () => {
   expect(limits("style.radius")).toEqual([0,10000]);
   expect(limits("style.blur")).toEqual([0,100]);
   expect(limits("style.depth")).toEqual([0,100]);
+});
+
+test("Animate applies an object template at key 3 without rewriting prior keys", () => {
+  const animation = structuredClone(emptyAnimation);
+  for (let i = 0; i < 3; i++) insertCel(animation, "s", i);
+  const base = { ...document(), animation };
+  const source = browserEdit(base, { type: "setPlacement", id: "a", field: "opacity", value: .4 });
+  const { library } = browserEdit(source, { type: "saveTemplate", id: "a", name: "Dim" });
+  const cursor = { owner: "s", index: 3 };
+  const studio = studioReducer(undefined, setDesk({ enabled: true, slide: "s" }));
+  const edit = authorEdit({ type: "applyTemplate", id: "a", name: "Dim" }, cursor, studio);
+  expect(edit?.type).toBe("pose");
+  const result = browserEdit({ ...base, library }, edit!);
+  for (const index of [0, 1, 2, 3]) {
+    expect(previewScene(result, { owner: "s", index }).objects.a.opacity ?? 1).toBe(index === 3 ? .4 : 1);
+  }
+});
+
+test("an animated slide template inserts its builds after the playhead", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0).changes.a = { x: 940 };
+  for (let i = 0; i < 4; i++) insertCel(animation, "dest", i);
+  const cursor = { owner: "dest", index: 3 };
+  const base = browserEdit({ ...document(), animation }, { type: "addSlide", id: "dest", origin: { x: 2500, y: 0 } });
+  const saved = browserEdit(base, { type: "saveTemplate", id: "s", name: "Motion" });
+  const result = browserEdit(saved, { ...cursor, type: "pose", edit: { type: "applyTemplate", id: "dest", name: "Motion" } });
+  const id = result.slides.dest.children[0];
+  expect(result.animation!.sequences.dest[4]).toEqual(animation.sequences.dest[3]);
+  expect(previewScene(result, { ...cursor, index: 2 }).objects[id].show).toBe(false);
+  expect(previewScene(result, cursor).objects[id].x).toBe(20);
+  expect(previewScene(result, { ...cursor, index: 4 }).objects[id].x).toBe(940);
 });

@@ -113,7 +113,7 @@ impl Scene {
         if !self.library.defaults.is_empty() {
             let kind = self.template_kind(&id)?;
             if let Some(name) = self.library.defaults.get(&kind) {
-                self.apply_template(id, name.clone())?;
+                self.apply_template(id, name.clone(), None)?;
             }
         }
         Ok(())
@@ -123,6 +123,7 @@ impl Scene {
         &mut self,
         id: String,
         name: String,
+        pose: Option<(&str, usize)>,
     ) -> Result<Change, &'static str> {
         let kind = self.template_kind(&id)?;
         let template = self
@@ -134,13 +135,17 @@ impl Scene {
             .clone();
         let parent = if let Some(slide) = template.slide {
             let target = Arc::make_mut(self.slides.get_mut(&id).ok_or("invalid_template")?);
-            target.background = slide.background;
+            target.background = slide
+                .background
+                .or_else(|| pose.map(|_| "#FFFFFF".to_owned()));
             target.gradient = slide.gradient;
             target.opacity = slide.opacity;
             // The destination keeps its incoming and outgoing slide routes.
-            self.animation.sequences.remove(&id);
-            self.animation.transitions.remove(&id);
-            self.animation.handles.retain(|h| h.owner != id);
+            if pose.is_none() {
+                self.animation.sequences.remove(&id);
+                self.animation.transitions.remove(&id);
+                self.animation.handles.retain(|h| h.owner != id);
+            }
             Some(id.clone())
         } else {
             let target = Arc::make_mut(self.objects.get_mut(&id).ok_or("invalid_template")?);
@@ -154,7 +159,11 @@ impl Scene {
             target.set_style(root.style.clone().unwrap_or_else(|| (&root.content).into()))?;
             match (&mut target.content, &root.content) {
                 (Content::Frame { layout }, Content::Frame { layout: source }) => {
-                    *layout = source.clone()
+                    *layout = source.clone();
+                    // Adding siblings would also reflow the frame at earlier keys.
+                    if pose.is_some() {
+                        return Ok(Change::ApplyTemplate);
+                    }
                 }
                 (Content::Circle { arc }, Content::Circle { arc: source }) => *arc = *source,
                 _ => return Ok(Change::ApplyTemplate),
@@ -172,10 +181,16 @@ impl Scene {
             })
             .cloned()
             .collect();
-        if !previous.is_empty() {
+        if pose.is_some() {
+            for key in previous {
+                Arc::make_mut(self.objects.get_mut(&key).unwrap())
+                    .playback
+                    .show = false;
+            }
+        } else if !previous.is_empty() {
             self.delete(previous)?;
         }
-        let mut copies = HashMap::from([(template.root.clone(), id)]);
+        let mut copies = HashMap::from([(template.root.clone(), id.clone())]);
         let mut groups = HashMap::new();
         for (key, mut object) in template.objects {
             if key == template.root {
@@ -192,14 +207,47 @@ impl Scene {
                     .or_insert_with(|| Uuid::new_v4().to_string())
                     .clone();
             }
+            if let Some((start, index)) = pose
+                && index > 0
+            {
+                self.animation
+                    .introduced
+                    .insert(fresh.clone(), start.to_owned());
+            }
             copies.insert(key, fresh.clone());
             self.object_order.push(fresh.clone());
             self.objects.insert(fresh, Arc::new(object));
         }
         if let Some(animation) = template.animation {
             copies.extend(groups);
-            self.animation
-                .extend_tracks(animation.copied_sequences(copies));
+            let mut tracks = animation.copied_sequences(copies);
+            if let Some((start, index)) = pose {
+                // Place the template's initial pose on this key, then insert its builds.
+                if let Some(frames) = tracks.sequences.remove(&id) {
+                    self.animation
+                        .sequences
+                        .entry(id.clone())
+                        .or_default()
+                        .splice(index..index, frames);
+                }
+                for handle in &mut tracks.handles {
+                    if handle.start == id {
+                        handle.start = start.to_owned();
+                    }
+                }
+                if let Some(initial) = tracks.transitions.remove(&id) {
+                    let step = self
+                        .animation
+                        .transitions
+                        .entry(start.to_owned())
+                        .or_default();
+                    step.changes.extend(initial.changes);
+                    step.connect.extend(initial.connect);
+                    step.disconnect.extend(initial.disconnect);
+                    step.morphs.extend(initial.morphs);
+                }
+            }
+            self.animation.extend_tracks(tracks);
             self.prune_animation();
             self.validate_animation()?;
         }

@@ -17,6 +17,7 @@ const s = STRINGS.templates;
 export function Templates({ id }: { id: string }) {
   const dispatch = useAppDispatch();
   const scene = useAppSelector(state => state.slides);
+  const keyed = useAppSelector(state => state.studio.enabled);
   const dialog = useRef<HTMLDialogElement>(null);
   const origin = useRef<{ field: HTMLElement; start: number; end: number } | null>(null);
   const [query, search] = useState("");
@@ -34,10 +35,10 @@ export function Templates({ id }: { id: string }) {
     type: "setDefaultTemplate", kind, name: name === defaultName ? null : name,
   }));
   const preview = useMemo(() => {
-    const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active)) : scene;
+    const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active, keyed)) : scene;
     const ids = subtree(pose, [id]);
     return sceneItems(pose).filter(item => ids.has(item.id));
-  }, [scene, active, id]);
+  }, [scene, active, id, keyed]);
   const root = preview.find(item => item.id === id);
   const close = () => {
     dialog.current?.close();

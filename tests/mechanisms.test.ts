@@ -58,3 +58,27 @@ test("handle placement projects onto every rectangle edge and clamps past corner
     expect(nearestBorder(points, { x: 18, y: 7 }).distance).toBeCloseTo(Math.sqrt(13));
   }
 });
+
+test("releasing a drag holds solved followers until the authoritative pose arrives", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  if (!original) Object.defineProperty(globalThis, "window", { configurable: true, value: { innerWidth: 1000 } });
+  try {
+    const { slidesReducer, editScene, previewSolved, restoreScene } = await import("../src/api/slides");
+    const { emptyScene } = await import("../src/api/scene");
+    const box = { parent: null, x: 10, y: 20, width: 20, height: 30, content: { kind: "rectangle" as const } };
+    const scene = { ...emptyScene, objectOrder: ["driver", "follower"], objects: { driver: box, follower: { ...box, x: 50 } } };
+    const initial = slidesReducer(undefined, restoreScene(scene));
+    const projected = { driver: { ...box, x: 30 }, follower: { ...box, x: 70 } };
+    const release = previewSolved({ baseline: initial.objects, projected });
+    const driven = slidesReducer(initial, release);
+    expect(driven.objects.driver.x).toBe(30);
+    expect(driven.objects.follower.x).toBe(70);
+    const pointer = slidesReducer(initial, editScene({ type: "moveObjects", ids: ["driver"], delta: { x: 22, y: 0 } }));
+    const held = slidesReducer(pointer, release);
+    expect(held.objects.driver.x).toBe(32);
+    expect(held.objects.follower.x).toBe(70);
+    expect(slidesReducer(held, restoreScene(scene)).objects).toEqual(initial.objects);
+  } finally {
+    if (!original) Reflect.deleteProperty(globalThis, "window");
+  }
+});

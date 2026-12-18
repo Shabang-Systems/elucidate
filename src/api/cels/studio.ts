@@ -2,7 +2,7 @@ import { createAction, createSlice, type PayloadAction } from "@reduxjs/toolkit"
 import { emptyScene, type Scene } from "../scene";
 import { emptyAnimation, type Animation } from "../animation";
 
-export type AnimationTool = "emphasis" | "connect" | "bend" | "handle" | "measure";
+export type AnimationTool = "visibility" | "emphasis" | "connect" | "bend" | "handle" | "measure";
 export type Cursor = { owner: string; index: number };
 export type Desk = {
   base: Scene;
@@ -58,7 +58,9 @@ const studio = createSlice({
     },
     setDesk(state, { payload }: PayloadAction<Partial<Omit<Desk, "base">>>) {
       if ("tool" in payload || payload.enabled===false) state.widgetDraft=undefined;
-      if (payload.enabled === false || (payload.slide && payload.slide !== state.slide)) state.visibilityTarget = undefined;
+      if ("tool" in payload || payload.enabled === false || (payload.slide && payload.slide !== state.slide)) {
+        state.visibilityTarget = undefined;
+      }
       Object.assign(state, payload);
     },
     seek(state, { payload }: PayloadAction<Cursor & { turnSheet?: boolean; progress?: number; playing?: boolean; focused?: boolean; inspect?: boolean }>) {

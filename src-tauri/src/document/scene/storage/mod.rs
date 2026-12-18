@@ -139,6 +139,7 @@ impl Session {
         let mut warp = raw.warp.clone();
         let disk_constraints = Constraints::read(&raw.constraints)?;
         let mut disk_warp = None;
+        let mut positions = self.positions.clone();
         if external {
             let outline = Outline::parse(&raw.org, &self.saved.scene)?.resolve()?;
             doc = layout.document(&outline)?;
@@ -154,6 +155,7 @@ impl Session {
             }
             let transitions = Warp::read(&raw.warp)?;
             transitions.apply(&mut doc, &outline.copies, &disk_constraints)?;
+            let migrated = Arc::make_mut(&mut doc.scene).migrate_group_tracks(&mut positions)?;
             disk_warp = Some(transitions);
             if dirty {
                 let before = doc.scene.notes_source();
@@ -165,7 +167,7 @@ impl Session {
             }
             annotations = outline.annotations;
             self.preamble = outline.preamble;
-            rewrite = outline.generated || dirty;
+            rewrite = outline.generated || dirty || migrated;
         } else {
             rewrite = !Arc::ptr_eq(&doc.scene, &self.saved.scene)
                 && doc.scene.outline("") != self.saved.scene.outline("");
@@ -237,7 +239,10 @@ impl Session {
             constraints,
         };
         next.save(&self.root, Some(&raw)).map_err(io)?;
-        if external && &doc != local {
+        if positions != self.positions {
+            self.remember(positions).map_err(io)?;
+        }
+        if external && &doc != self.history.current() {
             self.history
                 .edit(Change::ExternalEdit, |current| *current = doc.clone());
         }

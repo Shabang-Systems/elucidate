@@ -1,6 +1,6 @@
-import { poseTracks } from "./pose-tracks";
+import { inheritVisibility, poseTracks } from "./pose-tracks";
 import { rebase } from "./design";
-import { libraryEdit } from "../templates";
+import { editLibrary, libraryEdit } from "../templates";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emptyAnimation, entrance, type Animation } from "../animation";
 import { editScene, type Scene, type SceneEdit } from "../scene";
@@ -13,7 +13,7 @@ export function previewScene(base: Scene, cursor: Cursor, progress = 1, position
 }
 
 export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Record<string, string> = {}): Promise<Scene> {
-  if (!isTauri()) return Promise.resolve(previewScene(base, cursor, progress, positions));
+  if (!isTauri()) return Promise.resolve(inheritVisibility(previewScene(base, cursor, progress, positions)));
   return invoke<Scene>("evaluate_animation", { ...cursor, progress, positions });
 }
 
@@ -128,10 +128,45 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
   }
   const before = previewScene(base, edit);
   const after = structuredClone(before);
-  editScene(after, { payload: edit.edit, type: "edit" });
+  if (edit.edit.type === "applyTemplate") editLibrary(after, edit.edit, true);
+  else editScene(after, { payload: edit.edit, type: "edit" });
   const t = entrance(animation, id);
+  if (edit.edit.type === "applyTemplate") {
+    const { owner, index } = edit;
+    const tracks = after.animation;
+    for (const key of after.objectOrder) {
+      if (before.objects[key]) continue;
+      const object = after.objects[key];
+      scene.objects[key] = object;
+      scene.objectOrder.push(key);
+      scene.slides[owner].children.push(key);
+      const start = tracks?.introduced[key] ?? (index ? id : undefined);
+      if (start) animation.introduced[key] = start;
+    }
+    if (edit.edit.id === owner && tracks) {
+      const frames = tracks.sequences[owner] ?? [];
+      (animation.sequences[owner] ??= []).splice(index, 0, ...frames);
+      for (const frame of frames) {
+        const step = tracks.transitions[frame.id];
+        if (step) animation.transitions[frame.id] = step;
+      }
+      for (const handle of tracks.handles) if (handle.owner === owner)
+        animation.handles.push({ ...handle, start: handle.start === owner ? id : handle.start });
+      const first = tracks.transitions[owner];
+      if (first) {
+        Object.assign(t.changes, first.changes);
+        t.connect.push(...first.connect);
+        t.disconnect.push(...first.disconnect);
+        t.morphs.push(...first.morphs);
+      }
+    }
+  }
   for (const key of [...before.order, ...before.objectOrder]) {
     const a = before.objects[key] ?? before.slides[key], b = after.objects[key] ?? after.slides[key];
+    if (edit.edit.type === "applyTemplate" && !b) {
+      (t.changes[key] ??= {}).show = false;
+      continue;
+    }
     if (!a || !b) continue;
     const delta = changedFields(a, b);
     if (Object.keys(delta).length) t.changes[key] = mergeFields(t.changes[key] ?? {}, delta);

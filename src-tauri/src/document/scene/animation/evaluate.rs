@@ -290,13 +290,20 @@ impl Animation {
                     }
                 }
                 for morph in &step.morphs {
+                    if morph.from == morph.to {
+                        continue;
+                    }
                     if !morph.copy
-                        && morph.from != morph.to
                         && let Some(v) = values.get_mut(&morph.from)
                     {
                         v["show"] = json!(false);
                     }
-                    if let Some(v) = values.get_mut(&morph.to) {
+                    if !step
+                        .changes
+                        .get(&morph.to)
+                        .is_some_and(|p| p["show"] == false)
+                        && let Some(v) = values.get_mut(&morph.to)
+                    {
                         v["show"] = json!(true);
                     }
                 }

@@ -176,8 +176,10 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
       }
       if (isEdit(action)) enqueue("commit", [action]);
     }
-    const hiding = edit?.type === "pose" && edit.edit.type === "deleteItems";
-    const result = hiding ? action : next(action);
+    // A template can replace a whole subtree. Keep the prior scene mounted until
+    // its keyed replacement is ready, just as for visibility-only deletes.
+    const keyed = edit?.type === "pose" && (edit.edit.type === "deleteItems" || edit.edit.type === "applyTemplate");
+    const result = keyed ? action : next(action);
     if (edit && (!isTauri() || edit.type === "animate")) {
       dispatch(publish(browserEdit(state.studio.base, edit, state.studio.positions, { owner, index })));
     }

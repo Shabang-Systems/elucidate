@@ -1,6 +1,6 @@
 # Measure
 
-![Measure selected in the toolbar](../../assets/controls/measure.png){ width="430" }
+![Measure selected in the toolbar](../../assets/controls/measure.png){ width="472" }
 
 Animate · <kbd>M</kbd>
 

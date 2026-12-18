@@ -92,10 +92,11 @@ fn group_sequence_retains_spatial_hierarchy_and_order() {
     assert_eq!(f.0.issue, None);
     let doc = f.0.history.current();
     assert_eq!(
-        doc.scene.animation.sequences[&group.to_string()][0].id,
+        doc.scene.animation.sequences[&doc.scene.order[0]][0].id,
         key.to_string()
     );
     let raw = Files::read(&f.0.root).unwrap();
+    assert!(!raw.org.contains(":OWNER:"));
     assert!(raw.org.contains(&format!(":APPEAR: {key}")));
     let restored = Session::open(f.0.root.clone(), 800.);
     assert_eq!(restored.issue, None);
@@ -559,4 +560,53 @@ fn legacy_morph_links_rewrite_once_without_changing_object_pairs() {
         reopened.history.current().scene
     );
     assert_eq!(Files::read(&f.0.root).unwrap().warp, fixed);
+}
+
+#[test]
+fn template_at_third_key_keeps_prior_poses_and_inserts_template_builds() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Source\n** Circle\n** Keyframe: Reveal\n*** Text\nHello\n* Target\n** Rectangle\n** Keyframe: First\n** Keyframe: Second\n** Keyframe: Third\n** Keyframe: Fourth\n");
+    let scene = &f.0.history.current().scene;
+    let [source, target] = [scene.order[0].clone(), scene.order[1].clone()];
+    let original = scene.slides[&target].children[0].clone();
+    let keys = scene.animation.sequences[&target].clone();
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Build"}));
+    f.edit(json!({"type":"pose","owner":target,"index":3,"edit":{"type":"applyTemplate","name":"Build","id":target}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    let frames = &scene.animation.sequences[&target];
+    assert_eq!(&frames[..3], &keys[..3]);
+    assert_eq!(frames[3].name, "Reveal");
+    assert_eq!(frames[4], keys[3]);
+    let children = &scene.slides[&target].children;
+    for i in 0..=5 {
+        let pose = scene.evaluate(&target, i, 1.).unwrap();
+        assert_eq!(pose.objects[&original].playback.show, i < 3);
+        assert_eq!(pose.objects[&children[1]].playback.show, i >= 3);
+        assert_eq!(pose.objects[&children[2]].playback.show, i >= 4);
+    }
+}
+
+#[test]
+fn object_template_keys_the_playhead_without_changing_prior_text() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Source\n** Text\nSample\n** Text\nOriginal\n** Keyframe: First\n** Keyframe: Second\n** Keyframe: Third\n");
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let [source, target] = [scene.object_order[0].clone(), scene.object_order[1].clone()];
+    f.edit(json!({"type":"setPlacement","id":source,"field":"opacity","value":0.4}));
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Dim"}));
+    f.edit(json!({"type":"pose","owner":owner,"index":3,"edit":{"type":"applyTemplate","name":"Dim","id":target}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    for i in 0..=3 {
+        let pose = scene.evaluate(&owner, i, 1.).unwrap();
+        assert_eq!(
+            pose.objects[&target].playback.opacity,
+            if i == 3 { 0.4 } else { 1. }
+        );
+        assert_eq!(json!(pose.objects[&target])["content"]["text"], "Original");
+    }
 }

@@ -22,7 +22,8 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
   const [gesture, setGesture] = useState<Gesture>();
   useEffect(() => { setGesture(undefined); }, [owner, index, tool, enabled]);
   const connectHint = index ? s.connectHint : s.connectInitial;
-  const hint = tool === "handle" ? s.placeHandle
+  const hint = tool === "visibility" ? s.visibilityHint
+    : tool === "handle" ? s.placeHandle
     : tool === "measure" ? s.placeMeasure
     : tool === "emphasis" ? (index ? s.placeEmphasis : s.emphasisInitial)
     : tool === "connect" ? (gesture?.target ? s.pickTarget : connectHint)

@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { CheckMenuItem, MenuItem, NativeIcon, Submenu } from "@tauri-apps/api/menu";
 import { SHORTCUTS } from "../shotcuts.js";
 import { STRINGS } from "../assets/strings.js";
@@ -37,6 +38,9 @@ export async function viewCommands(view: Submenu, minimap: CheckMenuItem, links:
     store.dispatch(zoomAt({ origin: { x: innerWidth / 2, y: innerHeight / 2 }, factor })) }));
   const separator = { item: "Separator" } as const;
   await view.insert([
+    { text: STRINGS.files.window, accelerator: accelerator(SHORTCUTS.views.files.window),
+      action: () => void invoke("new_window") },
+    separator,
     minimap, links, separator,
     ...zoom,
     { text: STRINGS.menu.reset, icon: NativeIcon.RefreshFreestanding, accelerator: accelerator(keys.resetView),

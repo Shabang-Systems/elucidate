@@ -43,6 +43,7 @@ type SceneProps = {
   items: Item[];
   zoom?: number;
   interactive?: boolean;
+  hiddenTargets?: ReadonlySet<string>;
   copying?: boolean;
   movingIds?: ReadonlySet<string>;
 };
@@ -78,7 +79,7 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
   </>;
 });
 
-function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, interactive, movingIds, ghost, transition }: SceneProps) {
+function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, interactive, hiddenTargets, movingIds, ghost, transition }: SceneProps) {
   const [covered, cover] = useState(() => new Set<string>());
   const settle = useCallback((id: string, ready: boolean) => cover(old => {
     if (old.has(id) === ready) return old;
@@ -120,6 +121,11 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
         const clips = ancestors.get(item.frame) ?? [];
         const parent = byFrame.get(item.frame);
         ancestors.set(id, parent?.kind === "frame" && parent.layout.clip ? [...clips, item.frame] : clips);
+      }
+      if (interactive && item.show === false && hiddenTargets?.has(id)) {
+        return clipped(id, <rect key={id} data-object={id} data-hidden-target={id}
+          x={x} y={y} width={width} height={height} fill="transparent" pointerEvents="all"
+          transform={item.rotation ? `rotate(${item.rotation} ${x + width/2} ${y + height/2})` : undefined} />);
       }
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);

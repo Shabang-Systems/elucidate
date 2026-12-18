@@ -1,6 +1,6 @@
 # Emphasis
 
-![Emphasis selected in the toolbar](../../assets/controls/emphasis.png){ width="430" }
+![Emphasis selected in the toolbar](../../assets/controls/emphasis.png){ width="472" }
 
 Animate · <kbd>E</kbd>
 

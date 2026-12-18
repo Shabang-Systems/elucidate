@@ -1,6 +1,6 @@
 # Animation format
 
-A timeline belongs to a slide or group. Each index addresses a destination. At index zero the owner supplies the initial state. At index one the first Keyframe heading supplies the incoming transition.
+A timeline belongs to a slide. Each index addresses a destination. At index zero the owner supplies the initial state. At index one the first Keyframe heading supplies the incoming transition.
 
 | Question | Record |
 | --- | --- |
@@ -20,7 +20,7 @@ Start with the base [layout](layout.lisp/index.md). Apply the owner transition, 
 
 A frame’s visibility applies to its descendants. A child without its own change on that step uses the frame’s entrance or exit and its timing. A child that was already hidden stays hidden when the frame returns.
 
-Nested group timelines follow the parent index and hold their final pose when shorter. An entered group can have its own editing playhead. Keyframe timing changes when a transition begins. Each object's timing controls its interpolation. The longest active track, including nested groups, sets the playback interval.
+Nested objects share the slide’s playhead. Older group tracks merge into the slide by keyframe index when the deck opens. Keyframe timing changes when a transition begins. Each object's timing controls its interpolation. The longest active track, including nested groups, sets the playback interval.
 
 ## Slide routes
 

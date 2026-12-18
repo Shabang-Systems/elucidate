@@ -1,6 +1,6 @@
 # Connect
 
-![Connect selected in the toolbar](../../assets/controls/connect.png){ width="430" }
+![Connect selected in the toolbar](../../assets/controls/connect.png){ width="472" }
 
 Animate · <kbd>C</kbd>
 

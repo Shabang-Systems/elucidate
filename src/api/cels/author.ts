@@ -55,12 +55,55 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
   end.duration = remaining;
 }
 
+// Rewrite only the authored visibility values, beginning at the object's
+// introduction. Design edits must never create an earlier entrance.
+export function showThroughout(data: Animation, owner: string, ids: string[], show: boolean) {
+  const keys = [owner, ...(data.sequences[owner] ?? []).map(frame => frame.id)];
+  for (const id of ids) {
+    const birth = data.introduced[id] ?? owner;
+    const first = keys.indexOf(birth);
+    if (first < 0) continue;
+    const { changes } = entrance(data, birth);
+    (changes[id] ??= {}).show = show;
+    for (const key of keys.slice(first + 1)) {
+      const step = data.transitions[key];
+      if (!step) continue;
+      const patch = step.changes[id];
+      if (patch?.show !== undefined) patch.show = show;
+      else if (!show && step.morphs.some(m => m.to === id && m.from !== id)) (step.changes[id] ??= {}).show = false;
+    }
+  }
+}
+
 export function showAt(data: Animation, owner: string, index: number, ids: string[], show: boolean, introduce = false) {
   const frames = data.sequences[owner] ?? [];
   const keys = [owner, ...frames.slice(0, index).map(f => f.id)];
-  for (const key of introduce ? keys : [keys[index]]) {
-    const { changes } = entrance(data, key);
-    for (const id of ids) (changes[id] ??= {}).show = key === keys[index] && (introduce || show);
+  for (const id of ids) {
+    const first = data.introduced[id] ? keys.indexOf(data.introduced[id]) : 0;
+    if (first < 0) continue;
+    for (const key of introduce ? keys.slice(first) : [keys[index]]) {
+      const { changes } = entrance(data, key);
+      (changes[id] ??= {}).show = key === keys[index] && (introduce || show);
+    }
+  }
+}
+
+// A flat group's Hide touches only the members still visible. Restore the
+// most recent set hidden together, leaving earlier independent hides alone.
+export function showGroupAt(data: Animation, owner: string, index: number, ids: string[], show: boolean) {
+  const keys = [owner, ...(data.sequences[owner] ?? []).slice(0, index).map(frame => frame.id)];
+  const hidden = hiddenObjects(data, owner, index);
+  if (!show) {
+    showAt(data, owner, index, ids.filter(id => !hidden.has(id)), false);
+    return;
+  }
+  for (const key of keys.reverse()) {
+    const step = data.transitions[key];
+    const restore = ids.filter(id => hidden.has(id) && step?.changes[id]?.show === false);
+    if (restore.length) {
+      showAt(data, owner, index, restore, true);
+      return;
+    }
   }
 }
 
@@ -77,8 +120,9 @@ export function hiddenObjects(data: Animation, owner: string, index: number) {
       if (change.show === true) hidden.delete(id);
     }
     for (const morph of step.morphs) {
+      if (morph.from === morph.to) continue;
       if (!morph.copy) hidden.delete(morph.from);
-      hidden.delete(morph.to);
+      if (step.changes[morph.to]?.show !== false) hidden.delete(morph.to);
     }
   }
   return hidden;

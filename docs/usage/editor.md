@@ -6,17 +6,17 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ### New, Open and Recent
 
-**New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** shows the folder below each deck name. Hover over a row to see the full path. **File → New Window** opens another workspace. Each window has its own selection and camera. Changes save to the open deck as you edit.
+**New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** shows the folder below each deck name. Hover over a row to see the full path. **View → New Window** opens a fresh workspace at the file picker. Opening another deck from Finder or **Open…** keeps your current deck open in its own window. If the deck is already open, Elucidate brings its window forward. Each window has its own selection and camera. Changes save to the open deck as you edit.
 
 ### Import and export
 
-**File → Import…** reads a PDF or PPTX as slides. **File → Export** offers HTML, PDF and PPTX. The [format guide](../how-to/import-export.md) describes which results can be edited or played back.
+**File → Import…** reads a PDF or PPTX as slides. Choose **File → Export → HTML…** for the standalone player. PDF makes a handout. PPTX creates a best-effort copy for PowerPoint. The [format guide](../how-to/import-export.md) describes which results can be edited or played back.
 
 ### Design and Animate
 
 ![Design and Select active](../assets/controls/design.png){ width="532" }
 
-**Design** places artwork on the canvas. **Animate** fits the slide under the pointer or uses the most visible slide when the pointer is outside. An open group can supply its own timeline. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
+**Design** places artwork on the canvas. **Animate** fits the slide under the pointer or uses the most visible slide when the pointer is outside. Groups and frames use the slide timeline. Hover over nested artwork and click a name in the breadcrumb to select that level. In Design, **Visible** changes the whole visibility track from the object’s introduction. In Animate, it changes the current pose and carries forward to the next visibility change. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
 
 ### Copy and paste
 

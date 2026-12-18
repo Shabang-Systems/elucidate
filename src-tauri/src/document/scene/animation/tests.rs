@@ -243,6 +243,19 @@ fn nested_group_motion_composes_with_parent_and_holds_its_final_position() {
     let moved = scene.evaluate("s", 1, 0.5).unwrap();
     assert_eq!(moved.objects["a"].local.x, 245.);
     assert_eq!(moved.objects["b"].local.x, 420.);
+
+    let mut positions = Default::default();
+    let original = scene.clone();
+    assert!(scene.migrate_group_tracks(&mut positions).unwrap());
+    assert!(!scene.animation.sequences.contains_key(&group));
+    for index in 0..=3 {
+        for t in [0., 0.5, 1.] {
+            let expected = original.evaluate("s", index, t).unwrap();
+            let actual = scene.evaluate("s", index, t).unwrap();
+            assert!(actual.objects == expected.objects);
+        }
+    }
+    assert!(!scene.migrate_group_tracks(&mut positions).unwrap());
 }
 
 #[test]
@@ -268,6 +281,26 @@ fn sparse_indexed_changes_and_links_preserve_untouched_anchor_fields() {
         scene.evaluate("s", 1, 1.).unwrap().objects["path"].properties()["content"]["nodes"],
         json!([{"x":0.5,"y":0.},{"x":1.,"y":0.5}])
     );
+}
+
+#[test]
+fn self_morphs_preserve_visibility_and_destinations_respect_hide() {
+    let (mut scene, [first, second, _]) = demo();
+    let hide = scene.animation.transitions.entry(first).or_default();
+    hide.changes.insert("a".into(), json!({"show":false}));
+    let next = scene.animation.transitions.entry(second).or_default();
+    next.changes.insert("b".into(), json!({"show":false}));
+    for (from, to) in [("a", "a"), ("c", "b")] {
+        next.morphs.push(super::Morph {
+            from: from.into(),
+            to: to.into(),
+            ..Default::default()
+        });
+    }
+    let end = scene.evaluate("s", 2, 1.).unwrap();
+    for id in ["a", "b", "c"] {
+        assert!(!end.objects[id].playback.show);
+    }
 }
 
 #[test]

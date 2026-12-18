@@ -1,12 +1,12 @@
 # Handle
 
-![Handle selected in the toolbar](../../assets/controls/handle.png){ width="430" }
+![Handle selected in the toolbar](../../assets/controls/handle.png){ width="472" }
 
 Animate · <kbd>A</kbd>
 
 ## Attach a control point
 
-Attach a control to artwork or join anchors. A handle’s concentric rings distinguish it from a visibility dot. Select the handle to edit it. Delete removes the selected control and its links.
+Attach a control to artwork or join anchors. Concentric rings mark a handle. Select the handle to edit it. Delete removes the selected control and its links.
 
 ## Behavior
 

@@ -94,6 +94,7 @@ mod hue;
 mod interpolate;
 mod line;
 mod links;
+mod migrate;
 mod motion;
 mod properties;
 mod timing;

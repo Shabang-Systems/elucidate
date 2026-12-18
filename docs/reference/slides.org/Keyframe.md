@@ -22,7 +22,7 @@ Half a second later
 | Trigger | Final `:click:` (default) or `:auto:` tag |
 | `:ID:` | Destination UUID in `warp.lisp`. Generated when absent. |
 | `:DELAY:` | Seconds before starting. Default 0, maximum 86400. |
-| `:OWNER:` | Group UUID to target that group's timeline. Defaults to the current slide. |
+| `:OWNER:` | Legacy group UUID. Opening the deck merges this track into the slide timeline, matching keyframes by index and appending extra steps. |
 | Body | Paragraphs and lists introduce text objects. |
 | Children | Three-star object headings introduce artwork. A nested Frame carries its descendants. |
 

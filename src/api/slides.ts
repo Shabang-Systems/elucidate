@@ -4,7 +4,7 @@ import type { CircularArc } from "./arc";
 import type { DrawingTool } from "./path";
 import type { ObjectStyle } from "./style";
 import type { Selection, ResizePreview } from "./selection";
-import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { original, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { slideSize, editScene as applySceneEdit, emptyScene, type Box, type ImageCrop, type ImageTile, type Point, type Scene, type SceneEdit } from "./scene";
 
 type Marquee = Point & { width: number; height: number };
@@ -134,6 +134,13 @@ const slides = createSlice({
     previewLayout(state, { payload }: PayloadAction<LayoutEdit | null>) {
       state.viewport.layoutPreview = payload;
     },
+    previewSolved(state, { payload }: PayloadAction<{ baseline: Scene["objects"]; projected: Scene["objects"] }>) {
+      const current = original(state)!.objects;
+      const { baseline, projected } = payload;
+      for (const id of Object.keys(projected)) {
+        if (projected[id] !== baseline[id] && current[id] === baseline[id]) state.objects[id] = projected[id];
+      }
+    },
     previewField(state, { payload }: PayloadAction<{ id: string; path: string; value: unknown }>) {
       const item = state.objects[payload.id];
       if (!item) {
@@ -198,5 +205,5 @@ const slides = createSlice({
   },
 });
 
-export const { previewField, enterGroup, leaveGroup, clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewTiles, previewCrops, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
+export const { previewSolved, previewField, enterGroup, leaveGroup, clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewTiles, previewCrops, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
 export const slidesReducer = slides.reducer;

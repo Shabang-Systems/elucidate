@@ -2,6 +2,7 @@ import { toggleProperties } from "../../api/workspace";
 import { resolvedFont, useDocumentFonts } from "../../api/media/document-fonts";
 import { PlacementFields } from "./placement";
 import { PinMenu } from "../cels/pin-menu";
+import { useVisibility } from "../cels/use-visibility";
 import { PoseFields } from "../cels/pose-fields";
 import { CapFields } from "./caps";
 import { BackgroundField } from "./background";
@@ -44,7 +45,8 @@ function PropertyTray({ children }: { children: ReactNode }) {
 
 export default function Properties({ ids }: { ids: string[] }) {
   useDocumentFonts();
-  const animating = useAppSelector(state => state.studio.enabled);
+  const { enabled: animating, link } = useAppSelector(state => state.studio);
+  const setVisible = useVisibility();
   const dispatch = useAppDispatch();
   const objects = useAppSelector(state => state.slides.objects);
   const slide = useAppSelector(state => ids.length === 1 && state.slides.slides[ids[0]]);
@@ -53,6 +55,7 @@ export default function Properties({ ids }: { ids: string[] }) {
   useEffect(() => () => { dispatch(previewStyle(null)); dispatch(previewLayout(null)); }, [dispatch]);
   if (slide) return <PropertyTray><BackgroundField id={ids[0]} /></PropertyTray>;
   if (!ids.every(id => objects[id])) return null;
+  const visible = ids.some(id => objects[id].show !== false);
   const images = ids.filter(id => objects[id].content.kind === "image");
   const circles = ids.filter(id => objects[id].content.kind === "circle");
   const saved = ids.map(id => {
@@ -82,6 +85,12 @@ export default function Properties({ ids }: { ids: string[] }) {
   };
 
   return <PropertyTray>
+    {!link && !parents.has(null) && <label className="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" className="accent-tool-active" checked={visible}
+        ref={input => { if (input) input.indeterminate = visible && ids.some(id => objects[id].show === false); }}
+        onChange={() => setVisible(ids, !visible)} />
+      {STRINGS.properties.visible}
+    </label>}
     {ids.length === 1 && <LayoutFields id={ids[0]} />}
     {!animating && <AlignmentFields ids={ids} framed={!parents.has(null)} flex={ids.some(id => objects[id].frame)} />}
     <PlacementFields ids={ids} />

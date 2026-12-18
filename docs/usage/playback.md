@@ -20,9 +20,10 @@ The overlapping dots toggle earlier positions. The previous pose is more promine
 
 ### Visibility
 
-Hover over an object to reveal its visibility controls. They stay available across empty space until you hover over another object. The dot at its upper right is filled when visible and hollow when hidden. You can cross nearby artwork on the way to the dot. Pause over a neighboring object or a hidden outline to switch to its dot. A list also has per-item visibility controls. **Delete** on artwork in Animate hides the object for this and subsequent poses until shown again. A hidden object’s editing outline can still be visible where the change occurs.
+Choose [Visibility](tools/visibility.md) and click artwork to show or hide it. You can also select artwork and toggle **Visible**. **Delete** in Animate hides artwork at the current pose. A faint outline remains until the object is shown again.
 
-A group has one dot at its upper right. It toggles the members together at the current level. A member hidden inside the group stays hidden when you show the group. Double-click to enter the group and change an individual member or list item.
+Hover over a child to see its containing groups and frames. Click a name in the breadcrumb to select that level, or to toggle it with Visibility active. A hidden frame masks its children while retaining their visibility settings. Showing a group restores the members hidden together on the most recent hide step. Individual hides made on that same step are included.
+
 
 ### Appear and Disappear
 

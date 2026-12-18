@@ -2,7 +2,7 @@
 
 Make two weights travel in opposite directions. The straight sections of rope share a fixed length. Pull one weight down 50 units and the other rises 50.
 
-![Connect selected in Animate](../assets/controls/connect.png){ width="430" }
+![Connect selected in Animate](../assets/controls/connect.png){ width="472" }
 
 ## Give each weight a vertical track
 

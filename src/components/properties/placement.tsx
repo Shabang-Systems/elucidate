@@ -1,14 +1,18 @@
+import { STRINGS } from "../../assets/strings.js";
+import { useCel } from "../cels/use-cel";
+import { NumberField } from "../ui/number-field";
 import { groupBounds } from "../../api/pivot";
 import { groupScale, type GroupResize, type SelectionTransform } from "../../api/group-resize";
 import { groupCommands, selectGroups } from "../../api/groups";
 import type { Placement } from "../../api/scene";
-import { editScene, previewResize } from "../../api/slides";
+import { editScene, previewField, previewResize } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { NumericProperty, Property } from "../cels/property";
 
 const fields: Placement[] = ["x", "y", "width", "height", "rotation", "opacity"];
 
 export function PlacementFields({ ids }: { ids: string[] }) {
+  const { change } = useCel();
   const dispatch = useAppDispatch();
   const animating = useAppSelector(state => state.studio.enabled);
   const { objects, slides, viewport } = useAppSelector(state => state.slides);
@@ -52,5 +56,17 @@ export function PlacementFields({ ids }: { ids: string[] }) {
           if (!live) dispatch(editScene(edit));
         }} />;
     })}
+    {animating && ids.length === 1 && items[0] && <>
+      <span className="col-span-2 text-control-muted">{STRINGS.animation.stretchContent}</span>
+      {[STRINGS.animation.scaleX, STRINGS.animation.scaleY].map((label, i) =>
+        <NumberField key={label} label={label} icon={i ? STRINGS.animation.y : STRINGS.animation.x}
+          unit={STRINGS.properties.percent} min={0.01} max={10000}
+          value={100 * (items[0].stretch?.[i] ?? 1)} onChange={(value, preview) => {
+            const stretch: [number, number] = [...(items[0].stretch ?? [1, 1])];
+            stretch[i] = value / 100;
+            if (preview) dispatch(previewField({ id, path: "stretch", value: stretch }));
+            else change(id, { stretch });
+          }} />)}
+    </>}
   </div>;
 }

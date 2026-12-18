@@ -8,7 +8,7 @@ import type { Scene } from "../../api/scene";
 import { slidePose, slideTransition } from "./slide-transition";
 import { sceneItems } from "../../views/Editor/layout";
 
-type Sheets = { link?: string; before?: Scene; current: Scene; index: number; owner: string };
+type Sheets = { base: Scene; link?: string; before?: Scene; current: Scene; index: number; owner: string };
 export function useSheets() {
   const dispatch = useAppDispatch();
   const owner = useAppSelector(selectOwner);
@@ -30,7 +30,7 @@ export function useSheets() {
     if (route) {
       const { from } = route;
       sample(base, { owner: from, index: data.sequences[from]?.length ?? 0 }, 1, {})
-        .then(current => { if (active) setSheets({ current, owner, index, link }); })
+        .then(current => { if (active) setSheets({ base, current, owner, index, link }); })
         .catch(error => { if (active) console.error(error); });
       return () => { active = false; };
     }
@@ -40,17 +40,17 @@ export function useSheets() {
     Promise.all([at(index), index ? at(index - 1) : undefined])
       .then(([current, before]) => {
         if (!active) return;
-        setSheets({ before, current, index, owner });
+        setSheets({ base, before, current, index, owner });
       }).catch(error => { if (active) console.error(error); });
     return () => { active = false; };
   }, [dispatch, base, owner, index, enabled, positions, pending, route, link, data.sequences]);
 
   // A destination pose becomes editable only after playback finishes.
   useLayoutEffect(() => {
-    if (!sheets?.link && !link && !sampling && !pending && sheets?.index === index && sheets.owner === owner) {
+    if (sheets?.base === base && !sheets.link && !link && !sampling && !pending && sheets.index === index && sheets.owner === owner) {
       dispatch(restoreScene({ ...sheets.current, alignment: undefined }));
     }
-  }, [dispatch, sheets, index, owner, pending, sampling, link]);
+  }, [dispatch, sheets, base, index, owner, pending, sampling, link]);
 
   // The older shadow is visual only. Never hold up edits or playback for it.
   useEffect(() => {

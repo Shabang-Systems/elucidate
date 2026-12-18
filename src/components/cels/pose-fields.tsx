@@ -10,27 +10,12 @@ export function PoseFields({ id }: { id: string }) {
   const item = useAppSelector(state => state.slides.objects[id]);
   const { change } = useCel();
   const content = item.content;
-  const text = content.kind === "text";
-  const lines = text ? content.text.split("\n") : [];
-  const heading = <h2 className="flex items-center gap-1.5 font-semibold">
-    {STRINGS.editor.text}
-  </h2>;
+  const lines = content.kind === "text" ? content.text.split("\n") : [];
+  if (lines.length < 2 && content.kind !== "path") return null;
   return <section className="grid gap-2" aria-label={s.properties}>
-    <details>
-      <summary className="cursor-pointer">{s.stretchContent}</summary>
-      {[s.scaleX, s.scaleY].map((label, i) => <div key={label} className="mt-1 grid grid-cols-2 items-center gap-1">
-        <span className="text-control-muted">{label}</span>
-        <NumberField label={label} unit={STRINGS.properties.percent} min={0.01} max={10000}
-          value={100 * (item.stretch?.[i] ?? 1)} onChange={(value, preview) => {
-            if (preview) return;
-            const stretch: [number, number] = [...(item.stretch ?? [1, 1])];
-            stretch[i] = value / 100;
-            change(id, { stretch });
-          }} />
-      </div>)}
-    </details>
-    {text && heading}
-    {lines.length > 1 && <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>
+    {lines.length > 1 && <>
+      <h2 className="font-semibold">{STRINGS.editor.text}</h2>
+      <div className="grid max-h-28 gap-1 overflow-auto">{lines.map((line, i) =>
       <div key={i} className="grid grid-cols-[minmax(0,1fr)_5rem] gap-1">
       <button aria-label={s.paragraph + " " + (i + 1)} aria-pressed={item.paragraphs?.[i] !== 0}
         className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-control"
@@ -41,7 +26,8 @@ export function PoseFields({ id }: { id: string }) {
         min={0} max={100} value={(item.paragraphs?.[i] ?? 1)*100} onChange={(n, preview) => {
           if (!preview) change(id, { paragraphs: lines.map((_, j) => i === j ? n/100 : item.paragraphs?.[j] ?? 1) });
         }} />
-      </div>)}</div>}
+      </div>)}</div>
+    </>}
     {content.kind === "path" && <details>
       <summary className="cursor-pointer">{STRINGS.editor.anchor} · {content.nodes.length}</summary>
       <div className="grid max-h-44 grid-cols-2 gap-1 overflow-auto py-1">{content.nodes.map((node, i) =>

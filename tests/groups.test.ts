@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { groupCommands, selectGroups } from "../src/api/groups";
+import { groupCommands, parentSelection, selectGroups } from "../src/api/groups";
 import { editScene, emptyScene } from "../src/api/scene";
 
 test("nested groups resolve hits at the entered level and keep their original positions", () => {
@@ -92,4 +92,18 @@ test("cursor resize stretches child boxes, Shift constrains geometry, and K also
     expect(scene.objects.edge.style?.strokeWidth).toBe(mode === "scale" ? 8 : 4);
     expect(scene.objects.label.style?.typography?.size ?? 48).toBe(mode === "scale" ? 96 : 48);
   }
+});
+
+test("Animate targets nested artwork directly and steps outward through groups and frames", () => {
+  const slides = { ...structuredClone(emptyScene), viewport: { scope: "inner" } };
+  for (const id of ["frame", "a", "b", "c"]) {
+    editScene(slides, { type: "edit", payload: { type: "addObject", id, width: 80, height: 50,
+      origin: { x: 0, y: 0 }, content: { kind: "rectangle" } } });
+    if (id !== "frame") Object.assign(slides.objects[id], { frame: "frame", groups: id === "c" ? ["outer"] : ["outer", "inner"] });
+  }
+  const groups = selectGroups({ slides, studio: { enabled: true } });
+  expect(groups.expand(["a"])).toEqual(["a"]);
+  expect(parentSelection(slides, groups, ["a"])).toEqual(["a", "b"]);
+  expect(parentSelection(slides, groups, ["a", "b"])).toEqual(["a", "b", "c"]);
+  expect(parentSelection(slides, groups, ["a", "b", "c"])).toEqual(["frame"]);
 });

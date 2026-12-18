@@ -397,7 +397,7 @@ impl Scene {
     pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
         let change = match edit {
             Edit::SaveTemplate { id, name } => return self.save_template(id, name),
-            Edit::ApplyTemplate { id, name } => self.apply_template(id, name),
+            Edit::ApplyTemplate { id, name } => self.apply_template(id, name, None),
             Edit::SetDefaultTemplate { kind, name } => {
                 let library = Arc::make_mut(&mut self.library);
                 if let Some(name) = name {

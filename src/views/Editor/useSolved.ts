@@ -94,6 +94,8 @@ export function useSolved(items: Item[], placement: Preview | undefined) {
     if (!solved) return;
     return {
       widgets,
+      baseline: objects,
+      projected: next,
       items: items.map((item) => {
         const o = next[item.id];
         if (!o || o === objects[item.id]) return item;

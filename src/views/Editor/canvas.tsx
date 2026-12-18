@@ -1,8 +1,10 @@
 import { useSlideSnapshots } from "./use-slide-snapshots";
 import { SlideConnections } from "../../components/slide-connections";
-import { useSolved } from "./useSolved";
 import { useSheets } from "../../components/cels/use-sheets";
 import { Ghosts } from "../../components/cels/ghosts";
+import { Hierarchy } from "../../components/cels/hierarchy";
+import { targetMembers } from "../../components/cels/visibility";
+import { useVisibility } from "../../components/cels/use-visibility";
 import { Controls } from "../../components/cels/controls";
 import { useConnect } from "../../components/cels/use-connect";
 import { animationScopes } from "../../api/cels/timing";
@@ -28,7 +30,7 @@ import { marqueeIds } from "../../api/selection";
 import { beforeHistory, finishGesture, preview } from "../../api/history";
 import { GroupOutlines } from "../../components/group-outlines";
 import { useObjectMenu } from "./useObjectMenu";
-import { selectGroups } from "../../api/groups";
+import { groupCommands, selectGroups } from "../../api/groups";
 import { enterGroup, setSelection, editPath, hoverObject, panBy, setMarquee, zoomAt } from "../../api/slides";
 import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import Minimap from "../../components/minimap";
@@ -48,14 +50,13 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
     return () => window.removeEventListener("resize", resize);
   }, []);
   const committed = useAppSelector(selectItems);
-  const { enabled, link, slide, ghosts, progress, tool: animationTool } = useAppSelector(state => state.studio);
+  const { enabled, link, slide, ghosts, progress, positions, tool: animationTool } = useAppSelector(state => state.studio);
   const index = useAppSelector(selectIndex);
   const sheets = useSheets();
   const previewing = progress !== undefined;
-  const { onDrag, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
+  const { onDrag, solved, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
   const placing = stamping || drawing.drawing;
   const forecast = useForecast(placement);
-  const solved=useSolved(committed,placement);
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
   const stable = useMemo(() => enabled ? null : indexArtwork(committed), [enabled, committed]);
   const { snapshots, images, warming } = useSlideSnapshots(stable);
@@ -72,17 +73,30 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const groups = useAppSelector(selectGroups);
   const animation = useAppSelector(selectAnimation);
   const owner = useAppSelector(selectOwner);
+  const visibility = showControls && animationTool === "visibility";
+  const toggle = useVisibility();
   const hidden = useMemo(() => {
     const ids = new Set<string>();
     if (owner && enabled) for (const scope of animationScopes(saved.values(), owner)) {
       for (const id of hiddenObjects(animation, scope, index)) ids.add(id);
     }
+    if (!enabled) for (const page of new Set([...Object.keys(animation.sequences), ...Object.keys(animation.transitions)])) {
+      if (saved.get(page)?.kind !== "slide") continue;
+      const frames = animation.sequences[page] ?? [];
+      const at = frames.findIndex(f => f.id === positions[page]) + 1;
+      for (const id of hiddenObjects(animation, page, at)) ids.add(id);
+    }
+    for (const id of ids) {
+      const frame = saved.get(id)?.frame;
+      if (frame && saved.get(frame)?.show === false) ids.delete(id);
+    }
     return ids;
-  }, [animation, owner, index, saved, enabled]);
+  }, [animation, owner, index, saved, enabled, positions]);
   const selected = marquee ? groups.expand(marqueeIds(items, {
     x: (marquee.x - x) / zoom, y: (marquee.y - y) / zoom,
     width: marquee.width / zoom, height: marquee.height / zoom,
   })) : selection.ids;
+  const selectedGroup = enabled && groupCommands(groups, selected).ungroup;
   const highlighted = hovered ? byId.get(hovered) : undefined;
   const dragging = placement?.resizing ? undefined : placement?.source.id || undefined;
   const movingIds = dragging && !solved ? placement?.moving : undefined;
@@ -92,20 +106,6 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   } : undefined;
   const focus = useShortcutScope("canvas");
   const target = useRef<HTMLDivElement>(null);
-  const pendingDot = useRef<{ id: string; timer: number } | undefined>(undefined);
-  const cancelDot = useCallback(() => {
-    window.clearTimeout(pendingDot.current?.timer);
-    pendingDot.current = undefined;
-  }, []);
-  const deferDot = (id: string) => {
-    cancelDot();
-    pendingDot.current = { id, timer: window.setTimeout(() => {
-      pendingDot.current = undefined;
-      dispatch(setDesk({ visibilityTarget: id }));
-    }, 120) };
-  };
-  useEffect(() => cancelDot, [cancelDot, owner, index, showControls, link, placing]);
-
   const cancelled = useRef(false);
   const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
   const pending = useRef<ReturnType<typeof panBy | typeof zoomAt> | undefined>(undefined);
@@ -219,30 +219,30 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           if (id && content && (content.kind === "html" || content.kind === "math")) editSource({id,...content});
           if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
         }}
-        onPointerDownCapture={cancelDot}
-        onPointerOver={({ target, currentTarget, buttons, clientX, clientY }) => {
-          cancelDot();
+        onPointerOver={({ target, buttons }) => {
           if (link || pan || placing || buttons) return;
           if (!(target instanceof Element)) return;
-          const id = target.closest("[data-object]")?.getAttribute("data-object") ?? null;
-          const candidate = id ?? target.getAttribute("data-hidden-target");
-          if (showControls && candidate && candidate !== store.getState().studio.visibilityTarget) {
-            // The route to the dot can cross neighboring artwork in a tight stack.
-            const dot = currentTarget.querySelector("[data-show]")?.getBoundingClientRect();
-            const nearby = dot && Math.hypot(clientX - dot.x - dot.width / 2, clientY - dot.y - dot.height / 2) < 48;
-            if (!id || nearby) deferDot(candidate);
-            else dispatch(setDesk({ visibilityTarget: candidate }));
+          if (target.closest("[data-hierarchy],[data-bullet-show]")) return;
+          const id = target.getAttribute("data-group-edge") ?? target.closest("[data-object]")?.getAttribute("data-object") ?? null;
+          if (id !== hovered) {
+            if (visibility && store.getState().studio.visibilityTarget) dispatch(setDesk({ visibilityTarget: undefined }));
+            dispatch(hoverObject(id));
           }
-          if (id !== hovered) dispatch(hoverObject(id));
+        }}
+        onClick={event => {
+          if (!visibility || !(event.target instanceof Element) || event.target.closest("[data-cel-control]")) return;
+          const id = store.getState().studio.visibilityTarget ?? event.target.getAttribute("data-group-edge")
+            ?? event.target.closest("[data-object]")?.getAttribute("data-object");
+          if (!id) return;
+          const ids = targetMembers(byId, id);
+          toggle(ids, !ids.some(key => byId.get(key)?.show !== false), event.altKey);
         }}
         onPointerMove={event => {
-          if (pendingDot.current && !event.buttons) deferDot(pendingDot.current.id);
           if (!pan && tool === "pen" && !event.buttons && drawing.draft.length)
             drawing.setCursor({ x: (event.clientX - x) / zoom, y: (event.clientY - y) / zoom });
           if (stamping && !event.buttons) hover(event.clientX, event.clientY, event[SHORTCUTS.components.canvas.bypassSnap]);
         }}
         onPointerLeave={() => {
-          cancelDot();
           dispatch(hoverObject(null));
           if (stamping) clear();
           drawing.setCursor(null);
@@ -257,17 +257,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           <g style={translation} transform={`translate(${x} ${y}) scale(${zoom})`}>
             {enabled && !sheets.motion ? <>
               <Scene items={items.filter(item => item.kind === "slide")} zoom={zoom} />
-              {/* A hidden object has no painted hit area. Keep its hover target behind visible artwork. */}
-              {showControls && !link && items.map(item => item.show === false && item.parent === slide && hidden.has(item.id) &&
-                <rect key={item.id} data-hidden-target={item.id} x={item.x} y={item.y} width={item.width} height={item.height}
-                  transform={item.rotation ? `rotate(${item.rotation} ${item.x + item.width/2} ${item.y + item.height/2})` : undefined}
-                  fill="transparent" pointerEvents="all"/>)}
               <Ghosts items={items} destination={sheets.current} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts && !previewing}
                 index={sheets.displayedIndex ?? index}>
-                <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
+                <Scene hiddenTargets={!link ? hidden : undefined} items={items.filter(item => item.kind === "object")} zoom={zoom}
                   interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />
               </Ghosts>
-            </> : <Scene items={visible} peripheral={peripheral} transition={sheets.motion} zoom={enabled ? zoom : detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
+            </> : <Scene hiddenTargets={!enabled ? hidden : undefined} items={visible} peripheral={peripheral} transition={sheets.motion} zoom={enabled ? zoom : detail} interactive={!previewing && !pan && !placing && !dragging && !marquee} movingIds={movingIds} copying={placement?.copying} />}
             {spacingHint && selected.length === 1 && !placing && !dragging &&
               <SpacingOverlay id={selected[0]} items={byId} hint={spacingHint} zoom={zoom} />}
             {!pan && tool === "pen" && !drawing.draft.length && visible.map(({ id, content, x, y, width, height }) => {
@@ -288,7 +283,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 <GroupOutlines items={byId} selected={selected} hovered={hovered} moving={movingIds} />
                 {highlighted && !groups.unit.has(highlighted.id) && !selected.includes(highlighted.id) && !dragging && !marquee && <SelectionBox item={highlighted} />}
                 {selected.map(id => {
-                  if (groups.unit.has(id)) return null;
+                  if (selectedGroup || groups.unit.has(id)) return null;
                   const item = byId.get(id);
                   return item && <SelectionBox key={id} item={item} selected multiple={!!marquee || selected.length > 1}
                     moving={movingIds?.has(id) || dragging === item.parent && !!dragging} />;
@@ -313,6 +308,8 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           </g>
         </svg>
         {!enabled && <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />}
+        {!link && !pan && !placing && !editingPath && !previewing && !selection.editing && !dragging && !marquee &&
+          (!animationTool || visibility) && <Hierarchy items={byId} hovered={hovered} />}
         {marquee && (
           <div
             className="pointer-events-none absolute border border-selection-edge bg-selection-fill"

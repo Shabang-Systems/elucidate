@@ -18,7 +18,7 @@ Choose **New** on the home screen. Pick a location and name the deck **Signal**.
 
 Hold the pointer over **Send** and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The editor fits this slide in the window. The active controls change from blue to crimson.
 
-![Sparkles marks Animate. The selection arrow stays active.](../assets/controls/animate.png){ width="430" }
+![Sparkles marks Animate. The selection arrow stays active.](../assets/controls/animate.png){ width="472" }
 
 1. Click **0** on the timeline. This is the scene you drew.
 2. Press <kbd>→</kbd> once. While **1** is current, hold <kbd>Shift</kbd> and drag the circle horizontally to the right. Release the pointer, then release Shift. The move belongs to keyframe **1**.

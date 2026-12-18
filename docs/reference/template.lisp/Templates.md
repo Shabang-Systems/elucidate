@@ -12,3 +12,9 @@ A template is a complete record inside `:templates`. The editor uses the pair of
 | `:animation` | Optional [Animation](../types/Animation.md) for the slide, with string-keyed maps for embedded UUIDs |
 
 Applying a slide template keeps the target slide identity and position. Child IDs, groups and internal animation IDs are remapped. Connections to other slides stay in the surrounding deck. A text template preserves the destination's text. Use the editor to save an example before copying nested templates. Referenced media must remain in [assets](../assets/index.md).
+
+## Applying a template in Animate
+
+An object template writes property changes on the active keyframe. Earlier poses stay intact. Later keys still override those properties. A frame keeps its current children so the layout of earlier poses stays intact.
+
+A slide template uses the active keyframe as its starting pose. Existing artwork is hidden there and new artwork is introduced there or on the template’s own later builds. Template builds are inserted immediately after that keyframe. Later destination keyframes retain their IDs, timing and changes.

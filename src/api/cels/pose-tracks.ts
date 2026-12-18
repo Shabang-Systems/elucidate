@@ -132,10 +132,29 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
     }
     // As in Rust, a consuming link wins over an explicit Show on its source.
     for (const m of t.morphs) {
-      if (objects[m.from] && !m.copy && m.to !== m.from) objects[m.from] = { ...objects[m.from], show: false };
-      if (objects[m.to]) objects[m.to] = { ...objects[m.to], show: true };
+      if (m.from === m.to) continue;
+      if (objects[m.from] && !m.copy) objects[m.from] = { ...objects[m.from], show: false };
+      if (objects[m.to] && t.changes[m.to]?.show !== false) objects[m.to] = { ...objects[m.to], show: true };
     }
     solveWidgets(data, scopes[at].owner, scopes[at].at, objects, raw);
   }
   return { ...base, objects, slides, alignment: undefined };
+}
+
+export function inheritVisibility(scene: Scene, visibilityGroups?: ReadonlySet<string>) {
+  const pose = { ...scene, objects: { ...scene.objects } };
+  for (const id of scene.objectOrder) {
+    const item = pose.objects[id];
+    if (!item.frame) continue;
+    const frame = pose.objects[item.frame];
+    if (!frame) continue;
+    // An exported group entrance hides the group itself. Keep each child's
+    // own visibility so a hidden sibling stays hidden when the group appears.
+    const hidden = frame.show === false && !visibilityGroups?.has(item.frame);
+    if (hidden || (frame.opacity ?? 1) !== 1) {
+      pose.objects[id] = { ...item, show: item.show !== false && !hidden,
+        opacity: (frame.opacity ?? 1) * (item.opacity ?? 1) };
+    }
+  }
+  return pose;
 }

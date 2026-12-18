@@ -75,6 +75,21 @@ impl Scene {
                         .show = false;
                 }
             }
+            Edit::ApplyTemplate { id, name } => {
+                if id != owner
+                    && self.objects.get(&id).and_then(|o| o.parent.as_deref()) != Some(owner)
+                {
+                    return Err("invalid_pose_edit");
+                }
+                next.apply_template(id, name, Some((&key, index)))?;
+                self.animation = std::mem::take(&mut next.animation);
+                for added in &next.object_order[self.object_order.len()..] {
+                    self.object_order.push(added.clone());
+                    self.objects
+                        .insert(added.clone(), next.objects[added].clone());
+                }
+                self.reflow()?;
+            }
             Edit::SetStyle { .. }
             | Edit::SetHtml { .. }
             | Edit::SetMath { .. }
@@ -97,9 +112,8 @@ impl Scene {
             _ => return Err("invalid_pose_edit"),
         }
         let step = self.animation.transitions.entry(key).or_default();
-        for (id, object) in &next.objects {
-            let previous = &old.objects[id];
-            step.record_object(id, previous, object);
+        for (id, previous) in &old.objects {
+            step.record_object(id, previous, &next.objects[id]);
         }
         if let Some(slide) = next.slides.get(owner) {
             let previous = &old.slides[owner];
