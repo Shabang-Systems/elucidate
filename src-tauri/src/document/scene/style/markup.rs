@@ -52,7 +52,9 @@ fn pairs(line: &str) -> Vec<(usize, usize, char)> {
                 if last_close[usize::from(c == '~')] > i + 1 {
                     literal = Some(c);
                 }
-            } else if !stack.iter().any(|&(m, _)| m == c) {
+            } else {
+                // A fresh opener supersedes a stray one, e.g. /usr/bin/env /here/.
+                stack.retain(|&(mark, _)| mark != c);
                 stack.push((c, i));
             }
         }

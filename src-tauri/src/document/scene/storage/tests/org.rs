@@ -110,6 +110,33 @@ fn org_emphasis_and_layout_colors_can_be_edited_independently() {
 }
 
 #[test]
+fn comments_and_unpaired_openers_leave_later_emphasis_intact() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Tools\n** Text\n  # /draft/ *only*\n/usr/bin/env /here/\n#+caption: *private*\n*unfinished *bold /both/*",
+    );
+    assert_eq!(f.0.issue, None);
+    let scene = &f.0.history.current().scene;
+    let obj = &scene.objects[&scene.object_order[0]];
+    assert_eq!(
+        json!(obj)["content"]["text"],
+        "/usr/bin/env here\n*unfinished bold both"
+    );
+    assert_eq!(
+        json!(obj)["style"]["typography"]["runs"],
+        json!([
+            {"start":13,"end":17,"italic":true},
+            {"start":30,"end":35,"bold":true},
+            {"start":35,"end":39,"bold":true,"italic":true}
+        ])
+    );
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    assert_eq!(loaded.history.current().scene, *scene);
+}
+
+#[test]
 fn paths_identifiers_and_unmatched_markers_remain_literal() {
     let source = "a_b_c https://host/a/b /usr/bin/env #tag 2 * 3 + 4 = 10 ~*code*~ *unterminated";
     let (text, runs) = style::markup::decode(source);

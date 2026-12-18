@@ -54,7 +54,7 @@ Write emphasis within a line. The same syntax works in paragraphs, explicit text
 
 Start and end on word boundaries. Keep the markers against the text. Nested spans combine their styles. The word “both” in the example is bold and italic. A marker inside a word, as in `file_name_here`, stays literal.
 
-Paired code and verbatim markers protect their contents. For example, `~*example*~` keeps the stars visible. An unmatched opener leaves later formatting intact. In `=x *bold*`, only “bold” is bold.
+Paired code and verbatim markers protect their contents. For example, `~*example*~` keeps the stars visible. An unmatched opener leaves later formatting intact. In `=x *bold*`, only “bold” is bold. In `/usr/bin/env /here/`, the path stays literal and only “here” is italic.
 
 To show the markers themselves, prefix the line with a comma, as in `,Show *stars*`. In a list, put the comma after the bullet and space. The editor adds escapes automatically for literal text.
 
