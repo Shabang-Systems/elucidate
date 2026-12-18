@@ -1,3 +1,4 @@
+import { skipInlineImage } from "./pdf-inline-image";
 import { decodePDFRawStream, mergeUint8Arrays, PDFArray, PDFDocument, PDFObjectParser, PDFRawStream } from "../../vendor/export/pdf-lib.mjs";
 import { readAsset } from "../api/media/assets";
 import type { pdfPages } from "../api/media/pdf";
@@ -41,7 +42,7 @@ export function moveTextStream(doc: PDFDocument, page: number, moves: (Move | un
       let op = "";
       while (!bytes.done() && /[a-zA-Z0-9*'"]/.test(String.fromCharCode(bytes.peek())))
         op += String.fromCharCode(bytes.next());
-      if (op === "BI") return;
+      if (op === "BI" && (ends.length || !skipInlineImage(parser, data))) return;
       const nextLine = op === "'" || op === '"';
       if (op === "Tj" || op === "TJ" || nextLine) {
         const move = moves[paint++];

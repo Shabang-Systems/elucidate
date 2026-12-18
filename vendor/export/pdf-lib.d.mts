@@ -15,7 +15,7 @@ export class PDFArray extends PDFObject {
 export function decodePDFRawStream(stream: PDFRawStream): { decode(): Uint8Array };
 export class PDFObjectParser {
   static forBytes(data: Uint8Array, context: PDFContext): PDFObjectParser;
-  bytes: { offset(): number; done(): boolean; peek(): number; next(): number };
+  bytes: { moveTo(offset: number): void; offset(): number; done(): boolean; peek(): number; next(): number };
   skipWhitespaceAndComments(): void;
   parseObject(): PDFObject;
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { PDFDocument, PDFName } from "../vendor/export/pdf-lib.mjs";
+import { PDFDocument, PDFName, PDFObjectParser } from "../vendor/export/pdf-lib.mjs";
+import { skipInlineImage } from "../src/player/pdf-inline-image";
 import { moveTextStream } from "../src/player/pdf-text-moves";
 
 const shift = { x: -4, y: 1.5, em: 16, rise: 2 };
@@ -48,7 +49,7 @@ test("quoted text applies spacing and breaks before the temporary offset", async
   expect(result).toContain("2.0000000000 Ts (three)Tj ET");
 });
 
-test("unsafe move operands and inline image data require the normal renderer", async () => {
+test("unsafe move operands and malformed inline images require the normal renderer", async () => {
   for (const body of ["BT (one)Tj 1 (two)Tj ET", "BI /W 1 /H 1 ID abc EI BT (one)Tj (two)Tj ET"]) {
     const doc = await textDocument(body);
     expect(moveTextStream(doc, 0, [shift, undefined])).toBeUndefined();
@@ -56,4 +57,31 @@ test("unsafe move operands and inline image data require the normal renderer", a
   }
   const doc = await textDocument("BT (one)Tj ET");
   for (const em of [0, NaN, 1e-30]) expect(moveTextStream(doc, 0, [{ ...shift, em }])).toBeUndefined();
+});
+
+test("inline pixels cannot introduce text operators or end the image early", async () => {
+  const pixels = " EI BT (fake) Tj ET ";
+  const image = `BI /W ${pixels.length} /H 1 /BPC 8 /CS /G ID ${pixels} EI`;
+  const doc = await textDocument(`BT (first) Tj ET q ${image} Q BT (second) Tj ET`);
+  const moved = moveTextStream(doc, 0, [undefined, shift]);
+  expect(new TextDecoder().decode(moved)).toContain(`(first) Tj ET q ${image} Q BT
+[250.0000000000] TJ 3.5000000000 Ts
+ (second) Tj`);
+});
+
+test("inline image boundaries respect row padding, masks and outer filters", async () => {
+  const doc = await PDFDocument.create();
+  for (const body of [
+    "/Width 1 /Height 2 /BitsPerComponent 2 /ColorSpace /DeviceGray ID ab",
+    "/W 9 /H 2 /IM true ID\r\n ab ",
+    "/W 1 /H 1 /CS /RGB /BPC 8 ID abc",
+    "/W 1 /H 1 /F [/ASCII85Decode /FlateDecode] ID EI~>",
+    "/W 1 /H 1 /F /AHx ID F0>",
+    "/W 1 /H 1 /F /RL ID \x01\x80a\xffb\x80",
+  ]) {
+    const data = Uint8Array.from(body + "\nEI Q", c => c.charCodeAt(0));
+    const parser = PDFObjectParser.forBytes(data, doc.context);
+    expect(skipInlineImage(parser, data)).toBe(true);
+    expect(parser.bytes.offset()).toBe(data.length - 2);
+  }
 });
