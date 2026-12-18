@@ -1233,8 +1233,22 @@ test("motion and emphasis share one click in either effect order", () => {
       const data = structuredClone(emptyAnimation);
       const addresses = { s: { part: "one", shape: "", effects: builds(data, slide, xml) } };
       const edited = structuredClone(data);
-      edited.transitions[data.sequences.s[0].id].changes["9"].timing!.duration = 2;
-      expect(timingEdits(data, edited, addresses)).toBeUndefined();
+      const timing = edited.transitions[data.sequences.s[0].id].changes["9"].timing!;
+      timing.duration = 2;
+      if (timing.hue !== undefined) timing.hue = -92;
+      if (timing.temporaryOpacity !== undefined) timing.temporaryOpacity = 0;
+      if (timing.blinks) timing.blinks = 8;
+      const revisions = timingEdits(data, edited, addresses)!.get("one")!;
+      expect(revisions.effects.size).toBe(2);
+      expect(writeTiming(xml, revisions)).toBe(true);
+      const restored = structuredClone(emptyAnimation);
+      builds(restored, slide, xml);
+      expect(restored.transitions[restored.sequences.s[0].id].changes).toEqual(edited.transitions[data.sequences.s[0].id].changes);
+      const commands = Array.from(xml.getElementsByTagNameNS("*", "cBhvr"));
+      for (const command of commands) {
+        const blink = command.getElementsByTagNameNS("*", "attrName")[0]?.textContent === "style.visibility";
+        expect(command.getElementsByTagNameNS("*", "cTn")[0].getAttribute("dur")).toBe(blink ? "250" : "2000");
+      }
       const output = nativeBuilds(data, "s", initial);
       expect(output).toHaveLength(1);
       expect(output?.[0].effects).toHaveLength(2);
@@ -1242,6 +1256,34 @@ test("motion and emphasis share one click in either effect order", () => {
       expect(output?.[0].effects[1]).toEqual(motion);
     }
   }
+});
+
+test("an editable opacity preset retimes both native commands and retains its repeat and reversal", () => {
+  const slide = page("s", ["9"]);
+  const xml = node("sld");
+  const marker = { target: "9", period: 250, temporaryOpacity: .5, cycles: 2, autoReverse: true };
+  writeBuilds(xml, [{ automatic: false, delay: 0, effects: [marker] }], new Map([["9", 9]]));
+  const data = structuredClone(emptyAnimation);
+  const effects = builds(data, slide, xml);
+  const next = structuredClone(data);
+  const timing = next.transitions[next.sequences.s[0].id].changes["9"].timing!;
+  expect(timing).toMatchObject({ duration: 1, cycles: 2, autoReverse: true });
+  timing.duration = 2;
+  timing.temporaryOpacity = .25;
+  const edits = timingEdits(data, next, { s: { part: "slide", shape: "", effects } })!.get("slide")!;
+  expect(writeTiming(xml, edits)).toBe(true);
+  expect(xml.getElementsByTagNameNS("*", "animEffect")[0].getAttribute("prLst")).toBe("opacity: 0.25");
+  const reopened = structuredClone(emptyAnimation);
+  builds(reopened, slide, xml);
+  expect(nativeBuilds(reopened, "s")![0].effects).toEqual([{ ...marker, period: 500, temporaryOpacity: .25 }]);
+
+  const commands = Array.from(xml.getElementsByTagNameNS("*", "cBhvr"), b => b.getElementsByTagNameNS("*", "cTn")[0]);
+  commands[1].setAttribute("dur", "800");
+  expect(writeTiming(xml, edits)).toBe(false);
+  expect(commands.map(c => c.getAttribute("dur"))).toEqual(["500", "800"]);
+  commands[1].setAttribute("dur", "500");
+  commands[1].append(node("stCondLst", {}, node("cond", { delay: "200" })));
+  expect(writeTiming(xml, edits)).toBe(false);
 });
 
 test("a motion path keeps its original reference after consecutive growth clicks", () => {

@@ -1,6 +1,6 @@
 import { writeFilter } from "../api/import/write-filter";
 import { movementPresets, zoomPresets, flightPresets } from "../api/import/powerpoint-motion";
-import { paintChannels } from "../api/import/emphasis";
+import { paintChannels, writeHue, writeOpacity } from "../api/import/emphasis";
 import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
 import { legDuration, writeCycles } from "../api/import/write-clock";
@@ -253,11 +253,11 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       }
       if (effect.hue !== undefined) {
         clock.setAttribute("presetClass", "emph");
-        clock.setAttribute("presetID", effect.hue === 120 ? "21" : effect.hue === -120 ? "22" : "23");
         for (const channel of [paintChannels[2], paintChannels[0], paintChannels[1]]) {
           const command = colorCommand(commands, next++, id, effect.period, channel, "hsl");
-          add(add(command, "by"), "hsl", { h: Math.round(effect.hue * 60000), s: 0, l: 0 });
+          add(add(command, "by"), "hsl", { s: 0, l: 0 });
         }
+        if (!writeHue(clock, effect.hue)) throw new Error("invalid_animation_color");
         setAttributeValue(commands, next++, id, effect.period, "fill.type", "solid", true);
         continue;
       }
@@ -276,7 +276,8 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
           clock.setAttribute("presetID", "9");
           clock.removeAttribute("fill");
           setAttributeValue(commands, next++, id, effect.period, "style.opacity", effect.temporaryOpacity, false);
-          const filter = add(commands, "animEffect", { filter: "image", prLst: "opacity: " + effect.temporaryOpacity });
+          const filter = add(commands, "animEffect", { filter: "image" });
+          if (!writeOpacity(clock, effect.temporaryOpacity)) throw new Error("invalid_animation_opacity");
           behaviorFor(filter, next++, id, effect.period, "remove").behavior.setAttribute("rctx", "IE");
         } else throw new Error("invalid_animation_color");
         continue;

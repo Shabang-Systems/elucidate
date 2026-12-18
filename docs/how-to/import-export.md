@@ -81,6 +81,8 @@ For selectable PDF text, use **Carlito**. You can select and copy regular, bold,
 
 To emphasize a moving object on the same click, add an emphasis marker to its movement keyframe. For a native PPTX build, use linear or smooth motion. Blink, temporary opacity and hue changes share the movement timing.
 
+When editing an imported build, click its emphasis marker to change the blink count, opacity or hue. Adjust **Duration** there to retime the movement and emphasis together. Export to PPTX with **Export each keyframe** off. For synchronized commands, Elucidate updates the existing effects in the original slide. Commands with different internal delays or durations can require rebuilding the presentation.
+
 A standalone page number can remain a live PPTX field when its route number matches the physical page. If a branch or expanded build gives the page a different number, generated slides keep the displayed number as editable text.
 
 ## Use the HTML player on two displays

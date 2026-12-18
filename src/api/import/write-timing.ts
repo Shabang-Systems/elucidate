@@ -1,15 +1,23 @@
+import { writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
-import { legDuration, writeCycles } from "./write-clock";
+import { legDuration, writeCycles, writePeriod } from "./write-clock";
 import { setSlideEffect } from "../cels/slide-effect";
 import type { Scene } from "../scene";
 import { morphOption, writePageEffect, type PageEffect } from "./write-page-effect";
 import { filterRevision, writeFilter, type VisibilityFilter } from "./write-filter";
-import type { Animation, SlideLink, Timing } from "../animation";
+import type { Animation, Change, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
 import { equivalent } from "../equivalent";
 import { child, first, timingNamespace } from "./xml";
 
-type EffectEdit = { visibility?: VisibilityFilter; automatic?: boolean; delay?: number; timing?: Timing };
+type EffectEdit = {
+  visibility?: VisibilityFilter;
+  automatic?: boolean;
+  delay?: number;
+  timing?: Timing;
+  hue?: number;
+  opacity?: number;
+};
 const transitionFields = ["dir", "orient", "spokes"] as const;
 type SlideEdit = {
   morph?: PageEffect["morph"];
@@ -98,13 +106,11 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       for (const { node, targets, spin } of effects) {
         const patch: EffectEdit = {};
         if (node === effects[0].node && frame.automatic !== update.automatic) patch.automatic = update.automatic;
-        const source = step.changes[targets[0]];
+        // Multiple XML effects may share a single object clock. Compare each
+        // one against the untouched source, even after projecting its sibling.
+        const source: Change | undefined = original.transitions[frame.id]?.changes[targets[0]];
         const field = spin && source?.rotationTiming ? "rotationTiming" : "timing";
         const timing = target.changes[targets[0]]?.[field];
-        // A shared marker edit must rebuild both XML nodes. Patching only
-        // the first would leave the companion effect on its old clock.
-        if (field === "timing" && source?.timing && (emphasisKind(source.timing) || emphasisKind(timing)) &&
-            !equivalent(timing, source.timing) && Object.keys(source).length > 1) return;
         const delay = update.delay + (timing?.offset ?? 0);
         if (delay !== frame.delay + (source?.[field]?.offset ?? 0)) patch.delay = delay;
         if (source?.[field] && timing && source[field].offset !== timing.offset) {
@@ -115,7 +121,7 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
             if (timing.offset === undefined) delete change[field].offset;
           }
         }
-        const revision = !spin && filterRevision(source, target.changes[targets[0]]);
+        const revision = !spin && filterRevision(step.changes[targets[0]], target.changes[targets[0]]);
         if (revision) {
           for (const key of targets) {
             if (!equivalent(revision, filterRevision(step.changes[key], target.changes[key]))) return;
@@ -123,19 +129,17 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
           }
           patch.visibility = revision.visibility;
         }
-        if (timing?.blinks && timing.duration && !equivalent(timing, step.changes[targets[0]]?.timing)) {
-          if (timing.ease !== "linear" || timing.curve || !Number.isInteger(timing.blinks)) return;
-          for (const key of targets) {
-            if (!step.changes[key]?.[field]?.blinks) return;
-            step.changes[key][field] = timing;
-          }
-          patch.timing = timing;
-        }
-        if (timing?.duration && (source?.stretch || source?.motion || source?.[field]?.spin) &&
-            !equivalent(timing, source[field])) {
+        const prior = source?.[field];
+        const marker = emphasisKind(prior);
+        if (timing?.duration && prior && (marker || source.stretch || source.motion || prior.spin || prior.rgb) &&
+            !equivalent({ ...timing, offset: undefined }, { ...prior, offset: undefined })) {
           if (timing.ease !== "linear" && timing.ease !== "smooth") return;
+          if (timing.curve || marker !== emphasisKind(timing) || prior.spin !== timing.spin || prior.rgb !== timing.rgb) return;
+          if (marker === "blinks" && !Number.isInteger(timing.blinks)) return;
+          if (timing.hue !== prior.hue) patch.hue = timing.hue;
+          if (timing.temporaryOpacity !== prior.temporaryOpacity) patch.opacity = timing.temporaryOpacity;
           // A different resting pose can change later relative transforms.
-          if (!!timing.autoReverse !== !!source[field]?.autoReverse && frames.slice(index+1).some(
+          if (!!timing.autoReverse !== !!prior.autoReverse && frames.slice(index+1).some(
             later => targets.some(key => projected.transitions[later.id]?.changes[key]))) return;
           for (const key of targets) {
             if (!step.changes[key]?.[field] || !equivalent(target.changes[key]?.[field], timing)) return;
@@ -219,7 +223,7 @@ export function writeTiming(root: Element, edit: SlideEdit) {
   }
   let next = 1;
   for (const id of nodes.keys()) next = Math.max(next, Number(id) + 1);
-  for (const [key, { automatic, delay, timing, visibility }] of edit.effects) {
+  for (const [key, { automatic, delay, timing, visibility, hue, opacity }] of edit.effects) {
     const node = nodes.get(key);
     if (!node) return false;
     if (automatic !== undefined) {
@@ -237,23 +241,25 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       if (!writeFilter(node, visibility, next++)) return false;
       writeCycles(node, visibility);
     }
-    if (timing?.blinks && timing.duration) {
-      const cycle = child(first(node, "cBhvr"), "cTn");
-      const period = milliseconds(timing.duration / timing.blinks);
-      if (!cycle || node.getAttribute("presetID") !== "35" || period === "0") return false;
+    if (!timing) continue;
+    const preset = node.getAttribute("presetClass") === "emph" ? node.getAttribute("presetID") : null;
+    if (preset === "35" && timing.blinks && timing.duration) {
+      const period = Math.round(1000 * timing.duration / timing.blinks);
+      if (!writePeriod(node, period)) return false;
       node.setAttribute("repeatCount", String(timing.blinks * 1000));
-      cycle.setAttribute("dur", period);
-    } else if (timing) {
-      const behaviors = node.getElementsByTagNameNS("*", "cBhvr");
-      const clock = child(behaviors[0], "cTn");
-      if (behaviors.length !== 1 || !clock || node.hasAttribute("dur") ||
-          !["animMotion", "animRot", "animScale"].some(tag => first(node, tag))) return false;
-      writeCycles(node, timing);
-      const [a,b] = timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : [0,0];
-      node.setAttribute("accel", String(Math.round(a * 100000)));
-      node.setAttribute("decel", String(Math.round(b * 100000)));
-      clock.setAttribute("dur", String(legDuration(timing)));
+      continue;
     }
+    const paint = timing.rgb || timing.hue !== undefined;
+    const opacityEffect = preset === "9" && timing.temporaryOpacity !== undefined;
+    const transform = ["animMotion", "animRot", "animScale"].some(tag => first(node, tag));
+    if (!transform && !opacityEffect && !(paint && first(node, "animClr"))) return false;
+    if (!writePeriod(node, legDuration(timing), !transform)) return false;
+    if (!transform && hue !== undefined && !writeHue(node, hue)) return false;
+    if (opacityEffect && opacity !== undefined && !writeOpacity(node, opacity)) return false;
+    writeCycles(node, timing);
+    const [a,b] = timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : [0,0];
+    node.setAttribute("accel", String(Math.round(a * 100000)));
+    node.setAttribute("decel", String(Math.round(b * 100000)));
   }
   return true;
 }
