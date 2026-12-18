@@ -60,6 +60,14 @@ export function TypographyFields({ children, mixed, value, update, clearPreview 
           {s.bullets[bullet]}
         </>} />
       {!mixed.has("bullet") && value.bullet && value.bullet !== "none" && <>
+        <span className="font-medium">{s.bulletFont}</span>
+        <FontMenu marker value={value.bulletFont ?? ""} mixed={mixed.has("bulletFont")} onCancel={clearPreview}
+          onPreview={bulletFont => update({ bulletFont }, true)} onChange={bulletFont => update({ bulletFont })} />
+        <span className="font-medium">{s.bulletAlign}</span>
+        <Segments label={s.bulletAlign} value={value.bulletAlign ?? "auto"} mixed={mixed.has("bulletAlign")}
+          onChange={bulletAlign => update({ bulletAlign })} options={{
+            auto: [s.autoAlign, s.autoAlign], start: [s.left, <AlignLeft size={14} />], end: [s.right, <AlignRight size={14} />],
+          }} />
         <span className="flex items-center justify-between gap-1 font-medium">{s.bulletGap}</span>
         <NumberField label={s.bulletGap} unit={s.pixels} min={0} max={1024} onCancel={clearPreview}
           mixed={mixed.has("bulletGap")} value={value.bulletGap ?? value.size / 2}

@@ -33,7 +33,7 @@ export async function decodeSelection(json: string) {
   // Leave literal filenames in text and HTML alone.
   return JSON.parse(JSON.stringify(scene), (key,value) => {
     if (key === "pdf" || key === "src") return paths.get(value) ?? value;
-    if (key === "font" && typeof value === "string") {
+    if ((key === "font" || key === "bulletFont") && typeof value === "string") {
       const asset = fontAsset(value);
       if (asset) return "font:" + asset.paths.map(src => paths.get(src) ?? src).join(",") + "#" + asset.name;
       if (!value.startsWith("pdf:")) return value;

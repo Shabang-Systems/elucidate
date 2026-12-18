@@ -70,9 +70,10 @@ export function renderRuns(parent: HTMLElement, text: string, type: Typography, 
 
 // DOM ranges locate glyphs, while animated text and PDF place line boxes.
 // Lay out a sample of each face alongside the paragraph before reading either.
-export function lineProbe(parent: HTMLElement, style?: CSSStyleDeclaration) {
+export function lineProbe(parent: HTMLElement, style?: CSSStyleDeclaration | CSSProperties) {
   const sample = document.createElement("div");
-  if (style) sample.style.cssText = style.cssText;
+  if (style && "cssText" in style) sample.style.cssText = style.cssText;
+  else if (style) Object.assign(sample.style, style);
   sample.style.position = "absolute";
   sample.style.top = "0";
   sample.style.whiteSpace = "pre";

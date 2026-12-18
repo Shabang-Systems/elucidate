@@ -7,7 +7,8 @@ import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
-import { readBullet } from "./list";
+import { listRows } from "../list";
+import { markerOffset, paragraphStyle, readBullet } from "./list";
 import { equation } from "../media/math";
 import { latex } from "./equation";
 
@@ -45,9 +46,10 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   if (!body) return;
   const paragraphs = Array.from(body.children).filter(n => n.localName === "p");
   const p = paragraphs[0];
-  const defaults = chain.map(n => first(n,"lvl1pPr"));
-  const para = [child(p,"pPr"),...defaults];
-  const runs = [Array.from(p?.getElementsByTagNameNS("*","rPr") ?? []).find(n => n.namespaceURI === p.namespaceURI),...para.map(n => child(n,"defRPr")), ...cellStyles];
+  const initial = paragraphStyle(p, chain);
+  const para = initial.cascade;
+  const firstRun = Array.from(p?.children ?? []).find(n => n.localName === "r" || n.localName === "fld");
+  const runs = [child(firstRun, "rPr"), ...initial.defaults, ...cellStyles];
   const bodyProps = chain.map(n => first(n,"bodyPr"));
   const cell = child(chain[0], "tcPr");
   const inset = (key:string, fallback:number) => Number(cell?.getAttribute("mar"+key[0].toUpperCase()) ?? attr(bodyProps,key) ?? fallback)*scale;
@@ -74,10 +76,25 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",
     vertical: anchor === "ctr" ? "middle" : anchor === "b" ? "bottom" : "top",
     lineHeight: Math.min(500, Math.max(50, lineHeight)),
-    bullet: readBullet(para[0]),
+    bullet: readBullet(...para),
   };
-  if (type.bullet !== "none" && para[0]?.hasAttribute("indent")) {
-    type.bulletGap = Math.max(0, Math.min(1024, -num(para[0], "indent") * scale - size));
+  if (type.bullet !== "none") {
+    type.bulletAlign = "start";
+    const source = para.find(node => child(node, "buFont") || child(node, "buFontTx"));
+    const family = child(source, "buFont")?.getAttribute("typeface");
+    if (family && !family.startsWith("+")) {
+      type.bulletFont = palette.fonts.get(family.toLowerCase()) ?? portableFont(family);
+    }
+  }
+  const indent = attr(para, "indent");
+  if (type.bullet && type.bullet !== "none" && indent != null && Number.isFinite(Number(indent))) {
+    const hanging = -Number(indent) * scale;
+    const gutter = Number(attr(para, "marL")) * scale / (initial.depth + 1);
+    const offset = gutter - hanging;
+    if (Math.abs(offset) > .01 && Math.abs(offset - markerOffset(type, listRows("", type.bullet)[0].marker)) < 1) {
+      type.bulletAlign = "end";
+    }
+    type.bulletGap = Math.max(0, Math.min(1024, (type.bulletAlign === "end" ? gutter : hanging) - size));
   }
   const area = {x:box.x+l,y:box.y+t,width,height};
   if (first(body,"oMath")) {
@@ -122,14 +139,15 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const marks: TextRun[] = [];
   for (const [i, paragraph] of paragraphs.entries()) {
     if (i) text += "\n";
-    if (type.bullet !== "none") text += "\t".repeat(Math.max(0, Math.min(8, num(child(paragraph, "pPr"), "lvl"))));
+    const row = i ? paragraphStyle(paragraph, chain) : initial;
+    if (type.bullet !== "none") text += "\t".repeat(row.depth);
     for (const run of paragraph.children) {
       if (run.localName === "br") text += "\n";
       const start = text.length;
       text += run.getAttribute("type") === "slidenum" ? pageField : child(run,"t")?.textContent ?? "";
       if (text.length === start) continue;
       const props = child(run,"rPr");
-      const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
+      const inherited = [props, ...row.defaults, ...cellStyles];
       const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
       const currentFont = readFont(inherited, theme, palette);

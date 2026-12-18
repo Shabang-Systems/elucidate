@@ -14,7 +14,9 @@ Click to place and type. Automatic growth ends on the first manual resize. Click
 | Horizontal and vertical alignment | Text placement within the box |
 | Case | Original, small caps, uppercase or lowercase |
 | Bullet style | None, Disc, Ring, Square, Dash, Diamond or Numbered |
-| Bullet gap | Space between the marker column and text. Numbers start at the left margin. When a level reaches 10, numbers align by their periods. |
+| Bullet font | Choose a marker font or **Match text** to follow the text box’s font and face. |
+| Bullet alignment | Left or right within the marker column. **Auto** aligns symbols right and numbers left. When a level reaches 10, all numbers align by their periods. |
+| Bullet gap | Horizontal space between the marker column and text. |
 | Fill · Stroke · Box | Letter interiors · outlines · text box background |
 
 Selected words accept bold, italic, underline and strikethrough. Select a word and choose **Case** to change its appearance without rewriting its letters. At the caret, case and formatting shortcuts affect subsequent typing. Press Escape to leave text editing and apply a case to the entire box.

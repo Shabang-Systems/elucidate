@@ -23,7 +23,7 @@ export class Drawing {
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
     private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element,
-    private inherited = false) {}
+    private inherited = false, private defaultTextStyle?: Element) {}
 
   // IDs and relationships belong to one XML part. Shared artwork can
   // match across slides but cannot claim a slide animation target.
@@ -31,7 +31,7 @@ export class Drawing {
     const tree = first(source, "spTree");
     if (!tree) return [];
     const background = new Drawing(this.theme, this.master, this.layout, this.palette,
-      this.pictures, links, this.slide, this.tableStyles, true);
+      this.pictures, links, this.slide, this.tableStyles, true, this.defaultTextStyle);
     const layers = await background.layers(tree, matrix);
     for (const [i, layer] of layers.entries()) this.identities.set(layer.id, part + ":" + i);
     return layers;
@@ -53,6 +53,11 @@ export class Drawing {
       if (this.inherited && node.localName !== "grpSp" && first(node,"ph")) continue;
       const id = meta.getAttribute("id")!;
       const chain = placeholderChain(node, this.layout, this.master);
+      if (!first(node, "ph")) {
+        const other = child(child(this.master, "txStyles"), "otherStyle");
+        if (other) chain.push(other);
+      }
+      if (this.defaultTextStyle) chain.push(this.defaultTextStyle);
       const xfrm = grid ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
       const off = child(xfrm,"off"), ext = child(xfrm,"ext");
       const x = num(off,"x"), y = num(off,"y"), w = num(ext,"cx"), h = num(ext,"cy");

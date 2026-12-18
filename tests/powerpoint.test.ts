@@ -724,15 +724,32 @@ test("native slide transitions span split builds, share Morph identities and adv
   }
 });
 
-import { readBullet, writeBullet } from "../src/api/import/list";
+import { paragraphStyle, readBullet, writeBullet } from "../src/api/import/list";
+
+test("nested paragraphs inherit their own master level unless explicitly suppressed", () => {
+  const master = node("bodyStyle", {}, node("lvl1pPr", {}, node("buAutoNum")),
+    node("lvl2pPr", {}, node("buChar", { char: "•" }), node("defRPr", { sz: "2800" })));
+  const local = node("sp", {}, node("txBody", {}, node("lstStyle", {},
+    node("lvl2pPr", {}, node("defRPr", { i: "1" })))));
+  const sources = [local, master];
+  const nested = paragraphStyle(node("p", {}, node("pPr", { lvl: "1" })), sources);
+  expect(nested.depth).toBe(1);
+  expect(nested.defaults[1]?.getAttribute("i")).toBe("1");
+  expect(nested.defaults[3]?.getAttribute("sz")).toBe("2800");
+  expect(readBullet(...nested.cascade)).toBe("disc");
+  expect(readBullet(...paragraphStyle(node("p"), sources).cascade)).toBe("number");
+  const plain = node("p", {}, node("pPr", {}, node("buNone")));
+  expect(readBullet(...paragraphStyle(plain, sources).cascade)).toBe("none");
+});
 
 test("native list paragraphs preserve every marker and hanging indent in slide units", () => {
   for (const bullet of ["number", "disc", "ring", "diamond", "square", "dash"] as const) {
     const p = node("p");
-    const type = { ...defaultType, size: 34, bulletGap: 18, bullet };
+    const type = { ...defaultType, size: 34, bulletGap: 18, bulletFont: "Arial", bullet };
     writeBullet(p, 1, { type, fill: "#123456", scale: .5 });
     const props = p.children[0];
     expect(readBullet(props)).toBe(bullet);
+    expect(props.children[0].getAttribute("typeface")).toBe("Arial");
     expect(props.getAttribute("lvl")).toBe("1");
     expect(props.getAttribute("marL")).toBe("208");
     expect(props.getAttribute("indent")).toBe("-104");

@@ -8,6 +8,7 @@ const positions = { start: layout.start, center: layout.center, end: layout.end 
 export const choices: Record<string, Record<string,string>> = {
   "style.startCap": type.caps, "style.endCap": type.caps,
   "style.typography.face": type.faces, "style.typography.bullet": type.bullets,
+  "style.typography.bulletAlign": { auto: type.autoAlign, start: type.left, end: type.right },
   "style.typography.align": { left: type.left, center: type.center, right: type.right },
   "style.typography.vertical": { top: type.top, middle: type.middle, bottom: type.bottom },
   "style.typography.casing": type.cases,

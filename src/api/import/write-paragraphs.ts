@@ -1,3 +1,4 @@
+import { listRows } from "../list";
 import { pageField } from "../page-number";
 import { writePageField } from "./page-field";
 import { paragraphRows } from "./paragraphs";
@@ -45,7 +46,8 @@ export function writeParagraphs(body: Element, text: string, format?: Lettering)
     return continuation;
   });
   const before = nodes.map(p => Array.from(p.children).map(run => child(run, "t")?.textContent ?? "").join(""));
-  const list = format?.type.bullet && format.type.bullet !== "none";
+  const list = format?.type.bullet && format.type.bullet !== "none"
+    ? listRows(text, format.type.bullet, format.type.bulletAlign) : undefined;
   const levels = lines.map(line => list ? Math.min(8, line.match(/^\t*/)?.[0].length ?? 0) : 0);
   const sources = paragraphSources(before, lines.map((line, i) => line.slice(levels[i])));
   let offset = 0;
@@ -73,7 +75,8 @@ export function writeParagraphs(body: Element, text: string, format?: Lettering)
       const { type, previous } = format;
       const changed = (type.bullet ?? "none") !== (previous?.bullet ?? "none");
       if (changed || (list && (source < 0 || previous?.size !== type.size || previous.bulletGap !== type.bulletGap ||
-          depth !== num(child(paragraph, "pPr"), "lvl")))) writeBullet(paragraph, depth, format);
+          previous.bulletFont !== type.bulletFont || previous.bulletAlign !== type.bulletAlign ||
+          depth !== num(child(paragraph, "pPr"), "lvl")))) writeBullet(paragraph, depth, format, list?.[i]);
     }
     if (!writeLine(paragraph, line.slice(depth), offset + depth, format)) return false;
     const row = rows[source];

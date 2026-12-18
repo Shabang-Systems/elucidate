@@ -34,8 +34,9 @@ export function fontReferences(objects: Scene["objects"], animation: Scene["anim
     if (src) sources.add(src);
     if (font && fontAsset(font)) sources.add(font);
   };
-  const collect = (type?: { font?: string; runs?: {font?: string}[] }) => {
+  const collect = (type?: { font?: string; bulletFont?: string; runs?: {font?: string}[] }) => {
     add(type?.font);
+    add(type?.bulletFont);
     for (const run of type?.runs ?? []) add(run.font);
   };
   for (const object of Object.values(objects)) {

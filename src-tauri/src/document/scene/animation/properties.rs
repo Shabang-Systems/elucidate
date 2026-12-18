@@ -33,6 +33,12 @@ impl Object {
             if typography["bulletGap"].is_null() {
                 typography["bulletGap"] = json!(typography["size"].as_f64().unwrap_or(48.) / 2.);
             }
+            if typography["bulletAlign"].is_null() {
+                typography["bulletAlign"] = json!("auto");
+            }
+            if typography["bulletFont"].is_null() {
+                typography["bulletFont"] = json!("");
+            }
             if typography["bullet"].is_null() {
                 typography["bullet"] = json!("none");
             }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { listEdit, listRows } from "../src/api/list";
+import { listEdit, listRows, markerType } from "../src/api/list";
 import { defaultType } from "../src/api/style";
 import { runFont, textLayout } from "../src/components/text-metrics";
 
@@ -19,6 +19,16 @@ test("list numbers start at the margin and share a decimal edge for longer lists
   expect(listRows(nine + "\nitem", "number").every(row => row.anchor === "end")).toBe(true);
   expect(listRows(nine + "\n\tchild", "number").at(-1)?.anchor).toBe("start");
   expect(listRows("item", "disc")[0].anchor).toBe("end");
+});
+
+test("explicit marker alignment holds across two digits and font changes leave the body alone", () => {
+  const list = Array(11).fill("item").join("\n");
+  expect(listRows(list, "number", "start").every(row => row.anchor === "start")).toBe(true);
+  expect(listRows("item", "number", "end")[0].anchor).toBe("end");
+  const type = { ...defaultType, font: "Calibri", face: "italic" as const };
+  expect(markerType(type)).toBe(type);
+  expect(markerType({ ...type, bulletFont: "Arial" })).toMatchObject({ font: "Arial", face: "regular" });
+  expect(type.font).toBe("Calibri");
 });
 
 test("bullet gap only affects horizontal list metrics", () => {

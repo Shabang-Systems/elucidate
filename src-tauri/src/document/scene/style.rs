@@ -104,6 +104,10 @@ pub(super) struct Typography {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) bullet_gap: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    bullet_align: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bullet_font: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) mirror: Option<[bool; 2]>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) transpose: bool,
@@ -278,6 +282,10 @@ impl Object {
                     )
                     && (1.0..=1024.0).contains(&t.size)
                     && t.bullet_gap.is_none_or(|gap| (0.0..=1024.).contains(&gap))
+                    && matches!(t.bullet_align.as_deref(), None | Some("auto" | "start" | "end"))
+                    && t.bullet_font.as_ref().is_none_or(|font| {
+                        font.len() <= 1024 && !font.chars().any(char::is_control)
+                    })
                     && t.letter_spacing.is_none_or(|v| v.is_finite())
                     && (50.0..=500.0).contains(&t.line_height)
                     && matches!(t.align.as_str(), "left" | "center" | "right")
@@ -334,6 +342,8 @@ impl From<&Content> for Style {
                 runs: Vec::new(),
                 bullet: None,
                 bullet_gap: None,
+                bullet_align: None,
+                bullet_font: None,
                 mirror: None,
                 transpose: false,
                 underline: false,

@@ -3,6 +3,7 @@ import type { Morph } from "../../api/animation";
 import { mix } from "../../api/morph/contour";
 import { matchFragments, movingRun, type Run } from "../../api/morph/fragments";
 import { paint, samePaint } from "../../api/morph/vector";
+import { markerType } from "../../api/list";
 import { runPaint } from "../../api/text-runs";
 import type { Item } from "../scene";
 import { displayText } from "../../api/references";
@@ -19,7 +20,7 @@ function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: numbe
   const ink = runPaint(style,run.offset);
   return <foreignObject x={run.marker === "end" ? run.x - run.width : run.x} y={run.y}
     width={run.width} height={run.height} overflow="visible">
-    <div className="whitespace-pre" style={{ ...textLayout(ink.type), ...textPaint(ink, opacity * run.opacity),
+    <div className="whitespace-pre" style={{ ...textLayout(run.marker ? markerType(ink.type) : ink.type), ...textPaint(ink, opacity * run.opacity),
       paddingLeft: 0, textAlign: run.marker === "end" ? "right" : "left" }}>{run.text}</div>
   </foreignObject>;
 }

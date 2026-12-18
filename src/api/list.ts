@@ -1,7 +1,11 @@
 import { STRINGS } from "../assets/strings.js";
-import type { Bullet } from "./style";
+import type { Bullet, Typography } from "./style";
 
-export function listRows(text: string, bullet: Bullet) {
+export function markerType(type: Typography): Typography {
+  return type.bulletFont ? { ...type, font: type.bulletFont, face: "regular" } : type;
+}
+
+export function listRows(text: string, bullet: Bullet, align: Typography["bulletAlign"] = "auto") {
   const counters: number[] = [];
   let anchor: "start" | "end" = bullet === "number" ? "start" : "end";
   let offset = 0;
@@ -16,8 +20,9 @@ export function listRows(text: string, bullet: Bullet) {
     offset += line.length + 1;
     return { tabs, marker, anchor, start, body: line.slice(depth) };
   });
+  if (align !== "auto") anchor = align;
   // Keep a common decimal edge once any level needs two digits.
-  if (rows[0].anchor !== anchor) for (const row of rows) row.anchor = anchor;
+  for (const row of rows) row.anchor = anchor;
   return rows;
 }
 

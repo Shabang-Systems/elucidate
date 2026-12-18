@@ -21,6 +21,8 @@ export type Typography = {
   runs?: TextRun[];
   bullet?: Bullet;
   bulletGap?: number;
+  bulletAlign?: "auto" | "start" | "end";
+  bulletFont?: string;
   transpose?: boolean;
   underline?: boolean;
   strikethrough?: boolean;

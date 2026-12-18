@@ -7,6 +7,8 @@ Size uses logical units. Line height is a percentage. Letter spacing and bullet 
 | `:runs` | List of [TextRun](TextRun.md) |
 | `:bullet` | [Bullet](Bullet.md) |
 | `:bullet-gap` | `number` |
+| `:bullet-align` | `"auto"` or `"start"` or `"end"` |
+| `:bullet-font` | `string` |
 | `:transpose` | `t` or `nil` |
 | `:underline` | `t` or `nil` |
 | `:strikethrough` | `t` or `nil` |

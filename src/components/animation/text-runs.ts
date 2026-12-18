@@ -1,9 +1,9 @@
 import type { Morph } from "../../api/animation";
 import { segments, type Fragment } from "../../api/morph/fragments";
 import { paint } from "../../api/morph/vector";
-import { listRows } from "../../api/list";
+import { listRows, markerType } from "../../api/list";
 import { defaultType } from "../../api/style";
-import { lineProbe, measureTextHeight, renderRuns, textLayout, textStyle } from "../text-metrics";
+import { fontFace, lineProbe, measureTextHeight, renderRuns, textLayout, textStyle } from "../text-metrics";
 import type { Item } from "../scene";
 
 // A native layout probe resolves soft wrapping and alignment once at each end.
@@ -17,7 +17,9 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
   probe.className = textStyle + " invisible fixed top-0 left-0 pointer-events-none";
   Object.assign(probe.style, textLayout(type), { width: item.width + "px" });
   const mixed = type.runs?.some(r => r.size || r.font || r.bold !== undefined || r.italic !== undefined);
-  const base = mixed && lineProbe(probe);
+  const marker = type.bullet && type.bullet !== "none" && type.bulletFont;
+  const base = (mixed || marker) && lineProbe(probe);
+  const markerProbe = marker && lineProbe(probe, fontFace(markerType(type)));
   const probes = new Map<string, ReturnType<typeof lineProbe>>();
   // Separate blocks keep preceding newlines outside WebKit's first glyph range.
   let offset = 0;
@@ -43,11 +45,12 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
   const normal = base ? base() : {
     inset: range.getBoundingClientRect().top, baseline: 0, height: type.size * type.lineHeight / 100,
   };
+  const markerBox = markerProbe ? markerProbe() : normal;
   const metrics = new Map(Array.from(probes, ([key, measure]) => [key, measure()]));
   const fragments = new Map<number, Fragment>();
   const words = unit === "word" || unit === "custom";
   const tokens = words ? segments(text, "word") : [];
-  const rows = type.bullet && type.bullet !== "none" ? listRows(text, type.bullet) : [];
+  const rows = type.bullet && type.bullet !== "none" ? listRows(text, type.bullet, type.bulletAlign) : [];
   let paragraph = 0, piece = 0, word = 0, marked = -1;
   try {
     for (const { segment, index } of segments(text, "grapheme")) {
@@ -74,7 +77,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
         marked = paragraph;
         const { marker: text, anchor } = rows[paragraph];
         const inset = (type.bulletGap ?? type.size / 2) + (anchor === "start" ? type.size : 0);
-        part.markers.push({ x: x - inset, y: baseline - normal.baseline, width: type.size, height: normal.height,
+        part.markers.push({ x: x - inset, y: baseline - markerBox.baseline, width: type.size, height: markerBox.height,
           text, marker: anchor, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && last.offset === start && last.y === y && (positioned || Math.abs(last.x + last.width - x) < 1.5)) {

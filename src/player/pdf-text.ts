@@ -6,7 +6,7 @@ import regular from "../../vendor/carlito/carlito-400-normal.woff?inline";
 import bold from "../../vendor/carlito/carlito-700-normal.woff?inline";
 import italic from "../../vendor/carlito/carlito-400-italic.woff?inline";
 import boldItalic from "../../vendor/carlito/carlito-700-italic.woff?inline";
-import { listRows } from "../api/list";
+import { listRows, markerType } from "../api/list";
 import { segments } from "../api/morph/fragments";
 import { runPaint, runType, textParts } from "../api/text-runs";
 import { textRuns } from "../components/animation/text-runs";
@@ -34,7 +34,7 @@ export async function preparePdfText(layer: Item) {
     type: runType(type,run), text: text.slice(run.start,run.end),
   }));
   if (type.bullet && type.bullet !== "none") {
-    spans.push({ type, text: listRows(text,type.bullet).map(row => row.marker).join("") });
+    spans.push({ type: markerType(type), text: listRows(text,type.bullet).map(row => row.marker).join("") });
   }
   const files = new Map<string, PdfFace>();
   try {
@@ -99,7 +99,8 @@ export class PdfText {
     this.resources.set(page,resources);
     for (const part of fragments) for (const run of [...part.markers,...part.runs]) {
       if (!run.opacity) continue;
-      const { type, fill, stroke, strokeWidth } = runPaint(style,run.offset);
+      const { type: faceType, fill, stroke, strokeWidth } = runPaint(style,run.offset);
+      const type = run.marker ? markerType(faceType) : faceType;
       const { size } = type;
       const face = pdfFontKey(type)!;
       const file = prepared.get(layer)!.get(face)!;

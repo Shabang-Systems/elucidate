@@ -36,7 +36,8 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const masterLinks = await parts.relations(master);
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
     const palette = new Palette(themeRoot, masterRoot, fonts);
-    const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,tableStyles || undefined);
+    const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,
+      tableStyles || undefined, false, child(presentation, "defaultTextStyle"));
     const matrix = new DOMMatrix().scale(scale);
     const items: Page["sheet"]["items"] = [];
     // Hiding master shapes leaves the background fill visible.

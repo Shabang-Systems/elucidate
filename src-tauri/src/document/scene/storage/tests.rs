@@ -543,7 +543,7 @@ fn list_indentation_and_independent_path_caps_round_trip() {
     let type_style = json!({"fill":"#0D1821","stroke":"#0D1821","strokeWidth":0,"typography":{
         "font":"fallback:Heading","face":"boldItalic","underline":true,"strikethrough":true,
         "runs":[{"start":0,"end":5,"font":"fallback:Caption","stroke":"#B9314F80","strokeWidth":1.5}],
-        "size":48,"lineHeight":125,"align":"left","vertical":"top","casing":"normal","bullet":"disc","bulletGap":32}});
+        "size":48,"lineHeight":125,"align":"left","vertical":"top","casing":"normal","bullet":"disc","bulletGap":32,"bulletAlign":"start","bulletFont":"Arial"}});
     let caps = json!({"fill":"#0D1821","stroke":"#3E7CB1","strokeWidth":5,"startCap":"stealth","endCap":"triangle",
         "startCapSize":{"width":"sm","length":"lg"},"endCapSize":{"width":"med","length":"sm"}});
     f.edit(json!({"type":"setStyle","styles":{(text.clone()):type_style,(line.clone()):caps}}));

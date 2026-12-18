@@ -66,6 +66,8 @@ export function Property({ id, path, commit }: { id: string; path: string; commi
       choices[path] ? <select className="control min-w-0" aria-label={label} title={label} value={String(value)}
         onChange={e => update(e.target.value)}>{Object.entries(choices[path]).map(([key, text]) =>
           <option key={key} value={key}>{text}</option>)}</select> :
+      path === "style.typography.bulletFont" ? <FontMenu marker value={String(value ?? "")} onCancel={cancel}
+        onPreview={name => update(name, true)} onChange={update} /> :
       path === "style.typography.font" ? <FontMenu mixed={false} value={item ? resolvedFont(item, String(value)) : String(value)} onCancel={cancel}
         onPreview={name => update(item ? chosenFont(item, name) : name, true)} onChange={name => update(item ? chosenFont(item, name) : name)} /> :
       path === "content.text" ? <textarea className="control min-w-0 resize-none" key={String(value)}

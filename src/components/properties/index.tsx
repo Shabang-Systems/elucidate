@@ -64,7 +64,7 @@ export default function Properties({ ids }: { ids: string[] }) {
   const values = ids.map((id, i) => preview?.[id] ?? saved[i]);
   const paths = values.filter((_, i) => hasCaps(objects[ids[i]]));
   const fills = values.filter((_, i) => hasFill(objects[ids[i]]));
-  const types = values.flatMap(({ typography }) => typography ? [{ ...typography, bulletGap: typography.bulletGap ?? typography.size / 2, bullet: typography.bullet ?? "none" as const }] : []);
+  const types = values.flatMap(({ typography }) => typography ? [{ bulletAlign: "auto" as const, bulletFont: "", ...typography, bulletGap: typography.bulletGap ?? typography.size / 2, bullet: typography.bullet ?? "none" as const }] : []);
   const emphasis = saved.flatMap(({ typography }, i) => {
     const content = objects[ids[i]].content;
     if (!typography || content.kind !== "text") return [];
