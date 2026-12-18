@@ -1,3 +1,4 @@
+import { presentationTitle } from "./title";
 import { VideoControls, type Recording } from "./frames/video-controls";
 import { SlideThumbnails } from "./slide-list";
 import { beginning } from "./sequence";
@@ -20,10 +21,11 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
   const [showNotes, setShowNotes] = useState(isTauri());
   const cue = beginning(deck);
   const cover = deck.slides[cue.owner];
-  const name = cover?.name || file?.replace(/\.(elucidation|html)$/i, "") || STRINGS.files.name;
+  const deckTitle = presentationTitle(file);
+  const name = cover?.name || deckTitle;
   useEffect(() => {
-    if (file) document.title = name;
-  }, [name, file]);
+    if (file) document.title = deckTitle;
+  }, [deckTitle, file]);
   const [recording, record] = useState<Recording>();
   const [playing, start] = useState(isTauri());
   const [popup, setPopup] = useState<Window | null>(null);
@@ -74,7 +76,7 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
   const openPresenter = () => {
     const view = window.open("", "_blank", "popup,width=760,height=560");
     if (view) {
-      view.document.title = title;
+      view.document.title = file ? `${deckTitle} · ${title}` : title;
       for (const style of document.querySelectorAll("style,link[rel=stylesheet]")) view.document.head.append(style.cloneNode(true));
       setPopup(view);
     }
@@ -124,7 +126,7 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
         <div className="grid gap-2">
           {!recording && <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
             onClick={() => launch(false)}><Presentation size={20}/>{STRINGS.player.present}</button>}
-          <VideoControls recording={recording} name={file?.replace(/\.(elucidation|html)$/i, "") || name}
+          <VideoControls recording={recording} name={file ? deckTitle : name}
             clear={() => record(undefined)} start={() => launch(true)}/>
         </div>
       </section>

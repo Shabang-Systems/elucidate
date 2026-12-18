@@ -1,3 +1,4 @@
+import { presentationTitle } from "./title";
 import { showDeck } from "./show-deck";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { packMedia } from "../api/media/package";
@@ -11,6 +12,8 @@ async function playerHtml(scene: Scene, file?: string) {
   const { renderFilm } = await import("./frames/render");
   const film = await renderFilm(deck, assets);
   const json = JSON.stringify({ deck, assets, file, film }).replace(/</g, "\\u003c");
+  const title = document.createElement("title");
+  title.textContent = presentationTitle(file);
   const html = `<!--
      dP dP  8       /
   888888888 88     /  eeee e     e   e eeee e  eeeee eeeee eeeee eeee
@@ -28,7 +31,7 @@ ${STRINGS.playerSource.credits}
 -->
 ${notices}
 
-<title>${STRINGS.files.name}</title><style>${css}</style><div id="root"></div>
+${title.outerHTML}<style>${css}</style><div id="root"></div>
 <script type="application/json" id="deck">${json}</script><script>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
   return new TextEncoder().encode(html);
 }
