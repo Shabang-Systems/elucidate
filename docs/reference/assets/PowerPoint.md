@@ -12,6 +12,8 @@ Each part can contain a raw font or an uncompressed Embedded OpenType envelope u
 
 When a requested typeface is unavailable, Elucidate uses the bundled Carlito family. The [font reference](../layout.lisp/Typography.md) retains the requested name for editable text and individual runs, including on slides rebuilt for PPTX export. Open the deck on a computer with that font installed to use it. Older imports saved as Carlito lack this information. Import and PPTX export wait for the regular, bold, italic and bold italic faces before measuring text. For left-aligned, automatically wrapped text, a substitute can fit an extra word at the right edge. If rounding the available width down to the nearest whole point changes a break without changing the block height, the imported box can narrow by less than one point. The text stays editable and reflows when resized. PPTX export writes the displayed letter spacing, including Arial’s default of 1/80 of the font size. Explicit zero spacing stays zero. A substitute font can still change line breaks.
 
+For a single-line Calibri or Carlito label, smaller text in the same font shares the main text’s baseline. Mixed-size paragraphs keep their original line spacing.
+
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
 
 ## Original presentation and index

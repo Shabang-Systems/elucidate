@@ -61,16 +61,21 @@ export function fittedLineHeight(type: Format, point: number, rows: number) {
 export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, mode: "read" | "read-exact" | "write") {
   const writing = mode === "write";
   const font = renderedFont(type.font);
-  const uniform = (font === "Carlito" || font === "Calibri") &&
-    !type.runs?.some(mark => mark.size || (mark.font && renderedFont(mark.font) !== font));
-  if (writing && !uniform) return box;
-  const natural = naturalTextSize(text, type, uniform);
-  const lines = uniform ? text.split("\n").length : 1;
+  // Smaller runs share the base font's baseline within a single label.
+  // Across rows their different line boxes make the last marker unreliable.
+  const mixedSize = type.runs?.some(mark => mark.size && mark.size !== type.size);
+  const sharedMetrics = !(mixedSize && text.includes("\n")) &&
+    (font === "Carlito" || font === "Calibri") &&
+    !type.runs?.some(mark => (mark.size && mark.size > type.size) || (mark.font && renderedFont(mark.font) !== font));
+  if (writing && !sharedMetrics) return box;
+  const natural = naturalTextSize(text, type, sharedMetrics);
+  if (mixedSize && natural.width > box.width && wrap !== "none") natural.baseline = undefined;
+  const lines = sharedMetrics ? text.split("\n").length : 1;
   const point = 12700 * scale;
   const area = placeTextBox(box, type, { ...natural, lines }, wrap, point, (width, fragments) =>
     measureTextHeight(text, width, type, fragments), mode === "read-exact");
   // Exact point spacing and mixed-size runs keep their authored line height.
-  if (mode === "read" && natural.baseline !== undefined && type.vertical === "top" && natural.width > area.width) {
+  if (mode === "read" && !mixedSize && natural.baseline !== undefined && type.vertical === "top" && natural.width > area.width) {
     const row = natural.height / lines;
     const rows = Math.max(lines, Math.round(measureTextHeight(text, area.width, type) / row));
     const fitted = fittedLineHeight(type, point, rows);
