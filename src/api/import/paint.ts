@@ -27,9 +27,19 @@ export class Palette {
     const line = child(fill, "lin");
     const angle = ((num(line, "ang") / 60000) % 360 + 360) % 360;
     const scaled = ["1","true"].includes(line?.getAttribute("scaled") ?? "");
-    const kind = child(fill, "path") ? "radial" : angle === 0 ? "horizontal" :
+    const path = child(fill, "path");
+    const center = child(path, "fillToRect");
+    const tile = child(fill, "tileRect");
+    const kind = path ? "radial" : angle === 0 ? "horizontal" :
       angle === 90 ? "vertical" : angle === 45 && scaled ? "diagonal" : "linear";
-    return { fill: first.color, gradient: { kind, color: last.color, ...(stops.length && { stops }),
+    let ellipse: Gradient["ellipse"];
+    if (path && (center || tile)) {
+      const [l, t, r, b] = ["l", "t", "r", "b"].map(k => num(tile, k) / 100000);
+      const w = 1-l-r, h = 1-t-b;
+      const x = l + w*num(center, "l", 50000)/100000, y = t + h*num(center, "t", 50000)/100000;
+      if (w > 0 && h > 0 && (x !== .5 || y !== .5 || w !== 1 || h !== 1)) ellipse = [x,y,w/2,h/2];
+    }
+    return { fill: first.color, gradient: { ...(ellipse && { ellipse }), kind, color: last.color, ...(stops.length && { stops }),
       ...(kind === "linear" && { angle, scaled }) } };
   }
 

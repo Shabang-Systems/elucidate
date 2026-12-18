@@ -1,4 +1,5 @@
 import type { Item } from "../../components/scene";
+import { sameGradient } from "../gradient";
 import type { Artwork } from "./pdf";
 
 export type Layout = { width: number; height: number; items: Artwork[] };
@@ -30,7 +31,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
       item.pdfIndex !== i ||
       item.show === false || item.paragraphs?.some(value => value !== 1) ||
       style?.radius || (style?.effect && style.effect !== "none") || (style?.blend ?? "normal") !== (ref.style?.blend ?? "normal") ||
-      (style?.gradient && style.gradient.kind !== "none") ||
+      !sameGradient(style?.gradient, ref.style?.gradient) ||
       item.frame ||
       item.content?.kind !== ref.content.kind ||
       !near(item.width, scale * ref.width) ||

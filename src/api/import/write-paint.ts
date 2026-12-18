@@ -34,7 +34,14 @@ export function writeFill(parent: Element, color: string, gradient?: Gradient) {
       const path = property(fill, "path", ["gsLst"]);
       path.setAttribute("path", "circle");
       const center = property(path, "fillToRect", []);
-      for (const edge of ["l", "t", "r", "b"]) center.setAttribute(edge, "50000");
+      const edges = ["l", "t", "r", "b"];
+      for (const edge of edges) center.setAttribute(edge, "50000");
+      if (gradient.ellipse) {
+        const [x, y, rx, ry] = gradient.ellipse;
+        const tile = property(fill, "tileRect", ["gsLst", "path"]);
+        const margins = [x-rx, y-ry, 1-x-rx, 1-y-ry];
+        edges.forEach((edge, i) => tile.setAttribute(edge, String(Math.round(margins[i] * 100000))));
+      }
     } else {
       const line = property(fill, "lin", ["gsLst"]);
       const angle = Math.round(gradientAngle(gradient) * 60000);

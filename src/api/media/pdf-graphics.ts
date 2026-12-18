@@ -1,5 +1,6 @@
 import { blends, defaultFrame, transparent } from "../style";
 import type { Artwork, Graphics } from "./pdf";
+import type { SoftMask } from "./pdf-mask";
 import type { MaskLayer } from "./pdf-mask-layout";
 
 // Direct stroke operators and extended graphics dictionaries set the same fields.
@@ -27,12 +28,12 @@ export function groupGraphics(state: Graphics): Graphics {
   };
 }
 
-export function paintComposite(state: Graphics, item: Artwork, masks: Map<number, MaskLayer>, index: number) {
+export function paintComposite(state: Graphics, item: Artwork, masks: Map<number, MaskLayer>, index: number, stencil?: SoftMask) {
   const blend = state.blend ?? state.groupBlend;
   if (blend) item.style = { ...(item.style ?? { ...defaultFrame, fill: transparent }), blend };
   if (state.groupAlpha !== 1) item.opacity = (item.opacity ?? 1) * state.groupAlpha;
-  if (state.mask || state.groupMasks.length) {
+  if (stencil || state.mask || state.groupMasks.length) {
     const active = state.mask ? [...state.groupMasks, state.mask] : state.groupMasks;
-    masks.set(index, { original: item, masks: active });
+    masks.set(index, { original: item, masks: stencil ? [...active, stencil] : active });
   }
 }

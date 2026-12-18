@@ -10,7 +10,8 @@ import { appendPath, paintPath } from "./pdf-path";
 import { textDefaults, textOperator } from "./pdf-text";
 import { applyGraphics, groupGraphics, paintComposite } from "./pdf-graphics";
 import { documentMasks, type MaskLayer } from "./pdf-mask-layout";
-import { renderMask, type SoftMask } from "./pdf-mask";
+import { paintShading } from "./pdf-shading";
+import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
 import { paintImage } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
@@ -66,6 +67,7 @@ async function decodePage(page: Page, persist: boolean) {
   for (let i = 0; i < fnArray.length; i++) {
     const op = fnArray[i];
     const start = items.length;
+    let stencil: SoftMask | undefined;
     const args = argsArray[i] ?? [];
     if (op === OPS.beginGroup && (args[0] as { smask?: object }).smask) {
       const begin = i;
@@ -74,7 +76,8 @@ async function decodePage(page: Page, persist: boolean) {
         if (fnArray[i] === OPS.beginGroup) depth++;
         if (fnArray[i] === OPS.endGroup && --depth === 0) break;
       }
-      pending = await renderMask(page, state.transform, fnArray.slice(begin, i + 1), argsArray.slice(begin, i + 1));
+      const paint = await renderPaint(page, state.transform, fnArray.slice(begin, i + 1), argsArray.slice(begin, i + 1));
+      pending = paint && maskFromPaint(paint);
       continue;
     }
     if (op === OPS.beginGroup) {
@@ -125,8 +128,10 @@ async function decodePage(page: Page, persist: boolean) {
       clipping = undefined;
       paths.length = 0;
     } else if (op >= OPS.beginText && op <= OPS.showText) await textOperator(page, items, state, op, args);
+    else if (op === OPS.shadingFill || op === OPS.paintImageMaskXObject)
+      stencil = await paintShading(page, items, state, op, args, persist);
     else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);
-    for (let j = start; j < items.length; j++) paintComposite(state, items[j], masks, j);
+    for (let j = start; j < items.length; j++) paintComposite(state, items[j], masks, j, stencil);
     if (items.length > 10000) throw new Error("pdf_too_complex");
   }
   if (!items.length)

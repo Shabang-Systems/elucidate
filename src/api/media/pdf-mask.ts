@@ -3,16 +3,21 @@ import type { Box } from "../scene";
 
 export type SoftMask = Box & { url: string };
 
-// Replay only the mask definition, including its source fonts, shadings and
-// transfer function. A white backdrop in the masked pass exposes its alpha.
-export async function renderMask(page: Page, transform: DOMMatrix, fnArray: number[], argsArray: unknown[][]) {
-  const group = argsArray[0][0] as { bbox: number[]; matrix?: number[] };
-  const [x0, y0, x1, y1] = group.bbox;
-  const matrix = transform.multiply(new DOMMatrix(group.matrix ?? undefined));
-  const corners = [x0, x1].flatMap(x => [y0, y1].map(y => matrix.transformPoint({ x, y })));
-  const x = Math.min(...corners.map(p => p.x)), y = Math.min(...corners.map(p => p.y));
-  const width = Math.max(...corners.map(p => p.x)) - x;
-  const height = Math.max(...corners.map(p => p.y)) - y;
+// Replay one bounded paint with the page's resources. For a soft mask,
+// a white pass through its transfer function exposes the resulting alpha.
+export async function renderPaint(page: Page, transform: DOMMatrix, fnArray: number[], argsArray: unknown[][], box?: Box) {
+  const soft = fnArray[0] === OPS.beginGroup;
+  if (!box) {
+    const group = argsArray[0][0] as { bbox: number[]; matrix?: number[] };
+    const [x0, y0, x1, y1] = group.bbox;
+    const matrix = transform.multiply(new DOMMatrix(group.matrix ?? undefined));
+    const corners = [x0, x1].flatMap(x => [y0, y1].map(y => matrix.transformPoint({ x, y })));
+    const x = Math.min(...corners.map(p => p.x)), y = Math.min(...corners.map(p => p.y));
+    const width = Math.max(...corners.map(p => p.x)) - x;
+    const height = Math.max(...corners.map(p => p.y)) - y;
+    box = { x, y, width, height };
+  }
+  const { x, y, width, height } = box;
   if (!(width > 0 && height > 0)) return;
   const canvas = document.createElement("canvas");
   const scale = Math.min(4, 4096 / Math.max(width, height), Math.sqrt(4194304 / (width * height)));
@@ -32,15 +37,23 @@ export async function renderMask(page: Page, transform: DOMMatrix, fnArray: numb
   graphics.beginDrawing({ viewport: { transform: [a, b, c, d, e, f], scale }, background: "transparent" });
   try {
     graphics.executeOperatorList({ fnArray, argsArray });
-    graphics.setGState([["SMask", true]]);
-    graphics.ctx.resetTransform();
-    graphics.ctx.fillStyle = "white";
-    graphics.ctx.fillRect(0, 0, canvas.width, canvas.height);
-    graphics.compose();
-    graphics.setGState([["SMask", false]]);
-    return { x, y, width, height, url: canvas.toDataURL() };
+    if (soft) {
+      graphics.setGState([["SMask", true]]);
+      graphics.ctx.resetTransform();
+      graphics.ctx.fillStyle = "white";
+      graphics.ctx.fillRect(0, 0, canvas.width, canvas.height);
+      graphics.compose();
+      graphics.setGState([["SMask", false]]);
+    }
+    return { x, y, width, height, canvas };
   } finally {
     graphics.endDrawing();
-    canvas.width = canvas.height = 0;
   }
+}
+
+export function maskFromPaint(layer: Box & { canvas: HTMLCanvasElement }): SoftMask {
+  const { canvas, ...box } = layer;
+  const url = canvas.toDataURL();
+  canvas.width = canvas.height = 0;
+  return { ...box, url };
 }

@@ -9,6 +9,14 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:blend` | `normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity` |
 | `:effect` | `none glass blur shadow glow` |
 | `:blur :depth` | 0–100 each |
-| `:gradient` | Required `:kind` (`none horizontal vertical diagonal linear radial`) and `:color`. Optional `:angle`, `:scaled`, and `:stops`. Each stop has `:offset` in 0–1 and `:color`. Sort by increasing offset. |
+| `:gradient` | Required `:kind` (`none horizontal vertical diagonal linear radial`) and `:color`. Optional `:angle`, `:scaled`, `:ellipse` and `:stops`. Each stop has `:offset` in 0–1 and `:color`. Sort by increasing offset. |
 | `:start-cap :end-cap` | Open paths in drawing order. `flat round square arrow triangle stealth dot diamond` |
 | `:start-cap-size :end-cap-size` | Each has `:width` and `:length`, each one of `sm med lg`. |
+
+## Radial gradients
+
+```lisp
+:gradient (:kind "radial" :color "#3E7CB1" :ellipse (0.25 0.5 0.65 0.4))
+```
+
+Only radial gradients accept `:ellipse`. The four values give the center X, center Y, radius X and radius Y. X values are fractions of the width and Y values are fractions of the height. The center is measured from the top left and may lie outside the object. Both radii must be positive. Omitting `:ellipse` sets all four values to 0.5.

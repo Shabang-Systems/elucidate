@@ -166,6 +166,12 @@ fn imported_sheets_round_trip_as_one_edit() {
     assert_eq!(json!(scene.slides[&id].gradient), gradient);
     assert_eq!(scene.objects[&object].local.x, 12.);
     assert_eq!(scene.objects[&object].pdf_page, Some(1));
+    let radial = json!({"kind":"radial","color":"#3E7CB1","ellipse":[0.25,0.5,0.65,0.4]});
+    f.edit(json!({"type":"setGradient","id":id,"gradient":radial}));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert_eq!(json!(reopened.history.current().scene.slides[&id].gradient), radial);
+    f.0.history.undo();
     f.0.history.undo();
     assert!(f.0.history.current().scene.order.is_empty());
 }

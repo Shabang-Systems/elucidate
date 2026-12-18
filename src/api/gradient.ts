@@ -38,3 +38,15 @@ export function insertGradientStop(start: string, gradient: Gradient) {
   points.splice(gap+1, 0, { offset: (a.offset+b.offset)/2, color: "#" + channels.join("").toUpperCase() });
   return points.slice(1, -1);
 }
+
+// Source reuse must survive field reordering and numeric round trips.
+export function sameGradient(a?: Gradient, b?: Gradient) {
+  if (!a || !b) return (a?.kind ?? "none") === (b?.kind ?? "none");
+  const near = (x: number, y: number) => Math.abs(x - y) < 1e-10;
+  return a.kind === b.kind && a.color === b.color && a.scaled === b.scaled &&
+    near(gradientAngle(a), gradientAngle(b)) &&
+    (a.ellipse ?? [.5,.5,.5,.5]).every((v, i) => near(v, b.ellipse?.[i] ?? .5)) &&
+    (a.stops?.length ?? 0) === (b.stops?.length ?? 0) &&
+    (a.stops ?? []).every(({ color, offset }, i) =>
+      color === b.stops?.[i].color && near(offset, b.stops[i].offset));
+}

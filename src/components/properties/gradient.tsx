@@ -20,6 +20,7 @@ type Props = {
 export function GradientField({ start, value, colors, cancel, change }: Props) {
   const current = value ?? { kind: "none", color: "#A0EEC0" };
   const { kind, color, stops = [] } = current;
+  const ellipse = current.ellipse ?? [.5, .5, .5, .5];
   function changeDirection(next: Gradient["kind"], live: boolean) {
     change({ kind: next, color, ...(stops.length && { stops }),
       ...(next === "linear" && { angle: gradientAngle(current), scaled: current.scaled ?? false }) }, live);
@@ -40,6 +41,17 @@ export function GradientField({ start, value, colors, cancel, change }: Props) {
         {s.scaled}
       </label>
     </>}
+    {kind === "radial" && [s.centerX, s.centerY, s.radiusX, s.radiusY].map((label, index) =>
+      <Fragment key={label}>
+        <span className="text-control-muted">{label}</span>
+        <NumberField label={label} unit={STRINGS.properties.percent} min={index < 2 ? -10000 : .01}
+          max={10000} value={ellipse[index] * 100} onCancel={cancel}
+          onChange={(v, live) => {
+            const next: NonNullable<Gradient["ellipse"]> = [...ellipse];
+            next[index] = v / 100;
+            change({ ...current, ellipse: next }, live);
+          }} />
+      </Fragment>)}
     {kind !== "none" && <>
       {stops.map((stop, i) => <Fragment key={i}>
         <div className="flex min-w-0 items-center gap-1">
