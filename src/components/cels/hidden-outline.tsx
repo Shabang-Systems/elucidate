@@ -1,3 +1,4 @@
+import { markerType } from "../../api/list";
 import { useMemo } from "react";
 import { arcData, fullCircle } from "../../api/arc";
 import { pathData } from "../../api/path";
@@ -22,7 +23,7 @@ function HiddenText({ item }: { item: Item }) {
   return <g transform={`matrix(${matrix} ${-sx * width / 2} ${-sy * height / 2})`}>
     {lines.flatMap(line => [...line.markers, ...line.runs]).map((run, i) => {
       if (show !== false && run.opacity !== 0) return null;
-      const face = runType(type, type.runs?.find(r => r.start === run.offset) ?? {});
+      const face = run.marker ? markerType(type) : runType(type, type.runs?.find(r => r.start === run.offset) ?? {});
       return <text key={i} x={run.x} y={run.y + run.height / 2} dominantBaseline="central"
         textAnchor={run.marker ?? "start"} style={{ ...textLayout(face), textDecorationLine: "none" }}>{run.text}</text>;
     })}

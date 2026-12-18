@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { matchContours, contourPath } from "../src/api/morph/contour";
 import { vectorContours } from "../src/api/morph/vector";
 import { traceInk } from "../src/api/morph/glyph";
-import { hasMoveContent, matchFragments, movingRun, segments } from "../src/api/morph/fragments";
+import { hasMoveContent, leftAligned, matchFragments, movingRun, segments } from "../src/api/morph/fragments";
 import type { Morph } from "../src/api/animation";
 
 const move: Morph = { mode: "move", from: "a", to: "b", matching: "content", unit: "word" };
@@ -83,6 +83,21 @@ import { runPaint } from "../src/api/text-runs";
 import { defaultCircle, defaultText, defaultType, transparent } from "../src/api/style";
 import type { Item } from "../src/components/scene";
 import type { Knot } from "../src/api/path";
+
+test("a list move interpolates marker edges once and keeps identical ink opaque", () => {
+  const run = { x:100, y:50, width:17, height:60, text:"•", marker:"start" as const, opacity:1 };
+  expect(leftAligned(run)).toBe(run);
+  expect(leftAligned({ ...run, marker:"end", x:148 })).toEqual({ ...run, x:131 });
+  const type = { ...defaultType, bullet:"disc" as const, bulletAlign:"start" as const, bulletGap:20 };
+  const a: Item = { id:"a", kind:"object", x:0, y:0, width:320, height:100,
+    content:{ kind:"text", text:"Hello" }, style:{ ...defaultText, typography:type } };
+  const b: Item = { ...a, style:{ ...defaultText, typography:{ ...type, bulletAlign:"end", bulletGap:24 } } };
+  expect(samePaint(a,b)).toBe(false);
+  expect(samePaint(a,b,"glyphs")).toBe(true);
+  expect(type.bulletAlign).toBe("start");
+  expect(type.bulletGap).toBe(20);
+  expect(samePaint(a,{ ...b, style:{ ...b.style!, fill:"#FF0000" } },"glyphs")).toBe(false);
+});
 
 test("PowerPoint move compares effective paint across a built slide and its successor", () => {
   const item: Item = { id:"title", kind:"object", x:0,y:0,width:400,height:100,

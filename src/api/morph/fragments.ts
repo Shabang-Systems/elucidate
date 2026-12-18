@@ -6,6 +6,12 @@ import type { Box } from "../scene";
 export type Run = Box & { text: string; opacity: number; marker?: "start" | "end"; baseline?: number; offset?: number; positions?: number[] };
 export type Fragment = { text: string; runs: Run[]; markers: Run[] };
 
+// SVG and PDF can position a marker by its trailing edge. Geometry and
+// interpolation need the same leading edge for both alignments.
+export function leftAligned(run: Run): Run {
+  return run.marker === "end" ? { ...run, x: run.x - run.width, marker: "start" } : run;
+}
+
 // Empty editor fields and hidden artwork have no position to interpolate from.
 export function hasMoveContent(item: Item) {
   if (item.show === false || item.opacity === 0) return false;

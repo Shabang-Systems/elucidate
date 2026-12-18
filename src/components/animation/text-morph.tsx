@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Morph } from "../../api/animation";
 import { mix } from "../../api/morph/contour";
-import { matchFragments, movingRun, type Run } from "../../api/morph/fragments";
+import { leftAligned, matchFragments, movingRun, type Run } from "../../api/morph/fragments";
 import { paint, samePaint } from "../../api/morph/vector";
 import { markerType } from "../../api/list";
 import { runPaint } from "../../api/text-runs";
@@ -43,13 +43,13 @@ export function TypedText({ item, progress, unit = "character" }: { item: Item; 
 
 export function TextMorph({ from, to, leftText, rightText, morph, progress: t }: Props) {
   const key = JSON.stringify([from, to, leftText, rightText, morph]);
-  const { before, after, pairs } = useMemo(() => {
+  const { before, after, pairs, sameStyle } = useMemo(() => {
     const before = textRuns(from, leftText, morph.unit), after = textRuns(to, rightText, morph.unit);
+    for (const fragment of [...before, ...after]) fragment.markers = fragment.markers.map(leftAligned);
     const pairs = matchFragments(before.map(f => f.text), after.map(f => f.text), morph);
-    return { before, after, pairs };
+    return { before, after, pairs, sameStyle: samePaint(from, to, "glyphs") };
   }, [key]);
   const decoration = <><Background item={from} opacity={1 - t} /><Background item={to} opacity={t} /></>;
-  const sameStyle = samePaint(from, to);
   const shared = pairs.some(([i, j]) => i >= 0 && j >= 0);
   return <>{decoration}{pairs.flatMap(([i, j], index) => (["markers", "runs"] as const).flatMap(kind => {
     const left = before[i]?.[kind] ?? [], right = after[j]?.[kind] ?? [];

@@ -1,3 +1,4 @@
+import { markerType } from "../api/list";
 import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts, type Marks } from "../api/text-runs";
 import type { CSSProperties } from "react";
@@ -15,6 +16,16 @@ export function fontFace(t: Pick<Typography, "font" | "face"> & Partial<Pick<Typ
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
     fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
   };
+}
+
+// Include the inherited tracking, including the space after the final digit.
+let measure: CanvasRenderingContext2D | undefined;
+export function measureMarkerWidth(type: Typography, marker: string) {
+  measure ??= document.createElement("canvas").getContext("2d")!;
+  const { size } = type;
+  const face = fontFace(markerType(type));
+  measure.font = `${face.fontStyle} ${face.fontWeight} ${size}px ${face.fontFamily}`;
+  return Math.max(0, measure.measureText(marker).width + textTracking(type) * marker.length);
 }
 
 // WebKit can composite translucent HTML inside an SVG foreignObject outside

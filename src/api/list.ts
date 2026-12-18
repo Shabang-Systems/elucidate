@@ -1,8 +1,8 @@
 import { STRINGS } from "../assets/strings.js";
-import type { Bullet, Typography } from "./style";
+import { textTracking, type Bullet, type Typography } from "./style";
 
 export function markerType(type: Typography): Typography {
-  return type.bulletFont ? { ...type, font: type.bulletFont, face: "regular" } : type;
+  return type.bulletFont ? { ...type, font: type.bulletFont, face: "regular", letterSpacing: textTracking(type) } : type;
 }
 
 export function listRows(text: string, bullet: Bullet, align: Typography["bulletAlign"] = "auto") {

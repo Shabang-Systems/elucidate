@@ -1,3 +1,4 @@
+import { leftAligned } from "../../api/morph/fragments";
 import { useMemo } from "react";
 import { useAppSelector } from "../../api/store";
 import { displayText } from "../../api/references";
@@ -29,7 +30,7 @@ export function ParagraphBuild({item, before, after, change, page, zoom, progres
       const end = rows[index] ?? 1;
       if (start === end) return null;
       const exiting = end < start;
-      const bounds = groupBounds([...runs, ...markers.map(m => ({...m, x:m.x-m.width}))]);
+      const bounds = groupBounds([...runs, ...markers.map(leftAligned)]);
       const effect = exiting ? change.disappear : change.appear;
       if (bounds && (effect?.startsWith("fly") || effect?.startsWith("crawl"))) {
         // Office flies a padded line box beyond the page. These bearings

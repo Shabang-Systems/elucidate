@@ -26,6 +26,8 @@ A group has one dot at its upper right. It toggles the members together at the c
 
 ### Appear and Disappear
 
+A list item moves with its marker, including when the text wraps. A paragraph wipe starts at the measured edge of the marker. When you change **Bullet alignment** or **Bullet gap** between linked lists, **Move** carries the marker to its new position.
+
 Click the object’s animation anchor or motion arrow to set **Appear** and **Disappear**. When a textbox appears from nothing, the first visible frame already has the final words, font, color, position and effects. Only opacity changes. This also applies when the first bullet appears in a fully hidden list. A change to visibility alone defaults to **Cut**. Choose an easing with a duration to see the effect unfold. Available presets include the following families.
 
 | Family | Choices |

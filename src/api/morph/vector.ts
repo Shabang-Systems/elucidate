@@ -12,9 +12,16 @@ export function paint(item: Item) {
   return item.style ?? (item.content ? savedStyle({content:item.content}) : defaultCircle);
 }
 
-export function samePaint(a: Item, b: Item) {
-  return a.style === b.style ||
-    equivalent(animationStyle(paint(a), a.content), animationStyle(paint(b), b.content));
+export function samePaint(a: Item, b: Item, scope: "object" | "glyphs" = "object") {
+  if (a.style === b.style) return true;
+  const left = animationStyle(paint(a), a.content), right = animationStyle(paint(b), b.content);
+  // Measured glyph positions already include the gutter. Painting two
+  // translucent copies of identical ink would dim it halfway through a move.
+  if (scope === "glyphs" && left.typography && right.typography) {
+    left.typography.bulletAlign = right.typography.bulletAlign;
+    left.typography.bulletGap = right.typography.bulletGap;
+  }
+  return equivalent(left, right);
 }
 
 export function vectorPath(item: Item) {

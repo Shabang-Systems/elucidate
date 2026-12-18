@@ -1,7 +1,7 @@
-import { markerType } from "../list";
-import { fontName, fontStack } from "../media/document-fonts";
+import { measureMarkerWidth } from "../../components/text-metrics";
+import { fontName } from "../media/document-fonts";
 import { STRINGS } from "../../assets/strings.js";
-import { textTracking, type Bullet, type Typography } from "../style";
+import { type Bullet } from "../style";
 import { child, num } from "./xml";
 import { property } from "./write-paint";
 import type { Lettering } from "./write-text";
@@ -31,18 +31,6 @@ export function readBullet(...cascade: (Element | undefined)[]): Bullet {
   return (Object.keys(markers) as Bullet[]).find(key => markers[key] === char) ?? "disc";
 }
 
-// The paragraph margin positions the text. The hanging indent positions
-// the first glyph of the marker, even when its right edge is aligned.
-let measure: CanvasRenderingContext2D | undefined;
-export function markerOffset(type: Typography, marker: string) {
-  measure ??= document.createElement("canvas").getContext("2d")!;
-  const { font, size, face } = markerType(type);
-  const italic = face === "italic" || face === "boldItalic";
-  const bold = face === "bold" || face === "boldItalic";
-  measure.font = (italic ? "italic " : "") + (bold ? "bold " : "") + size + "px " + fontStack(font);
-  return size - measure.measureText(marker).width - (textTracking(type) ?? 0) * marker.length;
-}
-
 // DrawingML stores the level and hanging indent on the paragraph. The
 // editor uses leading tabs, which count toward inline formatting offsets.
 export function writeBullet(paragraph: Element, depth: number, format: Lettering, row?: { marker: string; anchor: string }) {
@@ -53,7 +41,7 @@ export function writeBullet(paragraph: Element, depth: number, format: Lettering
   if (bullet !== "none") {
     props.setAttribute("lvl", String(depth));
     props.setAttribute("marL", String((depth + 1) * gutter));
-    const offset = row?.anchor === "end" ? Math.round(markerOffset(type, row.marker) / scale) : 0;
+    const offset = row?.anchor === "end" ? Math.round((type.size - measureMarkerWidth(type, row.marker)) / scale) : 0;
     props.setAttribute("indent", String(offset - gutter));
   } else {
     for (const attr of ["lvl", "marL", "indent"]) props.removeAttribute(attr);

@@ -8,7 +8,8 @@ import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 import { listRows } from "../list";
-import { markerOffset, paragraphStyle, readBullet } from "./list";
+import { measureMarkerWidth } from "../../components/text-metrics";
+import { paragraphStyle, readBullet } from "./list";
 import { equation } from "../media/math";
 import { latex } from "./equation";
 
@@ -91,7 +92,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
     const hanging = -Number(indent) * scale;
     const gutter = Number(attr(para, "marL")) * scale / (initial.depth + 1);
     const offset = gutter - hanging;
-    if (Math.abs(offset) > .01 && Math.abs(offset - markerOffset(type, listRows("", type.bullet)[0].marker)) < 1) {
+    if (Math.abs(offset) > .01 && Math.abs(offset - (size - measureMarkerWidth(type, listRows("", type.bullet)[0].marker))) < 1) {
       type.bulletAlign = "end";
     }
     type.bulletGap = Math.max(0, Math.min(1024, (type.bulletAlign === "end" ? gutter : hanging) - size));
