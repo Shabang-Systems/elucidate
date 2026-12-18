@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { loadOfficeFonts, placeTextBox } from "../src/api/import/text-placement";
+import { loadOfficeFonts, officeBaseline, placeTextBox } from "../src/api/import/text-placement";
 
 const style = { size: 56, lineHeight: 114, align: "left", vertical: "top" } as const;
 const title = { x: 110, y: 80, width: 1698, height: 138 };
@@ -10,6 +10,20 @@ test("a two-line heading keeps its authored width and aligns its first baseline"
   expect(box.width).toBe(title.width);
   expect(box.y + metrics.baseline).toBe(130);
   expect(box.height).toBe(138);
+});
+
+test("wrapped Calibri baselines follow whole-point positions across percentage spacing", () => {
+  // Baselines measured from PowerPoint PDF output for eight wrapped rows.
+  for (const [size, lineHeight, positions] of [
+    [28, 114, [25, 56, 88, 120, 152, 184, 216, 248]],
+    [11, 120, [10, 23, 37, 50, 63, 76, 89, 103]],
+    [24, 138, [25, 58, 91, 124, 157, 190, 224, 257]],
+  ] as const) {
+    for (const point of [1, 2, 8/3]) {
+      const type = { ...style, size: size * point, lineHeight };
+      positions.forEach((expected, row) => expect(officeBaseline(type, point, row)).toBeCloseTo(expected * point));
+    }
+  }
 });
 
 test("extra fallback width respects alignment, wrapping and explicit box constraints", () => {

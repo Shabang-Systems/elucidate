@@ -16,6 +16,15 @@ export function loadOfficeFonts(fonts: Pick<FontFaceSet, "load">) {
     fonts.load(`${face} 16px Carlito`)));
 }
 
+// Percentage spacing advances by 1.2 em at 100%. Office snaps each
+// baseline to a whole point, reserving the Calibri descent below it.
+export function officeBaseline(type: Format, point: number, index: number) {
+  const advance = type.lineHeight * type.size / 100;
+  const normal = 1.2 * type.size;
+  const first = Math.max(.75 * advance, Math.min(advance, normal) - normal * 550 / 2500);
+  return Math.round((first + index * advance) / point) * point;
+}
+
 // The Office baseline correction is a translation for a fixed-size text box.
 // Undo it when writing the native shape so repeated imports cannot accumulate it.
 export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, mode: "read" | "read-exact" | "write") {
@@ -25,8 +34,26 @@ export function officeTextBox(box: Box, type: Typography, text: string, scale: n
   if (writing && !uniform) return box;
   const natural = naturalTextSize(text, type, uniform);
   const lines = uniform ? text.split("\n").length : 1;
-  const area = placeTextBox(box, type, { ...natural, lines }, wrap, 12700 * scale, (width, fragments) =>
+  const point = 12700 * scale;
+  const area = placeTextBox(box, type, { ...natural, lines }, wrap, point, (width, fragments) =>
     measureTextHeight(text, width, type, fragments), mode === "read-exact");
+  // A single editable paragraph has one line height. Match the first and
+  // last wrapped baselines, leaving explicit point spacing unchanged.
+  if (mode === "read" && natural.baseline !== undefined && type.vertical === "top" && natural.width > area.width) {
+    const row = natural.height / lines;
+    const rows = Math.max(lines, Math.round(measureTextHeight(text, area.width, type) / row));
+    if (rows < 2 || !Number.isFinite(rows)) return area;
+    const span = officeBaseline(type, point, rows - 1) - officeBaseline(type, point, 0);
+    // Two independently rounded endpoints can exaggerate the spacing
+    // in short blocks. Keep playback within half a point per line.
+    if (Math.abs(span / (rows - 1) - type.lineHeight * type.size / 100) > point / 2) return area;
+    const fitted = 100 * span / ((rows - 1) * type.size);
+    if (fitted >= 50 && fitted <= 500 && Math.abs(fitted - type.lineHeight) > .001) {
+      type.lineHeight = fitted;
+      const next = naturalTextSize(text, type, true);
+      area.y += natural.baseline - next.baseline! + (lines - 1) * (next.height - natural.height) / lines;
+    }
+  }
   return writing ? { ...box, y: box.y - (area.y - box.y) } : area;
 }
 
@@ -73,6 +100,7 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
   // Exact spacing divides the first line by the font ascender ratio.
   // The last line still reserves the unscaled font descent.
   const top = exact ? size * type.lineHeight / 100 * ascent / (ascent + descent)
+    : measured > area.width ? officeBaseline(type, point, 0)
     : multiline ? Math.round(target / point) * point : spacing > 1 ? target : ascent * spacing;
   area.y += (1 - fraction) * (top - baseline);
   if (fraction) {
