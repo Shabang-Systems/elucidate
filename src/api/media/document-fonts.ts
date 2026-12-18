@@ -1,3 +1,4 @@
+import { renderedFont } from "./font-family";
 import { useSyncExternalStore } from "react";
 import type { GlyphRun } from "./pdf-glyphs";
 import type { Scene } from "../scene";
@@ -85,7 +86,7 @@ export function chosenFont(item: Source, font: string) {
 }
 
 export function fontName(font: string) {
-  return reference.exec(font)?.[2] ?? font.replace(/^system:/, "");
+  return reference.exec(font)?.[2] ?? font.replace(/^(?:system|fallback):/, "");
 }
 
 export function fontStack(font: string, preferred?: string) {
@@ -95,5 +96,5 @@ export function fontStack(font: string, preferred?: string) {
     if (preferred) names.delete(preferred);
     return [...(preferred ? [preferred] : []), ...names, missingFamily].join(", ");
   }
-  return `${JSON.stringify(fontName(font))}, Arial, sans-serif`;
+  return `${JSON.stringify(fontName(renderedFont(font)))}, Arial, sans-serif`;
 }

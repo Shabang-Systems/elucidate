@@ -146,6 +146,8 @@ test("eligible rich text stays selectable while effects and mixed families use t
   const mixed = {...label,style:{...label.style!,typography:{...label.style!.typography!,runs:[{start:0,end:8,font:"Arial"}]}}};
   expect(pdfBatches([page,label])?.[0].mode).toBe("text");
   expect(pdfBatches([page,mixed])).toBeUndefined();
+  const missing = {...defaultType,font:"fallback:Heading",runs:[{start:0,end:8,font:"fallback:Body"}]};
+  expect(pdfBatches([page,{...label,style:{...defaultText,typography:missing}}])?.[0].mode).toBe("text");
   expect(pdfBatches([page,{...label,rotation:10}])?.[0].mode).toBe("text");
 });
 

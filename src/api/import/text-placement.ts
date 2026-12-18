@@ -1,3 +1,4 @@
+import { renderedFont } from "../media/font-family";
 import { measureTextHeight, naturalTextSize } from "../../components/text-metrics";
 import type { Box } from "../scene";
 import type { Typography } from "../style";
@@ -59,8 +60,9 @@ export function fittedLineHeight(type: Format, point: number, rows: number) {
 // Undo it when writing the native shape so repeated imports cannot accumulate it.
 export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, mode: "read" | "read-exact" | "write") {
   const writing = mode === "write";
-  const uniform = (type.font === "Carlito" || type.font === "Calibri") &&
-    !type.runs?.some(mark => mark.size || mark.font);
+  const font = renderedFont(type.font);
+  const uniform = (font === "Carlito" || font === "Calibri") &&
+    !type.runs?.some(mark => mark.size || (mark.font && renderedFont(mark.font) !== font));
   if (writing && !uniform) return box;
   const natural = naturalTextSize(text, type, uniform);
   const lines = uniform ? text.split("\n").length : 1;

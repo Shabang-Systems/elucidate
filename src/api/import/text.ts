@@ -1,3 +1,4 @@
+import { portableFont, renderedFont } from "../media/font-family";
 import { pageField } from "../page-number";
 import { officeAscent, officeTextBox } from "./text-placement";
 import type { MathLabel } from "./math-label";
@@ -28,23 +29,10 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   };
 }
 
-const faces = new Map<string,string>();
-let measure: CanvasRenderingContext2D | undefined;
 function readFont(runs: (Element | undefined)[], theme: Element) {
   const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
   const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
-  const requested = family || "Calibri";
-  if (!faces.has(requested)) {
-    // FontFaceSet.check also returns true for an unknown system family.
-    const widths = ["monospace","serif"].map(base => {
-      measure ??= document.createElement("canvas").getContext("2d")!;
-      measure.font = "48px " + JSON.stringify(requested) + ", " + base;
-      return measure.measureText("MWim.01234").width;
-    });
-    faces.set(requested, widths[0] === widths[1] ? requested : "Carlito");
-  }
-  const font = faces.get(requested)!;
-  return { font, requested };
+  return portableFont(family || "Calibri");
 }
 
 export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
@@ -67,7 +55,8 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, bold, italic, underline, strikethrough } = base;
-  const { font, requested } = readFont(runs, theme);
+  const font = readFont(runs, theme);
+  const substituteFont = renderedFont(font);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
   const spacing = para.map(node => child(node, "lnSpc")).find(Boolean);
@@ -118,10 +107,10 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
         type.vertical === "top" && type.bullet === "none" && type.lineHeight === 120 && !type.letterSpacing &&
         !italic && !underline && !strikethrough && base.casing === "normal";
       const inline = face === "regular" && source.startsWith("\\textsf{" + label + "}\\left(");
-      const substitute = font !== requested && type.align === "left" && height > 2*size && label && (above || inline);
+      const substitute = font !== substituteFont && type.align === "left" && height > 2*size && label && (above || inline);
       const baseline = above ? size*officeAscent : height/2 + .35*size;
       return { ...area, content:{kind:"math",source}, style:{...defaultText,typography:null,fill},
-        ...(substitute ? {label:{text:label, font, size, fill, above, bold, baseline}} : {}) };
+        ...(substitute ? {label:{text:label, font:substituteFont, size, fill, above, bold, baseline}} : {}) };
     }
   }
   let text = "";
@@ -138,7 +127,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
       const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
-      const currentFont = readFont(inherited, theme).font;
+      const currentFont = readFont(inherited, theme);
       if (currentFont !== font) overrides.push(["font", currentFont]);
       if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
     }
@@ -147,7 +136,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   if (marks.length) type.runs = marks;
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
-  const automatic = font === requested ? "auto" : "fallback";
+  const automatic = font === substituteFont ? "auto" : "fallback";
   const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale,
     wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
   return {...bounds,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};

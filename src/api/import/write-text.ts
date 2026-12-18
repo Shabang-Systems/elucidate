@@ -1,3 +1,4 @@
+import { fontName } from "../media/document-fonts";
 import { textTracking, type Typography } from "../style";
 import { hasFormat } from "../text-format";
 import { textParts } from "../text-runs";
@@ -66,7 +67,7 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
           props.setAttribute("spc", String(Math.round(tracking / (127 * scale))));
         }
         if (part.font || type.font !== format.previous?.font || format.previous?.runs?.some(r => r.font)) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
-          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", part.font ?? type.font);
+          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", fontName(part.font ?? type.font));
         run.before(piece);
       }
       run.remove();

@@ -83,7 +83,7 @@ export function shapePlan(item: Layer, scale: number) {
   if (type.transpose || type.mirror?.some(Boolean) || type.font.startsWith("pdf:")) return;
   change.fill = color(style.background ?? transparent);
   change.text = content.text;
-  change.lettering = { scale: scale / sy, fill: color(style.fill), type: { ...type, font: type.font.replace(/^system:/, ""),
+  change.lettering = { scale: scale / sy, fill: color(style.fill), type: { ...type,
     runs: type.runs?.map(run => run.fill ? { ...run, fill: color(run.fill) } : run) } };
   return { change, preset: "rect", label: STRINGS.editor.text };
 }

@@ -1,3 +1,4 @@
+import { portableFont, renderedFont } from "../src/api/media/font-family";
 import { displayGlyphs } from "../src/api/media/pdf-glyphs";
 import { expect, test } from "bun:test";
 import { chosenFont, fontName, fontSources, fontStack, resolvedFont, setDocumentFonts } from "../src/api/media/document-fonts";
@@ -43,4 +44,16 @@ test("edited PDF labels retain subset outlines, advances and the original baseli
     paths: [{ d: "x", x: 0, y: 0 }, { d: "i", x: .625, y: 0 }, { d: "x", x: 1.625, y: 0 }] });
   expect(displayGlyphs(source, "x?")).toBeUndefined();
   expect(displayGlyphs(source, "x\ni")).toBeUndefined();
+});
+
+test("a missing family keeps its editable name while the renderer uses the bundled substitute", () => {
+  const key = portableFont("Absent SemiBold");
+  expect(key).toBe("fallback:Absent SemiBold");
+  expect(fontName(key)).toBe("Absent SemiBold");
+  expect(renderedFont(key)).toBe("Carlito");
+  expect(fontStack(key)).toBe('"Carlito", Arial, sans-serif');
+  expect(fontStack("Arial")).toBe('"Arial", Arial, sans-serif');
+  for (const invalid of ["Switzer", "pdf:assets/a.pdf#Foo", "system:Switzer", "fallback:Arial", "é".repeat(510)]) {
+    expect(portableFont(invalid)).toBe("Carlito");
+  }
 });

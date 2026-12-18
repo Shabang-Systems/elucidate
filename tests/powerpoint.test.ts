@@ -1992,6 +1992,19 @@ test("one-sided aligned labels use paragraphs and two-sided equations keep their
   }
 });
 
+test("native lettering retains the requested families for substituted base text and rich runs", () => {
+  const run = node("r", {}, node("t"));
+  const paragraph = node("p", {}, run);
+  run.before = piece => paragraph.insertBefore(piece as Element, run);
+  run.remove = () => { paragraph.removeChild(run); };
+  const type = { ...defaultType, font:"fallback:Heading", runs:[
+    {start:2,end:4,font:"fallback:Caption"}, {start:4,end:6,font:"system:Arial"},
+  ] };
+  expect(writeLine(paragraph,"abcdef",0,{scale:2/12700,type,fill:"#000000"})).toBe(true);
+  const families = Array.from(paragraph.getElementsByTagNameNS("*","latin"), face => face.getAttribute("typeface"));
+  expect(families).toEqual(["Heading","Caption","Arial"]);
+});
+
 test("native point spacing follows line height and size edits independently of paragraph spacing", () => {
   const points = node("spcPts", {val:"3600"});
   const before = node("spcPct", {val:"0"});

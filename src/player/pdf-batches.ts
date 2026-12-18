@@ -1,3 +1,4 @@
+import { renderedFont } from "../api/media/font-family";
 import { sourceMask } from "../api/media/pdf-mask-layout";
 import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Box } from "../api/scene";
@@ -44,11 +45,11 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
       !style?.radius && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
       (!style?.gradient || style.gradient.kind === "none");
     const type = style?.typography;
-    const text = content?.kind === "text" && type?.font === "Carlito" && item.width > 0 && item.height > 0 &&
+    const text = content?.kind === "text" && type && renderedFont(type.font) === "Carlito" && item.width > 0 && item.height > 0 &&
       type.casing === "normal" &&
       !style?.strokeWidth && (!style?.background || style.background === transparent) &&
       (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
-      !type.runs?.some(r => (r.font && r.font !== type.font) || (r.casing && r.casing !== "normal"));
+      !type.runs?.some(r => (r.font && renderedFont(r.font) !== "Carlito") || (r.casing && r.casing !== "normal"));
     const mode = text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
     const prior = batches[batches.length-1];
     const layer = { ...item, x: item.x - surface.x, y: item.y - surface.y };

@@ -1,3 +1,4 @@
+import { renderedFont } from "../../api/media/font-family";
 import { fontName, fontStack, useDocumentFonts } from "../../api/media/document-fonts";
 import { useState } from "react";
 import { fontFamilies } from "../../api/fonts";
@@ -18,15 +19,24 @@ export function FontMenu(props: Props) {
   const embedded = useDocumentFonts();
   const [families, setFamilies] = useState<string[]>([]);
   const [error, setError] = useState(false);
-  return <Select {...props} value={props.value.replace(/^system:/, "")} label={s.font} options={[...embedded.keys(), ...families]}
-    name={fontName}
+  const name = (font: string) => {
+    const family = fontName(font);
+    const local = renderedFont(font);
+    return local === font || local === family ? family : s.fontFallback(family, local);
+  };
+  const value = props.value.replace(/^system:/, "");
+  const options = [...embedded.keys(), ...families];
+  const requested = value.startsWith("fallback:") && renderedFont(value) === fontName(value) ? fontName(value) : value;
+  if (requested.startsWith("fallback:")) options.unshift(requested);
+  return <Select {...props} value={requested} label={s.font} options={options}
+    name={name}
     search={{ label: s.searchFonts, empty: error ? s.fontError : s.noFonts }}
     onOpen={() => {
       setError(false);
       fontFamilies().then(setFamilies).catch(() => setError(true));
     }}
     render={font => <>
-      <span className="truncate">{fontName(font)}</span>
+      <span className="truncate">{name(font)}</span>
       {embedded.has(font) && <span className="text-[10px] font-medium text-control-muted">{STRINGS.media.pdf}</span>}
       <span className="ml-auto shrink-0 text-base" style={{ fontFamily: fontStack(font) }}>{s.cases.normal}</span>
     </>} />;
