@@ -1,3 +1,4 @@
+import { writeFilter } from "../api/import/write-filter";
 import { movementPresets, zoomPresets, flightPresets } from "../api/import/powerpoint-motion";
 import { paintChannels } from "../api/import/emphasis";
 import { property } from "../api/import/write-paint";
@@ -292,14 +293,10 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
         continue;
       }
       if (effect.filter) {
-        const preset = Object.values(appearanceFilters(!!effect.show)).find(([name]) => name === effect.filter);
-        if (!preset) throw new Error("unknown_animation_filter");
-        clock.setAttribute("presetID", String(preset[1]));
-        clock.setAttribute("presetSubtype", String(preset[2]));
-        setVisibility(commands, next++, id, !!effect.show, effect.show ? 0 : effect.period - 1, effect.paragraph);
-        const animation = add(commands, "animEffect", { transition: effect.show ? "in" : "out", filter: effect.filter });
-        // Holding the filter masks subsequent builds on the same object.
-        behaviorFor(animation, next++, id, effect.period, "remove", effect.paragraph);
+        const { filter, period, ramp } = effect;
+        const show = !!effect.show;
+        setVisibility(commands, next++, id, show, 0, effect.paragraph);
+        if (!writeFilter(clock, {show, filter, period, ramp}, next++)) throw new Error("unknown_animation_filter");
         continue;
       }
       if (effect.grow) {

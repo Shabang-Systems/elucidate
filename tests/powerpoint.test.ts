@@ -1,3 +1,4 @@
+import { setAppearance } from "../src/api/cels/author";
 import { Parts, relationship } from "../src/api/import/xml";
 import { JSZip } from "../vendor/export/pptxgen.mjs";
 import { placeholderChain } from "../src/api/import/placeholder";
@@ -24,6 +25,8 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
     removeAttribute: (key: string) => { delete attrs[key]; },
     setAttributeNS: (_: string, key: string, value: string) => { attrs[key] = value; },
     append: (element: Element) => children.push(element),
+    cloneNode: (deep: boolean) => node(localName, {...attrs}, ...(deep ? children.map(c => c.cloneNode(true) as Element) : [])),
+    removeChild: (element: Element) => children.splice(children.indexOf(element), 1)[0],
     insertBefore: (element: Element, before: Element | null) => {
       if (children.includes(element)) children.splice(children.indexOf(element), 1);
       children.splice(before ? children.indexOf(before) : children.length, 0, element);
@@ -1159,6 +1162,53 @@ test("changing cycle controls updates native timing in place without rewriting a
   expect(track.timing).toEqual(timing);
   expect(track.rotation).toBe(90);
   expect(root.getElementsByTagNameNS("*","animRot")[0].getElementsByTagNameNS("*","cTn")[0].getAttribute("dur")).toBe("250");
+});
+
+test("a timed appearance replaces a cut on synchronized group members only", () => {
+  const step = {duration:.6, morphs:[], disconnect:[], connect:[], changes:{
+    shape:{show:true, appear:"instant", timing:{ease:"cut", duration:.001, offset:.2}},
+    label:{show:true, appear:"instant", timing:{ease:"cut", duration:.001, offset:.2}},
+    other:{show:false, disappear:"instant", timing:{ease:"cut", duration:.001}},
+  }};
+  setAppearance(step, "shape", "appear", "fade", ["shape","label","other"]);
+  expect(step.changes.shape).toEqual({show:true,appear:"fade",timing:{ease:"linear",duration:.6,offset:.2}});
+  expect(step.changes.label).toEqual(step.changes.shape);
+  expect(step.changes.other.timing.ease).toBe("cut");
+  step.changes.shape.timing.duration = 1.2;
+  setAppearance(step, "shape", "appear", "wipe", ["shape","label"]);
+  expect(step.changes.shape.timing.duration).toBe(1.2);
+  expect(step.changes.label.appear).toBe("fade");
+});
+
+test("native visibility commands accept filters, timing edits and resets on the same targets", () => {
+  const slide = page("s",["2","3"]);
+  const root = node("sld");
+  writeBuilds(root, [{automatic:false,delay:100,effects:[
+    {target:"2",show:true,period:1}, {target:"3",show:false,period:1},
+  ]}],new Map([["2",2],["3",3]]));
+  for (const name of ["fade","wipeTop","instant"]) {
+    const original = structuredClone(emptyAnimation);
+    const effects = builds(original,slide,root);
+    const updated = structuredClone(original);
+    const frame = updated.sequences.s[0].id;
+    const step = updated.transitions[frame];
+    setAppearance(step,"2","appear",name);
+    setAppearance(step,"3","disappear",name);
+    if (name === "wipeTop") step.changes["3"].timing = {ease:"smooth",duration:1.25,ramp:[.2,.3]};
+    const edits = timingEdits(original,updated,{s:{part:"slide",shape:"",effects}})!;
+    expect(writeTiming(root,edits.get("slide")!)).toBe(true);
+    const masks = Array.from(root.getElementsByTagNameNS("*","animEffect"));
+    expect(masks.map(m=>m.getAttribute("filter"))).toEqual(name === "instant" ? [] :
+      name === "fade" ? ["fade","fade"] : ["wipe(up)","wipe(down)"]);
+    const clocks = Array.from(root.getElementsByTagNameNS("*","cTn"));
+    expect(new Set(clocks.map(c=>c.getAttribute("id"))).size).toBe(clocks.length);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy,slide,root);
+    const result = copy.transitions[copy.sequences.s[0].id];
+    expect(result.changes["2"].appear).toBe(name);
+    expect(result.changes["3"].disappear).toBe(name);
+    if (name === "wipeTop") expect(result.changes["3"].timing).toEqual(step.changes["3"].timing);
+  }
 });
 
 test("switching a native build trigger keeps its sibling effects, offsets and neighboring clicks", () => {

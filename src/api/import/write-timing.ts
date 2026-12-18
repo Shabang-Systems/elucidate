@@ -1,9 +1,10 @@
+import { filterRevision, writeFilter, type VisibilityFilter } from "./write-filter";
 import type { Animation, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
 import { equivalent } from "../equivalent";
 import { child, first, timingNamespace } from "./xml";
 
-type EffectEdit = { automatic?: boolean; delay?: number; timing?: Timing };
+type EffectEdit = { visibility?: VisibilityFilter; automatic?: boolean; delay?: number; timing?: Timing };
 type SlideEdit = { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
@@ -74,6 +75,14 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
             change[field] = { ...change[field], offset: timing.offset };
             if (timing.offset === undefined) delete change[field].offset;
           }
+        }
+        const revision = !spin && filterRevision(source, target.changes[targets[0]]);
+        if (revision) {
+          for (const key of targets) {
+            if (!equivalent(revision, filterRevision(step.changes[key], target.changes[key]))) return;
+            Object.assign(step.changes[key], revision.fields);
+          }
+          patch.visibility = revision.visibility;
         }
         if (timing?.blinks && timing.duration && !equivalent(timing, step.changes[targets[0]]?.timing)) {
           if (timing.ease !== "linear" || timing.curve || !Number.isInteger(timing.blinks)) return;
@@ -154,7 +163,9 @@ export function writeTiming(root: Element, edit: SlideEdit) {
           ["indefinite", "0"].includes(condition.getAttribute("delay") ?? "")) triggers.set(leaders[0], condition);
     }
   }
-  for (const [key, { automatic, delay, timing }] of edit.effects) {
+  let next = 1;
+  for (const id of nodes.keys()) next = Math.max(next, Number(id) + 1);
+  for (const [key, { automatic, delay, timing, visibility }] of edit.effects) {
     const node = nodes.get(key);
     if (!node) return false;
     if (automatic !== undefined) {
@@ -168,6 +179,7 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       if (!condition) return false;
       condition.setAttribute("delay", milliseconds(delay));
     }
+    if (visibility && !writeFilter(node, visibility, next++)) return false;
     if (timing?.blinks && timing.duration) {
       const cycle = child(first(node, "cBhvr"), "cTn");
       const period = milliseconds(timing.duration / timing.blinks);

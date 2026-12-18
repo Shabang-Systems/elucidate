@@ -1,3 +1,4 @@
+import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
 import { linkTiming, playbackDuration } from "./timing";
@@ -90,6 +91,22 @@ export function toggleParagraph(weights: number[] | undefined, count: number, in
 
 export type Modify = (action: (data: Animation, t: Transition, id: string) => void) => void;
 export type SetChange = (id: string, change: Change) => void;
+
+// Only the active side of a visibility change may start its clock.
+// A grouped shape and label can share the same entrance or exit.
+export function setAppearance(step: Transition, id: string, side: "appear" | "disappear", effect: string, members?: string[]) {
+  const patch = step.changes[id] ??= {};
+  const active = patch.show === (side === "appear") || !!patch.paragraphs;
+  const timing = linkTiming(step, id);
+  const keys = active && members?.includes(id) ? members.filter(key => equivalent(step.changes[key], patch)) : [id];
+  for (const key of keys) {
+    const change = step.changes[key];
+    change[side] = effect;
+    if (!active || timing.ease !== "cut" || effect === "instant") continue;
+    const duration = timing.duration && timing.duration > .001 ? timing.duration : .6;
+    change.timing = { ...timing, ease: "linear", duration };
+  }
+}
 
 export const emphasisKinds = ["hue", "temporaryOpacity", "blinks"] as const;
 export type Emphasis = typeof emphasisKinds[number];
