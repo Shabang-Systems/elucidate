@@ -8,7 +8,9 @@ import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
 import { eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
 import { assignField, mergeFields } from "../src/api/cels/values";
-import { unset } from "../src/api/cels/handles";
+import { solveWidgets } from "../src/api/cels/solve";
+import { defaultText, defaultType } from "../src/api/style";
+import { limits, unset } from "../src/api/cels/handles";
 import { authorEdit } from "../src/api/cels/edit";
 
 function document() {
@@ -534,4 +536,27 @@ test("pins preserve the initial gap and reject cycles or a second driver on any 
   expect(propertyLink(data, 0, objects, b, a)).toBeUndefined();
   expect(propertyLink(data, 0, objects, b, { ...c, property:"style.fill" })).toBeUndefined();
   expect(propertyLink(data, 0, objects, b, c)?.offset).toBe(20);
+});
+
+test("tracking pins read automatic spacing and accept negative offsets", () => {
+  const data = structuredClone(emptyAnimation);
+  const layer = {x:0,y:0,width:100,height:40,parent:"s",content:{kind:"text" as const,text:"abc"}};
+  const objects = {
+    a:{...layer,style:{...defaultText, typography:{...defaultType,size:40}}},
+    b:{...layer,style:{...defaultText, typography:{...defaultType,size:80}}},
+  };
+  const pin = {id:"a",object:"a",property:"style.typography.letterSpacing",owner:"s",start:"s",x:0,y:0};
+  const link = propertyLink(data,0,objects,pin,{...pin,id:"b",object:"b"})!;
+  expect(link.offset).toBe(.5);
+  entrance(data,"s").connect.push({...link,offset:-1});
+  for (const size of [40,80]) {
+    objects.a.style.typography.size = size;
+    solveWidgets(data,"s",0,objects);
+    expect(objects.b.style.typography).toMatchObject({letterSpacing:size/80-1});
+    expect(objects.a.style.typography).not.toHaveProperty("letterSpacing");
+  }
+  expect(limits(pin.property)).toEqual([-1024,1024]);
+  expect(limits("style.radius")).toEqual([0,10000]);
+  expect(limits("style.blur")).toEqual([0,100]);
+  expect(limits("style.depth")).toEqual([0,100]);
 });

@@ -1,7 +1,7 @@
 import { connections, type Animation } from "../animation";
 import type { Scene } from "../scene";
 import { fitHandles, anchor, polar, widgetsAt, type Widget } from "./widgets";
-import { field, assignField, properties } from "./values";
+import { field, assignField, properties, propertyValue } from "./values";
 
 // Browser preview and canvas controls use the same slide-local coordinates as Rust.
 export function solveWidgets(data: Animation, owner: string, index: number, objects: Scene["objects"], progress = 1) {
@@ -86,8 +86,9 @@ export function solveWidgets(data: Animation, owner: string, index: number, obje
       if (!m.locks.angle) m.angle = p.angle;
     }
     for (const link of links) {
-      const source = widgets.get(link.source) ?? (objects[link.source] && properties(objects[link.source]));
-      const value = field(source, link.property);
+      const source = widgets.get(link.source);
+      const value = source ? field(source, link.property)
+        : objects[link.source] && propertyValue(objects[link.source], link.property);
       const target = widgets.get(link.target);
       if (value === undefined || (!target && !objects[link.target])) continue;
       const obj = target ?? (objects[link.target] = structuredClone(properties(objects[link.target])));

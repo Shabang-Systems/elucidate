@@ -1,6 +1,8 @@
-use super::{Connection, Transition};
+use super::{Connection, Transition, interpolate::default_tracking};
 use serde_json::{Value, json};
 use std::collections::HashMap;
+
+const TRACKING: &str = "style.typography.letterSpacing";
 
 impl Connection {
     pub(super) fn target_property(&self) -> &str {
@@ -53,15 +55,27 @@ impl Connection {
             let pointer = |field: &str| format!("/{}", field.replace('.', "/"));
             let Some(source) = values
                 .get(&link.source)
-                .and_then(|v| v.pointer(&pointer(&link.property)))
-                .cloned()
+                .and_then(|v| {
+                    v.pointer(&pointer(&link.property)).cloned().or_else(|| {
+                        let typography = &v["style"]["typography"];
+                        (link.property == TRACKING && typography.is_object())
+                            .then(|| default_tracking(typography))
+                    })
+                })
             else {
                 continue;
             };
-            if let Some(slot) = values
-                .get_mut(&link.target)
-                .and_then(|v| v.pointer_mut(&pointer(link.target_property())))
-            {
+            let Some(target) = values.get_mut(&link.target) else {
+                continue;
+            };
+            let slot = if link.target_property() == TRACKING && source.is_number() {
+                target.pointer_mut("/style/typography")
+                    .and_then(Value::as_object_mut)
+                    .map(|style| style.entry("letterSpacing").or_insert(json!(0.)))
+            } else {
+                target.pointer_mut(&pointer(link.target_property()))
+            };
+            if let Some(slot) = slot {
                 match source {
                     Value::Number(n) if slot.is_number() => {
                         *slot = json!(n.as_f64().unwrap() * link.factor.unwrap_or(1.) + link.offset)

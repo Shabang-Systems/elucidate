@@ -45,4 +45,6 @@ For two meshing gears, use **Angle** for both ends. A factor of −2 makes the s
 3. Click the line between the pins. **Offset** sets the difference. Turn off **Two-way** to set a **Factor** and drive the second value from the first.
 4. Use **Unlink** on the line to release the constraint. The × on a pin only hides its control.
 
+To match the rounded corners of a picture and a rectangle, pin **Radius** on each and set the link offset to zero. For **Blur**, enable a visual effect first. **Refraction** appears for Glass. Text boxes also offer **Letter spacing**. Inside a frame, pin the width or height sizing mode to share Fill, Hug or Fixed between children.
+
 You can also link a fill to a stroke, connect two text values or pin individual curve coordinates. Each destination can have one driver. A link that would create a cycle or conflict with a later build is skipped.

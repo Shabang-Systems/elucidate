@@ -16,3 +16,5 @@ Paths use dotted scene field names such as `style.typography.size` and `content.
 ## Property pins
 
 The top-level `:handles` list stores controls with `:id :owner :object :property :x :y :start`. Owner is the slide or group timeline. Start is the initial owner ID or first active keyframe. X and Y position the control relative to the object. A given owner, object and property can have one pin. Geometric [handles](../constraints.lisp/Handles.md) are separate.
+
+The property picker includes `style.radius`, `style.blur`, `style.depth` (Glass refraction), `style.typography.letterSpacing` and the frame child modes `sizing.width` and `sizing.height`. Letter spacing is in pixels. If the source has no explicit spacing, a link reads the displayed value each time the font or size changes. The source stays automatic. Sizing modes link to the same field on another child and carry the mode rather than a pixel dimension.

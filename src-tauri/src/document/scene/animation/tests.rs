@@ -1081,3 +1081,25 @@ fn first_crop_and_tracking_keys_use_displayed_defaults() {
     let label = json!({"font":"Arial","size":40});
     assert_eq!(mix(&label, &json!({"letterSpacing":2}), 0.5)["letterSpacing"], 1.25);
 }
+
+#[test]
+fn tracking_links_follow_automatic_spacing_without_fixing_the_source() {
+    let link = Connection {
+        source: "a".into(),
+        target: "b".into(),
+        property: "style.typography.letterSpacing".into(),
+        offset: -1.,
+        ..Default::default()
+    };
+    let text = json!({"style":{"typography":{"font":"Arial","size":40}}});
+    let mut values = std::collections::HashMap::from([
+        ("a".into(), text.clone()),
+        ("b".into(), text),
+    ]);
+    for (size, expected) in [(40, -0.5), (80, 0.)] {
+        values.get_mut("a").unwrap()["style"]["typography"]["size"] = json!(size);
+        Connection::solve(&[&link], &mut values).unwrap();
+        assert_eq!(values["b"]["style"]["typography"]["letterSpacing"], expected);
+        assert!(values["a"]["style"]["typography"]["letterSpacing"].is_null());
+    }
+}

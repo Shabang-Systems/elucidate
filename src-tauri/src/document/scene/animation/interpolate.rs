@@ -50,6 +50,14 @@ pub(super) fn mix_rgb(start: &Value, end: &Value, t: f64) -> Option<Value> {
     Some(json!(format!("#{r:02X}{g:02X}{b:02X}")))
 }
 
+pub(super) fn default_tracking(typography: &Value) -> Value {
+    if typography["font"] == "Arial" {
+        json!(typography["size"].as_f64().unwrap_or(48.) / 80.)
+    } else {
+        json!(0.)
+    }
+}
+
 pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
     if t == 0. || start == end {
         return start.clone();
@@ -145,12 +153,7 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                 } else if k == "crop" {
                     result.insert(k.clone(), mix(&json!([0., 0., 0., 0.]), v, t.clamp(0., 1.)));
                 } else if k == "letterSpacing" {
-                    let spacing = if start["font"] == "Arial" {
-                        start["size"].as_f64().unwrap_or(48.) / 80.
-                    } else {
-                        0.
-                    };
-                    result.insert(k.clone(), mix(&json!(spacing), v, t));
+                    result.insert(k.clone(), mix(&default_tracking(start), v, t));
                 } else if k == "stretch" {
                     result.insert(k.clone(), mix(&json!([1., 1.]), v, t));
                 } else if k == "paragraphs"

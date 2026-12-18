@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link2 } from "lucide-react";
 import type { Connection, Pin } from "../../api/animation";
 import { propertyLink } from "../../api/cels/property-links";
-import { field, properties } from "../../api/cels/values";
+import { propertyValue } from "../../api/cels/values";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
@@ -46,7 +46,7 @@ export function PinConnector({ pin }: { pin: Pin }) {
 export function PinRelationship({ link }: { link: Connection }) {
   const { modify } = useCel();
   const item = useAppSelector(state => state.slides.objects[link.source]);
-  if (!item || typeof field(properties(item),link.property) !== "number") return null;
+  if (!item || typeof propertyValue(item,link.property) !== "number") return null;
   const update = (patch: Partial<Connection>) => modify((_, step) => {
     const next = { ...link, ...patch };
     if (next.factor === undefined) delete next.factor;

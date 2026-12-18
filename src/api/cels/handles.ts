@@ -18,7 +18,7 @@ export const choices: Record<string, Record<string,string>> = {
 };
 
 const labels: Record<string, unknown> = {
-  ...STRINGS.layout, ...STRINGS.animation, ...STRINGS.properties,
+  ...STRINGS.appearance, ...STRINGS.layout, ...STRINGS.animation, ...STRINGS.properties,
   basisWidth: layout.width, basisHeight: layout.height, bullet: type.bulletStyle,
   strokeWidth: STRINGS.properties.weight, align: STRINGS.properties.horizontal, text: STRINGS.editor.text,
   handle: STRINGS.editor.tangent, incoming: STRINGS.editor.tangent,
@@ -26,6 +26,8 @@ const labels: Record<string, unknown> = {
 
 export function labelFor(path: string) {
   if (path === "content.layout.align") return layout.align;
+  if (path === "sizing.width") return layout.width + " · " + layout.sizing;
+  if (path === "sizing.height") return layout.height + " · " + layout.sizing;
   if (path === "sizing.weight") return layout.weight;
   const parts = path.split(".");
   const key = parts.pop()!;
@@ -37,7 +39,9 @@ export function labelFor(path: string) {
 
 export function limits(path: string): [number, number] {
   const key = path.split(".").pop()!;
-  if (key === "strokeWidth") return [0, 100];
+  if (key === "letterSpacing") return [-1024, 1024];
+  if (key === "radius") return [0, 10000];
+  if (key === "blur" || key === "depth" || key === "strokeWidth") return [0, 100];
   if (key === "lineHeight") return [50, 500];
   if (key === "size") return [1, 1024];
   if (key === "bulletGap") return [0, 1024];

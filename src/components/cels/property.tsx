@@ -9,7 +9,7 @@ import { NumberField } from "../ui/number-field";
 import { FontMenu } from "../ui/font-menu";
 import { ColorField } from "../ui/color-field";
 import { useAppDispatch, useAppSelector } from "../../api/store";
-import { assignField, field, properties } from "../../api/cels/values";
+import { assignField, propertyValue } from "../../api/cels/values";
 import { labelFor, limits, choices } from "../../api/cels/handles";
 import { previewField } from "../../api/slides";
 import { STRINGS } from "../../assets/strings.js";
@@ -44,7 +44,7 @@ export function Property({ id, path, commit }: { id: string; path: string; commi
   </div>;
   if (!item && !slide) return null;
   const label = labelFor(path);
-  const current = item ? field(properties(item), path) : path === "opacity" ? slide.opacity ?? 1 : slide.background ?? "#FFFFFF";
+  const current = item ? propertyValue(item, path) : path === "opacity" ? slide.opacity ?? 1 : slide.background ?? "#FFFFFF";
   const value = Array.isArray(current) ? current[0] as number : current;
   const cancel = () => dispatch(previewField({ id, path, value: current }));
   const update = (next: number | string | boolean, live = false) => {

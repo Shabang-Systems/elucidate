@@ -1,13 +1,13 @@
 import { connections, type Animation, type Pin } from "../animation";
 import type { Scene } from "../scene";
-import { field, properties } from "./values";
+import { propertyValue } from "./values";
 
 // Check the whole inherited interval. Adding a driver today must not
 // invalidate a later keyframe that already supplies one.
 export function propertyLink(data: Animation, index: number, objects: Scene["objects"], from: Pin, to: Pin) {
   if (from.owner !== to.owner || !objects[from.object] || !objects[to.object]) return;
-  const a = field(properties(objects[from.object]), from.property);
-  const b = field(properties(objects[to.object]), to.property);
+  const a = propertyValue(objects[from.object], from.property);
+  const b = propertyValue(objects[to.object], to.property);
   const numeric = typeof a === "number" && typeof b === "number";
   const colors = [a,b].every(v => typeof v === "string" && /^#[0-9a-f]{6,8}$/i.test(v));
   if (!numeric && !colors && (a === undefined || from.property !== to.property || typeof a !== typeof b)) return;

@@ -10,14 +10,18 @@ export function PinMenu({ id }: { id: string }) {
   if (!item || link || !owner) return null;
   const { content } = item;
   const paths = ["x", "y", "width", "height", "rotation", "opacity", "style.fill", "style.stroke", "style.strokeWidth"];
+  if (["rectangle", "text", "image", "html"].includes(content.kind)) paths.push("style.radius");
+  const effect = item.style?.effect;
+  if (effect && effect !== "none") paths.push("style.blur");
+  if (effect === "glass") paths.push("style.depth");
   if (content.kind === "text") {
-    paths.push("content.text", "style.background", ...["font", "size", "face", "lineHeight", "align", "vertical",
+    paths.push("content.text", "style.background", ...["font", "size", "face", "lineHeight", "letterSpacing", "align", "vertical",
       "casing", "bullet", "bulletGap", "underline", "strikethrough"].map(k => "style.typography." + k));
   }
   if (content.kind === "circle") paths.push("content.arc.start", "content.arc.sweep", "content.arc.ratio");
   if (content.kind === "frame") paths.push(...["direction", "justify", "align", "wrap", "clip", "gapX", "gapY", "padding", "radius"]
     .map(k => "content.layout." + k));
-  if (item.sizing) paths.push("sizing.margin", "sizing.weight", "sizing.basisWidth", "sizing.basisHeight");
+  if (item.sizing) paths.push("sizing.width", "sizing.height", "sizing.margin", "sizing.weight", "sizing.basisWidth", "sizing.basisHeight");
   if (content.kind === "path") {
     if (!content.closed) paths.push("style.startCap", "style.endCap");
     content.nodes.forEach((node, i) => {

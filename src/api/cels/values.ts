@@ -40,6 +40,14 @@ export function properties(item: Scene["objects"][string]) {
   return { opacity: 1, rotation: 0, show: true, ...item, content, style };
 }
 
+// Resolve tracking when a pin reads it. Materializing it in every pose would
+// freeze automatic tracking when the user changes the font or size.
+export function propertyValue(item: Scene["objects"][string], path: string) {
+  const pose = properties(item);
+  if (path === "style.typography.letterSpacing" && pose.style.typography) return textTracking(pose.style.typography);
+  return field(pose, path);
+}
+
 export function changedFields(a: Fields, b: Fields): Change {
   const patch: Change = {};
   for (const [key, value] of Object.entries(b)) {
