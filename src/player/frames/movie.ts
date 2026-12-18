@@ -29,12 +29,19 @@ export async function movie(projector: Projector, take: Take, stop: number, sign
     video: {codec: "avc", width, height, frameRate: fps},
   });
   let failure: Error | undefined;
+  // Background tabs throttle timers. Resume as soon as the codec accepts
+  // more work, or wake the same waiter on cancellation or failure.
+  let resume: (() => void) | undefined;
+  const wake = () => {
+    resume?.();
+    resume = undefined;
+  };
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       try { muxer.addVideoChunk(chunk, meta); }
-      catch (error) { failure = error as Error; }
+      catch (error) { failure = error as Error; wake(); }
     },
-    error: error => { failure = error; },
+    error: error => { failure = error; wake(); },
   });
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:100%;top:0;pointer-events:none";
@@ -44,6 +51,8 @@ export async function movie(projector: Projector, take: Take, stop: number, sign
   canvas.height = height;
   const ctx = canvas.getContext("2d", {alpha: false})!;
   try {
+    encoder.ondequeue = wake;
+    signal.addEventListener("abort", wake);
     encoder.configure(videoConfig);
     let prior: number | undefined;
     let painted: number | null | undefined;
@@ -56,6 +65,8 @@ export async function movie(projector: Projector, take: Take, stop: number, sign
           draw(host, 0, film, frame, prior, "movie-");
           prior = frame;
           await paintVideo(ctx, host.querySelector("svg")!);
+          signal.throwIfAborted();
+          if (failure) throw failure;
         }
         painted = frame;
       }
@@ -64,8 +75,9 @@ export async function movie(projector: Projector, take: Take, stop: number, sign
       finally { sample.close(); }
       // Bound the queue even when a long static hold costs nothing to draw.
       while (encoder.encodeQueueSize > 6) {
+        await new Promise<void>(resolve => { resume = resolve; });
         signal.throwIfAborted();
-        await new Promise(resolve => setTimeout(resolve, 4));
+        if (failure) throw failure;
       }
       report(Math.floor((i + 1) * 100 / count));
     }
@@ -74,6 +86,7 @@ export async function movie(projector: Projector, take: Take, stop: number, sign
     muxer.finalize();
     return new Blob(chunks, {type: "video/mp4"});
   } finally {
+    signal.removeEventListener("abort", wake);
     if (encoder.state !== "closed") encoder.close();
     host.remove();
   }
