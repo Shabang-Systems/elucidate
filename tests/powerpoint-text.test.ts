@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { loadOfficeFonts, officeBaseline, placeTextBox } from "../src/api/import/text-placement";
+import { fittedLineHeight, loadOfficeFonts, officeBaseline, placeTextBox } from "../src/api/import/text-placement";
 
 const style = { size: 56, lineHeight: 114, align: "left", vertical: "top" } as const;
 const title = { x: 110, y: 80, width: 1698, height: 138 };
@@ -23,6 +23,22 @@ test("wrapped Calibri baselines follow whole-point positions across percentage s
       const type = { ...style, size: size * point, lineHeight };
       positions.forEach((expected, row) => expect(officeBaseline(type, point, row)).toBeCloseTo(expected * point));
     }
+  }
+});
+
+test("wrapped spacing only changes when the paragraph improves and the fit survives export", () => {
+  for (const point of [1, 2, 8/3]) {
+    const caption = { ...style, size: 11 * point, lineHeight: 120 };
+    // A fit through the endpoints drifts across the middle of a long caption.
+    for (const rows of [3, 4, 18]) expect(fittedLineHeight(caption, point, rows)).toBe(120);
+    expect(fittedLineHeight(caption, point, 8)).toBe(120);
+    const heading = { ...style, size: 28 * point };
+    expect(fittedLineHeight(heading, point, 2)).toBe(114);
+    const fitted = fittedLineHeight(heading, point, 4);
+    expect(fitted).toBeCloseTo(100 * 95 / (3 * 28));
+    expect(fittedLineHeight({ ...heading, lineHeight: fitted }, point, 4)).toBeCloseTo(fitted);
+    const unstable = { ...style, size: 11 * point, lineHeight: 113 };
+    expect(fittedLineHeight(unstable, point, 38)).toBe(113);
   }
 });
 

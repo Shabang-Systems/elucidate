@@ -25,6 +25,36 @@ export function officeBaseline(type: Format, point: number, index: number) {
   return Math.round((first + index * advance) / point) * point;
 }
 
+// Hold the first baseline fixed. Use all rows to compare the authored
+// spacing with the spacing implied by the two outer baselines.
+export function fittedLineHeight(type: Format, point: number, rows: number) {
+  if (rows < 2 || !Number.isFinite(rows)) return type.lineHeight;
+  const first = officeBaseline(type, point, 0);
+  const span = officeBaseline(type, point, rows - 1) - first;
+  const advance = span / (rows - 1);
+  const authored = type.lineHeight * type.size / 100;
+  if (Math.abs(advance - authored) > point / 2) return type.lineHeight;
+  const fitted = 100 * advance / type.size;
+  // Rebuilding a PPTX quantizes percentage spacing to thousandths.
+  // Reject a fit that would move the last row again on the next import.
+  const encoded = { ...type, lineHeight: Math.round(fitted * 100000 / 120) * 120 / 100000 };
+  const rebuilt = officeBaseline(encoded, point, rows - 1) - officeBaseline(encoded, point, 0);
+  if (Math.abs(rebuilt - span) > point / 2) return type.lineHeight;
+  // Keep authored spacing on a tie. A better last row alone can hide
+  // several displaced middle rows, especially in short captions.
+  let difference = 0, improved = 0, worsened = 0;
+  for (let i = 1; i < rows; i++) {
+    const distance = officeBaseline(type, point, i) - first;
+    const before = Math.abs(distance - authored * i);
+    const after = Math.abs(distance - advance * i);
+    difference += after ** 2 - before ** 2;
+    if (before - after > point * 1e-9) improved++;
+    if (after - before > point * 1e-9) worsened++;
+  }
+  if (worsened && improved <= rows / 2) return type.lineHeight;
+  return difference < -1e-9 * point * point ? fitted : type.lineHeight;
+}
+
 // The Office baseline correction is a translation for a fixed-size text box.
 // Undo it when writing the native shape so repeated imports cannot accumulate it.
 export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, mode: "read" | "read-exact" | "write") {
@@ -37,17 +67,11 @@ export function officeTextBox(box: Box, type: Typography, text: string, scale: n
   const point = 12700 * scale;
   const area = placeTextBox(box, type, { ...natural, lines }, wrap, point, (width, fragments) =>
     measureTextHeight(text, width, type, fragments), mode === "read-exact");
-  // A single editable paragraph has one line height. Match the first and
-  // last wrapped baselines, leaving explicit point spacing unchanged.
+  // Exact point spacing and mixed-size runs keep their authored line height.
   if (mode === "read" && natural.baseline !== undefined && type.vertical === "top" && natural.width > area.width) {
     const row = natural.height / lines;
     const rows = Math.max(lines, Math.round(measureTextHeight(text, area.width, type) / row));
-    if (rows < 2 || !Number.isFinite(rows)) return area;
-    const span = officeBaseline(type, point, rows - 1) - officeBaseline(type, point, 0);
-    // Two independently rounded endpoints can exaggerate the spacing
-    // in short blocks. Keep playback within half a point per line.
-    if (Math.abs(span / (rows - 1) - type.lineHeight * type.size / 100) > point / 2) return area;
-    const fitted = 100 * span / ((rows - 1) * type.size);
+    const fitted = fittedLineHeight(type, point, rows);
     if (fitted >= 50 && fitted <= 500 && Math.abs(fitted - type.lineHeight) > .001) {
       type.lineHeight = fitted;
       const next = naturalTextSize(text, type, true);
