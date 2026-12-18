@@ -9,7 +9,7 @@ import type { CircularArc } from "./arc";
 import type { PathContent } from "./path";
 import { applyPaste } from "./clipboard/fragment";
 import { duplicate, type Duplicate } from "./duplicate";
-import { placeObject } from "./membership";
+import { moveObjects, placeObject } from "./membership";
 export { slideAt } from "./membership";
 import { arrangedOrigins, type Arrangement } from "./arrange";
 import { reorder, type StackAction } from "./stack";
@@ -161,16 +161,18 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
   }
   if (payload.type === "moveObjects") {
     state.alignment = undefined;
-    for (const id of payload.ids) {
-      const object = state.objects[id];
-      if (!object) continue;
-      const base = object.parent === null ? null : state.slides[object.parent];
-      const origin = {
-        x: (base?.x ?? 0) + object.x + payload.delta.x,
-        y: (base?.y ?? 0) + object.y + payload.delta.y,
-      };
-      placeObject(state, id, origin);
-    }
+    moveObjects(state, payload.ids, payload.delta);
+    return;
+  }
+  if (payload.type === "moveObject") {
+    const item = state.objects[payload.id];
+    if (!item) return;
+    state.alignment = undefined;
+    const base = item.parent === null ? null : state.slides[item.parent];
+    moveObjects(state, [payload.id], {
+      x: payload.origin.x - (base?.x ?? 0) - item.x,
+      y: payload.origin.y - (base?.y ?? 0) - item.y,
+    }, payload.pointer);
     return;
   }
   if (payload.type === "joinPaths" || payload.type === "deleteItems") {

@@ -51,8 +51,11 @@ impl Scene {
         // A pose never alters ownership, even if the drag ends over another slide.
         match edit {
             Edit::MoveObjects { ids, delta } if delta.valid() => {
-                for id in ids {
-                    let obj = Arc::make_mut(next.objects.get_mut(&id).ok_or("unknown_object")?);
+                for id in &ids {
+                    if self.has_ancestor(id, |parent| ids.iter().any(|key| key == parent)) {
+                        continue;
+                    }
+                    let obj = Arc::make_mut(next.objects.get_mut(id).ok_or("unknown_object")?);
                     obj.translate_pose(delta);
                 }
             }

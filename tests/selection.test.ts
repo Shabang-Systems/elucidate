@@ -1,3 +1,4 @@
+import { defaultLayout } from "../src/api/frame";
 import { expect, test } from "bun:test";
 import { dragPoint, handles, marqueeIds, resizeGeometry } from "../src/api/selection";
 import { editScene, emptyScene, type Scene } from "../src/api/scene";
@@ -108,4 +109,26 @@ test("text size follows typing until either dimension is manually resized", () =
   editScene(scene, { type: "edit", payload: { type: "resizeObject", id, handle: "e", delta: { x: -50, y: 0 } } });
   editScene(scene, { type: "edit", payload: { type: "setText", id, text: "Two\nlines", size: [108, 120] } });
   expect(scene.objects[id]).toMatchObject({ width: 200, height: 72, content: { autoSize: false } });
+});
+
+test("the release edit carries nested frame children before layout reconciliation", () => {
+  const scene: Scene = structuredClone(emptyScene);
+  const ids = ["outer", "inner", "text"];
+  const slide = { x: 100, y: 50, width: 500, height: 400, name: null };
+  scene.order = ["a", "b"];
+  scene.slides.a = { ...slide, children: [...ids] };
+  scene.slides.b = { ...slide, x: 700, children: [] };
+  scene.objectOrder = ids;
+  const content = { kind: "frame" as const, layout: defaultLayout };
+  scene.objects.outer = { ...box, parent: "a", content };
+  scene.objects.inner = { ...box, parent: "a", frame: "outer", content };
+  scene.objects.text = { ...box, x: 45, parent: "a", frame: "inner", content: { kind: "text", text: "Hello" } };
+  const origin = { x: 1150, y: 140 };
+  editScene(scene, { type: "edit", payload: { type: "moveObject", id: "outer", origin, pointer: origin } });
+  expect(scene.slides.a.children).toEqual([]);
+  expect(scene.slides.b.children).toEqual(ids);
+  expect(scene.objects.text).toMatchObject({ x: 475, y: 90, frame: "inner", parent: "b" });
+  editScene(scene, { type: "edit", payload: { type: "moveObjects", ids: ["outer", "text"], delta: { x: -100, y: 20 } } });
+  expect(scene.objects.inner).toMatchObject({ x: 350, y: 110 });
+  expect(scene.objects.text).toMatchObject({ x: 375, y: 110 });
 });

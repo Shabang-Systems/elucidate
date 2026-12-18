@@ -687,6 +687,9 @@ test("framed drag keys only the offset and Design detaches at the displayed orig
   expect(previewScene(changed, key, .5).objects.a.x).toBeCloseTo(270);
   expect(previewScene(changed, key).objects.a).toMatchObject({ frame: "f", x: 520, y: 210 });
   expect(previewScene(changed, { owner: "s", index: 2 }).objects.a.x).toBe(630);
+  const both = browserEdit(changed, { type: "pose", ...key,
+    edit: { type: "moveObjects", ids: ["a", "f"], delta: { x: 30, y: 0 } } });
+  expect(previewScene(both, key).objects.a.x).toBe(550);
   const detached = browserEdit(changed, move, { s: "first" }, key);
   const end = previewScene(detached, key).objects.a;
   expect(end.frame).toBeUndefined();

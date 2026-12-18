@@ -642,4 +642,8 @@ fn framed_motion_survives_reopen_and_does_not_move_a_sibling() {
             .warp
             .contains(":frame-offset")
     );
+    f.edit(json!({"type":"pose","owner":owner,"index":1,"edit":{"type":"moveObjects","ids":[text,frame],"delta":{"x":50,"y":0}}}));
+    let moved = f.0.history.current().scene.evaluate(&owner, 1, 1.).unwrap();
+    assert_eq!(moved.objects[&text].local.x, origin.x - 450.);
+    assert_eq!(moved.objects[&sibling].local.x, other.x + 50.);
 }

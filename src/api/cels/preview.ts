@@ -1,3 +1,4 @@
+import { subtree } from "../frame";
 import { inheritVisibility, poseTracks } from "./pose-tracks";
 import { rebase } from "./design";
 import { editLibrary, libraryEdit } from "../templates";
@@ -145,9 +146,11 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
   const move = edit.edit;
   if (move.type === "moveObject" || move.type === "moveObjects") {
     const t = entrance(animation, id);
-    for (const key of move.type === "moveObject" ? [move.id] : move.ids) {
+    const ids = move.type === "moveObject" ? [move.id] : move.ids;
+    const moving = ids.length > 1 ? subtree(before, ids) : undefined;
+    for (const key of ids) {
       const item = before.objects[key];
-      if (!item) continue;
+      if (!item || (item.frame && moving?.has(item.frame))) continue;
       const slide = item.parent ? before.slides[item.parent] : undefined;
       const dx = move.type === "moveObjects" ? move.delta.x : move.origin.x - (slide?.x ?? 0) - item.x;
       const dy = move.type === "moveObjects" ? move.delta.y : move.origin.y - (slide?.y ?? 0) - item.y;
