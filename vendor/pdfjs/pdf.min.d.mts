@@ -3,6 +3,7 @@ export const GlobalWorkerOptions: {workerSrc:string};
 export const OPS: Record<string,number>;
 export const ImageKind: Record<string,number>;
 export type Objects = {has(id:string):boolean; get(id:string):unknown; get(id:string, resolve:(value:unknown)=>void):void};
+export type OptionalContent = { isVisible(group:unknown):boolean };
 export interface Page {
   getViewport(opts:{scale:number}):{width:number;height:number;transform:number[]};
   getOperatorList(opts:{annotationMode:number}):Promise<{fnArray:number[]; argsArray:unknown[][]}>;
@@ -12,7 +13,7 @@ export interface Page {
   cleanup():void;
 }
 export function getDocument(opts:Record<string,unknown>):{
-  promise:Promise<{numPages:number;getPage(number:number):Promise<Page>}>;
+  promise:Promise<{numPages:number; getOptionalContentConfig():Promise<OptionalContent>;getPage(number:number):Promise<Page>}>;
   destroy():Promise<void>;
 };
 

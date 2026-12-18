@@ -1,6 +1,6 @@
 import { readAsset, saveAsset } from "./assets";
 import { CMapReaderFactory, StandardFontDataFactory } from "./pdf-fonts";
-import { getDocument, GlobalWorkerOptions, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import { getDocument, GlobalWorkerOptions, OPS, type OptionalContent, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import worker from "../../../vendor/pdfjs/pdf.worker.min.mjs?url";
 import { convexClip, type PdfClip } from "./pdf-clip";
 import type { Box, Content } from "../scene";
@@ -42,7 +42,8 @@ const imageOps = [
   OPS.paintImageXObjectRepeat,
 ];
 
-async function decodePage(page: Page, persist: boolean) {
+async function decodePage(page: Page, persist: boolean, layers: OptionalContent) {
+  const visibility = [true];
   const { width, height, transform } = page.getViewport({ scale: 1 });
   const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: 0 });
   const items: Artwork[] = [];
@@ -76,6 +77,10 @@ async function decodePage(page: Page, persist: boolean) {
     if (op === OPS.paintFormXObjectEnd) formDepth--;
     let stencil: SoftMask | undefined;
     const args = argsArray[i] ?? [];
+    if (op === OPS.beginMarkedContent || op === OPS.beginMarkedContentProps) {
+      const optional = op === OPS.beginMarkedContentProps && args[0] === "OC" && args[1];
+      visibility.push(visibility[visibility.length - 1] && (!optional || layers.isVisible(args[1])));
+    } else if (op === OPS.endMarkedContent && visibility.length > 1) visibility.pop();
     if (op === OPS.beginGroup && (args[0] as { smask?: object }).smask) {
       const begin = i;
       let depth = 1;
@@ -142,7 +147,11 @@ async function decodePage(page: Page, persist: boolean) {
       textPaints.push(items.length === start + 1 && state.mode < 4 && !state.font.vertical
         ? { index: start, inverse: state.transform.multiply(state.line).inverse() } : null);
     }
-    for (let j = start; j < items.length; j++) paintComposite(state, items[j], masks, j, stencil);
+    for (let j = start; j < items.length; j++) {
+      paintComposite(state, items[j], masks, j, stencil);
+      // Preserve text advances and paint indices even inside hidden layers.
+      if (!visibility[visibility.length - 1]) items[j].opacity = 0;
+    }
     if (items.length > 10000) throw new Error("pdf_too_complex");
   }
   if (!items.length)
@@ -175,11 +184,12 @@ async function openPdf(file: Blob, persist: boolean): Promise<Source[]> {
   });
   try {
     const pdf = await task.promise;
+    const layers = await pdf.getOptionalContentConfig();
     const opened: Source[] = [];
     let count = 0;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
-      const layout = await decodePage(page, persist);
+      const layout = await decodePage(page, persist, layers);
       count += layout.items.length;
       if (count > 20000) throw new Error("pdf_too_complex");
       opened.push({ task, page, layout });

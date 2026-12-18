@@ -2,11 +2,13 @@ declare class PDFObject { private readonly object: symbol }
 declare class PDFContext {
   register(value: PDFObject): PDFObject;
   flateStream(bytes: Uint8Array): PDFObject;
+  obj(values: Record<string, PDFObject>): PDFDict;
   obj(values: (PDFObject | number)[] | { Type:string; ca:number }): PDFObject;
 }
 export function mergeUint8Arrays(parts: Uint8Array[]): Uint8Array;
 export class PDFRawStream extends PDFObject {}
 export class PDFArray extends PDFObject {
+  asArray(): PDFObject[];
   size(): number;
   lookup(index: number): PDFObject;
 }
@@ -30,11 +32,15 @@ export class PDFFont {
   encodeText(text:string): PDFObject;
   widthOfTextAtSize(text: string, size: number): number;
 }
+export class PDFDict extends PDFObject {
+  lookup(key: PDFName): PDFObject | undefined;
+  set(key: PDFName, value: PDFObject): void;
+}
 export class PDFDocument {
   registerFontkit(kit: unknown): void;
   embedFont(bytes: Uint8Array, options: {subset:boolean; features:Record<string,boolean>}): Promise<PDFFont>;
   readonly context: PDFContext;
-  readonly catalog: { get(key: PDFName): PDFObject | undefined; set(key: PDFName, value: PDFObject): void };
+  readonly catalog: PDFDict & { get(key: PDFName): PDFObject | undefined; set(key: PDFName, value: PDFObject): void };
   static load(bytes: ArrayBuffer): Promise<PDFDocument>;
   insertPage(index: number, page: PDFPage): PDFPage;
   copyPages(source: PDFDocument, indices: number[]): Promise<PDFPage[]>;
@@ -67,7 +73,8 @@ export function setGraphicsState(key:PDFName): PDFOperator;
 export function setTextMatrix(a:number,b:number,c:number,d:number,e:number,f:number): PDFOperator;
 export class PDFPage {
   pushOperators(...ops: PDFOperator[]): void;
-  readonly node: {
+  static of(node: PDFObject, ref: PDFObject, doc: PDFDocument): PDFPage;
+  readonly node: PDFDict & {
     Contents(): PDFObject | undefined;
     set(key: PDFName, value: PDFObject): void;
     newFontDictionary(name:string, ref:PDFObject): PDFName;

@@ -1,6 +1,7 @@
+import { copyCatalogEntry } from "./pdf-catalog";
 import { PdfArtwork } from "./pdf-artwork";
 import type { Batch } from "./pdf-batches";
-import { PDFDocument, PDFObjectCopier, PDFName, concatTransformationMatrix, popGraphicsState, pushGraphicsState } from "../../vendor/export/pdf-lib.mjs";
+import { PDFDocument, PDFObjectCopier, PDFName, PDFPage, concatTransformationMatrix, popGraphicsState, pushGraphicsState } from "../../vendor/export/pdf-lib.mjs";
 import type { Overlay, SourcePage } from "./pdf-overlay";
 import { readAsset } from "../api/media/assets";
 
@@ -44,16 +45,14 @@ export async function exportPdf(pages: AsyncIterable<Page> | Iterable<Page>) {
       return new Uint8Array(bytes);
     }
     const original = await PDFDocument.load(bytes);
-    // A print profile applies to the entire document. Keep it for a
-    // single source, without carrying deleted pages or their metadata.
-    if (sources.size === 1) {
-      const key = PDFName.of("OutputIntents");
-      const intents = original.catalog.get(key);
-      if (intents) doc.catalog.set(key, PDFObjectCopier.for(original.context, doc.context).copy(intents));
-    }
-    const copies = await doc.copyPages(original, batch.map(page => page.index));
-    for (const [i, copy] of copies.entries()) {
-      const { at, overlay, contents } = batch[i];
+    // The layer catalog and page resources must point to the same copied groups.
+    const copier = PDFObjectCopier.for(original.context, doc.context);
+    copyCatalogEntry(doc, original, copier, "OCProperties");
+    if (sources.size === 1) copyCatalogEntry(doc, original, copier, "OutputIntents");
+    const pages = original.getPages();
+    for (const { at, overlay, contents, index } of batch) {
+      const node = copier.copy(pages[index].node);
+      const copy = PDFPage.of(node, doc.context.register(node), doc);
       if (contents) copy.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(contents)));
       if (overlay) {
         // The inverse viewport handles crop offsets, rotation and UserUnit

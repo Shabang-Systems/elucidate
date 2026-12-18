@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { PDFDocument, PDFName } from "../vendor/export/pdf-lib.mjs";
+import { PDFArray, PDFDict, PDFDocument, PDFName } from "../vendor/export/pdf-lib.mjs";
 import { saveAsset } from "../src/api/media/assets";
 import { exportPdf } from "../src/player/pdf-pages";
 
@@ -18,6 +18,32 @@ test("only the complete source can reuse the original PDF catalog and byte strea
     const copy = await PDFDocument.load(new Uint8Array(result).buffer);
     expect(copy.catalog.get(name)).toBeUndefined();
     expect(copy.getPageCount()).toBe(subset.length);
+  }
+});
+
+test("merged PDF layers keep page references and default visibility across opposite base states", async () => {
+  const key = PDFName.of("OCProperties");
+  const pages = [];
+  for (const base of ["ON", "OFF"]) {
+    const original = await PDFDocument.create();
+    const ctx = original.context;
+    const group = ctx.register(ctx.obj({ Type: PDFName.of("OCG") }));
+    const groups = ctx.obj([group]);
+    const settings = ctx.obj({ BaseState: PDFName.of(base), OFF: base === "ON" ? groups : ctx.obj([]) });
+    original.catalog.set(key, ctx.obj({ OCGs: groups, D: settings }));
+    original.addPage([100, 100]).node.set(PDFName.of("Resources"), ctx.obj({ Properties: ctx.obj({ Layer: group }) }));
+    const pdf = await saveAsset(new Blob([new Uint8Array(await original.save())], { type: "application/pdf" }));
+    pages.push({ pdf, pdfPage: 1, pageCount: 1 });
+  }
+  const merged = await PDFDocument.load(new Uint8Array(await exportPdf(pages)).buffer);
+  const layers = merged.catalog.lookup(key) as PDFDict;
+  const settings = layers.lookup(PDFName.of("D")) as PDFDict;
+  const hidden = settings.lookup(PDFName.of("OFF")) as PDFArray;
+  expect(hidden.size()).toBe(2);
+  for (const [index, page] of merged.getPages().entries()) {
+    const resources = page.node.lookup(PDFName.of("Resources")) as PDFDict;
+    const props = resources.lookup(PDFName.of("Properties")) as PDFDict;
+    expect(props.lookup(PDFName.of("Layer"))).toBe(hidden.lookup(index));
   }
 });
 
