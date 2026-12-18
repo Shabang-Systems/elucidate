@@ -115,6 +115,16 @@ fn paths_identifiers_and_unmatched_markers_remain_literal() {
     let (text, runs) = style::markup::decode(source);
     assert_eq!(text, source);
     assert!(runs.is_empty());
+
+    for delimiter in ['=', '~'] {
+        let source = format!("{delimiter}x *bold* /ok/ {delimiter}y");
+        let (text, runs) = style::markup::decode(&source);
+        assert_eq!(text, format!("{delimiter}x bold ok {delimiter}y"));
+        assert_eq!(
+            json!(runs),
+            json!([{"start":3,"end":7,"bold":true},{"start":8,"end":10,"italic":true}])
+        );
+    }
 }
 
 #[test]

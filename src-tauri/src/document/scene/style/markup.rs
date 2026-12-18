@@ -2,20 +2,34 @@
 use super::TextRun;
 const MARKS: [char; 4] = ['*', '/', '_', '+'];
 
+fn can_close(line: &str, i: usize) -> bool {
+    line[..i]
+        .chars()
+        .next_back()
+        .is_some_and(|p| !p.is_whitespace() && p != '\\')
+        && line[i + 1..]
+            .chars()
+            .next()
+            .is_none_or(|p| p.is_whitespace() || ".,:;!?'\")]}-".contains(p) || MARKS.contains(&p))
+}
+
 fn pairs(line: &str) -> Vec<(usize, usize, char)> {
     let mut stack = Vec::new();
     let mut pairs = Vec::new();
     let mut literal = None;
+    // Only a complete code or verbatim span can hide subsequent emphasis.
+    let last_close = ['=', '~'].map(|mark| {
+        line.rmatch_indices(mark)
+            .find(|(i, _)| can_close(line, *i))
+            .map_or(0, |(i, _)| i)
+    });
     for (i, c) in line.char_indices() {
         if !MARKS.contains(&c) && !matches!(c, '=' | '~') {
             continue;
         }
         let before = line[..i].chars().next_back();
         let after = line[i + 1..].chars().next();
-        let close = before.is_some_and(|p| !p.is_whitespace() && p != '\\')
-            && after.is_none_or(|p| {
-                p.is_whitespace() || ".,:;!?'\")]}-".contains(p) || MARKS.contains(&p)
-            });
+        let close = can_close(line, i);
         if let Some(delimiter) = literal {
             if c == delimiter && close {
                 literal = None;
@@ -35,7 +49,9 @@ fn pairs(line: &str) -> Vec<(usize, usize, char)> {
             && after.is_some_and(|p| !p.is_whitespace())
         {
             if matches!(c, '=' | '~') {
-                literal = Some(c);
+                if last_close[usize::from(c == '~')] > i + 1 {
+                    literal = Some(c);
+                }
             } else if !stack.iter().any(|&(m, _)| m == c) {
                 stack.push((c, i));
             }
