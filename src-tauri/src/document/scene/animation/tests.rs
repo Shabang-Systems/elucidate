@@ -1205,3 +1205,44 @@ fn tracking_links_follow_automatic_spacing_without_fixing_the_source() {
         assert!(values["a"]["style"]["typography"]["letterSpacing"].is_null());
     }
 }
+
+#[test]
+fn design_detach_skips_the_constraint_trial_for_the_old_frame() {
+    let (mut scene, [first, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"frame","origin":{"x":100,"y":500},"width":500,"height":400,"content":{"kind":"frame"}}),
+    );
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"item","origin":{"x":150,"y":550},"width":50,"height":90}),
+    );
+    let step = scene
+        .animation
+        .transitions
+        .entry(first.clone())
+        .or_default();
+    step.changes.insert("item".into(), json!({"opacity":0.5}));
+    step.changes.insert(
+        Uuid::new_v4().to_string(),
+        json!({"widget":"handle","object":"a","u":0.5,"v":0.5,"x":150,"y":150,"locks":{}}),
+    );
+    let view = super::View {
+        positions: [("s".into(), first)].into(),
+        ..Default::default()
+    };
+    let drag = json!({"type":"moveObject","id":"item","origin":{"x":800,"y":500},"pointer":{"x":810,"y":510}});
+    scene
+        .edit_visible(serde_json::from_value(drag).unwrap(), &view)
+        .unwrap();
+    let child = &scene.objects["item"];
+    assert!(child.frame.is_none() && child.sizing.is_none());
+    assert_eq!(child.local.x, 800.);
+    assert_eq!(child.playback.opacity, 1.);
+    assert_eq!(
+        view.visible(&scene).unwrap().objects["item"]
+            .playback
+            .opacity,
+        0.5
+    );
+}

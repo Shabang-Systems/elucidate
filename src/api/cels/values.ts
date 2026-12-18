@@ -67,7 +67,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
     const prior = a[k] ?? (k === "crop" ? [0,0,0,0]
       : k === "letterSpacing" ? textTracking({ font: String(a.font), size: Number(a.size) })
-      : k === "stretch" ? [1, 1] : k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
+      : k === "frameOffset" ? [0, 0] : k === "stretch" ? [1, 1] : k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
     if (k === "crop" && (p < 0 || p > 1)) {
       next[k] = p < 0 ? prior : v;
       continue;

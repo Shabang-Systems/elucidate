@@ -16,7 +16,9 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ![Design and Select active](../assets/controls/design.png){ width="532" }
 
-**Design** places artwork on the canvas. **Animate** fits the slide under the pointer or uses the most visible slide when the pointer is outside. Groups and frames use the slide timeline. Hover over nested artwork and click a name in the breadcrumb to select that level. In Design, **Visible** changes the whole visibility track from the object’s introduction. In Animate, it changes the current pose and carries forward to the next visibility change. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
+**Design** places artwork on the canvas. **Animate** fits the slide under the pointer or uses the most visible slide when the pointer is outside. Groups and frames use the slide timeline. Hover over nested artwork and click a name in the breadcrumb to select that level. Drag a breadcrumb name to move that exact object, group or frame. The nearest point on its bounding box follows the pointer. In Design, dropping a child outside its frame detaches it. In Animate, dragging changes its position at the current keyframe and keeps its layout slot.
+
+The full-width button below rotation and opacity shows **Visible** or **Hidden**. When only some selected objects are visible, click **Hide all** to hide the selection. Click **Hidden** to show it again. In Design, **Visible** changes the whole visibility track from the object’s introduction. In Animate, it changes the current pose and carries forward to the next visibility change. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
 
 ### Copy and paste
 
@@ -77,7 +79,7 @@ In Design or Animate, click **−** in the upper-right corner of the properties 
 
 ### Placement and alignment
 
-X and Y set position. Width and height set dimensions. Rotation uses degrees and opacity uses percent. Click a number to type or drag it horizontally. Hold Shift for fine adjustment. Align one item to its slide or several to the selection. For items inside a frame, sizing rules govern the box. A slide selection exposes opacity separately from the background.
+X and Y set position. Width and height set dimensions. Rotation uses degrees and opacity uses percent. Click a number to type or drag it horizontally. Hold Shift for fine adjustment. Align one item to its slide or several to the selection. For items inside a frame, sizing rules govern the box. The **Transform** row replaces **Alignment** and keeps flip, rotation and stacking available. A slide selection exposes opacity separately from the background.
 
 | Operation | Selection behavior |
 | --- | --- |

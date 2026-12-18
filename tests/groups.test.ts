@@ -1,3 +1,4 @@
+import { breadcrumbGrab } from "../src/api/selection";
 import { expect, test } from "bun:test";
 import { groupCommands, parentSelection, selectGroups } from "../src/api/groups";
 import { editScene, emptyScene } from "../src/api/scene";
@@ -106,4 +107,13 @@ test("Animate targets nested artwork directly and steps outward through groups a
   expect(parentSelection(slides, groups, ["a"])).toEqual(["a", "b"]);
   expect(parentSelection(slides, groups, ["a", "b"])).toEqual(["a", "b", "c"]);
   expect(parentSelection(slides, groups, ["a", "b", "c"])).toEqual(["frame"]);
+});
+
+test("a breadcrumb picks the nearest point on the rotated object box", () => {
+  const box = { x: 20, y: 100, width: 80, height: 40 };
+  expect(breadcrumbGrab(box, { x: 35, y: 90 })).toEqual({ x: 35, y: 100 });
+  expect(breadcrumbGrab(box, { x: 120, y: 80 })).toEqual({ x: 100, y: 100 });
+  const rotated = breadcrumbGrab({ ...box, rotation: 90 }, { x: 65, y: 60 });
+  expect(rotated.x).toBeCloseTo(65);
+  expect(rotated.y).toBeCloseTo(80);
 });

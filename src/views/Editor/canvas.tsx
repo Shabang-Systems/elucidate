@@ -54,7 +54,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const index = useAppSelector(selectIndex);
   const sheets = useSheets();
   const previewing = progress !== undefined;
-  const { onDrag, solved, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
+  const { onDrag, draggedCrumb, solved, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
   const placing = stamping || drawing.drawing;
   const forecast = useForecast(placement);
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
@@ -229,6 +229,10 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
             dispatch(hoverObject(id));
           }
         }}
+        onClickCapture={event => {
+          if (draggedCrumb.current && event.detail && event.target instanceof Element && event.target.closest("[data-crumb]"))
+            event.stopPropagation();
+        }}
         onClick={event => {
           if (!visibility || !(event.target instanceof Element) || event.target.closest("[data-cel-control]")) return;
           const id = store.getState().studio.visibilityTarget ?? event.target.getAttribute("data-group-edge")
@@ -308,8 +312,10 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           </g>
         </svg>
         {!enabled && <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />}
-        {!link && !pan && !placing && !editingPath && !previewing && !selection.editing && !dragging && !marquee &&
-          (!animationTool || visibility) && <Hierarchy items={byId} hovered={hovered} />}
+        {!link && !pan && !placing && !editingPath && !previewing && !selection.editing && !marquee &&
+          (!animationTool || visibility) && <div className={dragging ? "pointer-events-none opacity-0" : undefined}>
+            <Hierarchy items={byId} hovered={hovered} />
+          </div>}
         {marquee && (
           <div
             className="pointer-events-none absolute border border-selection-edge bg-selection-fill"

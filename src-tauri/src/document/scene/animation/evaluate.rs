@@ -170,6 +170,26 @@ impl Scene {
             }
         }
         scene.reflow()?;
+        // Preserve each flex slot. Translate descendants once in parent-first order.
+        let mut offsets = HashMap::new();
+        for id in &scene.object_order {
+            let item = &scene.objects[id];
+            let [mut dx, mut dy] = item.playback.frame_offset.unwrap_or_default();
+            if let Some(parent) = item.frame.as_ref().and_then(|frame| offsets.get(frame)) {
+                let [px, py]: &[f64; 2] = parent;
+                dx += px;
+                dy += py;
+            }
+            if dx != 0. || dy != 0. {
+                let item = Arc::make_mut(scene.objects.get_mut(id).unwrap());
+                item.local.x += dx;
+                item.local.y += dy;
+                if !item.local.valid() {
+                    return Err("invalid_position");
+                }
+                offsets.insert(id, [dx, dy]);
+            }
+        }
         Ok(scene)
     }
 

@@ -53,8 +53,7 @@ impl Scene {
             Edit::MoveObjects { ids, delta } if delta.valid() => {
                 for id in ids {
                     let obj = Arc::make_mut(next.objects.get_mut(&id).ok_or("unknown_object")?);
-                    obj.local.x += delta.x;
-                    obj.local.y += delta.y;
+                    obj.translate_pose(delta);
                 }
             }
             Edit::MoveObject { id, origin, .. } if origin.valid() => {
@@ -63,10 +62,10 @@ impl Scene {
                     .parent
                     .as_ref()
                     .map_or(Point::default(), |p| next.slides[p].origin);
-                obj.local = Point {
-                    x: origin.x - base.x,
-                    y: origin.y - base.y,
-                };
+                obj.translate_pose(Point {
+                    x: origin.x - base.x - obj.local.x,
+                    y: origin.y - base.y - obj.local.y,
+                });
             }
             Edit::DeleteItems { ids } => {
                 for id in ids {
@@ -121,6 +120,19 @@ impl Scene {
         }
         self.validate_animation()?;
         Ok(Change::Animate)
+    }
+}
+
+impl Object {
+    fn translate_pose(&mut self, delta: Point) {
+        if self.frame.is_some() {
+            let offset = self.playback.frame_offset.get_or_insert([0., 0.]);
+            offset[0] += delta.x;
+            offset[1] += delta.y;
+        } else {
+            self.local.x += delta.x;
+            self.local.y += delta.y;
+        }
     }
 }
 

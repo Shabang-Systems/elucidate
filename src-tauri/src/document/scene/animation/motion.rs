@@ -59,9 +59,22 @@ pub(super) fn progress(motion: &Value, t: f64) -> f64 {
 }
 
 pub(super) fn apply_offset(target: &mut Value, motion: &Value, progress: f64) {
-    for axis in ["x", "y"] {
-        if let (Some(x), Some(delta)) = (target[axis].as_f64(), offset(motion, progress, axis)) {
-            target[axis] = Value::from(x + delta);
+    for (i, axis) in ["x", "y"].into_iter().enumerate() {
+        let Some(delta) = offset(motion, progress, axis) else {
+            continue;
+        };
+        let coordinate = if target["frame"].is_string() {
+            if target["frameOffset"].is_null() {
+                target["frameOffset"] = serde_json::json!([0., 0.]);
+            }
+            target["frameOffset"].get_mut(i)
+        } else {
+            target.get_mut(axis)
+        };
+        if let Some(value) = coordinate {
+            if let Some(x) = value.as_f64() {
+                *value = Value::from(x + delta);
+            }
         }
     }
 }

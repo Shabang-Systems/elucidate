@@ -56,6 +56,18 @@ export function poseTracks(base: Scene, cursor: Cursor, positions: Record<string
         pose.objects[id] = { ...parent, ...mergeFields(parent, delta) };
       }
     }
+    // Frame slots are in slide coordinates. Carry a moved container's displacement
+    // down the hierarchy once, after all independent tracks have been sampled.
+    for (const id of base.objectOrder) {
+      const item = pose.objects[id];
+      if (!item.frame && !item.frameOffset) continue;
+      const [dx, dy] = item.frameOffset ?? [0, 0];
+      const frame = item.frame && pose.objects[item.frame];
+      const origin = item.frame && base.objects[item.frame];
+      const x = item.x + dx + (frame && origin ? frame.x - origin.x : 0);
+      const y = item.y + dy + (frame && origin ? frame.y - origin.y : 0);
+      if (x !== item.x || y !== item.y) pose.objects[id] = { ...item, x, y };
+    }
     return pose;
   };
 }

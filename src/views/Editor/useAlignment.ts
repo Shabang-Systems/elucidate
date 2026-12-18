@@ -19,7 +19,7 @@ export function useAlignment() {
     setPreview(undefined);
   }, []);
 
-  const align = useCallback((source: Item, raw: Point, pointer: Point, bypass: boolean, drop = false, copying = false, edges?: "draw" | readonly [number, number]) => {
+  const align = useCallback((source: Item, raw: Point, pointer: Point, bypass: boolean, drop = false, copying = false, edges?: "draw" | readonly [number, number], targets?: string[]) => {
     const state = store.getState();
     const scene = state.slides;
     const alignment = selectAlignment(state);
@@ -31,7 +31,7 @@ export function useAlignment() {
     const previous = last.current?.copying === copying && prior?.id === source.id && (edges || (prior.width === source.width && prior.height === source.height))
       ? last.current?.snap : undefined;
     const { ids } = scene.viewport.selection;
-    const moving = previous?.index === index ? last.current!.moving : subtree(scene, ids.includes(source.id) ? ids : selectGroups(state).expand([source.id]));
+    const moving = previous?.index === index ? last.current!.moving : subtree(scene, targets ?? (ids.includes(source.id) ? ids : selectGroups(state).expand([source.id])));
     const excluded = copying ? -1 : previous?.index === index ? previous.excluded :
       moving.size === 1 ? index.ids.indexOf(source.id) : new Set(index.ids.flatMap((id, i) => moving.has(id) ? [i] : []));
     const hit = !resizing && source.kind === "object" ? selectFrames(state).find(item =>

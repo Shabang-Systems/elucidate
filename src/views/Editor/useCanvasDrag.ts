@@ -2,12 +2,13 @@ import { createNextState } from "@reduxjs/toolkit";
 import { driveObject } from "../../api/cels/drive";
 import { entrance } from "../../api/animation";
 import { animate, position, selectAnimation, selectOwner, selectIndex, setDesk } from "../../api/cels/studio";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type { Handler } from "@use-gesture/react";
 import { preview } from "../../api/history";
 import { beginStroke, splitSegment } from "../../api/bend";
 import { fitPath, lineTip, worldKnots } from "../../api/path";
-import { directions, dragPoint, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
+import { breadcrumbGrab, directions, dragPoint, marqueeIds, reflectedContent, resizeGeometry, type Handle, type ResizeEdit, type ResizePreview } from "../../api/selection";
+import { targetMembers } from "../../components/cels/visibility";
 import { groupBounds } from "../../api/pivot";
 import { selectGroups } from "../../api/groups";
 import { editPath, setTool, enterGroup, editScene, editText, panBy, previewResize, previewSolved, setSelection, setMarquee } from "../../api/slides";
@@ -21,10 +22,11 @@ import { useDrawing } from "./useDrawing";
 import { usePlacement } from "./usePlacement";
 
 export const tapDistance = 3;
-type Mode = { group: string; single?: boolean; handle: Handle } | { bend: ReturnType<typeof beginStroke>["move"]; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean };
+type Mode = { group: string; single?: boolean; handle: Handle } | { bend: ReturnType<typeof beginStroke>["move"]; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean; targets?: string[] };
 
 export function useCanvasDrag(pan: boolean) {
   const dispatch = useAppDispatch();
+  const draggedCrumb = useRef(false);
   const { x, y, zoom, selection, tool } = useAppSelector(state => state.slides.viewport);
   const groups = useAppSelector(selectGroups);
   const objects = useAppSelector(selectItemMap);
@@ -56,6 +58,7 @@ export function useCanvasDrag(pan: boolean) {
     const element = event.target;
     let mode: Mode = memo;
     if (!mode) {
+      draggedCrumb.current = false;
       const hit = element instanceof HTMLElement ? element.closest<HTMLElement>("[data-object]")?.dataset ?? element.dataset
         : element instanceof SVGElement ? element.dataset : {};
       const studio = store.getState().studio;
@@ -63,7 +66,15 @@ export function useCanvasDrag(pan: boolean) {
       if (element instanceof HTMLElement && element.closest("foreignObject") && !hit.object && !(copying && hit.slideLabel)) return "cancel";
       if (pan || buttons === 4) return "pan";
       if (element instanceof Element && element.closest("[data-route], [data-port]")) return "cancel";
-      if (studio.link || studio.tool || studio.progress !== undefined || (element instanceof Element && element.closest("[data-cel-control]"))) return "cancel";
+      if (studio.link || (studio.tool && !(hit.crumb && studio.tool === "visibility")) || studio.progress !== undefined) return "cancel";
+      if (hit.crumb) {
+        const targets = targetMembers(objects, hit.crumb);
+        const bounds = groupBounds(targets.map(id => objects.get(id)));
+        if (!bounds) return "cancel";
+        const item = objects.get(hit.crumb) ?? { ...bounds, id: hit.crumb, kind: "object" as const };
+        return { item, targets, copying };
+      }
+      if (element instanceof Element && element.closest("[data-cel-control]")) return "cancel";
       const handle = hit.handle && Object.prototype.hasOwnProperty.call(directions, hit.handle) ? hit.handle as Handle : undefined;
       const group = hit.object && handle && groups.members.has(hit.object) ? hit.object : undefined;
       if (studio.enabled && hit.slide && (hit.slide !== studio.slide || groups.scope)) return "cancel";
@@ -195,6 +206,7 @@ export function useCanvasDrag(pan: boolean) {
         dispatch(previewResize(drop ? null : resize));
         if (drop && (dx || dy)) commit(editScene(resize.edit));
       } else if (tap || Math.max(...distance) <= tapDistance) {
+        if (mode.targets) return mode;
         if (drop && tap) {
           const unit = groups.expand([id]);
           const outside = groups.scope && !groups.inside.has(id);
@@ -213,11 +225,20 @@ export function useCanvasDrag(pan: boolean) {
         const constrain = event[SHORTCUTS.components.canvas.constrainMove];
         const state = store.getState();
         const slide = item.parent && state.slides.slides[item.parent];
-        const single = !selection.ids.includes(id) || selection.ids.length <= 1;
+        const cursor = world(left, top);
+        if (mode.targets) {
+          // Attach the nearest point of the box to the pointer once the click threshold is crossed.
+          const grab = breadcrumbGrab(item, cursor);
+          movement.x += cursor.x - grab.x;
+          movement.y += cursor.y - grab.y;
+          Object.assign(cursor, grab);
+          draggedCrumb.current = true;
+        }
+        const single = mode.targets ? mode.targets.length === 1 : !selection.ids.includes(id) || selection.ids.length <= 1;
         if (slide && item.parent && single && !mode.copying && !event[SHORTCUTS.components.canvas.duplicate]) {
           const owner = state.studio.enabled ? selectOwner(state) : item.parent;
           const index = state.studio.enabled ? selectIndex(state) : position(state.studio, owner);
-          const data = selectAnimation(state), cursor = world(left, top);
+          const data = selectAnimation(state);
           const start = { x: cursor.x - slide.x, y: cursor.y - slide.y };
           const driven = driveObject(data, owner, index, state.slides.objects, { object: id }, start, movement);
           if (driven) {
@@ -230,11 +251,11 @@ export function useCanvasDrag(pan: boolean) {
           }
         }
         const raw = dragPoint(item, movement, constrain);
-        const pointer = dragPoint(world(left, top), movement, constrain);
+        const pointer = dragPoint(cursor, movement, constrain);
         mode.copying ||= !store.getState().studio.enabled && event[SHORTCUTS.components.canvas.duplicate];
-        const { snap: { origin }, absolute } = align(item, raw, pointer, event[SHORTCUTS.components.canvas.bypassDragSnap], drop, mode.copying);
+        const { snap: { origin }, absolute } = align(item, raw, pointer, event[SHORTCUTS.components.canvas.bypassDragSnap], drop, mode.copying, undefined, mode.targets);
         if (!drop) return mode;
-        const ids = selection.ids.includes(id) ? selection.ids : groups.expand([id]);
+        const ids = mode.targets ?? (selection.ids.includes(id) ? selection.ids : groups.expand([id]));
         if (mode.copying) {
           const scene = store.getState().slides;
           const sources = [...subtree(scene, ids)];
@@ -257,5 +278,5 @@ export function useCanvasDrag(pan: boolean) {
     return mode;
   };
 
-  return { onDrag, solved, placement, placing, clear, hover, drawing };
+  return { onDrag, draggedCrumb, solved, placement, placing, clear, hover, drawing };
 }

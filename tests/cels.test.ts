@@ -1,3 +1,4 @@
+import { defaultLayout } from "../src/api/frame";
 import { interpolateLine } from "../src/api/cels/line";
 import { expect, test } from "bun:test";
 import { publish, seek, selectAnimation, selectIndex, setDesk, studioReducer } from "../src/api/cels/studio";
@@ -668,4 +669,26 @@ test("an animated slide template inserts its builds after the playhead", () => {
   expect(previewScene(result, { ...cursor, index: 2 }).objects[id].show).toBe(false);
   expect(previewScene(result, cursor).objects[id].x).toBe(20);
   expect(previewScene(result, { ...cursor, index: 4 }).objects[id].x).toBe(940);
+});
+
+test("framed drag keys only the offset and Design detaches at the displayed origin", () => {
+  const scene = document();
+  scene.objects.f = { ...scene.objects.a, content: { kind: "frame", layout: defaultLayout } };
+  scene.objectOrder.unshift("f");
+  scene.objects.a.frame = "f";
+  scene.slides.s.children.unshift("f");
+  const data = scene.animation = structuredClone(emptyAnimation);
+  insertCel(data, "s", 0, "first").ease = "linear";
+  insertCel(data, "s", 1, "second").changes.f = { x: 130 };
+  const key = { owner: "s", index: 1 };
+  const move = { type: "moveObject" as const, id: "a", origin: { x: 520, y: 210 }, pointer: { x: 550, y: 215 } };
+  const changed = browserEdit(scene, { type: "pose", ...key, edit: move });
+  expect(previewScene(changed, { owner: "s", index: 0 }).objects.a.x).toBe(20);
+  expect(previewScene(changed, key, .5).objects.a.x).toBeCloseTo(270);
+  expect(previewScene(changed, key).objects.a).toMatchObject({ frame: "f", x: 520, y: 210 });
+  expect(previewScene(changed, { owner: "s", index: 2 }).objects.a.x).toBe(630);
+  const detached = browserEdit(changed, move, { s: "first" }, key);
+  const end = previewScene(detached, key).objects.a;
+  expect(end.frame).toBeUndefined();
+  expect(end.x).toBe(520);
 });

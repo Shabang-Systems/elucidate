@@ -25,12 +25,13 @@ const button = "grid size-7 cursor-pointer place-items-center rounded-md enabled
 export function AlignmentFields({ ids, framed, flex }: { ids: string[]; framed: boolean; flex: boolean }) {
   const dispatch = useAppDispatch();
   const single = ids.length === 1;
-  return <section aria-label={s.alignment} className="grid gap-1.5">
-    {!flex && <><div className="flex items-center justify-between">
-      <h2 className="font-semibold">{s.alignment}</h2>
-      <span className="text-[11px] text-control-muted">{single ? framed ? s.frame : s.noFrame : s.selection}</span>
+  const title = flex ? s.transformTitle : s.alignment;
+  return <section aria-label={title} className="grid gap-1.5">
+    <div className="flex items-center justify-between">
+      <h2 className="font-semibold">{title}</h2>
+      {!flex && <span className="text-[11px] text-control-muted">{single ? framed ? s.frame : s.noFrame : s.selection}</span>}
     </div>
-    <div className="flex justify-between">
+    {!flex && <div className="flex justify-between">
       {(Object.keys(tools) as Arrangement[]).map(action => {
         const Icon = tools[action];
         const spacing = action === "spaceX" || action === "spaceY";
@@ -41,7 +42,7 @@ export function AlignmentFields({ ids, framed, flex }: { ids: string[]; framed: 
           <Icon size={15} />
         </button>;
       })}
-    </div></>}
+    </div>}
     <div className="flex justify-between">
       {(Object.keys(transforms) as Transform[]).map(action => {
         const Icon = transforms[action];

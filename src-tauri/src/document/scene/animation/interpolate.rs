@@ -154,6 +154,8 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     result.insert(k.clone(), mix(&json!([0., 0., 0., 0.]), v, t.clamp(0., 1.)));
                 } else if k == "letterSpacing" {
                     result.insert(k.clone(), mix(&default_tracking(start), v, t));
+                } else if k == "frameOffset" {
+                    result.insert(k.clone(), mix(&json!([0., 0.]), v, t));
                 } else if k == "stretch" {
                     result.insert(k.clone(), mix(&json!([1., 1.]), v, t));
                 } else if k == "paragraphs"

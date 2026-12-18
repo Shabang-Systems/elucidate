@@ -4,6 +4,7 @@ Rotation uses degrees, opacity and paragraph visibility use fractions. A missing
 
 | Field | Value |
 | --- | --- |
+| `:frame-offset` | `number`, `number` |
 | `:stretch` | `number`, `number` |
 | `:opacity` | `number` |
 | `:rotation` | `number` |

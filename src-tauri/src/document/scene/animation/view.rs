@@ -93,7 +93,10 @@ impl Scene {
                 else {
                     continue;
                 };
-                if previous == object || previous.parent != object.parent || object.frame.is_some()
+                if previous == object
+                    || previous.parent != object.parent
+                    || previous.frame.is_some()
+                    || object.frame.is_some()
                 {
                     continue;
                 }
@@ -116,6 +119,7 @@ impl Scene {
             for (id, object) in &mut next.objects {
                 if let Some(end) = solved.objects.get(id)
                     && end.parent == object.parent
+                    && end.frame.is_none()
                     && object.frame.is_none()
                     && end.local != object.local
                 {
@@ -144,6 +148,19 @@ impl Scene {
                 }
                 continue;
             };
+            if previous.frame != object.frame && translate {
+                // Keep placement and sizing, but never bake sampled text or styles into Design.
+                let placed = Arc::make_mut(object);
+                let base = &self.objects[id];
+                placed.content.clone_from(&base.content);
+                placed.style.clone_from(&base.style);
+                placed.playback.clone_from(&base.playback);
+                if placed.frame.is_none() {
+                    let [dx, dy] = previous.playback.frame_offset.unwrap_or_default();
+                    placed.local.x -= dx;
+                    placed.local.y -= dy;
+                }
+            }
             if previous.parent != object.parent
                 || previous.frame != object.frame
                 || previous.groups != object.groups

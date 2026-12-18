@@ -12,9 +12,12 @@ Each `:changes` pair contains a target UUID and sparse destination fields. Suppl
 | --- | --- |
 | Slide | `:background :gradient :opacity :timing` |
 | Object | `:x :y :width :height :rotation :opacity :show :paragraphs :stretch` and nested `:content :style :sizing` as appropriate to the object |
+| Frame child | `:frame-offset` gives horizontal and vertical displacement in slide units after layout |
 | Constraint | `:x :y :distance :angle :timing` on an existing [definition](../constraints.lisp/index.md) |
 | Interpolation | `:timing :rotation-timing :unlinked :motion :appear :disappear` |
 
 `:show` is boolean. `:opacity` is in 0–1, `:paragraphs` holds per-paragraph visibility fractions, and `:stretch` is a pair of scale factors. See [visibility effects](Effects.md). A change to a label uses `(:content (:text "New label"))`. A knot edit can use `(:content (:nodes (:0 (:x 0.25))))`. Preserve the content kind and structural references. Use `null` to clear optional fields, `()` for an empty list and `empty-map` for an empty object.
+
+For example, `(:frame-offset (40 -12))` moves a child 40 units right and 12 up from its computed slot. The default is `(0 0)`. The slot stays reserved, so siblings keep their positions. Moving the parent carries the child with it.
 
 The evaluated object must satisfy the same geometry and style rules as the [base layer](../layout.lisp/Entries.md). `:unlinked t` disables interpolation for that destination. A [motion path](Motion.md) changes the route between positions.

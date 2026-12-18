@@ -162,7 +162,7 @@ Copyright 2024 Mozilla Foundation`,
     fixed: "Fixed", fill: "Fill", hug: "Hug",
   },
   properties: {
-    visible: "Visible",
+    visible: "Visible", hidden: "Hidden", hideAll: "Hide all", transformTitle: "Transform",
     autoSize: "Auto-size text",
     bulletGap: "Bullet gap", bulletFont: "Bullet font", bulletAlign: "Bullet alignment",
     followText: "Match text", autoAlign: "Auto",

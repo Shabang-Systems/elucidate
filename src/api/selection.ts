@@ -15,6 +15,16 @@ export type Selection = { ids: string[]; editing: string | null; draftSize?: [nu
 export type ResizeEdit = { type: "resizeObject"; id: string; handle: Handle; delta: Point; fit?: [boolean, boolean] };
 export type ResizePreview = { edit: GroupResize | SelectionTransform; id?: never } | { id: string; box: Box; content: Content; flip?: [boolean, boolean]; edit: ResizeEdit | Extract<SceneEdit, { type: "setPath" }> };
 
+export function breadcrumbGrab(box: Box & { rotation?: number }, cursor: Point): Point {
+  const angle = (box.rotation ?? 0) * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const w = box.width / 2, h = box.height / 2;
+  const dx = cursor.x - box.x - w, dy = cursor.y - box.y - h;
+  const x = Math.min(w, Math.max(-w, dx * cos + dy * sin));
+  const y = Math.min(h, Math.max(-h, dy * cos - dx * sin));
+  return { x: box.x + w + x * cos - y * sin, y: box.y + h + x * sin + y * cos };
+}
+
 // Project both the object and its grab point so frame hit tests follow the constrained drag.
 export function dragPoint(start: Point, movement: Point, constrain: boolean): Point {
   const horizontal = Math.abs(movement.x) >= Math.abs(movement.y);

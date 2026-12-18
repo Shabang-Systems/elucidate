@@ -182,6 +182,8 @@ pub(super) struct Playback {
     pub paragraphs: Vec<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stretch: Option<[f64; 2]>,
+    #[serde(rename = "frameOffset", skip_serializing_if = "Option::is_none")]
+    pub frame_offset: Option<[f64; 2]>,
 }
 
 impl Default for Playback {
@@ -192,6 +194,7 @@ impl Default for Playback {
             show: true,
             paragraphs: vec![],
             stretch: None,
+            frame_offset: None,
         }
     }
 }

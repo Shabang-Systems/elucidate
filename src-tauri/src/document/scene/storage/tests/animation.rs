@@ -610,3 +610,36 @@ fn object_template_keys_the_playhead_without_changing_prior_text() {
         assert_eq!(json!(pose.objects[&target])["content"]["text"], "Original");
     }
 }
+
+#[test]
+fn framed_motion_survives_reopen_and_does_not_move_a_sibling() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Demo\n** Frame\n*** Text\nHello\n*** Rectangle\n** Keyframe: Away\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let [frame, text, sibling] = std::array::from_fn(|i| scene.object_order[i].clone());
+    let origin = scene.objects[&text].local;
+    let other = scene.objects[&sibling].local;
+    f.edit(json!({"type":"pose","owner":owner,"index":1,"edit":{"type":"moveObjects","ids":[text],"delta":{"x":-500,"y":25}}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    let start = scene.evaluate(&owner, 0, 1.).unwrap();
+    let mid = scene.evaluate(&owner, 1, 0.5).unwrap();
+    let end = scene.evaluate(&owner, 1, 1.).unwrap();
+    assert_eq!(start.objects[&text].local, origin);
+    assert!(mid.objects[&text].local.x < origin.x && mid.objects[&text].local.x > origin.x - 500.);
+    assert_eq!(end.objects[&text].local.x, origin.x - 500.);
+    assert_eq!(end.objects[&text].local.y, origin.y + 25.);
+    assert_eq!(end.objects[&text].frame.as_ref(), Some(&frame));
+    assert_eq!(end.objects[&sibling].local, other);
+    assert!(
+        Files::read(&f.0.root)
+            .unwrap()
+            .warp
+            .contains(":frame-offset")
+    );
+}

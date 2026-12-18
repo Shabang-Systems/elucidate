@@ -1,3 +1,5 @@
+import { useVisibility } from "../cels/use-visibility";
+import { Eye, EyeOff, Minus } from "lucide-react";
 import { STRINGS } from "../../assets/strings.js";
 import { useCel } from "../cels/use-cel";
 import { NumberField } from "../ui/number-field";
@@ -14,11 +16,15 @@ const fields: Placement[] = ["x", "y", "width", "height", "rotation", "opacity"]
 export function PlacementFields({ ids }: { ids: string[] }) {
   const { change } = useCel();
   const dispatch = useAppDispatch();
-  const animating = useAppSelector(state => state.studio.enabled);
+  const { enabled: animating, link } = useAppSelector(state => state.studio);
+  const setVisible = useVisibility();
   const { objects, slides, viewport } = useAppSelector(state => state.slides);
   const groups = useAppSelector(selectGroups);
   const id = ids[0];
   const items = ids.map(key => objects[key]);
+  const visible = items.some(item => item.show !== false);
+  const mixedVisibility = visible && items.some(item => item.show === false);
+  const VisibilityIcon = mixedVisibility ? Minus : visible ? Eye : EyeOff;
   const group = ids.length > 1 && groupCommands(groups, ids).ungroup;
   const sameParent = items.every(o => o?.parent === items[0]?.parent);
   const bounds = group && groupBounds(items.map(o => {
@@ -56,6 +62,12 @@ export function PlacementFields({ ids }: { ids: string[] }) {
           if (!live) dispatch(editScene(edit));
         }} />;
     })}
+    {!link && items.every(item => item.parent) && <button type="button"
+      aria-pressed={mixedVisibility ? "mixed" : visible} onClick={() => setVisible(ids, !visible)}
+      className="control col-span-full flex w-full cursor-pointer items-center justify-center gap-1.5 font-medium hover:bg-tool-hover aria-pressed:text-tool-active">
+      <VisibilityIcon size={15} />
+      {mixedVisibility ? STRINGS.properties.hideAll : visible ? STRINGS.properties.visible : STRINGS.properties.hidden}
+    </button>}
     {animating && ids.length === 1 && items[0] && <>
       <span className="col-span-2 text-control-muted">{STRINGS.animation.stretchContent}</span>
       {[STRINGS.animation.scaleX, STRINGS.animation.scaleY].map((label, i) =>

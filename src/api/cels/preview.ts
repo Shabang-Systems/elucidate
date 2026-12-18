@@ -43,12 +43,27 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
     Object.assign(scene, structuredClone(before));
     scene.animation = animation;
     editScene(scene, { payload: edit, type: "edit" });
+    if (edit.type === "moveObject") {
+      const object = scene.objects[edit.id];
+      const start = before.objects[edit.id];
+      const frame = start?.frame && before.objects[start.frame];
+      if (frame && object) {
+        const slide = frame.parent && before.slides[frame.parent];
+        const x = edit.pointer.x - (slide ? slide.x : 0);
+        const y = edit.pointer.y - (slide ? slide.y : 0);
+        if (edit.absolute || x < frame.x || x >= frame.x + frame.width || y < frame.y || y >= frame.y + frame.height) {
+          const [dx, dy] = start.frameOffset ?? [0, 0];
+          scene.objects[edit.id] = { ...base.objects[edit.id], parent: object.parent, frame: undefined,
+            sizing: undefined, x: object.x - dx, y: object.y - dy, width: object.width, height: object.height };
+        }
+      }
+    }
     // Give the solver a temporary driver. Only the resulting displacements persist.
     if (translate && Object.values(animation.transitions).some(t => Object.values(t.changes).some(p => p.widget === "handle"))) {
       const trial = structuredClone(animation);
       for (const [id, object] of Object.entries(scene.objects)) {
         const start = before.objects[id];
-        if (!start || !object.parent || object.parent !== start.parent || object.frame ||
+        if (!start || !object.parent || object.parent !== start.parent || start.frame || object.frame ||
             (object.x === start.x && object.y === start.y)) continue;
         const owner = object.groups?.includes(cursor.owner) ? cursor.owner : object.parent;
         const step = entrance(trial, positions[owner] || owner);
@@ -57,7 +72,7 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       const solved = previewScene({ ...base, animation: trial }, cursor, 1, positions);
       for (const [id, object] of Object.entries(scene.objects)) {
         const end = solved.objects[id];
-        if (end && end.parent === object.parent && !object.frame) {
+        if (end && end.parent === object.parent && !end.frame && !object.frame) {
           object.x = end.x;
           object.y = end.y;
         }
@@ -127,6 +142,26 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
     return scene;
   }
   const before = previewScene(base, edit);
+  const move = edit.edit;
+  if (move.type === "moveObject" || move.type === "moveObjects") {
+    const t = entrance(animation, id);
+    for (const key of move.type === "moveObject" ? [move.id] : move.ids) {
+      const item = before.objects[key];
+      if (!item) continue;
+      const slide = item.parent ? before.slides[item.parent] : undefined;
+      const dx = move.type === "moveObjects" ? move.delta.x : move.origin.x - (slide?.x ?? 0) - item.x;
+      const dy = move.type === "moveObjects" ? move.delta.y : move.origin.y - (slide?.y ?? 0) - item.y;
+      const patch = t.changes[key] ??= {};
+      if (item.frame) {
+        const [x, y] = item.frameOffset ?? [0, 0];
+        patch.frameOffset = [x + dx, y + dy];
+      } else {
+        if (dx) patch.x = item.x + dx;
+        if (dy) patch.y = item.y + dy;
+      }
+    }
+    return scene;
+  }
   const after = structuredClone(before);
   if (edit.edit.type === "applyTemplate") editLibrary(after, edit.edit, true);
   else editScene(after, { payload: edit.edit, type: "edit" });
