@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { PDFArray, PDFDict, PDFDocument, PDFName } from "../vendor/export/pdf-lib.mjs";
+import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "../vendor/export/pdf-lib.mjs";
 import { saveAsset } from "../src/api/media/assets";
 import { exportPdf } from "../src/player/pdf-pages";
 
@@ -190,7 +190,7 @@ test("filled compound paths export without a page bitmap", async () => {
   const data = await exportPdf([{width:200,height:100,batches}]);
   expect(new TextDecoder().decode(data)).not.toContain("/Subtype /Image");
   expect(vectorOverlay({...path,rotation:30})).toBe(true);
-  expect(vectorOverlay({...path,style:{...path.style!,strokeWidth:3}})).toBe(false);
+  expect(vectorOverlay({...path,style:{...path.style!,strokeWidth:3}})).toBe(true);
 });
 
 import { pageTransform } from "../src/api/media/pdf-layout";
@@ -251,4 +251,42 @@ test("the original PDF page can be reused only while both stroke caps still matc
     if (original) globalThis.DOMMatrix = original;
     else Reflect.deleteProperty(globalThis, "DOMMatrix");
   }
+});
+
+async function pageOperators(data: Uint8Array) {
+  const pdf = await PDFDocument.load(new Uint8Array(data).buffer);
+  const streams = pdf.getPages()[0].node.Contents() as PDFArray;
+  return new TextDecoder().decode(decodePDFRawStream(streams.lookup(0) as PDFRawStream).decode());
+}
+
+test("a rotated cubic with a dot and arrow keeps its shaft and both tips as PDF vectors", async () => {
+  const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:400,height:300};
+  const curve: Item = {kind:"object",id:"curve",x:40,y:90,width:240,height:100,rotation:15,
+    style:{...defaultPath,startCap:"dot",endCap:"arrow"},
+    content:{kind:"path",tool:"pen",closed:false,nodes:[
+      {x:0,y:.5,handle:{x:.25,y:-.5}},{x:1,y:.5,incoming:{x:-.25,y:.5}},
+    ]}};
+  const batches = pdfBatches([surface,curve])!;
+  expect(batches[0].mode).toBe("vector");
+  const data = await exportPdf([{width:400,height:300,batches}]);
+  const ops = await pageOperators(data);
+  expect(ops).toContain("60 0 180 100 240 50 c");
+  expect(ops).toContain("-4 -2.5 m");
+  expect(ops).toContain("-4 2.5 l");
+  expect(ops).toContain("2.25");
+  expect(ops.match(/^S$/gm)).toHaveLength(2);
+  expect(new TextDecoder().decode(data)).not.toContain("/Subtype /Image");
+});
+
+test("custom arrow sizes shorten the PDF centerline without converting it to dashes", async () => {
+  const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:300,height:200};
+  const line: Item = {kind:"object",id:"line",x:20,y:50,width:200,height:1,
+    style:{...defaultPath,strokeWidth:10,startCap:"triangle",endCap:"stealth",
+      startCapSize:{length:"med",width:"sm"},endCapSize:{length:"lg",width:"med"}},
+    content:{kind:"path",tool:"line",closed:false,nodes:[{x:0,y:.5},{x:1,y:.5}]}};
+  const batches = pdfBatches([surface,line])!;
+  const data = await exportPdf([{width:300,height:200,batches}]);
+  const ops = await pageOperators(data);
+  expect(ops).toContain("25 0.5 m\n170 0.5 l");
+  expect(ops.match(/^S$/gm)).toHaveLength(1);
 });

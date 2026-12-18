@@ -23,8 +23,8 @@ export function pdfFontKey({ font, face }: Typography) {
 }
 
 export function vectorOverlay({ content, style, width, height }: Item) {
-  const filledPath = content?.kind === "path" && content.closed && style?.strokeWidth === 0;
-  return (filledPath || content?.kind === "rectangle" || (content?.kind === "circle" && !content.arc)) &&
+  const path = content?.kind === "path" && content.nodes.length >= 2 && (content.closed || !!style?.strokeWidth);
+  return (path || content?.kind === "rectangle" || (content?.kind === "circle" && !content.arc)) &&
     width > 0 && height > 0 && !style?.radius && (!style?.gradient || style.gradient.kind === "none");
 }
 

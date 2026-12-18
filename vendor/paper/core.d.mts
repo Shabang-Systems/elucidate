@@ -7,10 +7,16 @@ type Shape = {
   intersect(mask: Shape): Shape;
   resolveCrossings(): Shape;
 };
+type Path = {
+  length: number;
+  pathData: string;
+  splitAt(offset: number): Path | null;
+};
 declare const paper: {
   setup(size: unknown): void;
   settings: { insertItems: boolean };
   Size: new(width: number, height: number) => unknown;
+  Path: new(data: string) => Path;
   CompoundPath: new(data: string) => Shape;
 };
 export default paper;

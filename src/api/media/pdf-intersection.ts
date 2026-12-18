@@ -1,9 +1,6 @@
-import paper from "../../../vendor/paper/core.mjs";
+import paper from "./pdf-geometry";
 import { pathData, type Knot } from "../path";
 import type { PdfClip } from "./pdf-clip";
-
-paper.setup(new paper.Size(1, 1));
-paper.settings.insertItems = false;
 
 function shape(contours: Knot[][] | string, evenOdd: boolean) {
   const path = new paper.CompoundPath(typeof contours === "string" ? contours : contours.map(nodes => pathData(nodes, true)).join(""));

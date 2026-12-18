@@ -78,3 +78,12 @@ test("a closing cubic returns its incoming tangent to the first anchor", () => {
   expect(paths[0].nodes).toHaveLength(3);
   expect(pathData(paths[0].nodes,true)).toBe("M0 0L5 0L5 5C4 5 0 2 0 0Z");
 });
+
+test("a transparent PDF fill does not erase a visible outline when editing", async () => {
+  const items: Artwork[] = [];
+  const state = { transform: {a:1,b:0,c:0,d:1}, fill:"#112233", stroke:"#445566",
+    width:3, alpha:0, strokeAlpha:.5 } as Graphics;
+  const nodes = [{x:0,y:0},{x:10,y:0},{x:10,y:10}];
+  await paintPath(items,[{nodes,closed:true}],state,OPS.fillStroke);
+  expect(items[0]).toMatchObject({opacity:1,style:{fill:"#11223300",stroke:"#44556680",strokeWidth:3}});
+});

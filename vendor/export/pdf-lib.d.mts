@@ -57,6 +57,7 @@ type Paint = { x: number; y: number; color: RGB; opacity: number; borderColor: R
 type RGB = { type: "RGB"; red: number; green: number; blue: number };
 export function rgb(red: number, green: number, blue: number): RGB;
 export function clip(): PDFOperator;
+export function setLineJoin(style: 0 | 1 | 2): PDFOperator;
 export function endPath(): PDFOperator;
 export function rectangle(x:number, y:number, width:number, height:number): PDFOperator;
 export function pushGraphicsState(): PDFOperator;
@@ -81,7 +82,7 @@ export class PDFPage {
     newExtGState(name:string, state:PDFObject): PDFName;
   };
   drawImage(image: unknown, options: {width:number; height:number; x?:number; y?:number; opacity?:number}): void;
-  drawSvgPath(path: string, options: Pick<Paint, "x" | "y" | "color" | "opacity">): void;
+  drawSvgPath(path: string, options: Partial<Paint> & {borderLineCap?: 0 | 1 | 2}): void;
   drawRectangle(options: Paint & {width: number; height: number}): void;
   drawEllipse(options: Paint & {xScale: number; yScale: number}): void;
 }

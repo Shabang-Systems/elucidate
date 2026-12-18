@@ -12,6 +12,8 @@ Revenue
 
 The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
 
+PDF export draws the shaft and decorative tips of an arrow separately. When you import it again, enter the page group to select a tip or edit the curve. A custom tip size can shorten the shaft. Its endpoint then lies inside the tip and the shaft remains an editable curve. When a PDF shape uses different opacities for its fill and stroke, each color carries its own alpha.
+
 Open solid lines keep their flat, round or square ends. Changing either end updates the preview and the exported PDF, even when the rest of the page stays unchanged. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.
 
 Within an isolated transparency group, objects blend with each other before the group's opacity and blend mode apply to the result. The source PDF supplies the group boundaries. If you move an unrelated object between group members in the stacking order, the objects on either side blend separately.
