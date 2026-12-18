@@ -43,7 +43,7 @@ function page(id: string, names: string[], transition?: Element) {
   const items = names.map((name, x) => ({ id: name, x, y: 0, width: 100, height: 40, content: {kind: "rectangle"} }));
   return {
     sheet: { id, items }, transition,
-    drawing: { targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
+    drawing: { paragraphOffsets: new Map(), targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
   } as unknown as Page;
 }
 
@@ -387,6 +387,7 @@ test("moving a slide leaves PowerPoint intact, changing its name or fill patches
   expect(slideEdits(original, next, addresses)).toBeUndefined();
 });
 
+import { paragraphOffsets } from "../src/api/import/paragraphs";
 import { paragraphSources, writeParagraphs } from "../src/api/import/write-paragraphs";
 import { writeLine } from "../src/api/import/write-text";
 
@@ -520,6 +521,23 @@ test("picture transparency belongs to the placement and edits replace its prior 
   const box = { x: 0, y: 0, width: 125, height: 100, parent: "slide" };
   expect(shapePlan({ ...box, content: { kind: "image", src: "assets/example.PNG" } }, 1)?.preset).toBe("rect");
   expect(shapePlan({ ...box, content: { kind: "image", src: "assets/example.webp" } }, 1)).toBeUndefined();
+});
+
+test("manual breaks stay inside a paragraph build, including empty continuation rows", () => {
+  const xml = node("sld"), slide = page("slide", ["10"]);
+  const body = node("txBody", {}, node("p", {}, node("r"), node("br"), node("br"), node("r")), node("p"));
+  slide.sheet.items[0].content = { kind: "text", text: "First\n\ncontinued\nSecond" };
+  slide.drawing.paragraphOffsets.set("10", paragraphOffsets(body));
+  const steps = [0, 1].map(paragraph => ({
+    delay: 0, automatic: false, effects: [{ target: "10", paragraph, show: true, period: 1 }],
+  }));
+  writeBuilds(xml, steps, new Map([["10", 10]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, xml);
+  const ids = ["slide", ...data.sequences.slide.map(frame => frame.id)];
+  expect(ids.map(id => data.transitions[id].changes["10"].paragraphs)).toEqual([
+    [0,0,0,0], [1,1,1,0], [1,1,1,1],
+  ]);
 });
 
 test("each paragraph build targets only rows changed on that click", () => {

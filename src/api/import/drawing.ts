@@ -9,11 +9,13 @@ import type { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
 import { child, first, num, relationship } from "./xml";
 import { shapeLayers } from "./shapes";
+import { paragraphOffsets } from "./paragraphs";
 import { typeLayer } from "./text";
 
 export class Drawing {
   readonly cells = new Map<string, CellAddress>();
   readonly spaces = new Map<string, Space>();
+  readonly paragraphOffsets = new Map<string, number[]>();
   readonly targets = new Map<string,Layer[]>();
   // Preserve the association for Morph even though the backing and label
   // can be edited separately once imported.
@@ -119,6 +121,10 @@ export class Drawing {
           if (!art) continue;
           const key = crypto.randomUUID();
           if (art === shapes[0] && text?.content.kind === "text") this.labels.set(key, text.content.text);
+          if (art === text && art.content.kind === "text") {
+            const body = child(node, "txBody");
+            if (body && first(body, "br")) this.paragraphOffsets.set(key, paragraphOffsets(body));
+          }
           if (off && ext) this.spaces.set(key, {
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });

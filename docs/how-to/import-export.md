@@ -18,6 +18,8 @@ Letters drawn as outlines remain paths. An embedded font subset may lack charact
 
 To change capitalization, select the words in a text box and choose **Case**. Original case, uppercase and small caps remain editable in PPTX. PowerPoint has no lowercase switch, so the exported copy contains editable lowercase letters. The original spelling stays in Elucidate.
 
+To edit a PowerPoint paragraph that contains manual line breaks, change the words on either side of each break and leave the breaks in place. Export as PPTX and advance through the paragraph builds. The lines in that paragraph appear together, and the following paragraph keeps its own click.
+
 To adjust fixed PowerPoint line spacing, select the text box and edit **Line height**. Elucidate shows the spacing as a percentage of the font size. For example, 36 pt spacing on 20 pt text appears as 180%. When exporting edits to the original paragraph, Elucidate converts the percentage back to points. One text box shares the first paragraph’s line height.
 
 To change a logo or other artwork inherited from a PowerPoint master or layout, select it on the slide you want to change. Each slide has its own editable copy. When you export a slide with edited background artwork, its inherited objects become local shapes behind the slide content. Other slides keep their own artwork. Hidden background graphics and sample placeholder text stay out of the canvas.

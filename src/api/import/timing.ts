@@ -176,7 +176,11 @@ export function builds(data: Animation, page: Page, root: Element) {
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
-        for (let i=num(range,"st");i<=Math.min(rows.length-1,num(range,"end"));i++) {
+        const offsets = page.drawing.paragraphOffsets.get(id);
+        const start = num(range,"st"), end = num(range,"end") + 1;
+        const firstRow = offsets ? offsets[start] ?? rows.length : start;
+        const limit = offsets ? offsets[end] ?? rows.length : Math.min(rows.length, end);
+        for (let i = firstRow; i < limit; i++) {
           const row = id + "/" + i;
           if (show && !visibleAtStart.has(row)) initial.paragraphs[i] = 0;
           if (!show) visibleAtStart.add(row);
