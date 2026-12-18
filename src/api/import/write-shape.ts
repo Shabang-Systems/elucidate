@@ -28,7 +28,19 @@ export function writeEnds(line: Element, ends: LineEnds) {
   }
 }
 
-export type Revision = { pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export function writeCorners(geometry: Element, ratio: number) {
+  const list = property(geometry,"avLst",[]);
+  const adj = Array.from(list.children).find(item => item.getAttribute("name") === "adj");
+  geometry.setAttribute("prst", ratio ? "roundRect" : "rect");
+  if (ratio) {
+    const guide = adj ?? list.ownerDocument.createElementNS(list.namespaceURI, "a:gd");
+    guide.setAttribute("name","adj");
+    guide.setAttribute("fmla","val " + Math.round(ratio * 100000));
+    if (!adj) list.append(guide);
+  } else if (adj) list.removeChild(adj);
+}
+
+export type Revision = { cornerRatio?: number; pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   if (change.cells) {
@@ -48,6 +60,12 @@ export function writeShape(shape: Element, change: Revision) {
     if (!fill || !image) return false;
     if (change.pictureCrop) setPictureCrop(fill, change.pictureCrop);
     if (change.pictureOpacity !== undefined) setPictureOpacity(image, change.pictureOpacity);
+  }
+  if (change.fill && child(props,"blipFill")) return false;
+  if (change.cornerRatio !== undefined) {
+    const geometry = child(props,"prstGeom");
+    if (!geometry || !["rect","roundRect"].includes(geometry.getAttribute("prst") ?? "")) return false;
+    writeCorners(geometry, change.cornerRatio);
   }
   if (change.curve) writeCurve(props, change.curve);
   if (change.fill) writeFill(props, change.fill, change.gradient);

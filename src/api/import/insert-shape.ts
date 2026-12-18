@@ -5,7 +5,7 @@ import type { Insertion } from "./write-slide";
 import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
-import { writeEnds, writeShape, type Revision } from "./write-shape";
+import { writeCorners, writeEnds, writeShape, type Revision } from "./write-shape";
 import { picturePlacement } from "./placement";
 import { setPictureCrop, setPictureOpacity, supportedPicture } from "./write-pictures";
 import { writePageField } from "./page-field";
@@ -113,12 +113,8 @@ export function insertShape(tree: Element, { item, name, caption, pageNumber }: 
   const props = presentationNode(shape, "spPr");
   const geometry = property(props, "prstGeom", []);
   geometry.setAttribute("prst", plan.preset);
-  const adjustments = property(geometry, "avLst", []);
-  if (plan.radius) {
-    const guide = property(adjustments, "gd", []);
-    guide.setAttribute("name", "adj");
-    guide.setAttribute("fmla", "val " + Math.round(plan.radius * 100000));
-  }
+  if (plan.radius) writeCorners(geometry, plan.radius);
+  else property(geometry, "avLst", []);
   const insets = { lIns: 0, tIns: 0, rIns: 0, bIns: 0 };
   if (caption) {
     const text = shapePlan(caption.item, scale)?.change;

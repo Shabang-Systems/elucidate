@@ -42,7 +42,7 @@ function lineCap(line: Element | undefined, key: string): [Cap, CapSize?] {
   return [line?.getAttribute("cap") === "rnd" ? "round" : line?.getAttribute("cap") === "sq" ? "square" : "flat"];
 }
 
-export function shapeLayers(node: Element, box: Box, palette: Palette, scale: number): Artwork[] {
+export function shapeLayers(node: Element, box: Box, palette: Palette, scale: number, picture?: Artwork): Artwork[] {
   const props = child(node,"spPr");
   const geometry = first(props,"prstGeom");
   const preset = geometry?.getAttribute("prst");
@@ -53,6 +53,13 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
   const strokeWidth = stroke === transparent ? 0 : Math.min(100,num(line,"w",12700)*scale);
   const style = { ...defaultCircle, ...surface, stroke, strokeWidth };
   const {x,y,width,height} = box;
+  if (preset === "roundRect") {
+    const guides = child(geometry,"avLst")?.children ?? [];
+    const guide = Array.from(guides).find(item => item.getAttribute("name") === "adj");
+    const value = guide?.getAttribute("fmla")?.trim().match(/^val\s+([+-]?\d+)$/)?.[1];
+    style.radius = Math.min(width,height) * Math.max(0, Math.min(.5, Number(value ?? 16667)/100000));
+  }
+  if (picture) return [{ ...picture, style }];
   const paths = child(child(props, "custGeom"), "pathLst")?.children;
   const xfrm = child(props,"xfrm");
   const flipped = (key: string) => ["1","true"].includes(xfrm?.getAttribute(key) ?? "");
@@ -100,6 +107,5 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
     });
     return [{...box,style,content:{kind:"path",tool:"pen",closed:true,nodes}}];
   }
-  if (preset === "roundRect") style.radius = Math.min(width,height)*Math.min(.5, Number(first(props,"gd")?.getAttribute("fmla")?.split(" ")[1] ?? 16667)/100000);
   return [{...box,style,content:{kind:"rectangle"}}];
 }

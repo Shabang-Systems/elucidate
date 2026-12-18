@@ -51,6 +51,11 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     delete rest.opacity;
   }
   if (!equivalent(original, rest)) return false;
+  const corners = content.kind === "rectangle" || content.kind === "image";
+  const side = Math.min(width, height);
+  if (corners && (saved?.radius !== style?.radius || (style?.radius && side !== Math.min(ow, oh)))) {
+    change.cornerRatio = side > 0 ? Math.min(.5, (style?.radius ?? 0) / side) : 0;
+  }
   const math = content.kind === "math" && previous.kind === "math";
   if (math && (!equivalent(previous, content) || !equivalent(saved, style) || width !== ow || height !== oh)) {
     if (!style || !saved || !address.space || !equivalent({ ...saved, fill: style.fill }, style)) return false;
@@ -71,8 +76,12 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
       change.text = content.text;
       change.lettering = { fill, type, scale, previous: saved.typography };
     } else {
-      if (!["rectangle", "path", "circle"].includes(content.kind)) return false;
+      if (!corners && content.kind !== "path" && content.kind !== "circle") return false;
       const expected = { ...saved, fill, stroke, strokeWidth, gradient: style.gradient };
+      if (corners) {
+        if ("radius" in style) expected.radius = style.radius;
+        else delete expected.radius;
+      }
       if (content.kind === "path" && !content.closed) {
         const prior = splitEnds(expected), current = splitEnds({ ...style, gradient: style.gradient });
         if (!equivalent(prior.paint, current.paint)) return false;

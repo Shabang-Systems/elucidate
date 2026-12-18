@@ -90,7 +90,7 @@ export class Drawing {
         // determinant reverses its second axis and the child's local turn.
         const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
         const image = fill && await pictureLayer(fill, box, this.links, this.pictures, mirror);
-        const shapes = image ? [image] : shapeLayers(node,box,this.palette,scale);
+        const shapes = shapeLayers(node,image ?? box,this.palette,scale,image);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
         if (label) delete text.label;

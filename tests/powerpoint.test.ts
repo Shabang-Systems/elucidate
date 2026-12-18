@@ -819,6 +819,29 @@ test("a reflected parent reverses child turns, arrow direction and local rotatio
   }
 });
 
+test("Pictures retain their crop and paint when editing round rectangle corners", () => {
+  const palette = new Palette(node("theme"), node("master"));
+  const box = {x:0,y:0,width:200,height:100};
+  const picture = {...box, content:{kind:"image" as const, src:"assets/p.png", crop:[.1,0,0,0] as [number,number,number,number]}};
+  const guide = node("gd", {name:"adj", fmla:"val 20000"});
+  const list = node("avLst", {}, node("gd", {name:"other", fmla:"val 1"}), guide);
+  const geometry = node("prstGeom", {prst:"roundRect"}, list);
+  const fill = node("solidFill", {}, node("srgbClr", {val:"A0EEC0"}));
+  const line = node("ln", {w:"8"}, node("solidFill", {}, node("srgbClr", {val:"0D1821"})));
+  const shape = node("pic", {}, node("spPr", {}, geometry, fill, line));
+  for (const [value,radius] of [["val 20000",20],["val -1",0],["val 70000",50],["bad",16.667]] as const) {
+    guide.setAttribute("fmla", value);
+    const layer = shapeLayers(shape, box, palette, .5, picture)[0];
+    expect(layer?.content).toEqual(picture.content);
+    expect(layer?.style).toMatchObject({fill:"#A0EEC0",stroke:"#0D1821",strokeWidth:4});
+    expect(layer?.style?.radius).toBeCloseTo(radius);
+  }
+  for (const cornerRatio of [.45,0,.15]) {
+    expect(writeShape(shape,{cornerRatio})).toBe(true);
+    expect(shapeLayers(shape, box, palette, .5, picture)[0]?.style?.radius ?? 0).toBeCloseTo(cornerRatio*100);
+  }
+});
+
 test("PowerPoint markers retain independent dimensions and clear an existing end", () => {
   const palette = new Palette(node("theme"), node("master"));
   const ln = node("ln", {w:"5"}, node("tailEnd", {type:"triangle"}));
