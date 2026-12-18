@@ -1,11 +1,11 @@
 import { fontName } from "../media/document-fonts";
-import { textTracking, type Typography } from "../style";
+import { transparent, textTracking, type Typography } from "../style";
 import { hasFormat } from "../text-format";
 import { textParts } from "../text-runs";
 import { child } from "./xml";
 import { property, writeFill } from "./write-paint";
 
-export type Lettering = { scale: number; type: Typography; fill: string; previous?: Typography };
+export type Lettering = { scale: number; type: Typography; fill: string; previous?: Typography; outline?: { color: string; width: number } };
 
 // Preserve paragraph offsets in UTF-16, but never break an inserted
 // supplementary character across two XML nodes.
@@ -62,6 +62,12 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         props.setAttribute("u", (part.underline ?? type.underline) ? "sng" : "none");
         props.setAttribute("strike", (part.strikethrough ?? type.strikethrough) ? "sngStrike" : "noStrike");
         props.setAttribute("sz", String(Math.round((part.size ?? type.size) / (127 * scale))));
+        if (format.outline) {
+          const line = property(props, "ln", []);
+          const { width, color } = format.outline;
+          line.setAttribute("w", String(Math.round(width / scale)));
+          writeFill(line, width ? color : transparent);
+        }
         writeFill(props, part.fill ?? format.fill);
         if (tracking !== undefined && tracking !== format.previous?.letterSpacing) {
           props.setAttribute("spc", String(Math.round(tracking / (127 * scale))));

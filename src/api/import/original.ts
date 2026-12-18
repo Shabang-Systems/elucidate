@@ -26,7 +26,7 @@ export async function archive(file: File, scene: Scene, addresses: Addresses) {
   const { alignment, library, ...original } = scene;
   const metadata = {original,addresses};
   if (!isTauri()) {
-    preview.set(scene.order[0],{source:file,metadata});
+    preview.set(scene.order[0], { source: file, metadata: structuredClone(metadata) });
     return;
   }
   const index = new TextEncoder().encode(JSON.stringify(metadata));
@@ -72,10 +72,13 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     if (content.kind === "text" && type && saved.typography) {
       const { font, face, size, casing, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap } = type;
       const editable = { ...saved.typography, font, face, size, casing, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap };
-      if (!equivalent({ ...saved, fill }, { ...style, typography: saved.typography }) ||
+      if (!equivalent({ ...saved, fill, stroke, strokeWidth }, { ...style, typography: saved.typography }) ||
           !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing, bullet, bulletGap })) return false;
       change.text = content.text;
       change.lettering = { fill, type, scale, previous: saved.typography };
+      if (stroke !== saved.stroke || strokeWidth !== saved.strokeWidth) {
+        change.lettering.outline = { color: stroke, width: strokeWidth };
+      }
     } else {
       if (!corners && content.kind !== "path" && content.kind !== "circle") return false;
       const expected = { ...saved, fill, stroke, strokeWidth, gradient: style.gradient };

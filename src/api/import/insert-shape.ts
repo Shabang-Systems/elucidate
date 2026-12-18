@@ -79,13 +79,18 @@ export function shapePlan(item: Layer, scale: number) {
     change.curve = content;
     return { change, preset: "curve", label: STRINGS.editor[content.tool] };
   }
-  if (content.kind !== "text" || !style.typography || style.strokeWidth) return;
+  if (content.kind !== "text" || !style.typography) return;
   const type = style.typography;
   if (type.transpose || type.mirror?.some(Boolean) || type.font.startsWith("pdf:")) return;
+  // The shape paints the background. Only the glyphs receive the outline.
   change.fill = color(style.background ?? transparent);
+  change.stroke = transparent;
+  change.weight = 0;
   change.text = content.text;
-  change.lettering = { scale: scale / sy, fill: color(style.fill), type: { ...type,
-    runs: type.runs?.map(run => run.fill ? { ...run, fill: color(run.fill) } : run) } };
+  change.lettering = { scale: scale / sy, fill: color(style.fill),
+    outline: style.strokeWidth ? { color: color(style.stroke), width: style.strokeWidth } : undefined,
+    type: { ...type,
+      runs: type.runs?.map(run => run.fill ? { ...run, fill: color(run.fill) } : run) } };
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 

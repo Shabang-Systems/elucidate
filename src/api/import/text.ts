@@ -21,7 +21,7 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   return {
     casing,
     size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
-    fill: palette.paint(nodes.find(r => child(r, "solidFill") || child(r, "hlinkClick")), fallback),
+    fill: palette.paint(nodes.find(r => child(r, "solidFill") || child(r, "noFill") || child(r, "hlinkClick")), fallback),
     bold: ["1","true","on"].includes(attr(nodes, "b") ?? ""),
     italic: ["1","true","on"].includes(attr(nodes, "i") ?? ""),
     underline: (attr(nodes, "u") ?? "none") !== "none",
@@ -140,5 +140,11 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const automatic = font === substituteFont ? "auto" : "fallback";
   const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale,
     wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
-  return {...bounds,content:{kind:"text",text},style:{...defaultText,fill,typography:type}};
+  const style = { ...defaultText, fill, typography: type };
+  const outline = runs.map(run => child(run, "ln")).find(Boolean);
+  if (outline && !child(outline, "noFill")) {
+    style.stroke = palette.paint(outline, defaultText.stroke);
+    style.strokeWidth = Math.max(0, Math.min(100, num(outline, "w", 12700) * scale));
+  }
+  return { ...bounds, content: { kind: "text", text }, style };
 }
