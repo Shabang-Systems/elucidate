@@ -20,11 +20,6 @@ async function playerHtml(scene: Scene, file?: string) {
 
 export type Format = "html" | "pdf" | "pptx";
 export async function exportDeck(scene: Scene, format: Format, builds = false, file?: string) {
-  if (isTauri()) {
-    const choice = await invoke<boolean | null>("choose_export", { format, builds, label: STRINGS.player.builds });
-    if (choice === null) return;
-    builds = choice;
-  }
   const show = showDeck(scene);
   const bytes = format === "html" ? await playerHtml(show, file) : await (await import("./pages")).staticExport(show, format, builds);
   if (isTauri()) return invoke("write_export", bytes);

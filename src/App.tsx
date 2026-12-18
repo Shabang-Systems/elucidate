@@ -37,7 +37,8 @@ function App() {
       {format && <ExportOptions format={format}/>}
       {load === "busy" && <div className="fixed inset-0 z-50 grid cursor-progress place-items-center bg-canvas/50"><progress className="w-36 accent-ocean" aria-label={STRINGS.media.loading}/></div>}
       {load === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(importing("idle"))}>{STRINGS.files.importError}</button>}
-      {status === "busy" && <progress aria-label={STRINGS.player.export} className="fixed inset-x-0 top-0 z-50 h-1 w-full accent-ocean"/>}
+      {status === "busy" && <span role="progressbar" aria-label={STRINGS.player.export}
+        className="pointer-events-none fixed right-4 top-12 z-50 size-3.5 animate-spin rounded-full border-[1.5px] border-tray-edge border-t-tool-active"/>}
       {status === "failed" && <button role="alert" className="fixed left-1/2 top-10 z-50 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs text-crimson shadow-tray" onClick={() => dispatch(exporting("idle"))}>{STRINGS.player.failed}</button>}
       {failed && <StorageAlert issue={failed} dismiss={() => dispatch(choosing(false))}/>}
     </HashRouter>
