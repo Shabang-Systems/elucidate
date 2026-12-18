@@ -34,7 +34,10 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
       morph = { from: id, to: id, mode: "morph", matching: "content", unit: "textbox" };
     }
     const change = transition.changes[id];
-    const visibility = (from.show === false) !== (to.show === false);
+    // A reversing entrance or exit settles back at its starting visibility.
+    // The authored target is the turning point of each pass.
+    const targetShow = timing?.autoReverse ? change?.show ?? to.show : to.show;
+    const visibility = (from.show === false) !== (targetShow === false);
     const effect = change?.[from.show === false ? "appear" : "disappear"];
     // A self-link describes how visible content changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {

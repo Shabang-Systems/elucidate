@@ -36,6 +36,8 @@ To change when an imported build starts, open **Animate** and click the line bet
 
 To change a PowerPoint entrance or exit, select the object’s transition line and choose **Fade** or a directional wipe under **Appear** or **Disappear**. For a standard visibility build, **Linear** and **Smooth** timing keep the effect editable in PPTX. The effect follows the original shape or paragraph range.
 
+To repeat an entrance or exit, set **Cycles** to the total number of passes. **Duration** covers all passes together. With **Auto-reverse**, each pass includes the return trip. For example, a one-second fade with two cycles and Auto-reverse fades in for a quarter second, fades out for a quarter second and repeats once. The object ends hidden. Leave **Export each keyframe** off to keep the effect in PPTX.
+
 To adjust an imported fade, click the connector between slides. An ordinary PowerPoint fade uses an editable Bézier curve. A fade through black uses a linear clock because the blackout already eases in and out. Linked text takes its color from the presentation theme when available.
 
 During an imported Morph transition, the old page number fades out before the new one appears. To move the number continuously instead, use the same forced name for both fields.

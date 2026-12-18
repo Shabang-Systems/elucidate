@@ -78,14 +78,15 @@ export function builds(data: Animation, page: Page, root: Element) {
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
     const hsl = kind === "emph" && [21,22,23].includes(num(node, "presetID")) ? child(child(color, "by"), "hsl") : undefined;
     const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
-    const reverse = transform && ["1","true"].includes(node.getAttribute("autoRev") ?? "");
+    const repeatable = transform || kind === "entr" || kind === "exit";
+    const reverse = repeatable && ["1","true"].includes(node.getAttribute("autoRev") ?? "");
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
     const preset = num(node,"presetID");
     const a = num(node, "accel") / 100000, b = num(node, "decel") / 100000;
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
-    if (transform && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
+    if (repeatable && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
     if (reverse) travel.autoReverse = true;
     if (hsl) {
       const hue = num(hsl, "h") / 60000;
@@ -211,7 +212,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       if (!patch?.paragraphs) continue;
       const next = patch.paragraphs;
       patch.paragraphs = rows.map((v,i) => next[i] === -1 ? v : next[i]);
-      rows.splice(0,rows.length,...patch.paragraphs);
+      if (!patch.timing?.autoReverse) rows.splice(0,rows.length,...patch.paragraphs);
     }
   }
   return effects;

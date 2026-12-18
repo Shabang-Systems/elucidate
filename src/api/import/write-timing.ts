@@ -1,3 +1,4 @@
+import { legDuration, writeCycles } from "./write-clock";
 import { setSlideEffect } from "../cels/slide-effect";
 import type { Scene } from "../scene";
 import { morphOption, writePageEffect, type PageEffect } from "./write-page-effect";
@@ -19,19 +20,6 @@ type SlideEdit = {
 };
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
-
-// Editor duration spans every pass. Office stores one leg in milliseconds.
-export function legDuration(timing: Timing) {
-  const passes = (timing.cycles ?? 1) * (timing.autoReverse ? 2 : 1);
-  return Math.max(1, Math.round(1000 * (timing.duration ?? .6) / passes));
-}
-
-export function writeCycles(clock: Element, timing: Pick<Timing, "cycles" | "autoReverse">) {
-  if (timing.cycles) clock.setAttribute("repeatCount", String(timing.cycles * 1000));
-  else if (clock.hasAttribute("repeatCount")) clock.removeAttribute("repeatCount");
-  if (timing.autoReverse) clock.setAttribute("autoRev", "1");
-  else if (clock.hasAttribute("autoRev")) clock.removeAttribute("autoRev");
-}
 
 // Mirror only edits representable by the original timing graph. Any other
 // difference must prevent a stale source presentation from being exported.
@@ -240,7 +228,10 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       if (!condition) return false;
       condition.setAttribute("delay", milliseconds(delay));
     }
-    if (visibility && !writeFilter(node, visibility, next++)) return false;
+    if (visibility) {
+      if (!writeFilter(node, visibility, next++)) return false;
+      writeCycles(node, visibility);
+    }
     if (timing?.blinks && timing.duration) {
       const cycle = child(first(node, "cBhvr"), "cTn");
       const period = milliseconds(timing.duration / timing.blinks);

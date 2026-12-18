@@ -53,8 +53,8 @@ Additional controls depend on what changes in the link.
 | Transition · Rotation | Switch between independently timed tracks when the object has both |
 | Color space | RGB or Oklab for a changing fill, background or stroke |
 | Offset | Start time within the interval when it contains offset tracks |
-| Cycles | Number of repeats within the track’s duration |
-| Auto-reverse | Return to the initial value in each cycle |
+| Cycles | Total passes within the track’s duration, including the first |
+| Auto-reverse | Return to the initial value in each cycle. A reversing entrance ends hidden and a reversing exit ends visible. |
 | Smooth start · Smooth end | Fractions of the duration allocated to acceleration and deceleration. Their sum cannot exceed 100% |
 
 ### Text transition

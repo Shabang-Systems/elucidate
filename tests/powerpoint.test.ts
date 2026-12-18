@@ -1251,6 +1251,46 @@ test("exporting a growth build as an individual slide keeps text and paint scale
   expect(rect).toMatchObject({radius:.2,change:{weight:600,box:{width:40000,height:20000}}});
 });
 
+test("repeating entrances and exits preserve the length of each pass through timing edits", () => {
+  const root = node("sld"), slide = page("s", ["9"]);
+  const steps = [
+    {target:"9", show:true, filter:"fade", period:250, cycles:2, autoReverse:true},
+    {target:"9", show:true, flight:8, period:300, cycles:3},
+    {target:"9", show:false, filter:"wipe(left)", period:200, cycles:2, autoReverse:true},
+  ].map(effect => ({automatic:false, delay:0, effects:[effect]}));
+  writeBuilds(root, steps, new Map([["9",9]]));
+  const original = structuredClone(emptyAnimation);
+  const effects = builds(original, slide, root);
+  const frames = original.sequences.s.map(frame => original.transitions[frame.id]);
+  expect(frames.map(playbackDuration)).toEqual([1,.9,.8]);
+  expect(nativeBuilds(original, "s")).toEqual(steps);
+  const timing = frames[0].changes["9"].timing;
+  expect([0,.125,.25,.375,.5,.75,1].map(p => linkProgress(timing,p,1))).toEqual([0,.5,1,.5,0,1,0]);
+
+  const edited = structuredClone(original);
+  edited.transitions[original.sequences.s[0].id].changes["9"].timing = {ease:"linear",duration:1.2,cycles:3};
+  const edits = timingEdits(original, edited, {s:{part:"slide",shape:"",effects}})!;
+  expect(writeTiming(root, edits.get("slide")!)).toBe(true);
+  const reopened = structuredClone(emptyAnimation);
+  builds(reopened, slide, root);
+  expect(nativeBuilds(reopened,"s")![0].effects).toEqual([
+    {target:"9", show:true, filter:"fade", period:400, cycles:3},
+  ]);
+});
+
+test("a reversing paragraph reveal returns to its previous state before the next click", () => {
+  const root = node("sld"), slide = page("s", ["9"]);
+  slide.sheet.items[0].content = {kind:"text",text:"One\nTwo"};
+  const steps = [0,1,0].map((paragraph,i) => ({delay:0,automatic:false,effects:[
+    {target:"9",paragraph,show:true,filter:"fade",period:250,cycles:2,...(i === 0 && {autoReverse:true})},
+  ]}));
+  writeBuilds(root,steps,new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  expect(data.sequences.s.map(({id}) => data.transitions[id].changes["9"].paragraphs)).toEqual([[1,0],[0,1],[1,1]]);
+  expect(nativeBuilds(data,"s")).toEqual(steps);
+});
+
 test("PowerPoint repeat and auto-reverse preserve single-leg durations and signed turns", () => {
   const xml = node("sld");
   const steps = [

@@ -3,7 +3,7 @@ import { movementPresets, zoomPresets, flightPresets } from "../api/import/power
 import { paintChannels } from "../api/import/emphasis";
 import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
-import { legDuration, writeCycles } from "../api/import/write-timing";
+import { legDuration, writeCycles } from "../api/import/write-clock";
 import { motionOffset } from "../api/cels/motion";
 import { growthTargets } from "./powerpoint-growth";
 import type { Growth } from "../api/cels/growth";
@@ -19,17 +19,17 @@ import { child } from "../api/import/xml";
 type Effect = Pick<Timing, "hue" | "temporaryOpacity" | "flash" | "offset" | "cycles" | "autoReverse"> & { target: string; paint?: { attribute: string; color: string }; grow?: Growth; preset?: string; flight?: number; zoom?: string; group?: string; filter?: string; ramp?: [number, number]; path?: string; spin?: number; show?: boolean; paragraph?: number; blinks?: number; period: number };
 export type Build = { delay: number; automatic: boolean; effects: Effect[] };
 
-function visibilityEffect(target: string, show: boolean, change: Change, timing: Timing, period: number, ramp?: [number,number]): Effect | undefined {
+function visibilityEffect(track: Effect, show: boolean, change: Change, timing: Timing): Effect | undefined {
   const name = change[show ? "appear" : "disappear"] ?? "fade";
-  if (timing.ease === "cut" || name === "instant") return { target, show, period: 1 };
-  if (timing.ease !== "linear" && !ramp) return;
-  if (movementPresets[name]) return { target, show, preset: name, period, ramp };
-  if (timing.flash) return { target, show: timing.flash === "in", flash: timing.flash, period, ramp };
-  if (zoomPresets[name]) return { target, show, zoom: name, period, ramp };
+  if (timing.ease === "cut" || name === "instant") return { ...track, show, period: 1 };
+  if (timing.ease !== "linear" && !track.ramp) return;
+  if (movementPresets[name]) return { ...track, show, preset: name };
+  if (timing.flash) return { ...track, show: timing.flash === "in", flash: timing.flash };
+  if (zoomPresets[name]) return { ...track, show, zoom: name };
   const flight = flightPresets[name];
-  if (flight) return { target, show, flight, period, ramp };
+  if (flight) return { ...track, show, flight };
   const filter = appearanceFilters(show)[name]?.[0];
-  if (typeof filter === "string") return { target, show, filter, period, ramp };
+  if (typeof filter === "string") return { ...track, show, filter };
 }
 
 // If any interval cannot be represented, let the caller render the final pose.
@@ -127,16 +127,16 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
         for (const [paragraph, value] of change.paragraphs.entries()) {
           if (value !== 0 && value !== 1) return;
           if ((prior?.[paragraph] ?? 1) === value) continue;
-          const effect = visibilityEffect(target, !!value, change, timing, period, ramp);
+          const effect = visibilityEffect(track, !!value, change, timing);
           if (!effect) return;
           effects.push({ ...effect, paragraph });
         }
-        rows.set(target, change.paragraphs);
+        if (!timing.autoReverse) rows.set(target, change.paragraphs);
       } else if (timing.blinks && show === undefined) {
         const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
         effects.push({ target, period, blinks: timing.blinks });
       } else if (show !== undefined) {
-        const effect = visibilityEffect(target, show, change, timing, period, ramp);
+        const effect = visibilityEffect(track, show, change, timing);
         if (!effect) return;
         if (effect.flight || effect.zoom || effect.preset) effect.group = flights.get(target)?.id;
         effects.push(effect);
