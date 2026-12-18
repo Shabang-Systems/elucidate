@@ -1,94 +1,15 @@
+import { poseTracks } from "./pose-tracks";
 import { rebase } from "./design";
-import { rotateHue } from "./hue";
 import { libraryEdit } from "../templates";
-import { solveWidgets } from "./solve";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emptyAnimation, entrance, type Animation } from "../animation";
 import { editScene, type Scene, type SceneEdit } from "../scene";
 import { changedFields, mergeFields, properties } from "./values";
-import { linkProgress, linkTiming, playbackDuration } from "./timing";
-import { groupCenters } from "./group-motion";
-import { motionOffset, motionProgress } from "./motion";
-import { interpolateLine } from "./line";
 import type { Cursor } from "./studio";
 
-// The browser-only canvas has no Tauri solver. Mirror the cel deltas locally.
-export function previewScene(base: Scene, { owner, index }: Cursor, progress = 1, positions: Record<string, string> = {}, duration?: number): Scene {
-  const data = base.animation;
-  if (!data) return base;
-  const slides = { ...base.slides }, objects = { ...base.objects };
-  const all = new Set(Object.values(data.sequences).flatMap(list => list.map(f => f.id)));
-  const ids = [owner, ...(data.sequences[owner] ?? []).slice(0, index).map(f => f.id)];
-  const target = ids[index];
-  const scopes = ids.map((_, at) => ({ owner, at }));
-  for (const slide of base.order) {
-    if (slide === owner) continue;
-    const frames = data.sequences[slide] ?? [];
-    const at = frames.findIndex(f => f.id === positions[slide]) + 1;
-    const keys = [slide, ...frames.slice(0, at).map(f => f.id)];
-    ids.push(...keys);
-    scopes.push(...keys.map((_, at) => ({ owner: slide, at })));
-  }
-  for (const [id, intro] of Object.entries(data.introduced)) {
-    if (objects[id] && all.has(intro)) objects[id] = { ...objects[id], show: false };
-  }
-  for (const [at,key] of ids.entries()) {
-    const t = data.transitions[key];
-    for (const [id, intro] of Object.entries(data.introduced)) {
-      if (intro === key && objects[id]) objects[id] = { ...objects[id], show: true };
-    }
-    if (!t) continue;
-    const raw = key === target ? progress : 1;
-    const span = key === target ? duration ?? playbackDuration(t) : playbackDuration(t);
-    const centers = groupCenters(objects, t, raw, span);
-    for (const [id, { timing: _timing, rotationTiming, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
-      const waiting = _timing?.offset && raw < 1 && raw * span < _timing.offset;
-      if (waiting && !rotationTiming) continue;
-      const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
-      if (!rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
-      if (unlinked && p !== 1) continue;
-      if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
-      if (!objects[id]) continue;
-      const start = objects[id];
-      const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb) };
-      if (_timing?.hue && item.style && p > 0) {
-        // Office's complementary presets both travel clockwise, even for a negative endpoint.
-        const turn = ((_timing.hue + 360) % 360) * p;
-        const { fill, stroke, typography } = item.style;
-        item.style = { ...item.style, fill: rotateHue(fill, turn), stroke: rotateHue(stroke, turn) };
-        if (typography?.runs) item.style.typography = { ...typography, runs: typography.runs.map(run =>
-          run.fill ? { ...run, fill: rotateHue(run.fill, turn) } : run) };
-      }
-      if (_timing?.temporaryOpacity !== undefined && p > 0 && p < 1) {
-        item.opacity = (start.opacity ?? 1) * _timing.temporaryOpacity;
-      }
-      if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
-        const end = { ...start, ...mergeFields(properties(start), change) };
-        Object.assign(item, interpolateLine(start, end, p));
-      }
-      if ((rotationTiming || _timing?.spin) && change.rotation !== undefined) {
-        const from = start.rotation ?? 0;
-        const turn = rotationTiming ? linkProgress(rotationTiming, raw, span) : p;
-        item.rotation = from + (change.rotation - from) * turn;
-      }
-      const center = centers.get(id);
-      if (center) {
-        item.x = center.x - item.width / 2;
-        item.y = center.y - item.height / 2;
-      }
-      if (motion && !waiting) {
-        item.x += motionOffset(motion, p, "x");
-        item.y += motionOffset(motion, p, "y");
-      }
-    }
-    // As in Rust, a consuming link wins over an explicit Show on its source.
-    for (const m of t.morphs) {
-      if (objects[m.from] && !m.copy && m.to !== m.from) objects[m.from] = { ...objects[m.from], show: false };
-      if (objects[m.to]) objects[m.to] = { ...objects[m.to], show: true };
-    }
-    solveWidgets(data, scopes[at].owner, scopes[at].at, objects, raw);
-  }
-  return { ...base, objects, slides, alignment: undefined };
+export function previewScene(base: Scene, cursor: Cursor, progress = 1, positions: Record<string, string> = {}): Scene {
+  if (!base.animation) return base;
+  return poseTracks(base, cursor, positions)(progress);
 }
 
 export function sample(base: Scene, cursor: Cursor, progress = 1, positions: Record<string, string> = {}): Promise<Scene> {

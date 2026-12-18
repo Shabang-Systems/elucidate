@@ -5,7 +5,9 @@ import { useSheets } from "../../components/cels/use-sheets";
 import { Ghosts } from "../../components/cels/ghosts";
 import { Controls } from "../../components/cels/controls";
 import { useConnect } from "../../components/cels/use-connect";
-import { selectIndex, setDesk } from "../../api/cels/studio";
+import { animationScopes } from "../../api/cels/timing";
+import { hiddenObjects } from "../../api/cels/author";
+import { selectAnimation, selectOwner, selectIndex, setDesk } from "../../api/cels/studio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tapDistance, useCanvasDrag } from "./useCanvasDrag";
 import { useForecast } from "./useForecast";
@@ -68,6 +70,15 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const source = gesture?.start, destination = gesture?.target;
   const showControls = enabled && !previewing && !pan && !editingPath;
   const groups = useAppSelector(selectGroups);
+  const animation = useAppSelector(selectAnimation);
+  const owner = useAppSelector(selectOwner);
+  const hidden = useMemo(() => {
+    const ids = new Set<string>();
+    if (owner && enabled) for (const scope of animationScopes(saved.values(), owner)) {
+      for (const id of hiddenObjects(animation, scope, index)) ids.add(id);
+    }
+    return ids;
+  }, [animation, owner, index, saved, enabled]);
   const selected = marquee ? groups.expand(marqueeIds(items, {
     x: (marquee.x - x) / zoom, y: (marquee.y - y) / zoom,
     width: marquee.width / zoom, height: marquee.height / zoom,
@@ -81,6 +92,8 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   } : undefined;
   const focus = useShortcutScope("canvas");
   const target = useRef<HTMLDivElement>(null);
+  const hiddenHover = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(hiddenHover.current), [owner, index, showControls, link, placing]);
 
   const cancelled = useRef(false);
   const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
@@ -199,9 +212,8 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           if (link || pan || placing || buttons) return;
           if (!(target instanceof Element)) return;
           const id = target.closest("[data-object]")?.getAttribute("data-object") ?? null;
-          const object = id ?? target.getAttribute("data-hidden-target");
-          if (showControls && object && object !== store.getState().studio.visibilityTarget)
-            dispatch(setDesk({ visibilityTarget: object }));
+          if (showControls && id && id !== store.getState().studio.visibilityTarget)
+            dispatch(setDesk({ visibilityTarget: id }));
           if (id !== hovered) dispatch(hoverObject(id));
         }}
         onPointerMove={event => {
@@ -225,10 +237,17 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
             {enabled && !sheets.motion ? <>
               <Scene items={items.filter(item => item.kind === "slide")} zoom={zoom} />
               {/* A hidden object has no painted hit area. Keep its hover target behind visible artwork. */}
-              {showControls && !link && items.map(item => item.show === false && item.parent === slide &&
+              {showControls && !link && items.map(item => item.show === false && item.parent === slide && hidden.has(item.id) &&
                 <rect key={item.id} data-hidden-target={item.id} x={item.x} y={item.y} width={item.width} height={item.height}
                   transform={item.rotation ? `rotate(${item.rotation} ${item.x + item.width/2} ${item.y + item.height/2})` : undefined}
-                  fill="transparent" pointerEvents="all"/>)}
+                  fill="transparent" pointerEvents="all"
+                  onPointerLeave={() => window.clearTimeout(hiddenHover.current)}
+                  onPointerMove={event => {
+                    // Crossing an invisible box on the way to a dot should not move it.
+                    window.clearTimeout(hiddenHover.current);
+                    if (placing || event.buttons || item.id === store.getState().studio.visibilityTarget) return;
+                    hiddenHover.current = window.setTimeout(() => dispatch(setDesk({ visibilityTarget: item.id })), 100);
+                  }}/>)}
               <Ghosts items={items} destination={sheets.current} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts && !previewing}
                 index={sheets.displayedIndex ?? index}>
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
@@ -262,7 +281,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
                 })}
               </>
             )}
-            {showControls && (!dragging || solved) && <Controls widgets={solved?.widgets} items={byId} before={sheets.before} zoom={zoom} />}
+            {showControls && (!dragging || solved) && <Controls hidden={hidden} widgets={solved?.widgets} items={byId} before={sheets.before} zoom={zoom} />}
             {source && gesture && <line x1={source.x + source.width/2} y1={source.y + source.height/2}
               x2={destination ? destination.x + destination.width/2 : (gesture.x-x)/zoom}
               y2={destination ? destination.y + destination.height/2 : (gesture.y-y)/zoom}

@@ -35,6 +35,8 @@ The triangle marks the start and the square marks the end. By default, the first
 
 Turning off an object leaves a faint outline on that keyframe and later ones until you show it again. A hidden paragraph keeps its outline too. A morph that consumes its source removes the outline. The audience never sees these editing guides.
 
+If part of a group is missing, double-click a visible member to enter the group. Pause over the missing part’s outline and click its hollow dot. Press <kbd>Esc</kbd> to clear the selection and again to leave the group.
+
 ## Time an individual change
 
 Click a movement or visibility link. **Offset** delays its start in seconds. **Cycles** divides the same duration into repeats. **Auto-reverse** returns to the starting value within each repeat. For a rotating object, turn on **Separate rotation timing** and select **Rotation** to adjust its clock. On an exit, **Flash** briefly shows the object during the transition.

@@ -55,13 +55,13 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
   end.duration = remaining;
 }
 
-export function showAt(data: Animation, owner: string, index: number, id: string, show: boolean, introduce = false) {
+export function showAt(data: Animation, owner: string, index: number, ids: string[], show: boolean, introduce = false) {
   const frames = data.sequences[owner] ?? [];
   const keys = [owner, ...frames.slice(0, index).map(f => f.id)];
-  if (introduce) {
-    for (const k of keys.slice(0, -1)) (entrance(data, k).changes[id] ??= {}).show = false;
+  for (const key of introduce ? keys : [keys[index]]) {
+    const { changes } = entrance(data, key);
+    for (const id of ids) (changes[id] ??= {}).show = key === keys[index] && (introduce || show);
   }
-  (entrance(data, keys[index]).changes[id] ??= {}).show = introduce || show;
 }
 
 // Only an authored Hide should leave an outline. Objects awaiting their

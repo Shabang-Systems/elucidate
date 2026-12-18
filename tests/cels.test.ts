@@ -6,7 +6,7 @@ import { emptyScene } from "../src/api/scene";
 import { setEmphasis, insertCel, removeCel, showAt, splitCel, toggleParagraph } from "../src/api/cels/author";
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
-import { eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
+import { animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
 import { assignField, mergeFields } from "../src/api/cels/values";
 import { solveWidgets } from "../src/api/cels/solve";
 import { defaultText, defaultType } from "../src/api/style";
@@ -89,12 +89,44 @@ test("splitting retains duration and click, and deleting a cel preserves introdu
   expect(data.introduced).toEqual({});
 });
 
+test("a group hide takes precedence over slide show while editing and after leaving the group", () => {
+  const base = document();
+  base.objects.a.groups = ["g"];
+  const data = base.animation = structuredClone(emptyAnimation);
+  showAt(data, "s", 0, ["a"], true);
+  showAt(data, "g", 0, ["a"], false);
+  const scopes = animationScopes(Object.values(base.objects), "s");
+  expect([...scopes].flatMap(id => [...hiddenObjects(data, id, 0)])).toEqual(["a"]);
+  for (const owner of ["s", "g"]) {
+    expect(previewScene(base, { owner, index: 0 }).objects.a.show).toBe(false);
+  }
+  showAt(data, "g", 0, ["a"], true);
+  expect(previewScene(base, { owner: "s", index: 0 }).objects.a.show).toBe(true);
+  showAt(data, "s", 0, ["a"], false);
+  expect(previewScene(base, { owner: "s", index: 0 }).objects.a.show).toBe(false);
+});
+
+test("the group visibility dot updates all members on one keyframe and preserves their other edits", () => {
+  const data = structuredClone(emptyAnimation);
+  const group = ["crop", "bar", "label"];
+  const step = insertCel(data, "s", 0);
+  step.changes.crop = { x: 45, opacity: .6 };
+  insertCel(data, "s", 1);
+  showAt(data, "s", 1, group, false);
+  expect([...hiddenObjects(data, "s", 2)]).toEqual(group);
+  expect(step.changes.crop).toEqual({ x: 45, opacity: .6, show: false });
+  showAt(data, "s", 2, group, true);
+  expect(hiddenObjects(data, "s", 2).size).toBe(0);
+  expect([...hiddenObjects(data, "s", 1)]).toEqual(group);
+  expect(data.sequences.s).toHaveLength(2);
+});
+
 test("temporal show preserves authored opacity, delay and later overrides", () => {
   const data = structuredClone(emptyAnimation);
   insertCel(data,"s",0).changes.a = { opacity: 0.4 };
   insertCel(data,"s",1);
   insertCel(data,"s",2).changes.a = { show: false };
-  showAt(data,"s",2,"a",true,true);
+  showAt(data,"s",2,["a"],true,true);
   const base = { ...document(), animation:data };
   const states = [0,1,2,3].map(index => previewScene(base, {owner:"s",index}).objects.a);
   expect(states.map(o=>o.show)).toEqual([false,false,true,false]);

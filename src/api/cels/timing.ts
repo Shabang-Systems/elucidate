@@ -63,13 +63,18 @@ export function playbackDuration(step?: Transition) {
   return span;
 }
 
-export function intervalSteps(scene: Scene, { owner, index }: Cursor) {
+export function animationScopes(objects: Iterable<{ parent?: string | null; groups?: string[] }>, owner: string) {
   const scopes = new Set([owner]);
-  for (const object of Object.values(scene.objects)) {
+  for (const object of objects) {
     const path = object.groups ?? [];
     if (object.parent !== owner && !path.includes(owner)) continue;
     for (const group of path.slice(path.indexOf(owner) + 1)) scopes.add(group);
   }
+  return scopes;
+}
+
+export function intervalSteps(scene: Scene, { owner, index }: Cursor) {
+  const scopes = animationScopes(Object.values(scene.objects), owner);
   const steps: Transition[] = [];
   for (const scope of scopes) {
     const key = scene.animation?.sequences[scope]?.[index - 1]?.id;
