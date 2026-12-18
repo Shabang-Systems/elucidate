@@ -51,8 +51,8 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     step.changes[id] = { show: true, ...step.changes[id] };
   }
   for (const frame of animation.sequences[owner] ?? []) {
-    const step = introduced.transitions[frame.id] ?? animation.transitions[frame.id];
-    if (!step || step.morphs.length || step.connect.length || step.disconnect.length) return;
+    const step = introduced.transitions[frame.id] ?? animation.transitions[frame.id] ?? entrance(introduced, frame.id);
+    if (step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
     const changes = { ...step.changes };
     const tracks: [string, Change][] = [];
@@ -142,7 +142,6 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
         effects.push(effect);
       } else return;
     }
-    if (!effects.length) return;
     for (const effect of effects) {
       const patch = step.changes[effect.target];
       const offset = (effect.spin !== undefined ? patch.rotationTiming ?? patch.timing : patch.timing)?.offset;
@@ -220,6 +219,14 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
     const trigger = parallel(timeline, next++, build.automatic ? 0 : "indefinite");
     const group = parallel(add(trigger, "childTnLst"), next++, 0);
     const effects = add(group, "childTnLst");
+    // A timed parallel container holds the slide without targeting any artwork.
+    const leader = build.automatic ? "afterEffect" : "clickEffect";
+    if (!build.effects.length) {
+      const hold = parallel(effects, next++, build.delay);
+      hold.setAttribute("nodeType", leader);
+      hold.setAttribute("dur", "0");
+      continue;
+    }
     const animated = new Set<string>();
     for (const [index, effect] of build.effects.entries()) {
       // Interleaved groups may have been flattened to preserve stacking.
@@ -229,7 +236,7 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       const id = ids.get(group ?? effect.target);
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay + Math.round((effect.offset ?? 0) * 1000));
-      clock.setAttribute("nodeType", index ? "withEffect" : build.automatic ? "afterEffect" : "clickEffect");
+      clock.setAttribute("nodeType", index ? "withEffect" : leader);
       writeCycles(clock, effect);
       if (effect.ramp) {
         clock.setAttribute("accel", String(Math.round(effect.ramp[0] * 100000)));

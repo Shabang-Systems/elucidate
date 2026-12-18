@@ -52,7 +52,6 @@ export function frameBuilds(layers: Item[], builds: Build[], frames: Set<string>
       if (before.has(id) === after.has(id)) continue;
       effects.push({ ...effect, target: id, group: undefined, show: after.has(id) });
     }
-    if (!effects.length) return;
     result.push({ ...build, effects });
     before = after;
   }

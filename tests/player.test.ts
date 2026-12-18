@@ -391,10 +391,12 @@ test("only groups with an independently targeted descendant split into simultane
   const hide = { show:false, period:100 };
   const plan = frameBuilds(layers, [
     { delay:0, automatic:false, effects:[{ ...hide, target:"child" }] },
+    { delay:500, automatic:true, effects:[] },
     { delay:50, automatic:true, effects:[{...hide, target:"left"}, {...hide, target:"right", group:"frame:right"}] },
   ], new Set(["left", "right"]));
   expect(plan?.grouped).toEqual(new Set(["right"]));
-  expect(plan?.tracks[1].effects.map(e => e.target).sort()).toEqual(["left","right"]);
+  expect(plan.tracks[1]).toEqual({delay:500, automatic:true, effects:[]});
+  expect(plan.tracks[2].effects.map(e => e.target).sort()).toEqual(["left","right"]);
 });
 
 test("video resamples every motion frame through a stalled display and a delayed start", () => {

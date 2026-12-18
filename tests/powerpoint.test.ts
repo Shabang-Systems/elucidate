@@ -519,6 +519,33 @@ test("quadratics convert to cubic tangents without changing the curve", () => {
 
 import { writeBuilds, nativeBuilds } from "../src/player/powerpoint-builds";
 
+test("empty click and timed holds survive between editable PowerPoint builds", () => {
+  const original = structuredClone(emptyAnimation);
+  original.sequences.s = ["enter","click","wait","exit"].map((id,i) => ({
+    id, name:"", automatic:i === 2, delay:i === 2 ? .75 : 0,
+  }));
+  original.introduced["5"] = "enter";
+  original.transitions.exit = { changes:{"5":{show:false}}, duration:.6, morphs:[], connect:[], disconnect:[] };
+  const sheet = page("s", ["5"]);
+  const initial = [{id:"s", x:0, y:0, width:1920, height:1080}, ...sheet.sheet.items];
+  const steps = nativeBuilds(original, "s", initial)!;
+  expect(steps.map(b => b.effects.length)).toEqual([1,0,0,1]);
+  expect(original.transitions.enter).toBeUndefined();
+  const root = node("sld");
+  writeBuilds(root, steps, new Map([["5",5]]));
+  const copy = structuredClone(emptyAnimation);
+  const effects = builds(copy, sheet, root);
+  expect(nativeBuilds(copy, "s", initial)).toEqual(steps);
+  const revised = structuredClone(copy);
+  revised.sequences.s[1].automatic = true;
+  revised.sequences.s[2].delay = 1.25;
+  const edits = timingEdits(copy, revised, {s:{part:"slide",shape:"",effects}})!;
+  expect(writeTiming(root, edits.get("slide")!)).toBe(true);
+  const updated = structuredClone(emptyAnimation);
+  builds(updated, sheet, root);
+  expect(updated.sequences.s.map(f => [f.automatic,f.delay])).toEqual([[false,0],[true,0],[true,1.25],[false,0]]);
+});
+
 test("PowerPoint reads back a shared entrance click, repeated blink and exit", () => {
   const xml = node("sld");
   const steps = [

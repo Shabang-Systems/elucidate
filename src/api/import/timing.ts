@@ -54,7 +54,8 @@ export function builds(data: Animation, page: Page, root: Element) {
       : range ? targets?.filter(layer => layer.content.kind === "text")
       : background ? targets?.filter(layer => layer.content.kind !== "text") : targets;
     if (targets?.length && !layers?.length) continue;
-    if (!layers?.length) throw new Error("missing_animation_target");
+    const hold = !target && (type === "clickEffect" || type === "afterEffect") &&
+      node.getAttribute("dur") === "0" && !child(node, "childTnLst");
     if (!frame || type !== "withEffect") {
       // PowerPoint counts every sibling's delay from the same click.
       earliest = wait;
@@ -62,10 +63,15 @@ export function builds(data: Animation, page: Page, root: Element) {
       frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:earliest/1000};
       (data.sequences[owner] ??= []).push(frame);
     }
-    const spin = first(node, "animRot");
-    const source = node.getAttribute("id");
-    if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && { spin: true }), targets: layers.map(layer => layer.id) });
     const step = entrance(data,frame.id);
+    const source = node.getAttribute("id");
+    if (!layers?.length) {
+      if (!hold) throw new Error("missing_animation_target");
+      if (source) effects[frame.id] = [{ node: source, targets: [] }];
+      continue;
+    }
+    const spin = first(node, "animRot");
+    if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && { spin: true }), targets: layers.map(layer => layer.id) });
     const repeat = num(node,"repeatCount",1000)/1000;
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));

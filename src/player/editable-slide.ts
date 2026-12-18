@@ -49,9 +49,7 @@ export function editableBuilds(deck: Scene, owner: string) {
   const first = deck.slides[deck.order[0]];
   if (!frames.size) return editableSlide(presentationLayers(initial), first, builds);
   const local = pose(1, frames);
-  const plan = frameBuilds(local, builds, frames);
-  if (!plan) return;
-  const { tracks, grouped } = plan;
+  const { tracks, grouped } = frameBuilds(local, builds, frames);
   const layers = grouped.size === frames.size ? local : grouped.size ? pose(1, grouped) : initial;
   return editableSlide(presentationLayers(layers), first, tracks);
 }
