@@ -13,7 +13,7 @@ import type { Take } from "./frames/take";
 
 const s = STRINGS.player;
 export type PresenterLayout = "next" | "current" | "both";
-type Controls = { recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
+type Controls = { showNotes?: boolean; recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
 
 function Timer() {
   const [paused, pause] = useState(false);
@@ -37,22 +37,22 @@ function Timer() {
   </div>;
 }
 
-export function RecordingPresenter({ deck, take, layout, exit }: {
-  deck: Scene; take: Take; layout: PresenterLayout; exit: () => void;
+export function RecordingPresenter({ deck, take, layout, showNotes, exit }: {
+  deck: Scene; take: Take; showNotes: boolean; layout: PresenterLayout; exit: () => void;
 }) {
   const show = useShow(deck, exit, {take});
   usePlayerKeys(show.send);
   return <>
     <Preload deck={deck} owner={show.monitor.current.owner} next={show.monitor.next?.owner}/>
-    <Presenter {...show} deck={deck} recording layout={layout === "next" ? "both" : layout}/>
+    <Presenter {...show} deck={deck} recording showNotes={showNotes} layout={layout === "next" ? "both" : layout}/>
   </>;
 }
 
-export function Presenter({ send, deck, monitor, layout = "next", recording, progress }: Controls) {
+export function Presenter({ send, deck, monitor, layout = "next", recording, progress, showNotes = true }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   return <div className="flex h-dvh bg-canvas text-tray-icon">
     <SlideList deck={deck} current={current.owner} send={send}/>
-    <main className="grid min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-4 p-5 pt-10 select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
+    <main className="grid min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-5 pt-10 select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <TransitionStatus running={monitor.running} remaining={buildsLeft(deck, current)}/>
@@ -85,7 +85,7 @@ export function Presenter({ send, deck, monitor, layout = "next", recording, pro
           </section>;
         })}
       </div>
-      {deck.slides[current.owner].notes && <p className="max-h-[24dvh] select-text overflow-auto whitespace-pre-wrap text-base leading-relaxed">{deck.slides[current.owner].notes}</p>}
+      {showNotes && deck.slides[current.owner].notes?.trim() && <p key={current.owner} className="max-h-[24dvh] select-text overflow-auto rounded-lg border border-tray-edge bg-tray p-3 whitespace-pre-wrap wrap-anywhere text-base leading-relaxed">{deck.slides[current.owner].notes}</p>}
       <div className="flex items-center justify-between">
         <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length}</span>
         <div className="flex gap-3">

@@ -6,7 +6,7 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ### New, Open and Recent
 
-**New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** lists decks you have already opened. **File → New Window** opens another workspace. Each window has its own selection and camera. Changes save to the open deck as you edit.
+**New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** shows the folder below each deck name. Hover over a row to see the full path. **File → New Window** opens another workspace. Each window has its own selection and camera. Changes save to the open deck as you edit.
 
 ### Import and export
 

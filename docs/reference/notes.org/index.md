@@ -18,4 +18,4 @@ Notes follow the slide UUID across renames and moves. The visible slide artwork 
 
 PPTX import reads the speaker notes body as plain text. It excludes page numbers, dates and footers. When you edit a note, its paragraphs are exported as plain text. Exporting each build separately repeats the slide’s note for every build.
 
-The HTML presenter shows notes below the preview. Notes are embedded in the file, even though the audience window hides them. PDF export omits notes.
+Select **Presenter notes** on the HTML launch screen to show notes below the preview. Notes are embedded in the file, even though the audience window hides them. PDF export omits notes.

@@ -56,9 +56,9 @@ Double-click an imported table to edit its labels, cell backgrounds and borders.
 
 ## Rehearse and add notes
 
-Press <kbd>F5</kbd> to preview the slide with the largest visible area. If the slide under the pointer shows at least 90% as much area, Preview starts there. In Animate, Preview starts on the active slide. The count beside the status dot in Preview and Presenter includes remaining automatic and manual builds on this slide. It excludes the transition to the next slide. Step through the builds with the arrows below the preview. Type your speaking cues in the field below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
+Press <kbd>F5</kbd> to preview the slide with the largest visible area. If the slide under the pointer shows at least 90% as much area, Preview starts there. In Animate, Preview starts on the active slide. The count beside the status dot in Preview and Presenter includes remaining automatic and manual builds on this slide. It excludes the transition to the next slide. Step through the builds with the arrows below the preview. Type your speaking cues in the **Presenter notes** box below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
 
-Use the export button below the preview to choose HTML, PDF or PPTX. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
+Click the export button below the preview. Choose the highlighted **HTML** option for interactive playback, or choose **PDF** or **PPTX**. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
 
 ## Choose a delivery format
 
@@ -83,9 +83,9 @@ A standalone page number can remain a live PPTX field when its route number matc
 
 Export renders every build and slide transition ahead of time, including alternate branches. Allow extra time and disk space for long animations. After changing a slide or its timing, export again to update the recording.
 
-Open the HTML file and check the cover and filename. Under **Presenter view**, choose what you want on your screen, then click **Present**.
+Open the HTML file and check the slide grid and filename. Under **Presenter view**, choose what you want on your screen. To see your speaking cues, check **Presenter notes**. Click **Present**.
 
-![Current and next selected in the presenter layout](../assets/controls/presenter.png){ width="334" }
+![Current and next with Presenter notes enabled](../assets/controls/presenter.png){ width="320" }
 
 Move the presenter window with the timer to your own display. Leave the audience view on the projector. If a second window did not open, allow pop-ups for the local file and try again.
 

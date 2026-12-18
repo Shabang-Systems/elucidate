@@ -131,14 +131,15 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
                 menu.current.togglePopover();
               }}><Share/></button>
               <div popover="auto" ref={menu} className="m-0 left-auto top-auto w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-                {(["html","pdf","pptx"] as const).map(format => <button key={format} className="block w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-tool-hover"
+                {(["html","pdf","pptx"] as const).map(format => <button key={format} className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs ${format === "html"
+                  ? "bg-ocean/10 font-semibold text-ocean hover:bg-ocean/15" : "hover:bg-tool-hover"}`}
                   onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>{s[format]}</button>)}
               </div>
               <button className={control} title={s.exit} onClick={close}><X/></button>
             </div>
           </div>
           <textarea key={id} ref={field} aria-label={s.notes} placeholder={s.notes} defaultValue={slide.notes}
-            className="h-[clamp(50px,12dvh,140px)] w-full resize-none border-t border-tray-edge bg-transparent py-3 text-sm leading-relaxed outline-none focus:border-tool-active"
+            className="h-[clamp(50px,12dvh,140px)] w-full resize-none rounded-lg border border-tray-edge bg-tray p-3 transition-colors text-sm leading-relaxed outline-none focus:border-tool-active"
             onFocus={() => setEditing(true)} onBlur={() => { save(); setEditing(false); }}
             onKeyDown={e => { if (e.key === "Escape") e.currentTarget.blur(); }}
             onChange={() => { window.clearTimeout(timer.current); timer.current = window.setTimeout(save, 400); }}/>

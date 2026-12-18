@@ -1,5 +1,5 @@
 import { VideoControls, type Recording } from "./frames/video-controls";
-import { Stage } from "./stage";
+import { SlideThumbnails } from "./slide-list";
 import { beginning } from "./sequence";
 import { Preload } from "./preload";
 import { useCallback, useEffect, useState } from "react";
@@ -17,6 +17,7 @@ const title = STRINGS.player.presenter;
 
 export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onExit?: () => void }) {
   const [layout, choose] = useState<PresenterLayout>("both");
+  const [showNotes, setShowNotes] = useState(isTauri());
   const cue = beginning(deck);
   const cover = deck.slides[cue.owner];
   const name = cover?.name || file?.replace(/\.(elucidation|html)$/i, "") || STRINGS.files.name;
@@ -88,40 +89,45 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
     if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
       void document.documentElement.requestFullscreen().catch(() => {});
   };
-  if (playing && recording) return <RecordingPresenter deck={deck} take={recording.take} layout={layout} exit={exit}/>;
+  if (playing && recording) return <RecordingPresenter deck={deck} take={recording.take} layout={layout} showNotes={showNotes} exit={exit}/>;
   if (playing) return <>
-    <Audience deck={deck} popup={popup} layout={layout} exit={exit}/>
+    <Audience deck={deck} popup={popup} layout={layout} showNotes={showNotes} exit={exit}/>
     {!isTauri() && !popup && <button title={title} className="fixed bottom-3 left-3 z-50 rounded-md bg-black/60 p-2 text-white" onClick={openPresenter}>
       <PanelsTopLeft size={18}/>
     </button>}
   </>;
   return <main className="grid h-dvh place-items-center overflow-y-auto bg-canvas py-6">
     <Preload deck={deck} owner={cue.owner}/>
-    <section className="grid w-80 max-w-[90vw] grid-cols-1 gap-5 text-tray-icon">
-      {cover && <div aria-hidden="true" className="pointer-events-none max-h-[35dvh] w-full overflow-hidden rounded-sm bg-tray shadow-tray ring-1 ring-tray-edge"
-        style={{ aspectRatio: cover.width / cover.height }}>
-        <Stage deck={deck} cue={cue}/>
-      </div>}
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
-        {file && <div className="mt-1 truncate text-sm text-control-muted" title={file}>{file}</div>}
-      </div>
-      <fieldset className="min-w-0">
-        <legend className="mb-2 text-xs font-medium text-control-muted">{STRINGS.player.presenterView}</legend>
-        <div className="flex rounded-lg bg-tool-hover p-0.5">
-          {(["current", "both", "next"] as const).map(value =>
-            <button key={value} aria-pressed={layout === value} onClick={() => choose(value)}
-              className="grow cursor-pointer rounded-md px-2 py-2 text-xs font-medium aria-pressed:bg-white aria-pressed:text-ocean aria-pressed:shadow-xs">
-              {STRINGS.player[value]}
-            </button>)}
+    <div className="grid w-[min(90vw,52rem)] grid-cols-1 items-center gap-6 text-tray-icon sm:grid-cols-[minmax(0,1fr)_20rem] sm:gap-10">
+      <SlideThumbnails deck={deck}/>
+      <section className="grid min-w-0 grid-cols-1 gap-5">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
+          {file && <div className="mt-1 truncate text-sm text-control-muted" title={file}>{file}</div>}
         </div>
-      </fieldset>
-      <div className="grid gap-2">
-        {!recording && <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
-          onClick={() => launch(false)}><Presentation size={20}/>{STRINGS.player.present}</button>}
-        <VideoControls recording={recording} name={file?.replace(/\.(elucidation|html)$/i, "") || name}
-          clear={() => record(undefined)} start={() => launch(true)}/>
-      </div>
-    </section>
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-xs font-medium text-control-muted">{STRINGS.player.presenterView}</legend>
+          <div className="flex rounded-lg bg-tool-hover p-0.5">
+            {(["current", "both", "next"] as const).map(value =>
+              <button key={value} aria-pressed={layout === value} onClick={() => choose(value)}
+                className="grow cursor-pointer rounded-md px-2 py-2 text-xs font-medium aria-pressed:bg-white aria-pressed:text-ocean aria-pressed:shadow-xs">
+                {STRINGS.player[value]}
+              </button>)}
+          </div>
+          {deck.order.some(id => deck.slides[id].notes?.trim()) &&
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-ocean" checked={showNotes}
+                onChange={event => setShowNotes(event.target.checked)}/>
+              {STRINGS.player.notes}
+            </label>}
+        </fieldset>
+        <div className="grid gap-2">
+          {!recording && <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
+            onClick={() => launch(false)}><Presentation size={20}/>{STRINGS.player.present}</button>}
+          <VideoControls recording={recording} name={file?.replace(/\.(elucidation|html)$/i, "") || name}
+            clear={() => record(undefined)} start={() => launch(true)}/>
+        </div>
+      </section>
+    </div>
   </main>;
 }

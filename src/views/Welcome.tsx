@@ -37,8 +37,12 @@ export default function Welcome() {
         <div className="max-h-[36vh] overflow-auto border-t border-tray-edge">
           {recent.map(path => <button key={path} title={path} disabled={busy} onClick={() => dispatch(chooseDecks(false,path))}
             className="group flex w-full cursor-pointer items-center gap-3 border-b border-tray-edge py-3 text-left text-sm hover:text-slide-focus">
-            <Presentation size={16} /><span className="truncate">{deckName(path)}</span>
-            <ArrowUpRight className="ml-auto opacity-0 group-hover:opacity-100" size={15} />
+            <Presentation size={16} className="shrink-0"/>
+            <span className="min-w-0">
+              <span className="block truncate">{deckName(path)}</span>
+              <span dir="rtl" className="block truncate text-xs text-control-muted"><bdi dir="ltr">{path.replace(/[^/\\]+$/, "")}</bdi></span>
+            </span>
+            <ArrowUpRight className="ml-auto shrink-0 opacity-0 group-hover:opacity-100" size={15} />
           </button>)}
         </div>
       </div>}

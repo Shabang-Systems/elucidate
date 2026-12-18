@@ -113,9 +113,11 @@ Use the controls below the slide to restart, step through cues, choose an exit, 
 
 ### Presenter notes
 
-Type below the preview to save [notes for this slide](../reference/notes.org/index.md). Automatic advance pauses while you type. Escape leaves the notes field. Full screen hides the notes.
+Type in the **Presenter notes** box below the controls to save [notes for this slide](../reference/notes.org/index.md). Automatic advance pauses while you type. Escape leaves the notes field. Full screen hides the notes.
 
 ### Presenter window
+
+The HTML launch screen shows a scrollable grid of the slides in the show. Each thumbnail shows the first build. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
 
 The presenter starts with the slide list closed. Use the top-left button to open it. Clicking a thumbnail immediately shows that slide’s first pose to the audience. **Previous** returns to the cue you left.
 
