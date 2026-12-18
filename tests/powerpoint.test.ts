@@ -2328,3 +2328,49 @@ test("picture repeats keep crop, center alignment, signed offset and alternate r
   expect(Array.from(output.children,c=>c.localName)).toEqual(["blip","srcRect","tile"]);
   expect(await pictureLayer(output,box,links,pictures,undefined,.5)).toEqual(original);
 });
+
+test("restacking complete native shapes preserves IDs and rejects a split caption", () => {
+  const part = "ppt/slides/slide1.xml";
+  const item = { x:0, y:0, width:100, height:100, parent:"s", content:{kind:"circle" as const} };
+  const children = ["back","label","front"];
+  const original: Scene = { ...emptyScene, order:["s"], slides:{s:{...item,name:null,children}},
+    objectOrder:children, objects:{back:item,label:item,front:item} };
+  const addresses = {s:{part,shape:""},back:{part,shape:"12"},label:{part,shape:"12"},front:{part,shape:"5"}};
+  const next = structuredClone(original);
+  next.slides.s.children = next.objectOrder = ["front","back","label"];
+  const stack = slideEdits(original,next,addresses)?.get(part)?.stack;
+  expect([...stack!.order.keys()]).toEqual(["5","12"]);
+  next.slides.s.children = next.objectOrder = ["back","front","label"];
+  expect(slideEdits(original,next,addresses)).toBeUndefined();
+  next.slides.s.children = next.objectOrder = ["label","front"];
+  delete next.objects.back;
+  expect(slideEdits(original,next,addresses)).toBeUndefined();
+  next.slides.s.children = next.objectOrder = ["front"];
+  delete next.objects.label;
+  expect(slideEdits(original,next,addresses)?.get(part)?.stack?.removed).toEqual(new Set(["12"]));
+});
+
+import { writeStack } from "../src/api/import/write-stack";
+
+test("PowerPoint stacking moves nested shapes and keeps hidden siblings in their slots", () => {
+  const shape = (id: string) => node("sp",{},node("nvSpPr",{},node("cNvPr",{id})));
+  const a = shape("1"), b = shape("2"), c = shape("3"), hidden = shape("9");
+  const group = node("grpSp",{},a,b);
+  const tree = node("spTree",{},group,hidden,c);
+  for (const parent of [tree,group]) {
+    const children = parent.children as unknown as ChildNode[];
+    const attach = (entry: ChildNode) => {
+      entry.replaceWith = replacement => { children[children.indexOf(entry)] = replacement as ChildNode; };
+      return entry;
+    };
+    children.forEach(attach);
+    parent.ownerDocument.createComment = () => attach({} as Comment) as Comment;
+  }
+  const order = new Map([["3",0],["2",1],["1",2]]);
+  expect(writeStack(tree,{order,removed:new Set()})).toEqual(["3","2","1"]);
+  expect(tree.children[0]).toBe(c);
+  expect(tree.children[1]).toBe(hidden);
+  expect(tree.children[2]).toBe(group);
+  expect(group.children[0]).toBe(b);
+  expect(group.children[1]).toBe(a);
+});

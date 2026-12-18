@@ -6,11 +6,12 @@ import { equivalent } from "../equivalent";
 import { property, writeFill } from "./write-paint";
 import { groupSpans, insertGroup } from "./write-groups";
 import { insertShape } from "./insert-shape";
+import { shapeStack, writeStack, type StackPatch } from "./write-stack";
 import { child } from "./xml";
 
 type Caption = { key: string; group: string; item: Scene["objects"][string] };
 export type Insertion = { extent?: TileSize; pageNumber?: boolean; caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
-export type SlidePatch = { detachArtwork?: boolean; notes?: string; name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
+export type SlidePatch = { stack?: StackPatch; detachArtwork?: boolean; notes?: string; name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already
 // in slide coordinates, so moving a page never moves the shapes in its XML.
@@ -23,8 +24,19 @@ export function slideEdits(original: Scene, scene: Scene, addresses: Addresses) 
     if (!before || !after || !addresses[id]) return;
     const { x, y, name, background, gradient } = after;
     const children = after.children.filter(key => original.objects[key]);
-    if (!equivalent({ ...before, x, y, name, background, gradient, notes: after.notes }, { ...after, background, gradient, children, notes: after.notes })) return;
+    if (!equivalent({ ...before, children, x, y, name, background, gradient, notes: after.notes }, { ...after, background, gradient, children, notes: after.notes })) return;
     const patch: SlidePatch = {};
+    if (!equivalent(before.children,after.children)) {
+      const source = shapeStack(before.children,addresses), target = shapeStack(after.children,addresses);
+      if (!source || !target || before.children.some(key => !addresses[key] ||
+          (scene.objects[key] && scene.objects[key].parent !== id))) return;
+      for (const [shape, members] of target) {
+        if (!equivalent(source.get(shape),members)) return;
+      }
+      const order = new Map([...target.keys()].map((key,i) => [key,i]));
+      const removed = new Set([...source.keys()].filter(key => !target.has(key)));
+      if (removed.size || !equivalent([...source.keys()],[...target.keys()])) patch.stack = {order,removed};
+    }
     // Materialize shared artwork only on the page where it changed. The
     // source master, layout and every other slide remain untouched.
     const surfaceChanged = background !== before.background || !equivalent(gradient, before.gradient);
@@ -72,6 +84,17 @@ export function writeSlide(doc: Element, slide: SlidePatch, scale = 1, links?: M
     const background = property(surface, "bg", []);
     child(background, "bgRef")?.remove();
     writeFill(property(background, "bgPr", []), slide.background, slide.gradient);
+  }
+  if (slide.stack) {
+    const tree = child(surface,"spTree");
+    if (!tree) return false;
+    const {order,removed} = slide.stack;
+    if (removed.size) for (const ref of doc.querySelectorAll("[spid],stCxn,endCxn")) {
+      if (removed.has(ref.getAttribute("spid") ?? ref.getAttribute("id") ?? "")) return false;
+    }
+    const pending = new Set(removed);
+    const actual = writeStack(tree,{order,removed:pending});
+    if (pending.size || !equivalent(actual,[...order.keys()])) return false;
   }
   if (slide.insertions || slide.replacements) {
     const tree = child(surface, "spTree");

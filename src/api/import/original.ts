@@ -144,14 +144,14 @@ export async function originalPresentation(scene: Scene) {
   if (!metadata) return;
   const {original,addresses}=metadata;
   const slides = slideEdits(original, scene, addresses);
-  if (!slides || !equivalent(original.objectOrder, scene.objectOrder.filter(id => original.objects[id]))) return;
+  if (!slides) return;
   const timings = timingEdits(original.animation, scene.animation, addresses, original.order[original.order.length - 1], original.objects);
   if (!timings) return;
   const edits = new Map<string, Map<string, Revision>>();
   const members = new Map<string, string[]>();
   for (const id of original.objectOrder) {
     const address = addresses[id];
-    if (address?.inherited) continue;
+    if (address?.inherited || !scene.objects[id]) continue;
     if (!address) {
       if (!equivalent(original.objects[id], scene.objects[id])) return;
       continue;

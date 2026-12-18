@@ -18,6 +18,8 @@ Letters drawn as outlines remain paths. An embedded font subset may lack charact
 
 **PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts. If another editor created the PPTX, you can leave its internal filenames intact. Elucidate follows the links in the file to find slides, layouts, themes and embedded pictures. External media stays offline.
 
+To change which object covers another, select the whole shape or group and use **Bring to front** or **Send to back**. Keep labels with their shapes to preserve [native animation targets](../reference/assets/PowerPoint.md#original-presentation-and-index). Remove sensitive media from the original presentation before importing it. Deleting a picture can leave its file inside a PPTX export.
+
 To change capitalization, select the words in a text box and choose **Case**. Original case, uppercase and small caps remain editable in PPTX. PowerPoint has no lowercase switch, so the exported copy contains editable lowercase letters. The original spelling stays in Elucidate.
 
 To edit a PowerPoint paragraph that contains manual line breaks, change the words on either side of each break and leave the breaks in place. Export as PPTX and advance through the paragraph builds. The lines in that paragraph appear together, and the following paragraph keeps its own click.
