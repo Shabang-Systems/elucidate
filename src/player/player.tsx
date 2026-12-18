@@ -10,7 +10,7 @@ import { useDeckFonts } from "../api/media/use-deck-fonts";
 import { missingFamily, useDocumentFonts } from "../api/media/document-fonts";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
-import type { PresenterLayout } from "./presenter";
+import { RecordingPresenter, type PresenterLayout } from "./presenter";
 import { Audience } from "./audience";
 
 const title = STRINGS.player.presenter;
@@ -78,14 +78,19 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
       setPopup(view);
     }
   };
-  const launch = () => {
-    openPresenter();
+  const launch = (recording: boolean) => {
     start(true);
+    if (recording) {
+      record({take: []});
+      return;
+    }
+    openPresenter();
     if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
       void document.documentElement.requestFullscreen().catch(() => {});
   };
+  if (playing && recording) return <RecordingPresenter deck={deck} take={recording.take} layout={layout} exit={exit}/>;
   if (playing) return <>
-    <Audience take={recording?.take} deck={deck} popup={popup} layout={layout} exit={exit}/>
+    <Audience deck={deck} popup={popup} layout={layout} exit={exit}/>
     {!isTauri() && !popup && <button title={title} className="fixed bottom-3 left-3 z-50 rounded-md bg-black/60 p-2 text-white" onClick={openPresenter}>
       <PanelsTopLeft size={18}/>
     </button>}
@@ -113,9 +118,9 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
       </fieldset>
       <div className="grid gap-2">
         {!recording && <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
-          onClick={launch}><Presentation size={20}/>{STRINGS.player.present}</button>}
+          onClick={() => launch(false)}><Presentation size={20}/>{STRINGS.player.present}</button>}
         <VideoControls recording={recording} name={file?.replace(/\.(elucidation|html)$/i, "") || name}
-          clear={() => record(undefined)} start={() => { record({take: []}); launch(); }}/>
+          clear={() => record(undefined)} start={() => launch(true)}/>
       </div>
     </section>
   </main>;

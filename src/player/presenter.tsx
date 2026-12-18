@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
 import { Stage } from "./stage";
-import type { Action, Monitor } from "./use-show";
+import { useShow, type Action, type Monitor } from "./use-show";
+import { usePlayerKeys } from "./controls";
+import { Preload } from "./preload";
+import type { Take } from "./frames/take";
 
 const s = STRINGS.player;
 export type PresenterLayout = "next" | "current" | "both";
@@ -34,6 +37,17 @@ function Timer() {
   </div>;
 }
 
+export function RecordingPresenter({ deck, take, layout, exit }: {
+  deck: Scene; take: Take; layout: PresenterLayout; exit: () => void;
+}) {
+  const show = useShow(deck, exit, {take});
+  usePlayerKeys(show.send);
+  return <>
+    <Preload deck={deck} owner={show.monitor.current.owner} next={show.monitor.next?.owner}/>
+    <Presenter {...show} deck={deck} recording layout={layout === "next" ? "both" : layout}/>
+  </>;
+}
+
 export function Presenter({ send, deck, monitor, layout = "next", recording, progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   return <div className="flex h-dvh bg-canvas text-tray-icon">
@@ -56,13 +70,18 @@ export function Presenter({ send, deck, monitor, layout = "next", recording, pro
         {(["current","next"] as const).map(which => {
           if (layout !== "both" && layout !== which) return null;
           const cue = which === "current" ? current : next;
+          const hidden = recording && black && which === "current";
           const name = cue && deck.slides[cue.owner].name;
           return <section key={which} className="grid min-h-0 min-w-0 grid-rows-[2rem_1fr] gap-2">
             <div className="flex items-center gap-3 text-sm font-medium">
               {cue ? s[which] : s.end}
               {name && name !== STRINGS.editor.slide && <span className="truncate text-control-muted">{name}</span>}
             </div>
-            {cue && <div className="relative min-h-0 overflow-hidden"><div className="absolute inset-0"><Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/></div></div>}
+            {cue && <div className={`relative min-h-0 overflow-hidden ${hidden ? "bg-black" : ""}`}>
+              <div className={`absolute inset-0 ${hidden ? "invisible" : ""}`}>
+                <Stage deck={deck} cue={cue} progress={which === "current" ? progress : 1}/>
+              </div>
+            </div>}
           </section>;
         })}
       </div>

@@ -31,6 +31,14 @@ export function frameIndex(length: number, progress: number) {
   return Math.min(length - 2, Math.round(Math.max(0, progress) * (length - 1)));
 }
 
+// A slow refresh may consume a hold, but never skip a distinct pose.
+// Both presenter and audience use the same cursor.
+export function nextFrame(frames: readonly number[], prior: number, progress: number) {
+  const target = frameIndex(frames.length, progress);
+  while (prior + 1 < target && frames[prior + 1] === frames[prior]) prior++;
+  return Math.min(prior + 1, target);
+}
+
 // Include every jump target and each playable edge, even if the default
 // route would miss it. Following a link here would revisit cycles.
 export function* filmCues(deck: Scene) {

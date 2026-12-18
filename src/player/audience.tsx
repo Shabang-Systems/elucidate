@@ -1,4 +1,3 @@
-import type { Take } from "./frames/take";
 import { Preload } from "./preload";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,10 +12,10 @@ import { Presenter, type PresenterLayout } from "./presenter";
 import { Stage } from "./stage";
 import { useShow, type Action } from "./use-show";
 
-type Props = { take?: Take; layout: PresenterLayout; deck: Scene; popup: Window | null; exit: () => void };
+type Props = { layout: PresenterLayout; deck: Scene; popup: Window | null; exit: () => void };
 
-export function Audience({ deck, popup, exit, layout, take }: Props) {
-  const { monitor, send, progress } = useShow(deck, exit, {take});
+export function Audience({ deck, popup, exit, layout }: Props) {
+  const { monitor, send, progress } = useShow(deck, exit);
   const [full, fullscreen] = useState(!!document.fullscreenElement);
   const pending = useRef(!isTauri() && document.fullscreenEnabled && !full);
   useEffect(() => {
@@ -69,6 +68,6 @@ export function Audience({ deck, popup, exit, layout, take }: Props) {
         className="absolute right-3 bottom-3 rounded bg-black/60 p-2 text-white opacity-60 hover:opacity-100 focus:opacity-100"
         onClick={e => { e.stopPropagation(); void document.documentElement.requestFullscreen().catch(console.error); }}><Maximize size={18}/></button>}
     </main>
-    {popup && !popup.closed && createPortal(<Presenter recording={!!take} deck={deck} layout={layout} progress={progress} monitor={monitor} send={send}/>, popup.document.body)}
+    {popup && !popup.closed && createPortal(<Presenter deck={deck} layout={layout} progress={progress} monitor={monitor} send={send}/>, popup.document.body)}
   </>;
 }

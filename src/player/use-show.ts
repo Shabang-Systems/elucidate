@@ -1,5 +1,5 @@
 import type { Take } from "./frames/take";
-import { Recorded } from "./frames/film";
+import { Recorded, clipKey, nextFrame } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
@@ -19,6 +19,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
   const next = options[branch];
   const running = progress < 1;
   const deadline = useRef(0);
+  const displayed = useRef(0);
   useLayoutEffect(() => {
     if (!take) return;
     const last = take[take.length - 1];
@@ -26,6 +27,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     take.push({at: performance.now(), cue: current, deadline: running ? deadline.current : 0, black});
   }, [current, running, black, take]);
   const advance = useCallback((cue: Cue, start: number, time: number) => {
+    displayed.current = 0;
     deadline.current = start + (cue.delay + cue.duration) * 1000;
     // Keep the intended boundary when an automatic advance arrives late.
     take?.push({at: Math.max(start, take[take.length - 1]?.at ?? start), cue, deadline: deadline.current, black: false});
@@ -73,10 +75,15 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
   useLayoutEffect(() => {
     const automatic = !editing && !review && next?.automatic && !black && options.length === 1;
     if (!running && !automatic) return;
+    const frames = projector?.film.clips[clipKey(current)];
     let request = 0;
     const tick = (time: number) => {
-      const fraction = running ? cueProgress(current, deadline.current, time) : 1;
-      if (fraction === 1 && automatic) {
+      let fraction = running ? cueProgress(current, deadline.current, time) : 1;
+      if (frames && running && frames.length > 1) {
+        displayed.current = nextFrame(frames, displayed.current, fraction);
+        fraction = displayed.current / (frames.length - 1);
+      }
+      if (fraction === 1 && automatic && !(projector && running)) {
         // Zero-duration chains take at most one step per display refresh.
         advance(next, running ? deadline.current : time, time);
         return;

@@ -1,7 +1,7 @@
 import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
-import { clipKey, filmCues, frameIndex, samples } from "../src/player/frames/film";
+import { clipKey, filmCues, frameIndex, nextFrame, samples } from "../src/player/frames/film";
 import { beginning, buildsLeft, previewHistory, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
@@ -414,4 +414,20 @@ test("video preserves blackout, skip to end, route and back navigation", () => {
     {...event, at:150, cue:beginning(deck), deadline:0}];
   expect(Array.from(timeline({"link/z":[1,2], "b/0":[3]}, take, 200), s=>s.frame))
     .toEqual([1,1,1,null,null,null,2,2,2,3,3,3]);
+});
+
+test("a late refresh can pass identical holds but never a distinct pose", () => {
+  const frames = [0, 0, 0, 1, 2, 2, 3];
+  let shown = 0;
+  expect(nextFrame(frames, shown, 0)).toBe(0);
+  expect([1, 1, 1].map(time => shown = nextFrame(frames, shown, time))).toEqual([3, 4, 6]);
+  expect(nextFrame([0,1],0,0.99)).toBe(0);
+});
+
+test("a click between movie ticks retains the first moving pose", () => {
+  const cue = {...beginning(deck), duration:1};
+  const frames = Array.from({length:61}, (_, i) => i);
+  const events = [{cue:beginning(deck),at:0,deadline:0,black:false},
+    {cue,at:3,deadline:1003,black:false}];
+  expect(Array.from(timeline({"b/0":frames}, events, 1020), s=>s.frame)).toEqual([60,...frames]);
 });
