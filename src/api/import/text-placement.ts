@@ -34,7 +34,9 @@ export function fittedLineHeight(type: Format, point: number, rows: number) {
   const span = officeBaseline(type, point, rows - 1) - first;
   const advance = span / (rows - 1);
   const authored = type.lineHeight * type.size / 100;
-  if (Math.abs(advance - authored) > point / 2) return type.lineHeight;
+  // The two baselines round independently, so their separation can
+  // differ by nearly a full point. A single line gap has no interior
+  // baseline to displace. Longer blocks are checked row by row below.
   const fitted = 100 * advance / type.size;
   // Rebuilding a PPTX quantizes percentage spacing to thousandths.
   // Reject a fit that would move the last row again on the next import.

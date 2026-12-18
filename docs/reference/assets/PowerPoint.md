@@ -16,6 +16,8 @@ Text outlines remain editable on PPTX export, including hollow letters with a tr
 
 For a single-line Calibri or Carlito label, smaller text in the same font shares the main text’s baseline. Mixed-size paragraphs keep their original line spacing.
 
+For top-aligned wrapped text in one size of Calibri or Carlito, Elucidate can adjust percentage line spacing to match PowerPoint’s rounded baselines. A two-line title uses the distance between those baselines. For example, 28 pt text at 95% spacing can have baselines at 25 and 56 pt. The imported **Line height** is then 31 ÷ 28, or about 110.7%. Longer paragraphs also take the middle rows into account. Fixed point spacing stays unchanged.
+
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
 
 ## Original presentation and index

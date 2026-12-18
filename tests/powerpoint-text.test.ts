@@ -33,7 +33,9 @@ test("wrapped spacing only changes when the paragraph improves and the fit survi
     for (const rows of [3, 4, 18]) expect(fittedLineHeight(caption, point, rows)).toBe(120);
     expect(fittedLineHeight(caption, point, 8)).toBe(120);
     const heading = { ...style, size: 28 * point };
-    expect(fittedLineHeight(heading, point, 2)).toBe(114);
+    const pair = fittedLineHeight(heading, point, 2);
+    expect(pair).toBeCloseTo(100 * 31 / 28);
+    expect(fittedLineHeight({ ...heading, lineHeight: pair }, point, 2)).toBeCloseTo(pair);
     const fitted = fittedLineHeight(heading, point, 4);
     expect(fitted).toBeCloseTo(100 * 95 / (3 * 28));
     expect(fittedLineHeight({ ...heading, lineHeight: fitted }, point, 4)).toBeCloseTo(fitted);
