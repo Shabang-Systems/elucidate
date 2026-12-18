@@ -1009,6 +1009,38 @@ test("a zero-alpha stroke retains its editable color and weight through a native
   }
 });
 
+test("editable sectors and rings keep their angles, winding and hole across native preset changes", () => {
+  const palette = new Palette(node("theme"), node("master"));
+  const box = {x:0,y:0,width:200,height:200};
+  const geometry = node("prstGeom",{prst:"ellipse"});
+  const transform = node("xfrm", {flipH:"1"});
+  const shape = node("sp",{},node("spPr",{}, transform, geometry, node("solidFill",{},node("srgbClr",{val:"3E7CB1"}))));
+  for (const [preset,start,sweep,ratio] of [
+    ["pie",320,80,0], ["blockArc",15.25,-275.5,62.5], ["donut",0,360,99],
+    ["blockArc",0,180,25], ["ellipse",0,360,0],
+  ] as const) {
+    const arc = {start,sweep,ratio};
+    const plan = shapePlan({...box,parent:"s",content:{kind:"circle",arc}},1)!;
+    expect(plan.preset).toBe(preset);
+    expect(writeShape(shape,{arc:plan.change.arc})).toBe(true);
+    expect(geometry.getAttribute("prst")).toBe(preset);
+    expect(transform.hasAttribute("flipH")).toBe(false);
+    const content = shapeLayers(shape,box,palette,1)[0].content;
+    expect(content).toEqual(preset === "ellipse" ? {kind:"circle"} : {kind:"circle",arc});
+  }
+});
+
+test("a mirrored DrawingML band uses the diameter for thickness and keeps unsupported arcs as paths", () => {
+  const palette = new Palette(node("theme"),node("master"));
+  const box = {x:0,y:0,width:200,height:200};
+  const guide = node("gd",{name:"adj3",fmla:"val 7500"});
+  const shape = node("sp",{},node("spPr",{},node("xfrm",{flipH:"1"}),
+    node("prstGeom",{prst:"blockArc"},node("avLst",{},guide))));
+  expect(shapeLayers(shape,box,palette,1)[0].content).toEqual({kind:"circle",arc:{start:0,sweep:-180,ratio:85}});
+  guide.setAttribute("fmla","val 100");
+  expect(shapeLayers(shape,box,palette,1)[0].content.kind).toBe("path");
+});
+
 test("Pictures retain their crop and paint when editing round rectangle corners", () => {
   const palette = new Palette(node("theme"), node("master"));
   const box = {x:0,y:0,width:200,height:100};
@@ -1715,6 +1747,10 @@ test("PowerPoint shapes stay editable across aspect ratios", () => {
         expect(layer.x + layer.width/2).toBeCloseTo(5 + width/2);
         expect(layer.y + layer.height/2).toBeCloseTo(68);
         if (["ellipse","roundRect","rect"].includes(prst)) continue;
+        if (width === 116 && ["pie","donut","blockArc"].includes(prst)) {
+          expect(layer.content.kind).toBe("circle");
+          continue;
+        }
         if (layer.content.kind !== "path") throw Error(prst);
         for (const p of layer.content.nodes) {
           expect(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1).toBe(true);

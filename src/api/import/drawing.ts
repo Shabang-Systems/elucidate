@@ -138,7 +138,7 @@ export class Drawing {
             ...(art === text && labelOffset && (labelOffset.x || labelOffset.y) ? {labelOffset} : {}),
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });
-          const content = reflected && art.content.kind === "path"
+          const content = reflected && (art.content.kind === "path" || art.content.kind === "circle")
             ? reflectedContent(art.content, [false, true]) : art.content;
           layers.push({...art,content,id:key,groups:membership,rotation:angle});
           const name = meta.getAttribute("name") ?? "";

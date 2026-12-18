@@ -32,9 +32,9 @@ function evaluate(op: string, a: number, b: number, c: number) {
   }
 }
 
-export function presetCurves(geometry: Element, w: number, h: number, flipH = false, flipV = false) {
+export function presetGuides(geometry: Element, w: number, h: number) {
   const preset = presets.get(geometry.getAttribute("prst") ?? "");
-  if (!preset) return [];
+  if (!preset) return;
   const values = new Map(Object.entries({
     w, h, l: 0, t: 0, r: w, b: h, hc: w/2, vc: h/2, ss: Math.min(w,h), ls: Math.max(w,h),
   }));
@@ -56,6 +56,13 @@ export function presetCurves(geometry: Element, w: number, h: number, flipH = fa
       values.set(name, evaluate(op,a,b,c));
     }
   }
+  return { preset, resolve };
+}
+
+export function presetCurves(geometry: Element, w: number, h: number, flipH = false, flipV = false) {
+  const guides = presetGuides(geometry, w, h);
+  if (!guides) return [];
+  const { preset, resolve } = guides;
   return preset.paths.flatMap(({commands,fill,stroke,w:width,h:height}) => {
     if (fill === "none" && !stroke) return [];
     const content = traceCurve(segments(commands.map(([kind,...args]) => [kind,...args.map(resolve)])),

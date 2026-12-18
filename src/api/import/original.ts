@@ -7,7 +7,8 @@ import type { EffectMap } from "./timing";
 import { timingEdits, writeTiming } from "./write-timing";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Scene } from "../scene";
-import { writeShape, type Revision } from "./write-shape";
+import { fullCircle } from "../arc";
+import { arcPreset, writeShape, type Revision } from "./write-shape";
 import { picturePlacement, placement, type Space } from "./placement";
 import { slideEdits, writeSlide } from "./write-slide";
 import { PictureParts } from "./write-pictures";
@@ -112,6 +113,10 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
           equivalent([ox, oy, ow, oh, angle], [x, y, width, height, rotation])) return true;
       Object.assign(change, picturePlacement(placement(address.space, before, after), content, reflected));
       return true;
+    } else if (previous.kind === "circle" && content.kind === "circle") {
+      const local = reflectedContent(content, [false, reflected]);
+      if (local.kind !== "circle") return false;
+      change.arc = arcPreset(local.arc ?? fullCircle);
     } else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") {
       // The original parent still supplies its reflection on playback.
       const local = reflectedContent(content, [false, reflected]);

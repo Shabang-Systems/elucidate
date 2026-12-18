@@ -1,4 +1,5 @@
-import { presetCurves } from "./presets";
+import { reflectedContent } from "../selection";
+import { presetCurves, presetGuides } from "./presets";
 import { defaultCircle, transparent, type Cap, type CapSize } from "../style";
 import { readCurve } from "./curve";
 import { fitPath, type Knot } from "../path";
@@ -64,6 +65,20 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
   const xfrm = child(props,"xfrm");
   const flipped = (key: string) => ["1","true"].includes(xfrm?.getAttribute(key) ?? "");
   const h = flipped("flipH"), v = flipped("flipV");
+  if (width === height && geometry && (preset === "pie" || preset === "donut" || preset === "blockArc")) {
+    const guides = presetGuides(geometry, width/scale, height/scale);
+    if (guides) {
+      const { resolve } = guides;
+      const start = preset === "donut" ? 0 : resolve("stAng") / 60000;
+      const sweep = preset === "donut" ? 360 : resolve("swAng") / 60000;
+      // DrawingML measures band thickness against the diameter.
+      const ratio = preset === "pie" ? 0 : 100 - resolve(preset === "donut" ? "a" : "a3") / 500;
+      if (start >= 0 && start < 360 && sweep >= 1 && sweep <= 360 && ratio >= 0 && ratio <= 99) {
+        const content = reflectedContent({kind:"circle", arc:{start, sweep, ratio}}, [h,v]);
+        return [{...box, style, content}];
+      }
+    }
+  }
   const curves = paths ? Array.from(paths).flatMap(path => {
     const content = readCurve(path,h,v);
     const fill = path.getAttribute("fill") ?? "norm";

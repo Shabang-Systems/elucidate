@@ -1,5 +1,6 @@
 import { writeCells, type CellEdit } from "./write-table";
 import { writeEquation, type Formula } from "./write-equation";
+import type { CircularArc } from "../arc";
 import type { ObjectStyle } from "../style";
 import type { PathContent } from "../path";
 import type { ImageCrop } from "../scene";
@@ -28,19 +29,42 @@ export function writeEnds(line: Element, ends: LineEnds) {
   }
 }
 
-export function writeCorners(geometry: Element, ratio: number) {
-  const list = property(geometry,"avLst",[]);
-  const adj = Array.from(list.children).find(item => item.getAttribute("name") === "adj");
-  geometry.setAttribute("prst", ratio ? "roundRect" : "rect");
-  if (ratio) {
-    const guide = adj ?? list.ownerDocument.createElementNS(list.namespaceURI, "a:gd");
-    guide.setAttribute("name","adj");
-    guide.setAttribute("fmla","val " + Math.round(ratio * 100000));
-    if (!adj) list.append(guide);
-  } else if (adj) list.removeChild(adj);
+function writeGuides(geometry: Element, preset: string, guides: Record<string, number>) {
+  geometry.setAttribute("prst", preset);
+  const list = property(geometry, "avLst", []);
+  for (const guide of Array.from(list.children)) {
+    if (/^adj[123]?$/.test(guide.getAttribute("name") ?? "")) list.removeChild(guide);
+  }
+  for (const [name, value] of Object.entries(guides)) {
+    const guide = list.ownerDocument.createElementNS(list.namespaceURI, "a:gd");
+    guide.setAttribute("name", name);
+    guide.setAttribute("fmla", "val " + value);
+    list.append(guide);
+  }
 }
 
-export type Revision = { cornerRatio?: number; pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export function writeCorners(geometry: Element, ratio: number) {
+  writeGuides(geometry, ratio ? "roundRect" : "rect", ratio ? {adj: Math.round(ratio * 100000)} : {});
+}
+
+// A vertical flip preserves the direction of a counterclockwise sweep.
+// Full rings use a donut so there is no seam across the band.
+export function arcPreset({start, sweep, ratio}: CircularArc) {
+  const thickness = Math.round((100 - ratio) * 500);
+  const flip = sweep < 0;
+  const guides: Record<string, number> = {};
+  if (Math.abs(sweep) === 360) {
+    if (ratio) guides.adj = thickness;
+    return { preset: ratio ? "donut" : "ellipse", guides, flip };
+  }
+  const angle = Math.round((flip ? 360 - start : start) * 60000);
+  guides.adj1 = angle % 21600000;
+  guides.adj2 = (angle + Math.round(Math.abs(sweep) * 60000)) % 21600000;
+  if (ratio) guides.adj3 = thickness;
+  return { preset: ratio ? "blockArc" : "pie", guides, flip };
+}
+
+export type Revision = { arc?: ReturnType<typeof arcPreset>; cornerRatio?: number; pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   if (change.cells) {
@@ -62,6 +86,15 @@ export function writeShape(shape: Element, change: Revision) {
     if (change.pictureOpacity !== undefined) setPictureOpacity(image, change.pictureOpacity);
   }
   if (change.fill && child(props,"blipFill")) return false;
+  if (change.arc) {
+    const geometry = child(props, "prstGeom");
+    if (!geometry) return false;
+    const { preset, guides, flip } = change.arc;
+    writeGuides(geometry, preset, guides);
+    const transform = property(props, "xfrm", []);
+    transform.removeAttribute("flipH");
+    transform.setAttribute("flipV", flip ? "1" : "0");
+  }
   if (change.cornerRatio !== undefined) {
     const geometry = child(props,"prstGeom");
     if (!geometry || !["rect","roundRect"].includes(geometry.getAttribute("prst") ?? "")) return false;

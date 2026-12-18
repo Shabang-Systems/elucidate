@@ -54,6 +54,8 @@ To keep frame contents editable in PowerPoint, turn off clipping and export as P
 
 To keep a PowerPoint **Spin** on a group, leave the members together and retime the turn in **Animate**. Scrub halfway through the turn to check the spacing. Moving one member independently can break the shared pivot.
 
+To adjust a circular PowerPoint pie, block arc or doughnut, select it in **Design**. Use **Start** and **Sweep** to move the ends and **Ratio** to change the hole. Export as PPTX to keep the shape adjustable. See [Circle](../reference/slides.org/Circle.md#powerpoint) for limits.
+
 To rotate a PowerPoint shape with an off-center label, rotate the group. The label keeps its position within the shape. To turn just the label around its own center, double-click the group and select the text box.
 
 To adjust artwork in a flipped PowerPoint group, double-click the group and select the child. Rotate it or drag a curve handle directly. Leave the group intact to keep the parent reflection when exporting the edited curve.

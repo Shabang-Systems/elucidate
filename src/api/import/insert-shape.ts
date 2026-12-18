@@ -6,7 +6,7 @@ import type { Insertion } from "./write-slide";
 import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
-import { writeCorners, writeEnds, writeShape, type Revision } from "./write-shape";
+import { arcPreset, writeCorners, writeEnds, writeShape, type Revision } from "./write-shape";
 import { picturePlacement, rotatedOffset } from "./placement";
 import { setPictureCrop, setPictureOpacity, supportedPicture } from "./write-pictures";
 import { writePageField } from "./page-field";
@@ -59,8 +59,8 @@ export function shapePlan(item: Layer, scale: number) {
     return { change, preset: "rect", label: STRINGS.equation.label };
   }
   if (content.kind === "circle") {
-    if (content.arc && (content.arc.ratio || Math.abs(content.arc.sweep) !== 360)) return;
-    return { change, preset: "ellipse", label: STRINGS.editor.circle };
+    if (content.arc) change.arc = arcPreset(content.arc);
+    return { change, preset: change.arc?.preset ?? "ellipse", label: STRINGS.editor.circle };
   }
   if (content.kind === "rectangle") {
     return { change, preset: radius ? "roundRect" : "rect", radius, label: STRINGS.editor.rectangle };
