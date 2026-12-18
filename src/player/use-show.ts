@@ -1,3 +1,4 @@
+import type { Take } from "./frames/take";
 import { Recorded } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
@@ -6,7 +7,7 @@ import { beginning, cueProgress, previewHistory, successors, type Cue } from "./
 export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch" | { jump: string };
 export type Monitor = { running: boolean; current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
 
-export function useShow(deck: Scene, exit: () => void, editing = false, start?: string | null) {
+export function useShow(deck: Scene, exit: () => void, {editing = false, start, take}: {editing?: boolean; start?: string | null; take?: Take} = {}) {
   const projector = useContext(Recorded);
   const [history, visit] = useState(() => previewHistory(deck, start));
   const [branch, choose] = useState(0);
@@ -18,11 +19,19 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
   const next = options[branch];
   const running = progress < 1;
   const deadline = useRef(0);
+  useLayoutEffect(() => {
+    if (!take) return;
+    const last = take[take.length - 1];
+    if (last?.cue === current && last.black === black && running === !!last.deadline) return;
+    take.push({at: performance.now(), cue: current, deadline: running ? deadline.current : 0, black});
+  }, [current, running, black, take]);
   const advance = useCallback((cue: Cue, start: number, time: number) => {
     deadline.current = start + (cue.delay + cue.duration) * 1000;
+    // Keep the intended boundary when an automatic advance arrives late.
+    take?.push({at: Math.max(start, take[take.length - 1]?.at ?? start), cue, deadline: deadline.current, black: false});
     visit(h => [...h.slice(-4095), cue]);
     seek(cueProgress(cue, deadline.current, time));
-  }, []);
+  }, [take]);
   const send = useCallback((command: Action) => {
     if (typeof command === "object") {
       const owner = command.jump;

@@ -128,3 +128,9 @@ The HTML file includes pre-rendered vector frames for every slide, build and con
 The audience and current-slide preview use the same playback clock. If the display misses a refresh, both advance to the frame for the elapsed time. The next-slide preview stays on its settled pose.
 
 See [all presentation shortcuts](shortcuts.md#menus-and-presentation) and [export options](../how-to/import-export.md).
+
+### Video recording
+
+**Record** starts the HTML show and logs cue times. When the show ends, the browser encodes a silent 1920 × 1080 H.264 MP4 at 60 frames per second. Slides retain their proportions with black margins where needed. Encoding runs locally and can take longer than playback.
+
+The video samples the stored animations at fixed intervals even when the display skips a refresh. Advancing early to finish a transition still cuts to its final state. The presenter timer runs independently. Pausing it does not pause the recording. See [Record a talk](../how-to/import-export.md#record-a-talk-as-an-mp4).

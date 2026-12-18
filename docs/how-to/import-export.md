@@ -76,3 +76,12 @@ Open the HTML file and check the cover and filename. Under **Presenter view**, c
 Move the presenter window with the timer to your own display. Leave the audience view on the projector. If a second window did not open, allow pop-ups for the local file and try again.
 
 Press <kbd>→</kbd> to advance and <kbd>←</kbd> to go back. Press <kbd>B</kbd> to black out the audience display and again to restore it. Press <kbd>Esc</kbd> to exit. See [Playback](../usage/playback.md) for more controls.
+
+## Record a talk as an MP4
+
+1. Open a freshly exported HTML file and click **Record**. If the button is disabled, use a browser with H.264 encoding at 1080p60.
+2. Present at your own pace. Your pauses, slide jumps, route choices and blackouts appear in the recording.
+3. Click the red square in the presenter window or press <kbd>Esc</kbd> to end the show. If Escape leaves full screen first, press it again.
+4. Keep the player open while it creates the video, then click **Save MP4**. Closing the page or dismissing the recording discards the unsaved video.
+
+The recording is silent. It contains only the audience slide. You can use the presenter notes without showing them in the video.

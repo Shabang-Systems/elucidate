@@ -1,6 +1,9 @@
 export const STRINGS = {
   clipboardFailed: "Couldn’t transfer the selection.",
   player: {
+    record: "Record", stopRecording: "Stop recording", recordHint: "Silent MP4 · 1080p60",
+    encoding: "Creating MP4", downloadVideo: "Save MP4", cancelVideo: "Cancel",
+    videoFailed: "Couldn’t create the MP4.", retryVideo: "Retry", videoUnavailable: "This browser can’t encode 1080p60 H.264.",
     presenterView: "Presenter view",
     slides: "Slides", showSlides: "Show slides", hideSlides: "Hide slides",
     playing: "Transition playing", settled: "Transition complete",

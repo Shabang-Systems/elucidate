@@ -1,3 +1,4 @@
+import { VideoControls, type Recording } from "./frames/video-controls";
 import { Stage } from "./stage";
 import { beginning } from "./sequence";
 import { Preload } from "./preload";
@@ -22,6 +23,7 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
   useEffect(() => {
     if (file) document.title = name;
   }, [name, file]);
+  const [recording, record] = useState<Recording>();
   const [playing, start] = useState(isTauri());
   const [popup, setPopup] = useState<Window | null>(null);
   useDeckFonts();
@@ -37,6 +39,8 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
     });
   }, [popup, families]);
   const exit = useCallback(() => {
+    const stop = performance.now();
+    record(active => active && !active.stop ? {...active, stop} : active);
     start(false);
     if (popup && !popup.closed) popup.close();
     setPopup(null);
@@ -74,8 +78,14 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
       setPopup(view);
     }
   };
+  const launch = () => {
+    openPresenter();
+    start(true);
+    if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
+      void document.documentElement.requestFullscreen().catch(() => {});
+  };
   if (playing) return <>
-    <Audience deck={deck} popup={popup} layout={layout} exit={exit}/>
+    <Audience take={recording?.take} deck={deck} popup={popup} layout={layout} exit={exit}/>
     {!isTauri() && !popup && <button title={title} className="fixed bottom-3 left-3 z-50 rounded-md bg-black/60 p-2 text-white" onClick={openPresenter}>
       <PanelsTopLeft size={18}/>
     </button>}
@@ -101,15 +111,12 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
             </button>)}
         </div>
       </fieldset>
-      <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
-        onClick={() => {
-          // Opening the presenter cancels an active fullscreen session.
-          // Start it first and request fullscreen if activation remains.
-          openPresenter();
-          start(true);
-          if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
-            void document.documentElement.requestFullscreen().catch(() => {});
-        }}><Presentation size={20}/>{STRINGS.player.present}</button>
+      <div className="grid gap-2">
+        {!recording && <button className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ocean px-4 py-2 text-white"
+          onClick={launch}><Presentation size={20}/>{STRINGS.player.present}</button>}
+        <VideoControls recording={recording} name={file?.replace(/\.(elucidation|html)$/i, "") || name}
+          clear={() => record(undefined)} start={() => { record({take: []}); launch(); }}/>
+      </div>
     </section>
   </main>;
 }

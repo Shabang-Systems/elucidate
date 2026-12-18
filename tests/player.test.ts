@@ -1,3 +1,4 @@
+import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
 import { clipKey, filmCues, frameIndex, samples } from "../src/player/frames/film";
@@ -394,4 +395,23 @@ test("only groups with an independently targeted descendant split into simultane
   ], new Set(["left", "right"]));
   expect(plan?.grouped).toEqual(new Set(["right"]));
   expect(plan?.tracks[1].effects.map(e => e.target).sort()).toEqual(["left","right"]);
+});
+
+test("video resamples every motion frame through a stalled display and a delayed start", () => {
+  const cue = {...beginning(deck), delay: 0.5, duration: 2};
+  const frames = Array.from({length:121}, (_, i) => i);
+  const samples = Array.from(timeline({"b/0":frames}, [{cue, at:100, deadline:2600, black:false}], 3100));
+  expect(samples.length).toBe(180);
+  expect(samples.slice(30,151).map(s => s.frame)).toEqual(frames);
+  expect(samples.reduce((sum,s) => sum + s.duration, 0)).toBe(3_000_000);
+  expect(samples.at(-1)?.frame).toBe(120);
+});
+
+test("video preserves blackout, skip to end, route and back navigation", () => {
+  const cue = {...beginning(deck), link:"z", duration:1};
+  const event = {cue, at:0, deadline:1000, black:false};
+  const take = [event, {...event, at:50, black:true}, {...event, at:100, deadline:0},
+    {...event, at:150, cue:beginning(deck), deadline:0}];
+  expect(Array.from(timeline({"link/z":[1,2], "b/0":[3]}, take, 200), s=>s.frame))
+    .toEqual([1,1,1,null,null,null,2,2,2,3,3,3]);
 });

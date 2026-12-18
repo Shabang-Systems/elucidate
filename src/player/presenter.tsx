@@ -1,7 +1,7 @@
 import { buildsLeft } from "./sequence";
 import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
-import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, SkipBack, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, SkipBack, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
@@ -10,7 +10,7 @@ import type { Action, Monitor } from "./use-show";
 
 const s = STRINGS.player;
 export type PresenterLayout = "next" | "current" | "both";
-type Controls = { layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
+type Controls = { recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
 
 function Timer() {
   const [paused, pause] = useState(false);
@@ -34,7 +34,7 @@ function Timer() {
   </div>;
 }
 
-export function Presenter({ send, deck, monitor, layout = "next", progress }: Controls) {
+export function Presenter({ send, deck, monitor, layout = "next", recording, progress }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   return <div className="flex h-dvh bg-canvas text-tray-icon">
     <SlideList deck={deck} current={current.owner} send={send}/>
@@ -47,7 +47,9 @@ export function Presenter({ send, deck, monitor, layout = "next", progress }: Co
         <div className="flex items-center gap-2">
           <button title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
           <button title={s.blackout} className="aria-pressed:text-ocean" aria-pressed={black} onClick={() => send("blackout")}><MonitorOff/></button>
-          <button title={s.exit} onClick={() => send("exit")}><X/></button>
+          <button title={recording ? s.stopRecording : s.exit} onClick={() => send("exit")}>
+            {recording ? <Square className="text-red-700" fill="currentColor"/> : <X/>}
+          </button>
         </div>
       </div>
       <div className={layout === "both" ? "grid min-h-0 grid-cols-2 gap-4" : "grid min-h-0"}>

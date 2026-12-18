@@ -24,13 +24,14 @@ function localUrl(url: string) {
 }
 
 for (const [src, url] of Object.entries(data.assets)) embeddedAssets.set(src, localUrl(url));
+const originals = data.film.images.map(src => data.assets[src] ?? src);
 data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localUrl(src));
 store.dispatch(publish(data.deck));
 store.dispatch(restoreScene(data.deck));
 store.dispatch(setDesk({ enabled: true }));
 createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
-    <Recorded.Provider value={{ film: data.film, screens: new Set() }}>
+    <Recorded.Provider value={{ film: data.film, originals, screens: new Set() }}>
       <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>
     </Recorded.Provider>
   </Provider>

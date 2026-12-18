@@ -3,7 +3,7 @@ import { frameIndex, type Film, type Projector } from "./film";
 
 // Reuse the displayed nodes. In particular an unchanged picture or HTML
 // document keeps its decoded backing even when its parent moves every frame.
-function draw(parent: Element, slot: number, film: Film, id: number, prior: number | undefined, prefix: string) {
+export function draw(parent: Element, slot: number, film: Film, id: number, prior: number | undefined, prefix: string) {
   if (id === prior) return;
   const art = film.nodes[id];
   const old = prior === undefined ? undefined : film.nodes[prior];

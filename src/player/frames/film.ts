@@ -18,7 +18,7 @@ export type Film = {
   pages: string[];
 };
 
-export type Projector = { film: Film; screens: Set<(progress: number) => void> };
+export type Projector = { film: Film; originals: string[]; screens: Set<(progress: number) => void> };
 export const Recorded = createContext<Projector | null>(null);
 
 export function clipKey({ owner, index, link }: Cue) {

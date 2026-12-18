@@ -7,10 +7,12 @@ async function playerHtml(scene: Scene, file?: string) {
   const { library, alignment, ...content } = scene;
   const { scene: deck, assets } = await packMedia(content);
   const { js, css } = await import("virtual:player");
+  const { default: muxerLicense } = await import("../../vendor/export/mp4-muxer.LICENSE?raw");
   const { renderFilm } = await import("./frames/render");
   const film = await renderFilm(deck, assets);
   const json = JSON.stringify({ deck, assets, file, film }).replace(/</g, "\\u003c");
   const html = `<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- ${muxerLicense} -->
 <title>${STRINGS.files.name}</title><style>${css}</style><div id="root"></div>
 <script type="application/json" id="deck">${json}</script><script>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
   return new TextEncoder().encode(html);
