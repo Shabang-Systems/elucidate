@@ -1,11 +1,12 @@
 import type { Content } from "../../api/scene";
 import { useEffect, useState, type ReactNode } from "react";
 import { ImageOff } from "lucide-react";
+import { retainImage, releaseImage } from "../../api/media/image-url";
 import { embeddedAssets, readAsset } from "../../api/media/assets";
 
 // Adjacent builds share image URLs. Retire them after the presenter and
 // audience have both released their references, including during morphs.
-type Picture = { ready?: string; url: Promise<string>; users: number; expiry?: number };
+type Picture = { ready?: string; resource: ReturnType<typeof retainImage>; users: number; expiry?: number };
 const cache = new Map<string, Picture>();
 
 function useImageSource(src: string) {
@@ -14,11 +15,11 @@ function useImageSource(src: string) {
   useEffect(() => {
     if (embedded) return;
     let active = true;
-    const picture: Picture = cache.get(src) ?? {url:readAsset(src).then(blob => URL.createObjectURL(blob)),users:0};
+    const picture: Picture = cache.get(src) ?? {resource:readAsset(src).then(retainImage),users:0};
     cache.set(src,picture);
     picture.users++;
     clearTimeout(picture.expiry);
-    picture.url.then(url => {
+    picture.resource.then(({ url }) => {
       picture.ready = url;
       if (active) setLoaded({src,url});
     }, () => {
@@ -28,7 +29,7 @@ function useImageSource(src: string) {
       active = false;
       if (!--picture.users) picture.expiry = window.setTimeout(() => {
         cache.delete(src);
-        void picture.url.then(url => URL.revokeObjectURL(url), () => {});
+        void picture.resource.then(releaseImage, () => {});
       }, 3000);
     };
   }, [src,embedded]);

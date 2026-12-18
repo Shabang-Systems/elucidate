@@ -26,4 +26,6 @@ The player follows **cues**. A cue can be a keyframe on this slide or a connecti
 
 Consider routes from A to B to D and from A directly to D. D has page number 2 because the shortest path takes one hop. The presenter can still reach D as the third slide by choosing B. A numbered page expresses graph distance, while the presenter’s position counter refers to outline order. Neither counts every click.
 
+Two objects can use identical pictures saved under different filenames. The player shares the image in memory so small edges stay consistent during a transition. Each object keeps its own file link, crop, position and timing.
+
 See [Playback](../usage/playback.md) for the controls and [Data exchange](../reference/api.md) for programmatic access.
