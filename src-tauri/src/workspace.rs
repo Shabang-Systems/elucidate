@@ -137,7 +137,12 @@ pub fn choose_decks(
         fs::create_dir(&path).map_err(|e| e.to_string())?;
         vec![path]
     } else {
-        dialog.pick_folders().unwrap_or_default()
+        // Finder presents a deck as one document. Other platforms expose its directory.
+        #[cfg(target_os = "macos")]
+        let paths = dialog.pick_files();
+        #[cfg(not(target_os = "macos"))]
+        let paths = dialog.pick_folders();
+        paths.unwrap_or_default()
     };
     open_decks(&window, selection, create)
 }

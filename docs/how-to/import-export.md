@@ -16,7 +16,7 @@ For a shadow or fade, select the object it belongs to. A PDF soft mask controls 
 
 Letters drawn as outlines remain paths. An embedded font subset may lack characters you add later. If a replacement character appears, choose a font that includes it. To put a PDF on the canvas as artwork instead, choose **PDF** from the multimedia tool family.
 
-**PPTX.** Elucidate reads the file locally. PowerPoint is unnecessary. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts. If another editor created the PPTX, you can leave its internal filenames intact. Elucidate follows the links in the file to find slides, layouts, themes and embedded pictures. External media stays offline.
+**PPTX.** Elucidate converts slides and builds into editable deck objects and keyframes locally. You can edit, play and export HTML without PowerPoint. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts. If another editor created the PPTX, you can leave its internal filenames intact. Elucidate follows the links in the file to find slides, layouts, themes and embedded pictures. External media stays offline.
 
 To change which object covers another, select the whole shape or group and use **Bring to front** or **Send to back**. Keep labels with their shapes to preserve [native animation targets](../reference/assets/PowerPoint.md#original-presentation-and-index). Remove sensitive media from the original presentation before importing it. Deleting a picture can leave its file inside a PPTX export.
 
@@ -42,7 +42,7 @@ To change when an imported build starts, open **Animate** and click the line bet
 
 To change a PowerPoint entrance or exit, select the object’s transition line and choose **Fade** or a directional wipe under **Appear** or **Disappear**. For a standard visibility build, **Linear** and **Smooth** timing keep the effect editable in PPTX. The effect follows the original shape or paragraph range.
 
-To repeat an entrance or exit, set **Cycles** to the total number of passes. **Duration** covers all passes together. With **Auto-reverse**, each pass includes the return trip. For example, a one-second fade with two cycles and Auto-reverse fades in for a quarter second, fades out for a quarter second and repeats once. The object ends hidden. Leave **Export each keyframe** off to keep the effect in PPTX.
+To repeat an entrance or exit, set **Cycles** to the total number of passes. **Duration** covers all passes together. With **Auto-reverse**, each pass includes the return trip. For example, a one-second fade with two cycles and Auto-reverse fades in for a quarter second, fades out for a quarter second and repeats once. The object ends hidden. In the macOS Save dialog, use the switch beside **Export each keyframe**. Leave it off to keep the effect in PPTX.
 
 To adjust an imported fade, click the connector between slides. An ordinary PowerPoint fade uses an editable Bézier curve. A fade through black uses a linear clock because the blackout already eases in and out. Linked text takes its color from the presentation theme when available.
 
@@ -52,7 +52,7 @@ To force two shapes to morph, give them the same unique name beginning with `!!`
 
 On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns. Double-click a sum, product or integral to edit its LaTeX. Use `\limits` to stack the bounds above and below the symbol or `\nolimits` to put them beside it. These export as editable PowerPoint equations.
 
-To keep frame contents editable in PowerPoint, turn off clipping and export as PPTX. A frame becomes a group with a separate background shape. Nested frames keep their groups. You can move each child in PowerPoint, but resizing the group won’t run the frame’s layout rules. For a single entrance or exit, animate the frame. To reveal a caption on a later click, add it inside the frame at that keyframe. Leave **Export each keyframe** off to keep both steps on one slide. Reopen the file and advance twice to check the order.
+To keep frame contents editable in PowerPoint, turn off clipping and export as PPTX. A frame becomes a group with a separate background shape. Nested frames keep their groups. You can move each child in PowerPoint, but resizing the group won’t run the frame’s layout rules. For a single entrance or exit, animate the frame. To reveal a caption on a later click, add it inside the frame at that keyframe. In the macOS Save dialog, use the switch beside **Export each keyframe**. Leave it off to keep both steps on one slide. Reopen the file and advance twice to check the order.
 
 To keep a PowerPoint **Spin** on a group, leave the members together and retime the turn in **Animate**. Scrub halfway through the turn to check the spacing. Moving one member independently can break the shared pivot.
 
@@ -78,7 +78,7 @@ Click the export button below the preview. Choose the highlighted **HTML** optio
 | --- | --- | --- |
 | Interactive presentation | **Export → HTML…** | Open the exported file offline. Test a click, an automatic build and a slide connection. |
 | Handout | **Export → PDF…** | Check page count, text and cropping. Each page shows one still state. |
-| Editable presentation | **Export → PPTX…** | Reopen it and test a shape, a text edit and a build. Some effects or layouts require a rendered slide image. |
+| PowerPoint copy (best effort) | **Export → PPTX…** | Reopen it and test a shape, a text edit and a build. Some effects or layouts require a rendered slide image. |
 
 Check the Start triangle and End square before exporting. HTML, PDF and PPTX include only slides reachable from Start, stopping after End’s last build. With no connectors, the show follows outline order. Once you draw any connector, link each slide you want to include. Leave drafts disconnected. PDF and PPTX list each reachable slide once, in order of distance from Start, with ties in outline order.
 

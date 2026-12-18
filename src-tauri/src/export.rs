@@ -29,27 +29,43 @@ pub fn choose_export(
     #[cfg(target_os = "macos")]
     let (target, builds) = {
         use objc2::MainThreadMarker;
-        use objc2_app_kit::{NSButton, NSModalResponseOK, NSSavePanel};
-        use objc2_foundation::{NSArray, NSString};
+        use objc2_app_kit::{
+            NSAccessibility, NSModalResponseOK, NSSavePanel, NSStackView, NSSwitch, NSTextField,
+            NSView,
+        };
+        use objc2_foundation::{NSArray, NSEdgeInsets, NSString};
         let main = MainThreadMarker::new().ok_or("panel_thread")?;
         let panel = NSSavePanel::savePanel(main);
         panel.setNameFieldStringValue(&NSString::from_str(&file));
         #[allow(deprecated)]
         panel.setAllowedFileTypes(Some(&NSArray::from_slice(&[&*NSString::from_str(&format)])));
-        // SAFETY: No action or target. AppKit owns the control while the modal panel runs.
-        let check = unsafe {
-            NSButton::checkboxWithTitle_target_action(&NSString::from_str(&label), None, None, main)
-        };
-        if format != "html" {
-            check.setState(if builds { 1 } else { 0 });
-            check.sizeToFit();
-            panel.setAccessoryView(Some(&check));
-        }
+        let toggle = (format != "html").then(|| {
+            let title = NSString::from_str(&label);
+            let caption = NSTextField::labelWithString(&title, main);
+            let toggle = NSSwitch::new(main);
+            toggle.setAccessibilityLabel(Some(&title));
+            toggle.setState(i64::from(builds) as _);
+            let controls = NSArray::<NSView>::from_slice(&[&caption, &toggle]);
+            let row = NSStackView::stackViewWithViews(&controls, main);
+            row.setSpacing(12.);
+            row.setEdgeInsets(NSEdgeInsets {
+                top: 8.,
+                left: 16.,
+                bottom: 8.,
+                right: 16.,
+            });
+            row.setFrameSize(row.fittingSize());
+            panel.setAccessoryView(Some(&row));
+            toggle
+        });
         if panel.runModal() != NSModalResponseOK {
             return Ok(None);
         }
         let url = panel.URL().and_then(|u| u.path()).ok_or("export_path")?;
-        (PathBuf::from(url.to_string()), check.state() == 1)
+        (
+            PathBuf::from(url.to_string()),
+            toggle.is_some_and(|control| control.state() == 1),
+        )
     };
     #[cfg(not(target_os = "macos"))]
     let target = {
