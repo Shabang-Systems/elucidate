@@ -1,3 +1,4 @@
+import { loadAssetFonts } from "../api/media/document-fonts";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
 import { store } from "../api/store";
@@ -29,10 +30,10 @@ data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localU
 store.dispatch(publish(data.deck));
 store.dispatch(restoreScene(data.deck));
 store.dispatch(setDesk({ enabled: true }));
-createRoot(document.getElementById("root")!).render(
+void loadAssetFonts(data.deck).then(() => createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
     <Recorded.Provider value={{ film: data.film, originals, screens: new Set() }}>
       <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>
     </Recorded.Provider>
   </Provider>
-);
+));

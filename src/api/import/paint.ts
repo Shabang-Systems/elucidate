@@ -3,7 +3,7 @@ import { transparent, type Gradient } from "../style";
 
 export class Palette {
   private colors = new Map<string,string>();
-  constructor(theme: Element, master: Element) {
+  constructor(theme: Element, master: Element, readonly fonts = new Map<string, string>()) {
     for (const c of first(theme, "clrScheme")?.children ?? []) {
       const node = c.firstElementChild;
       const rgb = node?.getAttribute("lastClr") ?? node?.getAttribute("val");

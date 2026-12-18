@@ -164,7 +164,7 @@ async function portableSlide(original: SVGSVGElement, images?: Map<string,string
     const file = fontFiles.get(face);
     if (!file) continue;
     const url = typeof file === "string" ? file : await dataUrl(file);
-    rules.push(`@font-face{font-family:"${CSS.escape(face.family)}";src:url("${url}")}`);
+    rules.push(`@font-face{font-family:"${CSS.escape(face.family)}";font-weight:${face.weight};font-style:${face.style};src:url("${url}")}`);
   }
   if (rules.length) {
     const fonts = document.createElementNS(svg.namespaceURI!,"style");

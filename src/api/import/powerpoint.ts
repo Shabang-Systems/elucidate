@@ -1,3 +1,4 @@
+import { readFontParts } from "./font-parts";
 import { loadOfficeFonts } from "./text-placement";
 import { readNotes } from "./notes";
 import type { Addresses } from "./original";
@@ -16,6 +17,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
   const pictures = new Pictures(parts);
   const path = await parts.presentation();
   const presentation = await parts.xml(path), rels = await parts.relations(path);
+  const fonts = await readFontParts(parts, path, presentation);
   const size = first(presentation,"sldSz");
   const scale = 1920/num(size,"cx",12192000);
   const height = num(size,"cy",6858000)*scale;
@@ -33,7 +35,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const layoutLinks = await parts.relations(layout);
     const masterLinks = await parts.relations(master);
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
-    const palette = new Palette(themeRoot, masterRoot);
+    const palette = new Palette(themeRoot, masterRoot, fonts);
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,tableStyles || undefined);
     const matrix = new DOMMatrix().scale(scale);
     const items: Page["sheet"]["items"] = [];

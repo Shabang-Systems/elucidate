@@ -243,5 +243,7 @@ export async function originalPresentation(scene: Scene) {
     if (pending.size) return;
     zip.file(key,new XMLSerializer().serializeToString(doc));
   }
+  const { writeFontParts } = await import("./font-parts");
+  await writeFontParts(zip, parts, scene);
   return pictures.finish();
 }

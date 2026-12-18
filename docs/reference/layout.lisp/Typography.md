@@ -9,6 +9,12 @@
 
 The seven typography fields before `:runs` are required. Font is a nonblank family name up to 1024 UTF-8 bytes without control characters. Face accepts `regular bold italic boldItalic`. Size is 1–1024. Line height is a percentage, 50–500. Alignment accepts `left center right`, vertical accepts `top middle bottom`, and casing accepts `normal small-caps uppercase lowercase`.
 
+A [PowerPoint font](../assets/PowerPoint.md#embedded-fonts) uses four comma-separated paths in face order, followed by `#` and the display name. Keep empty slots. This example provides regular and bold italic faces and leaves bold and italic empty.
+
+```lisp
+:font "font:assets/00000000-0000-4000-8000-000000000001.fntdata,,,assets/00000000-0000-4000-8000-000000000002.fntdata#Example"
+```
+
 A family such as `:font "fallback:Sora"` requests Sora and uses the bundled Carlito face if Sora is unavailable. This works on a whole box or a run. The font picker shows **Sora (Carlito)** while the substitute is active. Choosing Carlito explicitly replaces the request. Native PPTX export writes the requested family without the prefix.
 
 Optional fields include finite `:letter-spacing`, booleans `:underline :strikethrough :transpose`, `:mirror` as two booleans, `:bullet` (`none number disc ring square dash diamond`) and `:bullet-gap` (0–1024). The gap is horizontal. A list marker keeps the base font size and follows the first baseline of its item. Larger words can change wrapping and move subsequent markers down. During a line animation, words on the same baseline move together even when their sizes differ.

@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { fontAsset } from "../media/font-assets";
 import { dataUrl, readAsset, saveAsset } from "../media/assets";
 import { mediaSources, packMedia } from "../media/package";
 import type { ClipboardFragment } from "./fragment";
@@ -21,7 +22,7 @@ export async function decodeSelection(json: string) {
   const { required, previews } = mediaSources(scene);
   for (const src of [...required, ...previews.keys()]) {
     const data = assets?.[src];
-    if (typeof data !== "string" || !/^data:(image\/(png|jpeg|webp|gif|bmp|avif)|application\/pdf);base64,/i.test(data))
+    if (typeof data !== "string" || !/^data:(image\/(png|jpeg|webp|gif|bmp|avif)|application\/(pdf|x-fontdata));base64,/i.test(data))
       throw new Error("clipboard_asset");
     // Preserve image identity for Morph without trusting a filename from another deck.
     const existing = await readAsset(src).catch(() => null);
@@ -32,7 +33,10 @@ export async function decodeSelection(json: string) {
   // Leave literal filenames in text and HTML alone.
   return JSON.parse(JSON.stringify(scene), (key,value) => {
     if (key === "pdf" || key === "src") return paths.get(value) ?? value;
-    if (key === "font" && typeof value === "string" && value.startsWith("pdf:")) {
+    if (key === "font" && typeof value === "string") {
+      const asset = fontAsset(value);
+      if (asset) return "font:" + asset.paths.map(src => paths.get(src) ?? src).join(",") + "#" + asset.name;
+      if (!value.startsWith("pdf:")) return value;
       const src = value.slice(4,value.indexOf("#"));
       if (paths.has(src)) return value.replace(src, paths.get(src)!);
     }

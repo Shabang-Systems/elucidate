@@ -8,7 +8,7 @@ let measure: CanvasRenderingContext2D | undefined;
 export function portableFont(family: string) {
   const saved = families.get(family);
   if (saved) return saved;
-  if (!family.trim() || /^(?:Switzer|system:|pdf:|fallback:)/i.test(family.trim()) ||
+  if (!family.trim() || /^(?:Switzer|font:|system:|pdf:|fallback:)/i.test(family.trim()) ||
       /\p{Cc}/u.test(family) || utf8.encode(family).length > 1024) return "Carlito";
   let font = prefix + family;
   if (typeof document !== "undefined") {

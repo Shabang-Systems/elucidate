@@ -2,11 +2,21 @@
 
 Import into an empty deck can preserve the source under `assets/<first-slide-uuid>.pptx` with a neighboring JSON index. The index records source identities for writing compatible changes back. Treat it as importer-owned data. Playback uses the converted [scene](../api.md#scene) and [animation](../warp.lisp/index.md).
 
+## Embedded fonts
+
+When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. Native PPTX export can include the original font parts.
+
+Each part can contain a raw font or an uncompressed Embedded OpenType envelope up to 64 MiB. Compressed, protected, origin-bound and restricted faces are skipped. A subset can lack characters you type later. Keep the files alongside the [typography references](../layout.lisp/Typography.md) even if you remove the original presentation.
+
+## Font substitution
+
 When a requested typeface is unavailable, Elucidate uses the bundled Carlito family. The [font reference](../layout.lisp/Typography.md) retains the requested name for editable text and individual runs, including on slides rebuilt for PPTX export. Open the deck on a computer with that font installed to use it. Older imports saved as Carlito lack this information. Import and PPTX export wait for the regular, bold, italic and bold italic faces before measuring text. For left-aligned, automatically wrapped text, a substitute can fit an extra word at the right edge. If rounding the available width down to the nearest whole point changes a break without changing the block height, the imported box can narrow by less than one point. The text stays editable and reflows when resized. PPTX export writes the displayed letter spacing, including Arial’s default of 1/80 of the font size. Explicit zero spacing stays zero. A substitute font can still change line breaks.
 
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
 
-Keep the pair together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update [presenter notes](../notes.org/index.md), source runs, transforms, colors or effect timings. Changing the transition type, direction, split orientation or wheel spoke count can preserve the original slide objects and builds. PowerPoint applies one Morph unit to the entire transition. Set every linked text pair to the same unit (text box, word or character) to change it while keeping the original builds. PowerPoint uses its own easing and object matching for native transitions. Use HTML to keep custom curves and explicit Morph pairs. On the final slide, **End after** sets the automatic advance. Clearing it restores manual advance.
+## Original presentation and index
+
+Keep the PPTX and JSON files together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update [presenter notes](../notes.org/index.md), source runs, transforms, colors or effect timings. Changing the transition type, direction, split orientation or wheel spoke count can preserve the original slide objects and builds. PowerPoint applies one Morph unit to the entire transition. Set every linked text pair to the same unit (text box, word or character) to change it while keeping the original builds. PowerPoint uses its own easing and object matching for native transitions. Use HTML to keep custom curves and explicit Morph pairs. On the final slide, **End after** sets the automatic advance. Clearing it restores manual advance.
 
 Pictures with rectangular or rounded corners retain their crop, fill, outline and corner radius as editable properties. PPTX stores the radius in increments of one hundred-thousandth of the shorter side, up to half that side. A round trip can shift the curve slightly.
 

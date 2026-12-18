@@ -85,7 +85,7 @@ Keywords are lowercased before hyphen conversion. String values retain case, inc
 - **HTML** stores the source in Org. Rendering uses sanitized HTML and CSS. Keep stable DOM IDs for matching during transitions.
 - **Math** stores the formula in Org. Optional `:artwork` has `:src :x :y :width :height :stamp`. The box is relative to the equation. The unsigned stamp is FNV-1a over the UTF-16 source units, one zero and the fill string's units. Omit cached artwork when generating a new equation.
 - **PDF** objects store `:PDF: [[file:assets/chart.pdf]]` in their drawer. Preserve the one-based `:pdf-page` and zero-based `:pdf-index` even when restacking. The original supplies intact-page rendering and embedded fonts such as `pdf:assets/chart.pdf#FaceName`. A subset may lack new characters. Edits render through individual objects, which can differ in clipping or transparency.
-- **PowerPoint** imports into an empty deck can include `assets/<first-slide-uuid>.pptx` and a JSON index for export. Preserve both. The editable outline, layout and animation files drive playback. Preserving the source may also preserve notes or hidden slides in an export. Structural changes can require flattened output.
+- **PowerPoint** imports into an empty deck can include `assets/<first-slide-uuid>.pptx` and a JSON index for export. Preserve both. Keep any [embedded font files](assets/PowerPoint.md#embedded-fonts) referenced by text in the deck. The editable outline, layout and animation files drive playback. Preserving the source may also preserve notes or hidden slides in an export. Structural changes can require flattened output.
 
 See [Data exchange](api.md) for complete embedded records and clipboard fragments.
 

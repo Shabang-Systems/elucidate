@@ -29,10 +29,11 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   };
 }
 
-function readFont(runs: (Element | undefined)[], theme: Element) {
+function readFont(runs: (Element | undefined)[], theme: Element, palette: Palette) {
   const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
   const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
-  return portableFont(family || "Calibri");
+  const name = family || "Calibri";
+  return palette.fonts.get(name.toLowerCase()) ?? portableFont(name);
 }
 
 export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
@@ -55,7 +56,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, bold, italic, underline, strikethrough } = base;
-  const font = readFont(runs, theme);
+  const font = readFont(runs, theme, palette);
   const substituteFont = renderedFont(font);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
@@ -127,7 +128,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       const inherited = [props, child(child(paragraph, "pPr"), "defRPr"), ...runs.slice(2)];
       const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
-      const currentFont = readFont(inherited, theme);
+      const currentFont = readFont(inherited, theme, palette);
       if (currentFont !== font) overrides.push(["font", currentFont]);
       if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
     }

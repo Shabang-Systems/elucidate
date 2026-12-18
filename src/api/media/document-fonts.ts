@@ -1,3 +1,5 @@
+import { fontAsset, loadFontAsset } from "./font-assets";
+export { fontFiles } from "./font-assets";
 import { renderedFont } from "./font-family";
 import { useSyncExternalStore } from "react";
 import type { GlyphRun } from "./pdf-glyphs";
@@ -8,9 +10,6 @@ type DocumentFonts = Map<string, ReadonlySet<string>>;
 type Runs = Map<string, Map<number, GlyphRun>[]>;
 const reference = /^pdf:(assets\/[\p{L}\p{N}_. -]+\.pdf)#(.+)$/iu;
 export const missingFamily = "ElucidateMissing";
-// SVG snapshots have an isolated font set. Keep the source available for
-// the lifetime of its registered face without serializing it into the deck.
-export const fontFiles = new WeakMap<FontFace, Blob | string>();
 const utf8 = new TextEncoder();
 const listeners = new Set<() => void>();
 let families: DocumentFonts = new Map();
@@ -28,11 +27,12 @@ function subscribe(listener: () => void) {
 }
 
 // A reused font keeps its source link even when all the PDF artwork is deleted.
-export function fontSources(objects: Scene["objects"], animation: Scene["animation"]) {
+export function fontReferences(objects: Scene["objects"], animation: Scene["animation"]) {
   const sources = new Set<string>();
   const add = (font?: string) => {
     const src = font && reference.exec(font)?.[1];
     if (src) sources.add(src);
+    if (font && fontAsset(font)) sources.add(font);
   };
   const collect = (type?: { font?: string; runs?: {font?: string}[] }) => {
     add(type?.font);
@@ -48,7 +48,17 @@ export function fontSources(objects: Scene["objects"], animation: Scene["animati
   return [...sources].sort();
 }
 
-export function setDocumentFonts(pages: Runs) {
+export async function loadAssetFonts(scene: Scene) {
+  const refs = fontReferences(scene.objects, scene.animation);
+  await Promise.all(refs.map(loadFontAsset));
+}
+
+export function fontSources(objects: Scene["objects"], animation: Scene["animation"]) {
+  const sources = fontReferences(objects, animation).flatMap(key => fontAsset(key)?.paths.filter(Boolean) ?? [key]);
+  return [...new Set(sources)].sort();
+}
+
+export function setDocumentFonts(pages: Runs, assets: string[] = []) {
   const fonts = new Map<string, Set<string>>();
   for (const [src, document] of pages)
     for (const page of document)
@@ -60,6 +70,10 @@ export function setDocumentFonts(pages: Runs) {
         names.add(run.family);
         fonts.set(key, names);
       }
+  for (const key of assets) {
+    const asset = fontAsset(key);
+    if (asset) fonts.set(key, new Set([asset.family]));
+  }
   runs = pages;
   families = fonts;
   for (const notify of listeners) notify();
@@ -86,10 +100,12 @@ export function chosenFont(item: Source, font: string) {
 }
 
 export function fontName(font: string) {
-  return reference.exec(font)?.[2] ?? font.replace(/^(?:system|fallback):/, "");
+  return fontAsset(font)?.name ?? reference.exec(font)?.[2] ?? font.replace(/^(?:system|fallback):/, "");
 }
 
 export function fontStack(font: string, preferred?: string) {
+  const asset = fontAsset(font);
+  if (asset) return asset.family + ", Carlito, Arial, sans-serif";
   const subsets = families.get(font);
   if (subsets) {
     const names = new Set(subsets);

@@ -37,7 +37,7 @@ export function FontMenu(props: Props) {
     }}
     render={font => <>
       <span className="truncate">{name(font)}</span>
-      {embedded.has(font) && <span className="text-[10px] font-medium text-control-muted">{STRINGS.media.pdf}</span>}
+      {embedded.has(font) && <span className="text-[10px] font-medium text-control-muted">{font.startsWith("font:") ? STRINGS.media.pptx : STRINGS.media.pdf}</span>}
       <span className="ml-auto shrink-0 text-base" style={{ fontFamily: fontStack(font) }}>{s.cases.normal}</span>
     </>} />;
 }

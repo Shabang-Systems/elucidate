@@ -24,7 +24,8 @@ export function imageSources({ objects, animation }: Pick<Scene, "objects" | "an
 export async function saveAsset(blob: Blob) {
   if (!blob.size || blob.size > 64 * 1024 * 1024) throw new Error("asset_size");
   if (isTauri()) return invoke<string>("save_asset", new Uint8Array(await blob.arrayBuffer()));
-  const src = `assets/${crypto.randomUUID()}.${blob.type.split("/")[1] || "bin"}`;
+  const ext = blob.type === "application/x-fontdata" ? "fntdata" : blob.type.split("/")[1] || "bin";
+  const src = `assets/${crypto.randomUUID()}.${ext}`;
   preview.set(src, blob);
   return src;
 }
@@ -37,7 +38,7 @@ export async function readAsset(src: string) {
   const bytes = await invoke<ArrayBuffer>("read_asset", { src });
   const ext = src.split(".").pop()?.toLowerCase();
   return new Blob([bytes], {
-    type: ext === "pdf" ? "application/pdf" : "image/" + (ext === "jpg" ? "jpeg" : ext),
+    type: ext === "fntdata" ? "application/x-fontdata" : ext === "pdf" ? "application/pdf" : "image/" + (ext === "jpg" ? "jpeg" : ext),
   });
 }
 

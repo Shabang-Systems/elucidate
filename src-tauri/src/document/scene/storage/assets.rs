@@ -34,7 +34,18 @@ fn extension(bytes: &[u8]) -> Result<&'static str, &'static str> {
         _ if bytes.starts_with(b"GIF89a") || bytes.starts_with(b"GIF87a") => Ok("gif"),
         _ if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") => Ok("webp"),
         _ if bytes.get(4..12) == Some(b"ftypavif") => Ok("avif"),
+        _ if bytes.len() >= 96
+            && bytes.get(34..36) == Some(b"LP")
+            && bytes.starts_with(&(bytes.len() as u32).to_le_bytes()) =>
+        {
+            Ok("fntdata")
+        }
         _ if bytes.starts_with(b"BM") => Ok("bmp"),
+        _ if bytes.len() >= 12
+            && (bytes.starts_with(b"OTTO") || bytes.starts_with(&[0, 1, 0, 0])) =>
+        {
+            Ok("fntdata")
+        }
         _ => Err("invalid_asset"),
     }
 }
@@ -82,7 +93,11 @@ pub(crate) fn read_asset(
     src: String,
 ) -> Result<Response, &'static str> {
     let pdf = valid_asset(&src, true);
-    if !pdf && !valid_asset(&src, false) {
+    let font = src
+        .strip_prefix("assets/")
+        .and_then(|name| name.strip_suffix(".fntdata"))
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+    if !pdf && !font && !valid_asset(&src, false) {
         return Err("invalid_asset");
     }
     let dir = crate::workspace::session(&window)?
@@ -95,8 +110,24 @@ pub(crate) fn read_asset(
         return Err("invalid_asset");
     }
     let bytes = fs::read(path).map_err(|_| "asset_read")?;
-    if (extension(&bytes)? == "pdf") != pdf {
+    let kind = extension(&bytes)?;
+    if (kind == "pdf") != pdf || (kind == "fntdata") != font {
         return Err("invalid_asset");
     }
     Ok(Response::new(bytes))
+}
+
+#[test]
+fn font_headers_are_distinct_from_image_and_pdf_assets() {
+    // An EOT length can start with the same two bytes as a bitmap.
+    let mut data = vec![0; 0x4d42];
+    data[..2].copy_from_slice(b"BM");
+    data[34..36].copy_from_slice(b"LP");
+    assert_eq!(extension(&data), Ok("fntdata"));
+    assert_eq!(extension(&data[0..96]), Ok("bmp"));
+    assert_eq!(extension(b"OTTO12345678"), Ok("fntdata"));
+    assert_eq!(extension(b"OTTO"), Err("invalid_asset"));
+    for pdf in [false, true] {
+        assert!(!valid_asset("assets/sample.fntdata", pdf));
+    }
 }

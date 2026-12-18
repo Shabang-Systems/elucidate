@@ -1,3 +1,4 @@
+import { loadAssetFonts } from "../api/media/document-fonts";
 import { loadOfficeFonts } from "../api/import/text-placement";
 import { pageInsertion } from "../api/import/page-field";
 import { labeledShapes } from "./powerpoint-labels";
@@ -103,6 +104,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
 }
 
 export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: boolean) {
+  await loadAssetFonts(deck);
   if (format === "pdf") {
     const { exportPdf } = await import("./pdf-pages");
     return exportPdf(pages(deck, builds, true));
@@ -177,5 +179,7 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
     if (transition) writeTransition(root, transition);
     zip.file(key, new XMLSerializer().serializeToString(root));
   }
+  const { writeFontParts } = await import("../api/import/font-parts");
+  await writeFontParts(zip, parts, deck);
   return pictures.finish();
 }

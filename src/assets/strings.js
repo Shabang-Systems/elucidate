@@ -58,7 +58,7 @@ Copyright 2024 Mozilla Foundation`,
   files: {
     import: "Import…", importError: "Couldn’t import this presentation.", name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
   media: {
-    title: "Multimedia", html: "HTML + CSS", pdf: "PDF", image: "Image", loading: "Importing…",
+    title: "Multimedia", html: "HTML + CSS", pdf: "PDF", pptx: "PPTX", image: "Image", loading: "Importing…",
     failed: "Couldn’t import this file. Choose a supported image or an unencrypted PDF up to 64 MB.",
   },
   sourceDialog: { close: "Close", ok: "OK", open: "Import", error: "Couldn’t read this file." },

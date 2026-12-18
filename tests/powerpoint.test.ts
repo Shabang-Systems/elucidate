@@ -1,3 +1,4 @@
+import { readFontParts } from "../src/api/import/font-parts";
 import { pageField } from "../src/api/page-number";
 import { setAppearance } from "../src/api/cels/author";
 import { Parts, relationship } from "../src/api/import/xml";
@@ -2196,4 +2197,15 @@ test("switching from an empty cut creates native transitions and keeps custom ea
     setSlideEffect(link, step, { kind: "push" });
     expect(linkTiming(step, "b")).toEqual(custom);
   }
+});
+
+test("missing and malformed embedded faces leave the requested family available for substitution", async () => {
+  const zip = new JSZip();
+  zip.file("bad.fntdata", "malformed");
+  const parts = new Parts(zip);
+  parts.relations = async () => new Map([["r1","missing.fntdata"],["r2","bad.fntdata"]]);
+  const entry = node("embeddedFont", {}, node("font", {typeface:"Sample"}),
+    node("regular", {"r:id":"r1"}), node("bold", {"r:id":"r2"}));
+  const presentation = node("presentation", {}, node("embeddedFontLst", {}, entry));
+  expect(await readFontParts(parts, "presentation.xml", presentation)).toEqual(new Map());
 });

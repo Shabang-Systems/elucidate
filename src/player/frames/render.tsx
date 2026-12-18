@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
+import { loadAssetFonts } from "../../api/media/document-fonts";
 import { loadOfficeFonts } from "../../api/import/text-placement";
 import type { Scene } from "../../api/scene";
 import { configureStore } from "@reduxjs/toolkit";
@@ -11,7 +12,7 @@ import { clipKey, filmCues, samples } from "./film";
 import { FrameCapture } from "./capture";
 
 export async function renderFilm(deck: Scene, assets: Record<string,string>) {
-  await loadOfficeFonts(document.fonts);
+  await Promise.all([loadOfficeFonts(document.fonts), loadAssetFonts(deck)]);
   // Record one immutable deck, independent of editor selection, transient
   // style previews and edits made while a long export yields to the UI.
   const state = {
