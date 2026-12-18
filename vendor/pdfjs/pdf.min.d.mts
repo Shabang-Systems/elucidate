@@ -8,7 +8,7 @@ export interface Page {
   getOperatorList(opts:{annotationMode:number}):Promise<{fnArray:number[]; argsArray:unknown[][]}>;
   commonObjs:Objects;
   objs:Objects;
-  render(options:{canvasContext:CanvasRenderingContext2D; viewport: ReturnType<Page["getViewport"]>; background:string}):{promise:Promise<void>};
+  render(options:{canvasContext:CanvasRenderingContext2D; viewport: ReturnType<Page["getViewport"]>; transform?:number[]; background:string}):{promise:Promise<void>};
   cleanup():void;
 }
 export function getDocument(opts:Record<string,unknown>):{

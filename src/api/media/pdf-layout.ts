@@ -85,8 +85,8 @@ export function pageTransform(layout: Layout, members: Item[]) {
       if (
         item.content.closed !== path.closed ||
         item.content.nodes.length !== path.nodes.length ||
-        (style?.startCap && style.startCap !== "flat") ||
-        (style?.endCap && style.endCap !== "flat")
+        (style?.startCap ?? "round") !== (ref.style?.startCap ?? "round") ||
+        (style?.endCap ?? "round") !== (ref.style?.endCap ?? "round")
       )
         return;
       for (const [j, n] of item.content.nodes.entries()) {

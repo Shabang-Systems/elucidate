@@ -152,3 +152,36 @@ test("filled compound paths export without a page bitmap", async () => {
   expect(vectorOverlay({...path,rotation:30})).toBe(false);
   expect(vectorOverlay({...path,style:{...path.style!,strokeWidth:3}})).toBe(false);
 });
+
+import { pageTransform } from "../src/api/media/pdf-layout";
+import { defaultPath } from "../src/api/style";
+
+test("the original PDF page can be reused only while both stroke caps still match", () => {
+  // Bun has no DOMMatrix. This fixture keeps the page at its original pose.
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = class {
+    translate() { return this; }
+    rotate() { return this; }
+    scale() { return this; }
+    transformPoint(point: DOMPointInit) { return point; }
+  } as unknown as typeof DOMMatrix;
+  try {
+    for (const cap of ["flat", "round", "square"] as const) {
+      const path = {
+        x: 0, y: 0, width: 90, height: 10,
+        content: { kind: "path" as const, closed: false, tool: "line" as const, nodes: [{x:0,y:0},{x:1,y:1}] },
+        style: { ...defaultPath, startCap: cap, endCap: cap },
+      };
+      const layout = { width: 100, height: 100, items: [path] };
+      const item: Item = { ...path, kind: "object", id: "line", pdfIndex: 0 };
+      expect(pageTransform(layout, [item])).toBeDefined();
+      for (const field of ["startCap", "endCap"]) {
+        const style = { ...path.style, [field]: cap === "flat" ? "square" : "flat" };
+        expect(pageTransform(layout, [{ ...item, style }])).toBeUndefined();
+      }
+    }
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});

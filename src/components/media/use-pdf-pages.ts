@@ -38,7 +38,10 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
           const canvas = document.createElement("canvas");
           canvas.width = Math.ceil(viewport.width);
           canvas.height = Math.ceil(viewport.height);
-          await page.render({ canvasContext: canvas.getContext("2d")!, viewport, background: "white" }).promise;
+          // The SVG fits the entire bitmap to the page. Map the fractional
+          // viewport to that same integer extent so rounding adds no gutter.
+          const transform = [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0];
+          await page.render({ canvasContext: canvas.getContext("2d")!, viewport, transform, background: "white" }).promise;
           const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
           canvas.width = canvas.height = 0;
           if (!blob) throw new Error("pdf_paint");
