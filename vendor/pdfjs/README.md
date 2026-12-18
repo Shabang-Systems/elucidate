@@ -12,3 +12,11 @@ describes the subset of PDF.js used by Elucidate.
 ElucidateMissing.ttf is an original fallback generated for the editor.
 Its format 13 cmap maps missing characters to one outlined box so that an
 embedded subset cannot silently substitute unrelated system glyphs.
+
+The display module also exports its existing CanvasGraphics class. The PDF
+importer replays isolated soft mask groups with the page's own resources.
+
+In CanvasGraphics.genericComposeSMask, replace the two SVG filter assignments
+after backdrop composition with maskPixels from soft-mask.mjs. It applies
+the same RGB weights and transfer table to a scratch canvas before the
+destination-in operation. WebKit can ignore SVG URL filters on canvas.

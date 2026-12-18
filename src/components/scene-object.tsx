@@ -1,3 +1,4 @@
+import { maskTransform, sourceMask } from "../api/media/pdf-mask-layout";
 import { useId } from "react";
 import { GradientPaint } from "./gradient";
 import { fontStack, resolvedFont } from "../api/media/document-fonts";
@@ -29,10 +30,25 @@ export function SceneObject(props: SceneObjectProps) {
   const source = scaled ? { ...item, width: item.width/sx, height: item.height/sy } : item;
   const gradient = style?.gradient;
   const field = item.content?.kind === "text" ? "background" : "fill";
-  const body = style && gradient && gradient.kind !== "none" ? <>
+  let body = style && gradient && gradient.kind !== "none" ? <>
     <GradientPaint box={source} id={paint} gradient={gradient} start={style[field] ?? transparent}/>
     <Artwork {...props} item={source} style={{ ...style, [field]: `url(#${paint})` }}/>
   </> : <Artwork {...props} item={source} style={style}/>;
+  const layer = sourceMask(item);
+  if (layer) {
+    const transform = maskTransform(layer.original, source).toString();
+    for (const [index, mask] of layer.masks.entries()) {
+      const id = paint + "-mask-" + index;
+      body = <>
+        <mask id={id} maskUnits="userSpaceOnUse" x={source.x} y={source.y} width={source.width} height={source.height}
+          style={{ maskType: "alpha" }}>
+          <image transform={transform} href={mask.url} x={mask.x} y={mask.y}
+            width={mask.width} height={mask.height} preserveAspectRatio="none" />
+        </mask>
+        <g mask={`url(#${id})`}>{body}</g>
+      </>;
+    }
+  }
   return scaled ? <g transform={`translate(${item.x} ${item.y}) scale(${sx} ${sy}) translate(${-item.x} ${-item.y})`}>
     {body}
   </g> : body;

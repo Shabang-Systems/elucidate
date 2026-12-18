@@ -36,3 +36,7 @@ Each [Knot](../types/Knot.md) has normalized X and Y. The outgoing handle and in
 A stroke that crosses a mask becomes a filled path tracing the visible ink. Double-click the path to adjust its outline. Use **Fill** to recolor it. If the original shape had a fill too, the fill and outline are separate objects.
 
 Lines with enough clearance inside a convex mask retain their stroke controls. Curved and compound masks can produce outlines even for lines fully inside them. Outlined dashes support a repeating pair of ink and gap lengths or a single length for both. More complex dash patterns currently appear solid.
+
+## PDF transparency
+
+A PDF soft mask supplies opacity from brightness or alpha. It follows the object when you move, resize or rotate it. The mask comes from the linked PDF and has no separate Org heading. Keep the source file in `assets/`. Blend modes use the object's ordinary `:blend` property. When a PDF group supplies a blend or opacity, its members inherit it. Overlapping members can therefore composite differently from a group painted as one layer.

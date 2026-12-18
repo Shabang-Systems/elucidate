@@ -8,6 +8,9 @@ import type { ObjectStyle } from "../style";
 import { defaultFrame, transparent } from "../style";
 import { appendPath, paintPath } from "./pdf-path";
 import { textDefaults, textOperator } from "./pdf-text";
+import { applyGraphics, groupGraphics, paintComposite } from "./pdf-graphics";
+import { documentMasks, type MaskLayer } from "./pdf-mask-layout";
+import { renderMask, type SoftMask } from "./pdf-mask";
 import { paintImage } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
@@ -15,6 +18,11 @@ export type Artwork = Box & { content: Content; style?: ObjectStyle; rotation?: 
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
   clips?: PdfClip[];
+  blend?: ObjectStyle["blend"];
+  groupMasks: SoftMask[];
+  groupBlend?: ObjectStyle["blend"];
+  groupAlpha: number;
+  mask?: SoftMask;
   cap: number;
   join: number;
   miter: number;
@@ -39,6 +47,8 @@ async function decodePage(page: Page, persist: boolean) {
   let state: Graphics = {
     ...textDefaults,
     transform: new DOMMatrix(transform),
+    groupMasks: [],
+    groupAlpha: 1,
     cap: 0,
     join: 0,
     miter: 10,
@@ -51,9 +61,26 @@ async function decodePage(page: Page, persist: boolean) {
   const stack: Graphics[] = [];
   let clipping: number | undefined;
   const paths: Parameters<typeof appendPath>[0] = [];
-  for (const [i, op] of fnArray.entries()) {
+  const masks = new Map<number, MaskLayer>();
+  let pending: SoftMask | undefined;
+  for (let i = 0; i < fnArray.length; i++) {
+    const op = fnArray[i];
+    const start = items.length;
     const args = argsArray[i] ?? [];
-    if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
+    if (op === OPS.beginGroup && (args[0] as { smask?: object }).smask) {
+      const begin = i;
+      let depth = 1;
+      while (++i < fnArray.length) {
+        if (fnArray[i] === OPS.beginGroup) depth++;
+        if (fnArray[i] === OPS.endGroup && --depth === 0) break;
+      }
+      pending = await renderMask(page, state.transform, fnArray.slice(begin, i + 1), argsArray.slice(begin, i + 1));
+      continue;
+    }
+    if (op === OPS.beginGroup) {
+      stack.push(state);
+      state = groupGraphics(state);
+    } else if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
       stack.push({ ...state });
       if (args[0]) state.transform = state.transform.multiply(new DOMMatrix(args[0] as number[]));
       // A form clips to its own bounds after applying the form matrix.
@@ -65,30 +92,24 @@ async function decodePage(page: Page, persist: boolean) {
         const clip = convexClip(bounds[0].nodes, true) ?? { contours: [], evenOdd: false };
         state.clips = [...(state.clips ?? []), clip];
       }
-    } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd) state = stack.pop() ?? state;
+    } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd || op === OPS.endGroup) state = stack.pop() ?? state;
     else if (op === OPS.transform) state.transform = state.transform.multiply(new DOMMatrix(args as number[]));
-    else if (op === OPS.setLineWidth) state.width = Math.abs(Number(args[0]));
-    else if (op === OPS.setLineCap) state.cap = Number(args[0]);
-    else if (op === OPS.setLineJoin) state.join = Number(args[0]);
-    else if (op === OPS.setMiterLimit) state.miter = Number(args[0]);
-    else if (op === OPS.setDash) state.dash = args as [number[], number];
+    else if (op === OPS.setLineWidth) applyGraphics(state, "LW", Number(args[0]));
+    else if (op === OPS.setLineCap) applyGraphics(state, "LC", Number(args[0]));
+    else if (op === OPS.setLineJoin) applyGraphics(state, "LJ", Number(args[0]));
+    else if (op === OPS.setMiterLimit) applyGraphics(state, "ML", Number(args[0]));
+    else if (op === OPS.setDash) applyGraphics(state, "D", args);
     else if (op === OPS.setFillRGBColor || op === OPS.setStrokeRGBColor) {
       const rgb = Array.from(args, (n) => Number(n).toString(16).padStart(2, "0")).join("");
       state[op === OPS.setFillRGBColor ? "fill" : "stroke"] = "#" + rgb;
     } else if (op === OPS.setFillTransparent || op === OPS.setStrokeTransparent)
       state[op === OPS.setFillTransparent ? "fill" : "stroke"] = transparent;
     else if (op === OPS.setGState) {
-      for (const [key, value] of args[0] as [string, number | [number[], number]][]) {
-        if (typeof value !== "number") {
-          if (key === "D") state.dash = value;
-          continue;
-        }
-        if (key === "LC") state.cap = value;
-        if (key === "LJ") state.join = value;
-        if (key === "ML") state.miter = value;
-        if (key === "ca") state.alpha = value;
-        if (key === "CA") state.strokeAlpha = value;
-        if (key === "LW") state.width = value;
+      for (const [key, value] of args[0] as [string, unknown][]) {
+        if (key === "SMask") {
+          state.mask = value ? pending : undefined;
+          pending = undefined;
+        } else applyGraphics(state, key, value);
       }
     } else if (op === OPS.constructPath)
       appendPath(paths, state.transform, args[0] as number[], args[1] as number[]);
@@ -105,6 +126,7 @@ async function decodePage(page: Page, persist: boolean) {
       paths.length = 0;
     } else if (op >= OPS.beginText && op <= OPS.showText) await textOperator(page, items, state, op, args);
     else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);
+    for (let j = start; j < items.length; j++) paintComposite(state, items[j], masks, j);
     if (items.length > 10000) throw new Error("pdf_too_complex");
   }
   if (!items.length)
@@ -116,7 +138,7 @@ async function decodePage(page: Page, persist: boolean) {
       content: { kind: "rectangle" },
       style: { ...defaultFrame, fill: transparent },
     });
-  return { width, height, items };
+  return { width, height, items, masks };
 }
 
 const pages = new Map<string, Promise<Source[]>>();
@@ -156,8 +178,9 @@ async function openPdf(file: Blob, persist: boolean): Promise<Source[]> {
 export async function decodePdf(file: File) {
   const opened = await openPdf(file, true);
   const src = await saveAsset(file);
+  documentMasks.set(src, opened.map(source => source.layout.masks));
   pages.set(src, Promise.resolve(opened));
-  return { src, layouts: opened.map((source) => source.layout) };
+  return { src, layouts: opened.map(({ layout: { width, height, items } }) => ({ width, height, items })) };
 }
 
 export function pdfPages(src: string) {
@@ -165,7 +188,11 @@ export function pdfPages(src: string) {
   if (!found) {
     found = readAsset(src).then((file) => openPdf(file, false));
     pages.set(src, found);
-    found.catch(() => pages.delete(src));
+    void found.then(opened => {
+      if (pages.get(src) === found) documentMasks.set(src, opened.map(source => source.layout.masks));
+    }, () => {
+      if (pages.get(src) === found) pages.delete(src);
+    });
   }
   return found;
 }
@@ -176,6 +203,7 @@ export function retainPdfs(sources: readonly string[]) {
   for (const [src, pending] of pages) {
     if (sources.includes(src)) continue;
     pages.delete(src);
+    documentMasks.delete(src);
     void pending.then((document) => document[0]?.task.destroy()).catch(console.error);
   }
 }

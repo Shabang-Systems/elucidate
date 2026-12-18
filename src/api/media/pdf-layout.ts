@@ -29,7 +29,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
     if (
       item.pdfIndex !== i ||
       item.show === false || item.paragraphs?.some(value => value !== 1) ||
-      style?.radius || (style?.effect && style.effect !== "none") || (style?.blend && style.blend !== "normal") ||
+      style?.radius || (style?.effect && style.effect !== "none") || (style?.blend ?? "normal") !== (ref.style?.blend ?? "normal") ||
       (style?.gradient && style.gradient.kind !== "none") ||
       item.frame ||
       item.content?.kind !== ref.content.kind ||

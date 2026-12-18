@@ -15,3 +15,17 @@ export function getDocument(opts:Record<string,unknown>):{
   promise:Promise<{numPages:number;getPage(number:number):Promise<Page>}>;
   destroy():Promise<void>;
 };
+
+export interface Page {
+  _transport: { canvasFactory: unknown; filterFactory: unknown };
+}
+export class CanvasGraphics {
+  constructor(ctx: CanvasRenderingContext2D, common: Objects, objects: Objects,
+    canvasFactory: unknown, filterFactory: unknown, options: object);
+  ctx: CanvasRenderingContext2D;
+  beginDrawing(options: {viewport: {transform: number[]; scale: number}; background: string}): void;
+  executeOperatorList(list: {fnArray: number[]; argsArray: unknown[][]}): number;
+  setGState(entries: [string, boolean][]): void;
+  compose(): void;
+  endDrawing(): void;
+}

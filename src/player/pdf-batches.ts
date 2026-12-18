@@ -1,3 +1,4 @@
+import { sourceMask } from "../api/media/pdf-mask-layout";
 import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Box } from "../api/scene";
 import type { Item } from "../components/scene";
@@ -17,7 +18,7 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
         (item.pdf !== first.pdf || item.pdfPage !== first.pdfPage || (i > 0 && item.pdfIndex === 0)))) return;
     if (pageTransform(source, items.slice(0, source.items.length))) return;
   }
-  if (!surface || surface.kind !== "slide" || items.some(({ style, frame }) =>
+  if (!surface || surface.kind !== "slide" || items.some(sourceMask) || items.some(({ style, frame }) =>
     frame || (style?.blend && style.blend !== "normal") || (style?.effect && style.effect !== "none"))) return;
   const { width, height } = surface;
   const batches: Batch[] = [];
