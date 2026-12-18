@@ -4,6 +4,7 @@ import type { Bullet } from "./style";
 export function listRows(text: string, bullet: Bullet) {
   const counters: number[] = [];
   let anchor: "start" | "end" = bullet === "number" ? "start" : "end";
+  let offset = 0;
   const rows = text.split("\n").map(line => {
     const tabs = line.match(/^\t*/)?.[0] ?? "";
     const depth = tabs.length;
@@ -11,7 +12,9 @@ export function listRows(text: string, bullet: Bullet) {
     counters[depth] = (counters[depth] ?? 0) + 1;
     if (counters[depth] >= 10) anchor = "end";
     const marker = STRINGS.properties.markers[bullet].replace("{n}", String(counters[depth]));
-    return { tabs, marker, anchor, body: line.slice(depth) };
+    const start = offset + depth;
+    offset += line.length + 1;
+    return { tabs, marker, anchor, start, body: line.slice(depth) };
   });
   // Keep a common decimal edge once any level needs two digits.
   if (rows[0].anchor !== anchor) for (const row of rows) row.anchor = anchor;

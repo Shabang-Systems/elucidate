@@ -4,13 +4,13 @@ import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
 import { selectGroups } from "../api/groups";
-import { runType, textParts } from "../api/text-runs";
+import { textParts } from "../api/text-runs";
 import { ListMarkers } from "./list-markers";
 import { displayText } from "../api/references";
 import { SHORTCUTS } from "../shotcuts.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Box } from "../api/scene";
-import { measureTextHeight, naturalTextSize, textDecorationLine, fontFace, textLayout, textPaint, textStyle } from "./text-metrics";
+import { measureTextHeight, naturalTextSize, runFont, textLayout, textPaint, textStyle } from "./text-metrics";
 import { defaultType, type ObjectStyle } from "../api/style";
 import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
@@ -88,7 +88,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
 
   useLayoutEffect(() => {
     if (!controlZoom || !grid.current) return;
-    const markers = grid.current.querySelectorAll<HTMLElement>("[data-markers] > span");
+    const markers = grid.current.querySelectorAll<HTMLElement>("[data-markers] > [data-marker]");
     setAnchors(Array.from(markers, m => [m.offsetLeft, m.offsetTop + m.offsetHeight / 2]));
   }, [controlZoom, visible, type, measured, box.width, box.height]);
 
@@ -148,10 +148,9 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
               }
             }}>
             {visible ? textParts(type.runs, 0, visible.length).map(part => {
-              const face = runType(type, part);
               const value = visible.slice(part.start, part.end);
               const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
-              return <span key={part.start} style={{ ...fontFace(face), color: part.fill, fontSize: part.size, textDecorationLine: textDecorationLine(face) }}>
+              return <span key={part.start} style={{ ...runFont(type, part), color: part.fill }}>
                 {paragraphs?.length ? value.split("\n").map((line, index) =>
                   <span key={index} style={textPaint(part.fill ? { ...appearance, fill: part.fill } : appearance, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
               </span>;

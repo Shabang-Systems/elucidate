@@ -1,5 +1,5 @@
 import { fontStack } from "../api/media/document-fonts";
-import { runType, textParts } from "../api/text-runs";
+import { runType, textParts, type Marks } from "../api/text-runs";
 import type { CSSProperties } from "react";
 import { initialTextSize } from "../api/scene";
 import { textTracking, type ObjectStyle, type Typography } from "../api/style";
@@ -29,6 +29,11 @@ export function textDecorationLine(t: Pick<Typography, "underline" | "strikethro
   return [t.underline && "underline", t.strikethrough && "line-through"].filter(Boolean).join(" ") || "none";
 }
 
+export function runFont(type: Typography, marks: Marks): CSSProperties {
+  const face = runType(type, marks);
+  return { ...fontFace(face), fontSize: marks.size ? marks.size + "px" : undefined, textDecorationLine: textDecorationLine(face) };
+}
+
 export function textLayout(t: Typography): CSSProperties {
   const gutter = t.bullet && t.bullet !== "none" ? t.size + (t.bulletGap ?? t.size / 2) : 0;
   return {
@@ -49,10 +54,8 @@ export function textLayout(t: Typography): CSSProperties {
 export function renderRuns(parent: HTMLElement, text: string, type: Typography, offset = 0) {
   const nodes = textParts(type.runs, offset, offset + text.length).map(part => {
     const span = document.createElement("span");
-    const face = runType(type, part);
-    Object.assign(span.style, fontFace(face), { textDecorationLine: textDecorationLine(face) });
+    Object.assign(span.style, runFont(type, part));
     if (part.fill) span.style.color = part.fill;
-    if (part.size) span.style.fontSize = part.size + "px";
     span.textContent = text.slice(part.start - offset, part.end - offset);
     return span;
   });
@@ -60,6 +63,28 @@ export function renderRuns(parent: HTMLElement, text: string, type: Typography, 
   parent.replaceChildren(...nodes);
   if (!text || text.endsWith("\n")) parent.append(document.createElement("br"));
   return nodes;
+}
+
+// DOM ranges locate glyphs, while animated text and PDF place line boxes.
+// Lay out a sample of each face alongside the paragraph before reading either.
+export function lineProbe(parent: HTMLElement, style?: CSSStyleDeclaration) {
+  const sample = document.createElement("div");
+  if (style) sample.style.cssText = style.cssText;
+  sample.style.position = "absolute";
+  sample.style.top = "0";
+  sample.style.whiteSpace = "pre";
+  const mark = document.createElement("span");
+  mark.style.display = "inline-block";
+  const letter = document.createTextNode("M");
+  sample.append(letter, mark);
+  parent.append(sample);
+  const range = new Range();
+  range.selectNodeContents(letter);
+  return () => ({
+    inset: range.getBoundingClientRect().top,
+    baseline: mark.getBoundingClientRect().top,
+    height: sample.getBoundingClientRect().height,
+  });
 }
 
 // The browser has the actual system font and fallback glyphs. Preserve trailing

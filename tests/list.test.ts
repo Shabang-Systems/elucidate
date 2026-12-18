@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { listEdit, listRows } from "../src/api/list";
 import { defaultType } from "../src/api/style";
-import { textLayout } from "../src/components/text-metrics";
+import { runFont, textLayout } from "../src/components/text-metrics";
 
 test("nesting preserves UTF-16 selections and leaves the next item untouched", () => {
   const text = "🦦\nTwo\nThree";
@@ -26,4 +26,14 @@ test("bullet gap only affects horizontal list metrics", () => {
   expect(textLayout(style).paddingLeft).toBe("72px");
   expect(textLayout({ ...style, bulletGap: 0 })).toMatchObject({ paddingLeft: "48px", lineHeight: "1.25" });
   expect(textLayout({ ...style, bullet: "none", bulletGap: 90 }).paddingLeft).toBe("0px");
+});
+
+test("list bodies preserve rich text offsets across nesting, emoji and blank lines", () => {
+  const text = "🦦\n\tBig\n\nEnd";
+  const rows = listRows(text, "number");
+  expect(rows.map(row => row.start)).toEqual([0, 4, 8, 9]);
+  for (const {start, body} of rows) expect(text.slice(start, start + body.length)).toBe(body);
+  const face = runFont(defaultType, { size: 65, bold: true, fill: "#123456" });
+  expect(face).toMatchObject({ fontWeight: 700, fontSize: "65px" });
+  expect(face).not.toHaveProperty("color");
 });
