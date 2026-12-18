@@ -1,6 +1,6 @@
 import { mixContour } from "./contour";
 import type { Change } from "../animation";
-import type { ObjectStyle } from "../style";
+import { textTracking, type ObjectStyle } from "../style";
 import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
 import { mixAngle } from "../morph/contour";
@@ -58,7 +58,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
   for (const [k, v] of Object.entries(b)) {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
     const prior = a[k] ?? (k === "crop" ? [0,0,0,0]
-      : k === "letterSpacing" ? (a.font === "Arial" ? Number(a.size) / 80 : 0)
+      : k === "letterSpacing" ? textTracking({ font: String(a.font), size: Number(a.size) })
       : k === "stretch" ? [1, 1] : k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
     if (k === "crop" && (p < 0 || p > 1)) {
       next[k] = p < 0 ? prior : v;

@@ -18,6 +18,8 @@ A timeline belongs to a slide or group. Each index addresses a destination. At i
 
 Start with the base [layout](layout.lisp/index.md). Apply the owner transition, then apply changes in heading order. A field retains its last value until another destination replaces it. Each object introduced later is hidden before its introduction. Use `:show nil` for a departure and `:show t` for a return. Removing a heading deletes the object across the sequence.
 
+A frame’s visibility applies to its descendants. A child without its own change on that step uses the frame’s entrance or exit and its timing. A child that was already hidden stays hidden when the frame returns.
+
 Nested group timelines follow the parent index and hold their final pose when shorter. An entered group can have its own editing playhead. Keyframe timing changes when a transition begins. Each object's timing controls its interpolation. The longest active track, including nested groups, sets the playback interval.
 
 ## Slide routes

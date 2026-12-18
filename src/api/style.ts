@@ -33,6 +33,10 @@ export type Typography = {
   casing: "normal" | "small-caps" | "uppercase" | "lowercase";
 };
 
+export function textTracking(type: Pick<Typography, "font" | "size" | "letterSpacing">) {
+  return type.letterSpacing ?? (type.font === "Arial" ? type.size / 80 : 0);
+}
+
 export const transparent = "#00000000";
 
 export type Gradient = {

@@ -2,7 +2,7 @@ import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts } from "../api/text-runs";
 import type { CSSProperties } from "react";
 import { initialTextSize } from "../api/scene";
-import type { ObjectStyle, Typography } from "../api/style";
+import { textTracking, type ObjectStyle, type Typography } from "../api/style";
 
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLDivElement | undefined;
@@ -36,7 +36,7 @@ export function textLayout(t: Typography): CSSProperties {
     textDecorationLine: textDecorationLine(t),
     fontKerning: "normal",
     // Keep the same slight Arial tracking in the editor, markers and sizing probes.
-    letterSpacing: t.letterSpacing == null ? (t.font === "Arial" ? "0.0125em" : "normal") : t.letterSpacing + "px",
+    letterSpacing: t.letterSpacing == null && t.font !== "Arial" ? "normal" : textTracking(t) + "px",
     paddingLeft: gutter + "px",
     tabSize: gutter ? gutter + "px" : "8",
     fontSize: `${t.size}px`,

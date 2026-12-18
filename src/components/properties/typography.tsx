@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignLeft, AlignRight,
   AlignStartHorizontal, ArrowLeftRight, ArrowUpDown, Type } from "lucide-react";
 import { listRows } from "../../api/list";
-import type { Bullet, Typography } from "../../api/style";
+import { textTracking, type Bullet, type Typography } from "../../api/style";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
 import { Segments } from "../ui/segments";
@@ -39,7 +39,7 @@ export function TypographyFields({ children, mixed, value, update, clearPreview 
       </div>
       <div className="min-w-0">
         <NumberField onCancel={clearPreview} icon={<ArrowLeftRight size={14} />} label={s.letterSpacing} unit={s.pixels}
-          min={-1024} max={1024} mixed={mixed.has("letterSpacing")} value={value.letterSpacing ?? (value.font === "Arial" ? value.size / 80 : 0)}
+          min={-1024} max={1024} mixed={mixed.has("letterSpacing")} value={textTracking(value)}
           onChange={(letterSpacing, preview) => update({ letterSpacing }, preview)} />
       </div>
       <div className="col-span-2 grid grid-cols-2 gap-2">

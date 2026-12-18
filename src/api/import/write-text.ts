@@ -1,4 +1,4 @@
-import type { Typography } from "../style";
+import { textTracking, type Typography } from "../style";
 import { hasFormat } from "../text-format";
 import { textParts } from "../text-runs";
 import { child } from "./xml";
@@ -38,6 +38,7 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
     const spacing = property(property(paragraph, "pPr", []), "lnSpc", []);
     property(spacing, "spcPct", []).setAttribute("val", String(Math.round(format.type.lineHeight * 100000 / 120)));
   }
+  const tracking = format && textTracking(format.type);
   let start = 0;
   for (const [index, run] of runs.entries()) {
     const text = child(run, "t");
@@ -61,8 +62,8 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         props.setAttribute("strike", (part.strikethrough ?? type.strikethrough) ? "sngStrike" : "noStrike");
         props.setAttribute("sz", String(Math.round((part.size ?? type.size) / (127 * scale))));
         writeFill(props, part.fill ?? format.fill);
-        if (type.letterSpacing !== format.previous?.letterSpacing) {
-          props.setAttribute("spc", String(Math.round((type.letterSpacing ?? 0) / (127 * scale))));
+        if (tracking !== undefined && tracking !== format.previous?.letterSpacing) {
+          props.setAttribute("spc", String(Math.round(tracking / (127 * scale))));
         }
         if (part.font || type.font !== format.previous?.font || format.previous?.runs?.some(r => r.font)) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
           "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", part.font ?? type.font);

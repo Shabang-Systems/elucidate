@@ -11,7 +11,7 @@ import { flightGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
 import type { Point } from "../api/scene";
-import type { Animation, Change, Timing } from "../api/animation";
+import { entrance, type Animation, type Change, type Timing } from "../api/animation";
 import { linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
@@ -40,8 +40,18 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
   const offsets = new Map<string, Point>();
   const builds: Build[] = [];
   const rows = new Map<string, number[]>();
+  // A heading can introduce artwork without a corresponding warp record.
+  const introduced: Animation = { ...animation, transitions: {} };
+  for (const { id } of objects) {
+    const key = animation.introduced[id];
+    if (!key) continue;
+    const source = animation.transitions[key];
+    if (source) introduced.transitions[key] ??= { ...source, changes: { ...source.changes } };
+    const step = entrance(introduced, key);
+    step.changes[id] = { show: true, ...step.changes[id] };
+  }
   for (const frame of animation.sequences[owner] ?? []) {
-    const step = animation.transitions[frame.id];
+    const step = introduced.transitions[frame.id] ?? animation.transitions[frame.id];
     if (!step || step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
     const changes = { ...step.changes };

@@ -307,10 +307,59 @@ test("a frame entrance reveals its group and leaves individually hidden children
     slides: { s: { ...box, name: null, children: ["f"] } },
     objects: { f: { ...box, show: false, content: { kind: "frame", layout: defaultLayout } },
       a: child, b: { ...child, show: false } } };
+  const cue = { owner:"s", index:1 };
+  const after = playbackPose(scene, cue, "s")();
+  const motion = intervalMotion(scene, cue, after);
+  expect(motion.timings.get("a")).toEqual({ ease:"linear", duration:.5 });
+  expect(motion.changes.a.show).toBe(true);
+  expect(step.changes.a).toBeUndefined();
   const page = editableBuilds(scene, "s");
   expect(page?.patch.insertions?.map(item => item.key)).toEqual(["f", "a"]);
   expect(page?.builds?.[0].effects).toMatchObject([{ group: "frame:f", show: true, period: 500 }]);
   expect(playbackPose(scene, { owner: "s", index: 0 }, "s")()[2].show).toBe(false);
   step.changes.a = { show: false, timing: { ease: "cut" } };
-  expect(editableBuilds(scene, "s")).toBeUndefined();
+  const simultaneous = editableBuilds(scene, "s");
+  expect(simultaneous?.builds?.[0].effects.map(effect => effect.target)).toEqual(["f"]);
+  expect(simultaneous?.patch.insertions?.map(row => row.key)).toEqual(["f"]);
+
+  delete step.changes.a;
+  animation.introduced.b = "next";
+  animation.sequences.s.push({id:"next", name:"", automatic:true, delay:.3}, {id:"end", name:"", automatic:false, delay:0});
+  entrance(animation, "end").changes.f = { show: false, timing: { ease: "linear", duration: .7 } };
+  const split = editableBuilds(scene, "s");
+  expect(split?.patch.insertions?.map(row => row.key)).toEqual(["f", "a", "b"]);
+  expect(split?.builds?.map(build => build.effects.map(e => [e.target, e.show, e.period]))).toEqual([
+    [["f",true,500], ["a",true,500]], [["b",true,1]], [["f",false,700], ["a",false,700], ["b",false,700]],
+  ]);
+  expect(split?.builds?.[1]).toMatchObject({automatic:true, delay:300});
+  expect(animation.transitions.next).toBeUndefined();
+});
+
+test("a heading-only entrance shares its build with timed entrances without modifying the source", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.sequences.s = [{id:"k", name:"", automatic:false, delay:0}];
+  animation.introduced = { a:"k", b:"k", elsewhere:"other" };
+  const step = entrance(animation, "k");
+  step.changes.b = { appear:"fade", timing:{ease:"linear", duration:.35, offset:.2} };
+  const original = structuredClone(animation);
+  const layers = ["s","a","b"].map(id => ({ id, x:0, y:0, width:20, height:20 }));
+  const effects = nativeBuilds(animation, "s", layers)?.[0].effects;
+  expect(effects?.find(e => e.target === "a")).toEqual({target:"a", show:true, period:1});
+  expect(effects?.find(e => e.target === "b")).toMatchObject({show:true, filter:"fade", period:350, offset:.2});
+  expect(animation).toEqual(original);
+});
+
+import { frameBuilds } from "../src/player/powerpoint-frames";
+
+test("only groups with an independently targeted descendant split into simultaneous effects", () => {
+  const box = { x:0, y:0, width:100, height:100, kind:"object" as const };
+  const layers = [{ ...box, id:"left" }, { ...box, id:"child", frame:"left" },
+    { ...box, id:"right" }, { ...box, id:"other", frame:"right" }];
+  const hide = { show:false, period:100 };
+  const plan = frameBuilds(layers, [
+    { delay:0, automatic:false, effects:[{ ...hide, target:"child" }] },
+    { delay:50, automatic:true, effects:[{...hide, target:"left"}, {...hide, target:"right", group:"frame:right"}] },
+  ], new Set(["left", "right"]));
+  expect(plan?.grouped).toEqual(new Set(["right"]));
+  expect(plan?.tracks[1].effects.map(e => e.target).sort()).toEqual(["left","right"]);
 });

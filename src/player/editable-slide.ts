@@ -1,3 +1,4 @@
+import { frameBuilds, frameGroup } from "./powerpoint-frames";
 import { playbackPose } from "./pose";
 import { defaultFrame } from "../api/style";
 import { sourceMask } from "../api/media/pdf-mask-layout";
@@ -8,8 +9,6 @@ import type { SlidePatch } from "../api/import/write-slide";
 import { shapePlan } from "../api/import/insert-shape";
 
 export type EditableSlide = { patch: SlidePatch; scale: number; builds?: Build[] };
-
-const frameGroup = (id: string) => "frame:" + id;
 
 // Playback has already resolved flex layout and inherited visibility. A native
 // group can preserve those positions, but cannot clip its children to a frame.
@@ -47,8 +46,14 @@ export function editableBuilds(deck: Scene, owner: string) {
     frames.add(effect.target);
     effect.group = frameGroup(effect.target);
   }
-  const layers = presentationLayers(frames.size ? pose(1, frames) : initial);
-  return editableSlide(layers, deck.slides[deck.order[0]], builds);
+  const first = deck.slides[deck.order[0]];
+  if (!frames.size) return editableSlide(presentationLayers(initial), first, builds);
+  const local = pose(1, frames);
+  const plan = frameBuilds(local, builds, frames);
+  if (!plan) return;
+  const { tracks, grouped } = plan;
+  const layers = grouped.size === frames.size ? local : grouped.size ? pose(1, grouped) : initial;
+  return editableSlide(presentationLayers(layers), first, tracks);
 }
 
 // Playback poses are in canvas coordinates. A PPTX uses one physical page
@@ -77,8 +82,6 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
       paragraphs.set(target, rows);
     }
   }
-  // Splitting a targeted frame would animate only its background.
-  for (const target of targets) if (split.has(frameGroup(target))) return;
   const insertions = [];
   for (const layer of objects) {
     if (!targets.delete(layer.id) && (layer.show === false || layer.opacity === 0)) continue;

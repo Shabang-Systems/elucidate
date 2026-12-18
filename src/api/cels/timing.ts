@@ -145,5 +145,16 @@ export function intervalMotion(base: Scene, cursor: Cursor, items: FlightLayer[]
     Object.assign(changes, step.changes);
     morphs.push(...step.morphs);
   }
+  // Frame membership is in parent-first order. Inherit only visibility and
+  // its clock, never the frame's position, paint or unrelated motion.
+  for (const { id } of items) {
+    const frame = base.objects[id]?.frame;
+    if (!frame || changes[id] || changes[frame]?.show === undefined) continue;
+    const { show, appear, disappear } = changes[frame];
+    const timing = timings.get(frame);
+    if (!timing) continue;
+    changes[id] = { show, appear, disappear, timing };
+    timings.set(id, timing);
+  }
   return { changes, morphs, timings, duration, flights: flightGroups(items, changes) };
 }

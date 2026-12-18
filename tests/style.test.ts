@@ -2,7 +2,7 @@ import { colorChannels, colorHex } from "../src/components/ui/color";
 import { buildAlignment } from "../src/api/alignment";
 import { expect, test } from "bun:test";
 import { editScene, emptyScene, type SceneEdit } from "../src/api/scene";
-import { defaultCircle, defaultText, defaultType } from "../src/api/style";
+import { defaultCircle, defaultText, defaultType, textTracking } from "../src/api/style";
 import { pageColors } from "../src/api/page-colors";
 
 test("page colors follow ownership, include visible strokes and remove duplicates", () => {
@@ -51,4 +51,11 @@ test("channel values round-trip without accumulating drift", () => {
   expect(colorChannels("#808080", 212).hsv[0]).toBe(212);
   expect(colorHex("hsv", [120, 100, 100])).toBe("#00FF00");
   expect(colorHex("hsl", [240, 100, 50])).toBe("#0000FF");
+});
+
+test("Arial defaults scale with the font while explicit tracking includes zero", () => {
+  expect(textTracking({font:"Arial", size:48})).toBe(.6);
+  expect(textTracking({font:"Arial", size:48, letterSpacing:0})).toBe(0);
+  expect(textTracking({font:"Arial", size:48, letterSpacing:-1})).toBe(-1);
+  expect(textTracking({font:"Carlito", size:48})).toBe(0);
 });
