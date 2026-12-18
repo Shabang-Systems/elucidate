@@ -70,7 +70,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   const textHeight = (value: string, typography: typeof type) => pdf
     ? value.split("\n").length * typography.size * typography.lineHeight / 100
     : measureTextHeight(value, box.width, typography);
-  const edit = useTextEdit(id, text, field, editing, type, appearance.fill, !!autoSize, caret, (value, typography) => {
+  const edit = useTextEdit(id, text, field, editing, type, appearance, !!autoSize, caret, (value, typography) => {
     setDraft(value);
     setMeasured(textHeight(value, typography));
   });
@@ -152,7 +152,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
               const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
               return <span key={part.start} style={{ ...runFont(type, part), color: part.fill }}>
                 {paragraphs?.length ? value.split("\n").map((line, index) =>
-                  <span key={index} style={textPaint(part.fill ? { ...appearance, fill: part.fill } : appearance, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
+                  <span key={index} style={textPaint({ ...appearance, ...part }, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
               </span>;
             }) : null}
           </div>

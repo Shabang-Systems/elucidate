@@ -41,3 +41,22 @@ export function paintComposite(state: Graphics, item: Artwork, masks: Map<number
     masks.set(index, { original: item, isolation: state.isolation, masks: stencil ? [...active, stencil] : active });
   }
 }
+
+function paintAlpha(color: string, alpha: number) {
+  if (alpha === 1 || color === transparent) return color;
+  return color.slice(0,7) + Math.round(Math.max(0,Math.min(1,alpha))*255).toString(16).padStart(2,"0");
+}
+
+export function pdfPaint(state: Graphics, fill: boolean, stroke: boolean) {
+  const t = state.transform;
+  const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
+  // A combined PDF paint can have independent fill and stroke opacities.
+  const separate = fill && stroke && state.alpha !== state.strokeAlpha;
+  const style = {
+    fill: fill ? paintAlpha(state.fill,separate ? state.alpha : 1) : transparent,
+    stroke: paintAlpha(state.stroke,separate ? state.strokeAlpha : 1),
+    strokeWidth: stroke ? Math.min(100, (state.width || 1) * scale) : 0,
+  };
+  const opacity = separate ? 1 : fill ? state.alpha : state.strokeAlpha;
+  return { style, opacity };
+}

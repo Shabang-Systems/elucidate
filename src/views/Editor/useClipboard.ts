@@ -36,8 +36,9 @@ export function useClipboard(report: (status:string) => void, slideUnderPointer:
     const text = items.every(item => item.content?.kind === "text")
       ? items.map(item => item.content?.kind === "text" && item.content.text).join("\n") : undefined;
     const html = text && items.length === 1
-      ? richText(text, items[0].style?.typography ?? defaultType, items[0].style?.fill ?? defaultText.fill) : undefined;
-    const pad = Math.ceil(Math.max(0,...items.map(o => o.style?.strokeWidth ?? 0))/2);
+      ? richText(text, items[0].style?.typography ?? defaultType, items[0].style ?? defaultText) : undefined;
+    const pad = Math.ceil(Math.max(0, ...items.map(({ style }) =>
+      style?.typography?.runs?.reduce((max, r) => Math.max(max, r.strokeWidth ?? 0), style.strokeWidth) ?? style?.strokeWidth ?? 0)) / 2);
     box.x -= pad; box.y -= pad;
     box.width += 2*pad; box.height += 2*pad;
     const capture = createCapture();

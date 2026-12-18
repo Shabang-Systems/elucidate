@@ -4,7 +4,7 @@ import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 export type Marks = Omit<TextRun, "start" | "end">;
 const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough"];
 
-const attributes = [...formats, "casing", "fill", "size", "font"] as const;
+const attributes = [...formats, "casing", "fill", "stroke", "strokeWidth", "size", "font"] as const;
 
 export function runType(base: Typography, marks: Marks): Typography {
   let type = marks.font || marks.size || marks.casing ? {
@@ -21,8 +21,12 @@ export function runType(base: Typography, marks: Marks): Typography {
 export function runPaint(style: ObjectStyle, offset?: number) {
   const base = style.typography ?? defaultType;
   const marks = offset === undefined ? undefined : base.runs?.find(r => r.start <= offset && offset < r.end);
-  if (!marks) return { fill: style.fill, type: base };
-  return { fill: marks.fill ?? style.fill, type: runType(base, marks) };
+  return {
+    fill: marks?.fill ?? style.fill,
+    stroke: marks?.stroke ?? style.stroke,
+    strokeWidth: marks?.strokeWidth ?? style.strokeWidth,
+    type: marks ? runType(base, marks) : base,
+  };
 }
 
 // Include unstyled gaps so a selection can cross any number of style boundaries.

@@ -55,10 +55,12 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
       if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };
     } else {
       const next = { ...saved, ...patch, typography: saved.typography };
-      if (patch.fill && next.typography?.runs?.some(run => run.fill)) {
-        next.typography = { ...next.typography, ...clearOverrides(next.typography, "fill") };
+      if (patch.stroke && !next.strokeWidth && !next.typography?.runs?.some(run => run.strokeWidth)) next.strokeWidth = 1;
+      const paint = (["fill", "stroke", "strokeWidth"] as const).filter(key => patch[key] !== undefined);
+      if (paint.length && next.typography?.runs?.length) {
+        const overrides = clearOverrides(next.typography, ...paint);
+        if (overrides.runs) next.typography = { ...next.typography, ...overrides };
       }
-      if (patch.stroke && !next.strokeWidth) next.strokeWidth = 1;
       if (!shallowEqual(saved, next)) changes[id] = next;
     }
   }

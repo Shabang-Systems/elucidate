@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { richText, pastedRuns } from "../api/clipboard/text";
-import type { Typography } from "../api/style";
+import type { ObjectStyle, Typography } from "../api/style";
 import { beforeHistory, beforeSelection } from "../api/history";
 import { measureTextSize } from "./text-metrics";
 import { editScene, editText, previewTextSize } from "../api/slides";
@@ -11,7 +11,7 @@ import { SHORTCUTS } from "../shotcuts.js";
 
 // Native controls can borrow focus without dismissing the text draft.
 export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivElement | null>, editing: boolean,
-  type: Typography, fill: string, autoSize: boolean, caret: RefObject<number>, onDraft: (value: string, type: Typography) => void) {
+  type: Typography, paint: ObjectStyle, autoSize: boolean, caret: RefObject<number>, onDraft: (value: string, type: Typography) => void) {
   const dispatch = useAppDispatch();
   const finished = useRef(false);
   const inTray = useRef(false);
@@ -118,7 +118,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     const draft = local.current;
     event.preventDefault();
     event.clipboardData.setData("text/plain", draft.text.slice(start,end));
-    event.clipboardData.setData("text/html", richText(draft.text, { ...type, runs: draft.runs }, fill, start, end));
+    event.clipboardData.setData("text/html", richText(draft.text, { ...type, runs: draft.runs }, paint, start, end));
     if (event.type === "cut") {
       draft.replace(start, end, "");
       draft.paint(field, type, start);

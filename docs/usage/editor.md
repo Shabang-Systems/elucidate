@@ -24,7 +24,7 @@ Use Command on Mac or Ctrl on Windows with **X** to cut, **C** to copy and **V**
 
 Copy objects from one slide and paste onto another to keep the same X and Y distances from the upper left, even in another deck. A different slide size leaves those distances unchanged. Pasting again offsets the copy by 24 units to the right and down if the previous position is occupied.
 
-Artwork stays editable across decks. Selected text carries its font, size, color, casing, bold, italic, underline and strikethrough into another text box. Copy the owning slide or group to include its timeline. Connections to objects outside the selection are omitted. A text caret gives ordinary text editing priority. Press Escape to finish typing before copying a whole text box.
+Artwork stays editable across decks. Selected text carries its font, size, fill, stroke color and width, casing, bold, italic, underline and strikethrough into another text box. Copy the owning slide or group to include its timeline. Connections to objects outside the selection are omitted. A text caret gives ordinary text editing priority. Press Escape to finish typing before copying a whole text box.
 
 ### Undo Tree
 

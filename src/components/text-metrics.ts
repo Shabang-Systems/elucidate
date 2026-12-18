@@ -19,7 +19,7 @@ export function fontFace(t: Pick<Typography, "font" | "face"> & Partial<Pick<Typ
 
 // WebKit can composite translucent HTML inside an SVG foreignObject outside
 // the canvas transform. Fade the ink without creating a new opacity layer.
-export function textPaint(style: ObjectStyle, opacity = 1): CSSProperties {
+export function textPaint(style: Pick<ObjectStyle, "fill" | "stroke" | "strokeWidth">, opacity = 1): CSSProperties {
   const ink = (color: string) => opacity >= 1 ? color :
     `color-mix(in srgb, ${color} ${Math.max(0, opacity) * 100}%, transparent)`;
   return { color: ink(style.fill), WebkitTextStroke: `${style.strokeWidth}px ${ink(style.stroke)}` };
@@ -31,7 +31,10 @@ export function textDecorationLine(t: Pick<Typography, "underline" | "strikethro
 
 export function runFont(type: Typography, marks: Marks): CSSProperties {
   const face = runType(type, marks);
-  return { ...fontFace(face), fontSize: marks.size ? marks.size + "px" : undefined, textDecorationLine: textDecorationLine(face) };
+  return { ...fontFace(face),
+    ...(marks.stroke && { WebkitTextStrokeColor: marks.stroke }),
+    ...(marks.strokeWidth !== undefined && { WebkitTextStrokeWidth: marks.strokeWidth + "px" }),
+    fontSize: marks.size ? marks.size + "px" : undefined, textDecorationLine: textDecorationLine(face) };
 }
 
 export function textLayout(t: Typography): CSSProperties {

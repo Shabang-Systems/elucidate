@@ -1,7 +1,7 @@
 import fontkit from "../../vendor/export/fontkit.mjs";
 import { fontFiles, loadFontAsset } from "../api/media/font-assets";
 import { layerMatrix, pdfFontKey } from "./pdf-batches";
-import { concatTransformationMatrix, beginText, endText, PDFOperator, setTextMatrix, setFontAndSize, setFillingColor, setGraphicsState, type PDFName, popGraphicsState, pushGraphicsState, type PDFDocument, type PDFFont, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
+import { concatTransformationMatrix, beginText, endText, PDFOperator, setTextMatrix, setFontAndSize, setFillingColor, setStrokingColor, setLineWidth, setTextRenderingMode, setGraphicsState, type PDFName, popGraphicsState, pushGraphicsState, type PDFDocument, type PDFFont, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
 import regular from "../../vendor/carlito/carlito-400-normal.woff?inline";
 import bold from "../../vendor/carlito/carlito-700-normal.woff?inline";
 import italic from "../../vendor/carlito/carlito-400-italic.woff?inline";
@@ -99,7 +99,7 @@ export class PdfText {
     this.resources.set(page,resources);
     for (const part of fragments) for (const run of [...part.markers,...part.runs]) {
       if (!run.opacity) continue;
-      const { type, fill } = runPaint(style,run.offset);
+      const { type, fill, stroke, strokeWidth } = runPaint(style,run.offset);
       const { size } = type;
       const face = pdfFontKey(type)!;
       const file = prepared.get(layer)!.get(face)!;
@@ -116,10 +116,13 @@ export class PdfText {
       }
       if (!resources.has(face)) resources.set(face,page.node.newFontDictionary(font.name,font.ref));
       const x = run.marker === "end" ? run.x - font.widthOfTextAtSize(run.text,size) : run.x;
-      const opacity = alpha(fill)*run.opacity*(layer.opacity ?? 1);
+      const coverage = run.opacity * (layer.opacity ?? 1);
+      const opacity = alpha(fill) * coverage;
+      const strokeOpacity = strokeWidth ? alpha(stroke) * coverage : 1;
       page.pushOperators(pushGraphicsState());
-      if (opacity < 1) {
-        const state = this.doc.context.obj({Type:"ExtGState",ca:opacity});
+      if (strokeWidth) page.pushOperators(setLineWidth(strokeWidth), setStrokingColor(ink(stroke)));
+      if (opacity < 1 || strokeOpacity < 1) {
+        const state = this.doc.context.obj({Type:"ExtGState",ca:opacity,CA:strokeOpacity});
         page.pushOperators(setGraphicsState(page.node.newExtGState("GS",state)));
       }
       // A single TJ preserves selection and line editing. Each adjustment is
@@ -133,7 +136,7 @@ export class PdfText {
       });
       const y = height - run.y - baseline;
       const color = ink(fill);
-      page.pushOperators(beginText(), setFillingColor(color), setFontAndSize(resources.get(face)!, size),
+      page.pushOperators(beginText(), setTextRenderingMode(strokeWidth ? 2 : 0), setFillingColor(color), setFontAndSize(resources.get(face)!, size),
         setTextMatrix(1,0,0,1,x,y), PDFOperator.of("TJ",[this.doc.context.obj(glyphs)]), endText());
       page.pushOperators(popGraphicsState());
       // Keep decorations in the same local coordinates as the selectable glyphs.

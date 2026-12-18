@@ -47,3 +47,20 @@ test("marquee formatting applies to each face and clears only matching overrides
   expect(reset.b.typography?.runs).toEqual([{ start: 2, end: 5, underline: true }]);
   expect(typography.runs[1].bold).toBe(false);
 });
+
+test("whole-box stroke edits preserve other inline paint, including explicit zero width", () => {
+  const typography = { ...defaultType, runs: [
+    { start: 0, end: 1, stroke: "#B9314F", strokeWidth: 0 },
+    { start: 1, end: 3, strokeWidth: 3, fill: "#FFFFFF" },
+  ] };
+  const text = { parent: null, x: 0, y: 0, width: 200, height: 60,
+    content: { kind: "text" as const, text: "abc" }, style: { ...defaultText, typography } };
+  const color = styleChanges({ text }, ["text"], { stroke: "#3E7CB1" }).text;
+  expect(color.strokeWidth).toBe(0);
+  expect(color.typography?.runs?.[0]).toEqual({ start: 0, end: 1, strokeWidth: 0 });
+  const width = styleChanges({ text }, ["text"], { strokeWidth: 0 }).text;
+  expect(width.typography?.runs).toEqual([
+    { start: 0, end: 1, stroke: "#B9314F" },
+    { start: 1, end: 3, fill: "#FFFFFF" },
+  ]);
+});

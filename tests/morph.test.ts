@@ -95,10 +95,10 @@ test("PowerPoint move compares effective paint across a built slide and its succ
 
 test("text morph resolves mixed-size ink after a hard break, including gaps and markers", () => {
   const style = {...defaultText, typography:{...defaultType, runs:[
-    {start:2,end:10,fill:"#B04F78",size:22,bold:true},
+    {start:2,end:10,fill:"#B04F78",stroke:"#3E7CB1",strokeWidth:2,size:22,bold:true},
     {start:12,end:16,fill:"#D99A32"},
   ]}};
-  expect(runPaint(style,5)).toMatchObject({fill:"#B04F78",type:{size:22,face:"bold"}});
+  expect(runPaint(style,5)).toMatchObject({fill:"#B04F78",stroke:"#3E7CB1",strokeWidth:2,type:{size:22,face:"bold"}});
   expect(runPaint(style,12)).toMatchObject({fill:"#D99A32",type:{size:defaultType.size}});
   for (const offset of [undefined,0,10,16]) expect(runPaint(style,offset).fill).toBe(defaultText.fill);
 });

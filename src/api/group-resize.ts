@@ -74,6 +74,10 @@ export function transformSelection(scene: Scene, edit: GroupResize | SelectionTr
       const style = o.style ?? defaultText;
       const t = style.typography!;
       o.style = { ...style, typography: { ...t, size: Math.max(1, Math.min(1024, t.size * scale)),
+        runs: t.runs?.map(run => ({ ...run,
+          ...(run.size && { size: Math.max(1, Math.min(1024, run.size * scale)) }),
+          ...(run.strokeWidth && { strokeWidth: Math.min(100, run.strokeWidth * scale) }),
+        })),
         bulletGap: t.bulletGap === undefined ? undefined : Math.min(1024, t.bulletGap * scale) } };
     }
     if (!edit.scale) continue;

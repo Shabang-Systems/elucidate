@@ -19,6 +19,8 @@ Click to place and type. Automatic growth ends on the first manual resize. Click
 
 Selected words accept bold, italic, underline and strikethrough. Select a word and choose **Case** to change its appearance without rewriting its letters. At the caret, case and formatting shortcuts affect subsequent typing. Press Escape to leave text editing and apply a case to the entire box.
 
+Select letters and change **Fill**, **Stroke** or **Stroke width** to style just those letters. Choosing a stroke color on an unoutlined selection starts at 1 px. Set the width to zero to remove the outline. With no text selected, changing a paint field applies that field across the box. **Box** always changes the background. The Resize tool scales inline sizes and outlines along with the box.
+
 ## Behavior
 
 The box initially grows as you type. Manually resizing it fixes the box dimensions. A long line can wrap outside the visible selection bounds. See [text shortcuts](../shortcuts.md#text) for inline styling and list nesting.

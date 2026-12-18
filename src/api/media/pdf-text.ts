@@ -1,3 +1,4 @@
+import { pdfPaint } from "./pdf-graphics";
 import { glyphProgram, type GlyphProgram } from "./pdf-glyph-program";
 import { embeddedFamily } from "./pdf-fonts";
 import type { Embedded } from "./pdf-font-map";
@@ -116,7 +117,9 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     const font = family && name ? name.replace(/^[A-Z]{6}\+/, "") : legacyFont;
     const size = Math.max(1, Math.min(1024, Math.abs(state.size) * Math.hypot(matrix.c, matrix.d)));
     const typography: Typography = { ...defaultType, font, face, size, lineHeight: 110, vertical: "top" };
-    const style = { ...defaultText, fill: state.mode % 4 === 1 ? state.stroke : state.fill, typography };
+    const mode = state.mode % 4;
+    const { style: paint, opacity } = pdfPaint(state, mode !== 1, mode !== 0);
+    const style = { ...defaultText, ...paint, stroke: mode ? paint.stroke : defaultText.stroke, typography };
     const width = Math.max(size, Math.abs(advance * state.scale) * Math.hypot(matrix.a, matrix.b) * 1.08);
     const height = size * 1.1;
     // Text matrices position a baseline. The editor rotates about the box center.
@@ -154,7 +157,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
       rotation: (angle * 180) / Math.PI,
       style,
       content: { kind: "text", text },
-      opacity: state.alpha,
+      opacity,
     });
   }
 }

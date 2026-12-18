@@ -1,17 +1,20 @@
-import type { TextRun, Typography } from "../style";
+import type { ObjectStyle, TextRun, Typography } from "../style";
 import { hasFormat } from "../text-format";
 import { runType, textParts } from "../text-runs";
 
 // Resolve inherited marks before leaving the source box. Explicit false values
 // matter when regular text is pasted into a bold or underlined paragraph.
-export function richText(text: string, type: Typography, fill: string, start = 0, end = text.length) {
+export function richText(text: string, type: Typography, paint: ObjectStyle, start = 0, end = text.length) {
   const container = document.createElement("span");
   container.style.whiteSpace = "pre-wrap";
   for (const part of textParts(type.runs, start, end)) {
     const face = runType(type, part);
     const span = document.createElement("span");
     span.dataset.font = face.font;
-    span.dataset.fill = part.fill ?? fill;
+    span.dataset.fill = part.fill ?? paint.fill;
+    span.dataset.stroke = part.stroke ?? paint.stroke;
+    span.dataset.strokeWidth = String(part.strokeWidth ?? paint.strokeWidth);
+    span.style.webkitTextStroke = span.dataset.strokeWidth + "px " + span.dataset.stroke;
     span.style.textTransform = face.casing === "small-caps" || face.casing === "normal" ? "none" : face.casing;
     span.style.fontVariantCaps = face.casing === "small-caps" ? "small-caps" : "normal";
     span.style.fontFamily = face.font;
@@ -34,7 +37,10 @@ export function pastedRuns(html: string, text: string, offset: number) {
   const runs: TextRun[] = [];
   let cursor = 0;
   for (const span of template.content.querySelectorAll<HTMLElement>("span[data-font][data-fill]")) {
-    const { font, fill } = span.dataset;
+    const { font, fill, stroke } = span.dataset;
+    const strokeWidth = span.dataset.strokeWidth === undefined ? undefined : Number(span.dataset.strokeWidth);
+    if (stroke !== undefined && !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(stroke)) return;
+    if (strokeWidth !== undefined && !(strokeWidth >= 0 && strokeWidth <= 100)) return;
     const value = span.textContent ?? "";
     const style = span.style;
     const size = Number(style.fontSize.replace(/px$/, ""));
@@ -42,6 +48,7 @@ export function pastedRuns(html: string, text: string, offset: number) {
         !fill || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(fill) || !(size >= 1 && size <= 1024) ||
         !value || !text.startsWith(value,cursor)) return;
     runs.push({ start: offset + cursor, end: offset + cursor + value.length, font, fill, size,
+      ...(stroke && { stroke }), ...(strokeWidth !== undefined && { strokeWidth }),
       casing: style.fontVariantCaps === "small-caps" ? "small-caps" :
         style.textTransform === "uppercase" || style.textTransform === "lowercase" ? style.textTransform : "normal",
       bold: style.fontWeight === "bold" || Number(style.fontWeight) >= 600,

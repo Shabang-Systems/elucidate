@@ -3,7 +3,7 @@ declare class PDFContext {
   register(value: PDFObject): PDFObject;
   flateStream(bytes: Uint8Array): PDFObject;
   obj(values: Record<string, PDFObject>): PDFDict;
-  obj(values: (PDFObject | number)[] | { Type:string; ca:number }): PDFObject;
+  obj(values: (PDFObject | number)[] | { Type:string; ca:number; CA?:number }): PDFObject;
 }
 export function mergeUint8Arrays(parts: Uint8Array[]): Uint8Array;
 export class PDFRawStream extends PDFObject {}
@@ -69,6 +69,9 @@ export class PDFOperator {
 export function beginText(): PDFOperator;
 export function endText(): PDFOperator;
 export function setFontAndSize(key: PDFName, size:number): PDFOperator;
+export function setStrokingColor(color:RGB): PDFOperator;
+export function setLineWidth(width:number): PDFOperator;
+export function setTextRenderingMode(mode:number): PDFOperator;
 export function setFillingColor(color:RGB): PDFOperator;
 export function setGraphicsState(key:PDFName): PDFOperator;
 export function setTextMatrix(a:number,b:number,c:number,d:number,e:number,f:number): PDFOperator;

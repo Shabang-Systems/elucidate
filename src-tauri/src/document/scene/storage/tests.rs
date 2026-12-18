@@ -542,13 +542,14 @@ fn list_indentation_and_independent_path_caps_round_trip() {
             .unwrap();
     let type_style = json!({"fill":"#0D1821","stroke":"#0D1821","strokeWidth":0,"typography":{
         "font":"fallback:Heading","face":"boldItalic","underline":true,"strikethrough":true,
-        "runs":[{"start":0,"end":5,"font":"fallback:Caption"}],
+        "runs":[{"start":0,"end":5,"font":"fallback:Caption","stroke":"#B9314F80","strokeWidth":1.5}],
         "size":48,"lineHeight":125,"align":"left","vertical":"top","casing":"normal","bullet":"disc","bulletGap":32}});
     let caps = json!({"fill":"#0D1821","stroke":"#3E7CB1","strokeWidth":5,"startCap":"stealth","endCap":"triangle",
         "startCapSize":{"width":"sm","length":"lg"},"endCapSize":{"width":"med","length":"sm"}});
     f.edit(json!({"type":"setStyle","styles":{(text.clone()):type_style,(line.clone()):caps}}));
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("- First\n  - Nested\n- Last"));
+    assert!(files.lisp.contains(":stroke-width 1.5"));
     assert!(files.lisp.contains("fallback:Heading") && files.lisp.contains("fallback:Caption"));
     assert!(files.lisp.contains(":underline t") && files.lisp.contains(":strikethrough t"));
     assert!(

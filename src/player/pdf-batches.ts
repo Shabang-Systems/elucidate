@@ -55,7 +55,7 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
     const type = style?.typography;
     const text = content?.kind === "text" && type && pdfFontKey(type) && item.width > 0 && item.height > 0 &&
       type.casing === "normal" &&
-      !style?.strokeWidth && (!style?.background || style.background === transparent) &&
+      (!style?.background || style.background === transparent) &&
       (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
       !type.runs?.some(r => !pdfFontKey(runType(type,r)) || (r.casing && r.casing !== "normal"));
     const mode = text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";

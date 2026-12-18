@@ -9,6 +9,8 @@ Start is inclusive and end exclusive, in UTF-16 code units. Keep runs sorted and
 | `:font` | `string` |
 | `:casing` | `"normal"` or `"small-caps"` or `"uppercase"` or `"lowercase"` |
 | `:fill` | `string` |
+| `:stroke` | `string` |
+| `:stroke-width` | `number` |
 | `:size` | `number` |
 | `:bold` | `t` or `nil` |
 | `:italic` | `t` or `nil` |

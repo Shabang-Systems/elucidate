@@ -91,7 +91,11 @@ export function NumberField({ mixed, wholeSteps, onCancel, label, icon, unit, va
       onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
         if (event.key === "Escape") event.currentTarget.value = "";
-        if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+        if (event.key === "Enter" || event.key === "Escape") {
+          // Committing can return focus to selected text during this keydown.
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
         if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
           setDraft(String(clamp((Number(draft) || value) + (event.key === "ArrowUp" ? 1 : -1))));

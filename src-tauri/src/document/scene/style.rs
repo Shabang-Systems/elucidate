@@ -186,7 +186,11 @@ pub(crate) struct TextRun {
     #[serde(skip_serializing_if = "Option::is_none")]
     fill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    size: Option<f64>,
+    stroke: Option<String>,
+    #[serde(rename = "strokeWidth", skip_serializing_if = "Option::is_none")]
+    pub(super) stroke_width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) size: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     bold: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -260,6 +264,8 @@ impl Object {
                         })
                         && r.casing.as_deref().is_none_or(valid_casing)
                         && r.fill.as_deref().is_none_or(valid_color)
+                        && r.stroke.as_deref().is_none_or(valid_color)
+                        && r.stroke_width.is_none_or(|n| (0.0..=100.0).contains(&n))
                         && r.size.is_none_or(|n| (1.0..=1024.0).contains(&n))
                 })
                     && t.runs.windows(2).all(|w| w[0].end <= w[1].start)
@@ -429,7 +435,8 @@ mod tests {
             "width":240,"height":50,"content":{"kind":"text","text":"Hello"}});
         let style = json!({"background":"#A0EEC080","fill":"#0D1821","stroke":"#00000000","strokeWidth":2.0,
             "typography":{"font":"Times New Roman","face":"boldItalic","size":80.0,"lineHeight":110.0,
-            "align":"center","vertical":"bottom","casing":"uppercase"}});
+            "align":"center","vertical":"bottom","casing":"uppercase",
+            "runs":[{"start":0,"end":2,"stroke":"#B9314F","strokeWidth":0.0}]}});
         let change = json!({"type":"setStyle","styles":{"a":style}});
         for value in [add, change.clone()] {
             let edit = serde_json::from_value(value).unwrap();
@@ -443,6 +450,8 @@ mod tests {
             ("/background", json!("#1234567Z")),
             ("/fill", json!("#zzzzzz")),
             ("/strokeWidth", json!(-1)),
+            ("/typography/runs/0/stroke", json!("oops")),
+            ("/typography/runs/0/strokeWidth", json!(101)),
             ("/typography/size", json!(0)),
             ("/typography/align", json!("bad")),
             ("/typography", json!(null)),

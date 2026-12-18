@@ -1,7 +1,8 @@
+import { pdfPaint } from "./pdf-graphics";
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPolygon } from "./pdf-clip";
 import { pathData, fitPath, type Knot } from "../path";
-import { defaultPath, transparent } from "../style";
+import { defaultPath } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
 type Subpath = { nodes: Knot[]; closed: boolean; rectangle?: "aligned" | "rotated" };
@@ -85,27 +86,13 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
   return paintContours(items, paths, state, op);
 }
 
-function paintAlpha(color: string, alpha: number) {
-  if (alpha === 1 || color === transparent) return color;
-  return color.slice(0,7) + Math.round(Math.max(0,Math.min(1,alpha))*255).toString(16).padStart(2,"0");
-}
-
 async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
   const fill = op !== OPS.stroke && op !== OPS.closeStroke;
   const stroke = op !== OPS.fill && op !== OPS.eoFill;
-  const t = state.transform;
-  const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
   const evenOdd = op === OPS.eoFill || op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
   const cap = (["flat", "round", "square"] as const)[state.cap];
-  // A combined PDF paint can have independent fill and stroke opacities.
-  const separate = fill && stroke && state.alpha !== state.strokeAlpha;
-  const style = {
-    ...defaultPath,
-    fill: fill ? paintAlpha(state.fill,separate ? state.alpha : 1) : transparent,
-    stroke: paintAlpha(state.stroke,separate ? state.strokeAlpha : 1),
-    strokeWidth: stroke ? Math.min(100, (state.width || 1) * scale) : 0,
-  };
-  const opacity = separate ? 1 : fill ? state.alpha : state.strokeAlpha;
+  const { style: paint, opacity } = pdfPaint(state, fill, stroke);
+  const style = { ...defaultPath, ...paint };
   const clips = fill && !stroke ? state.clips ?? [] : [];
   const original = paths;
   let intersect = evenOdd && paths.length > 1;

@@ -105,7 +105,8 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
         const { fill, stroke, typography } = item.style;
         item.style = { ...item.style, fill: rotateHue(fill, turn), stroke: rotateHue(stroke, turn) };
         if (typography?.runs) item.style.typography = { ...typography, runs: typography.runs.map(run =>
-          run.fill ? { ...run, fill: rotateHue(run.fill, turn) } : run) };
+          ({ ...run, ...(run.fill && { fill: rotateHue(run.fill, turn) }),
+            ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
       if (_timing?.temporaryOpacity !== undefined && p > 0 && p < 1) {
         item.opacity = (start.opacity ?? 1) * _timing.temporaryOpacity;

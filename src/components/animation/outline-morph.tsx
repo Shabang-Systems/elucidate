@@ -38,12 +38,12 @@ export function OutlineMorph({ from, to, progress: t, morph, left, right }: Prop
       return { spans: matchContours(x, y, pins), closed: x.closed && y.closed };
     });
   }, [key]);
-  const a = paint(from), b = paint(to);
+  const a = runPaint(paint(from), left?.offset), b = runPaint(paint(to), right?.offset);
   const blend = (x: string, y: string) => x === y ? x : `color-mix(in oklab, ${x}, ${y} ${100 * t}%)`;
   const d = plan.map(({ spans, closed }) => contourPath(spans, t, closed)).join("");
   return <path d={d} fillRule="evenodd" strokeLinejoin="round" strokeLinecap="round"
-    fill={blend(from.content?.kind === "path" && !from.content.closed ? "transparent" : runPaint(a,left?.offset).fill,
-      to.content?.kind === "path" && !to.content.closed ? "transparent" : runPaint(b,right?.offset).fill)}
+    fill={blend(from.content?.kind === "path" && !from.content.closed ? "transparent" : a.fill,
+      to.content?.kind === "path" && !to.content.closed ? "transparent" : b.fill)}
     strokeWidth={mix(a.strokeWidth, b.strokeWidth, t)} stroke={blend(a.stroke, b.stroke)}
     opacity={mix(left?.opacity ?? 1, right?.opacity ?? 1, t)} />;
 }

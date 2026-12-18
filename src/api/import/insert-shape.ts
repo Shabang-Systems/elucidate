@@ -88,9 +88,11 @@ export function shapePlan(item: Layer, scale: number) {
   change.weight = 0;
   change.text = content.text;
   change.lettering = { scale: scale / sy, fill: color(style.fill),
-    outline: style.strokeWidth ? { color: color(style.stroke), width: style.strokeWidth } : undefined,
+    outline: { color: color(style.stroke), width: style.strokeWidth },
     type: { ...type,
-      runs: type.runs?.map(run => run.fill ? { ...run, fill: color(run.fill) } : run) } };
+      runs: type.runs?.map(run => ({ ...run,
+        fill: run.fill && color(run.fill), stroke: run.stroke && color(run.stroke),
+      })) } };
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 

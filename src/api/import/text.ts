@@ -16,10 +16,14 @@ const attr = (list: (Element|undefined)[], key:string) => list.find(n => n?.hasA
 function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette, fallback: string, fontScale: number) {
   const points = Number(attr(nodes, "sz") ?? 1800) / 100;
   const cap = attr(nodes, "cap");
+  const outline = nodes.map(node => child(node, "ln")).find(Boolean);
+  const outlined = outline && !child(outline, "noFill");
   const casing: Typography["casing"] = cap === "all" ? "uppercase" : cap === "small" ? "small-caps" : "normal";
   const fitted = fontScale === 1 ? points : Math.round(points * fontScale);
   return {
     casing,
+    stroke: outlined ? palette.paint(outline, defaultText.stroke) : defaultText.stroke,
+    strokeWidth: outlined ? Math.max(0, Math.min(100, num(outline, "w", 12700) * scale)) : 0,
     size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
     fill: palette.paint(nodes.find(r => child(r, "solidFill") || child(r, "noFill") || child(r, "hlinkClick")), fallback),
     bold: ["1","true","on"].includes(attr(nodes, "b") ?? ""),
@@ -55,7 +59,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const ink = cellStyles.reduceRight<string>((value, style) => palette.paint(style, value), palette.paint(first(theme,"dk1"),"#000000"));
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
-  const { size, fill, bold, italic, underline, strikethrough } = base;
+  const { size, fill, stroke, strokeWidth, bold, italic, underline, strikethrough } = base;
   const font = readFont(runs, theme, palette);
   const substituteFont = renderedFont(font);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
@@ -140,11 +144,6 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const automatic = font === substituteFont ? "auto" : "fallback";
   const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale,
     wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
-  const style = { ...defaultText, fill, typography: type };
-  const outline = runs.map(run => child(run, "ln")).find(Boolean);
-  if (outline && !child(outline, "noFill")) {
-    style.stroke = palette.paint(outline, defaultText.stroke);
-    style.strokeWidth = Math.max(0, Math.min(100, num(outline, "w", 12700) * scale));
-  }
+  const style = { ...defaultText, fill, stroke, strokeWidth, typography: type };
   return { ...bounds, content: { kind: "text", text }, style };
 }

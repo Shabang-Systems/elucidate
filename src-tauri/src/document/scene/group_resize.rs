@@ -92,6 +92,10 @@ impl Scene {
                 style.stroke_width = (style.stroke_width * sx).min(100.);
                 if let Some(t) = &mut style.typography {
                     t.size = (t.size * sx).clamp(1., 1024.);
+                    for run in &mut t.runs {
+                        run.size = run.size.map(|n| (n * sx).clamp(1., 1024.));
+                        run.stroke_width = run.stroke_width.map(|n| (n * sx).min(100.));
+                    }
                     t.bullet_gap = t.bullet_gap.map(|v| (v * sx).min(1024.));
                 }
                 if *style == default {

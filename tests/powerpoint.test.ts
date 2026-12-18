@@ -2113,7 +2113,7 @@ test("a scaled hollow label outlines each native run without outlining the box",
     x:0, y:0, width:400, height:200, parent:"slide", stretch:[2,2], opacity:.5,
     content:{kind:"text",text:"abc"},
     style:{...defaultCircle, fill:"#00000000", stroke:"#B9314F", strokeWidth:3,
-      typography:{...defaultType, runs:[{start:1,end:2,bold:true}]}},
+      typography:{...defaultType, runs:[{start:1,end:2,bold:true,stroke:"#3E7CB1",strokeWidth:1}]}},
   }, .01);
   expect(plan?.change).toMatchObject({weight:0, stroke:"#00000000"});
   const run = node("r", {}, node("t"));
@@ -2122,10 +2122,10 @@ test("a scaled hollow label outlines each native run without outlining the box",
   run.remove = () => { paragraph.removeChild(run); };
   expect(writeLine(paragraph,"abc",0,plan?.change.lettering)).toBe(true);
   const lines = Array.from(paragraph.getElementsByTagNameNS("*","ln"));
-  expect(lines.map(line => line.getAttribute("w"))).toEqual(["600","600","600"]);
+  expect(lines.map(line => line.getAttribute("w"))).toEqual(["600","200","600"]);
   expect(paragraph.getElementsByTagNameNS("*","noFill")).toHaveLength(3);
-  for (const line of lines) {
-    expect(line.getElementsByTagNameNS("*","srgbClr")[0].getAttribute("val")).toBe("B9314F");
+  for (const [i, line] of lines.entries()) {
+    expect(line.getElementsByTagNameNS("*","srgbClr")[0].getAttribute("val")).toBe(i === 1 ? "3E7CB1" : "B9314F");
     expect(line.getElementsByTagNameNS("*","alpha")[0].getAttribute("val")).toBe("50196");
   }
 });

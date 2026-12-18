@@ -20,7 +20,11 @@ function HexField({ mixed, label: hex, value, onChange }: ColorProps) {
       onFocus={event => event.target.select()} onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
         if (event.key === "Escape") event.currentTarget.value = "";
-        if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+        if (event.key === "Enter" || event.key === "Escape") {
+          // Committing can return focus to selected text during this keydown.
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
       }}
       onBlur={event => {
         if (draft === null) return;

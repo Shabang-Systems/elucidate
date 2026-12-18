@@ -3,7 +3,10 @@ import { replaceRuns, runType, selectionType, textParts, type Marks } from "../a
 import type { TextRun, Typography } from "../api/style";
 import { renderRuns } from "./text-metrics";
 
-export type InlineFormat = TextFormat | { casing: Typography["casing"] };
+export type TextPaint = Pick<Marks, "fill" | "stroke" | "strokeWidth">;
+export type PaintRange = { id: string; start: number; end: number; parts: TextRun[] };
+export type InlineFormat = TextFormat | { casing: Typography["casing"] } |
+  { range: PaintRange; paint: TextPaint; preview: boolean };
 
 export function formatSelection(id: string, format: InlineFormat) {
   const field = document.querySelector<HTMLElement>(`[contenteditable=true][data-object="${CSS.escape(id)}"]`);
@@ -62,9 +65,23 @@ export class InlineDraft {
     if (start !== end || start !== this.typing?.offset) this.typing = undefined;
     const detail = start === end ? runType(type, this.marks(start)) : selectionType(type, this.runs, start, end);
     document.dispatchEvent(new CustomEvent("elucidate:text-format", { detail }));
+    field.dispatchEvent(new CustomEvent("elucidate:text-paint", { bubbles: true,
+      detail: { id: field.dataset.object, start, end, parts: textParts(this.runs, start, end) } }));
   }
 
   format(field: HTMLElement, type: Typography, command: InlineFormat) {
+    // A color or width input can own focus while the draft keeps its selection.
+    if (typeof command !== "string" && "range" in command) {
+      const { start, end } = command.range;
+      if (end > this.text.length || start >= end) return false;
+      const parts = textParts(this.runs, start, end).map(part => ({ ...part, ...command.paint }));
+      const runs = replaceRuns(this.runs, start, end, end - start, parts);
+      if (!command.preview) this.runs = runs;
+      renderRuns(field, this.text, { ...type, runs });
+      if (!command.preview || field === document.activeElement) writeSelection(field, start, end);
+      if (!command.preview) this.announce(field, type);
+      return !command.preview;
+    }
     const range = readSelection(field);
     if (!range) return false;
     const { start, end } = range;

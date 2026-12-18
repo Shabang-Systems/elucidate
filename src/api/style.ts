@@ -8,6 +8,8 @@ export type TextRun = {
   font?: string;
   casing?: Typography["casing"];
   fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
   size?: number;
   bold?: boolean;
   italic?: boolean;

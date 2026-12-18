@@ -76,7 +76,8 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
           !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing, bullet, bulletGap })) return false;
       change.text = content.text;
       change.lettering = { fill, type, scale, previous: saved.typography };
-      if (stroke !== saved.stroke || strokeWidth !== saved.strokeWidth) {
+      if (stroke !== saved.stroke || strokeWidth !== saved.strokeWidth ||
+          [type, saved.typography].some(t => t.runs?.some(run => run.stroke || run.strokeWidth !== undefined))) {
         change.lettering.outline = { color: stroke, width: strokeWidth };
       }
     } else {

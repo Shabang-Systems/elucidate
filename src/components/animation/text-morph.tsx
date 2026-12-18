@@ -16,10 +16,10 @@ type Props = { leftText: string; rightText: string; from: Item; to: Item; morph:
 function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: number }) {
   const style = paint(item);
   // Match the settled HTML text's line box and pixel rounding at fractional zoom.
-  const { type, fill } = runPaint(style,run.offset);
+  const ink = runPaint(style,run.offset);
   return <foreignObject x={run.marker === "end" ? run.x - run.width : run.x} y={run.y}
     width={run.width} height={run.height} overflow="visible">
-    <div className="whitespace-pre" style={{ ...textLayout(type), ...textPaint({ ...style, fill }, opacity * run.opacity),
+    <div className="whitespace-pre" style={{ ...textLayout(ink.type), ...textPaint(ink, opacity * run.opacity),
       paddingLeft: 0, textAlign: run.marker === "end" ? "right" : "left" }}>{run.text}</div>
   </foreignObject>;
 }

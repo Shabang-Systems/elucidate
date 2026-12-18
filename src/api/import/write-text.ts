@@ -64,7 +64,8 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         props.setAttribute("sz", String(Math.round((part.size ?? type.size) / (127 * scale))));
         if (format.outline) {
           const line = property(props, "ln", []);
-          const { width, color } = format.outline;
+          const width = part.strokeWidth ?? format.outline.width;
+          const color = part.stroke ?? format.outline.color;
           line.setAttribute("w", String(Math.round(width / scale)));
           writeFill(line, width ? color : transparent);
         }
