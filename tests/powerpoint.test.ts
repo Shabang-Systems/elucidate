@@ -1102,14 +1102,17 @@ test("Fly In and Fly Out use slide edges and native coordinate expressions in al
   }
 });
 
-test("a flying group shares its outside edge and has a single native target", () => {
+test.each([
+  {flight:2}, {filter:"wipe(left)"}, {filter:"blinds(horizontal)"}, {filter:"wheel(4)"}, {filter:"box(out)"},
+  {filter:"wipe(right)", show:false},
+])("a group shares bounds and a single native target for %j", motion => {
   const data = structuredClone(emptyAnimation);
   const source = page("s", ["a","b"]);
   const items = source.sheet.items;
   items[1].x = 400;
   items.forEach(item => item.groups = ["parent","g"]);
   const root = node("sld");
-  writeBuilds(root, [{automatic:false, delay:0, effects:[{target:"group", show:true, flight:2, period:1000}]}],
+  writeBuilds(root, [{automatic:false, delay:0, effects:[{target:"group", show:true, ...motion, period:1000}]}],
     new Map([["group", 7]]));
   source.drawing.targets.set("7", items);
   builds(data, source, root);
@@ -1128,7 +1131,10 @@ test("a flying group shares its outside edge and has a single native target", ()
     writeBuilds(rebuilt, steps, ids);
     const shapes = Array.from(rebuilt.getElementsByTagNameNS("*","spTgt"), shape => shape.getAttribute("spid"));
     expect([...new Set(shapes)]).toEqual(grouped ? ["1"] : ["2","3"]);
-    expect(shapes.length).toBe(grouped ? 3 : 6);
+    if (motion.filter) {
+      const masks = Array.from(rebuilt.getElementsByTagNameNS("*","animEffect"), el => el.getAttribute("filter"));
+      expect(masks).toEqual(Array(grouped ? 1 : 2).fill(motion.filter));
+    } else expect(shapes.length).toBe(grouped ? 3 : 6);
   }
   changes.b.timing = {ease:"linear",duration:.7};
   expect(effectGroups(members, changes, "flight").size).toBe(0);

@@ -8,9 +8,9 @@ import { SceneObject, type SceneObjectProps } from "../scene-object";
 import { Appearance } from "./appearance";
 import { ObjectMorph } from "./object-morph";
 
-type Props = SceneObjectProps & { page?: Box; flightBox?: Box; from?: Item; to?: Item; transition?: SceneTransition; morph?: Morph };
+type Props = SceneObjectProps & { page?: Box; flightBox?: Box; groupMasked?: boolean; from?: Item; to?: Item; transition?: SceneTransition; morph?: Morph };
 
-export function ScenePose({ from, to, transition, morph, page, flightBox, ...props }: Props) {
+export function ScenePose({ from, to, transition, morph, page, flightBox, groupMasked, ...props }: Props) {
   const { item, zoom } = props;
   const { id, x, y, width, height } = item;
   const object = <SceneObject {...props} />;
@@ -54,7 +54,7 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, ...pro
       const body = endpoint.content?.kind === "text" && item.content?.kind === "text" ?
         <SceneObject {...props} item={{ ...item, content:endpoint.content }} /> : object;
       return <Appearance item={item} effect={effect} exiting={!entering} page={page} bounds={flightBox}
-        progress={entering ? progress : 1 - progress}>{body}</Appearance>;
+        progress={groupMasked ? 1 : entering ? progress : 1 - progress}>{body}</Appearance>;
     }
     if (from.show !== false && item.content?.kind === "text" && change?.paragraphs &&
         progress > 0 && progress < 1 && [change.appear, change.disappear].some(effect =>

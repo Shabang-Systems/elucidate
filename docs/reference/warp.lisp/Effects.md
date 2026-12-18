@@ -6,6 +6,8 @@ Choose a visibility destination with `:show`. Set `:appear` for an entrance or `
 (:show t :appear "flyLeft" :timing (:duration 0.5 :ease "ease-out"))
 ```
 
+When every member of a group has the same visibility change, reveal effect and timing, the effect spans the group bounds. For example, a `wipe` crosses the whole group once, including rotated artwork. Different offsets or durations give members independent reveals. Paragraph builds keep their own bounds.
+
 Effect strings are case-sensitive. The editor exposes these values.
 
 | Family | Values |

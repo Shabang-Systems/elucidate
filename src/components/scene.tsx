@@ -1,3 +1,5 @@
+import { revealMask } from "../api/cels/flight";
+import { Appearance } from "./animation/appearance";
 import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
 import { linkProgress } from "../api/cels/timing";
@@ -108,6 +110,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
   // A label and backing imported from one shape share a single alpha mask.
   // Keep nonadjacent runs separate so unrelated layers retain their z-order.
   const composites: { group: string; start: number; end: number; opacity: number }[] = [];
+  const reveals: { item: Item; start: number; end: number; effect: string; progress: number; exiting: boolean }[] = [];
   const layer = items.map((item, index) => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
@@ -126,6 +129,23 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       if (fade) item = fade;
       const group = transition?.emphasisGroups?.get(id)?.id;
       const timing = transition?.timings?.get(id);
+      const bounds = transition?.flights?.get(id);
+      const change = bounds && transition?.changes[id];
+      const exiting = from?.show !== false;
+      const effect = exiting ? change?.disappear : change?.appear;
+      const target = timing?.autoReverse ? change?.show ?? to?.show : to?.show;
+      let groupMasked = false;
+      if (bounds && transition && from && to && !morph && effect && revealMask(effect) && exiting === (target === false)) {
+        const p = linkProgress(timing, transition.progress, transition.duration);
+        if (p > 0 && p < 1) {
+          // Sweep across the painted group, outside individual rotations.
+          groupMasked = true;
+          const last = reveals[reveals.length-1];
+          if (last?.item.id === bounds.id && last.end === index) last.end++;
+          else reveals.push({ item: { ...bounds, kind: "object" }, start: index, end: index+1,
+            effect, progress: exiting ? 1-p : p, exiting });
+        }
+      }
       if (transition && group && timing?.temporaryOpacity !== undefined) {
         const p = linkProgress(timing, transition.progress, transition.duration);
         if (p > 0 && p < 1) {
@@ -148,7 +168,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
         <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ArtworkPose item={item} flightBox={transition?.flights?.get(id)} page={after.get(item.parent ?? "")} from={from} to={to}
+        <ArtworkPose item={item} flightBox={bounds} groupMasked={groupMasked} page={after.get(item.parent ?? "")} from={from} to={to}
           zoom={zoom && item.content?.kind !== "path" ? 1 : zoom} interactive={interactive} ghost={ghost} morph={morph} transition={fade ? undefined : transition} />
         </g>
       </g>);
@@ -174,10 +194,15 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       </g>
     );
   });
-  for (const run of [...isolationRuns(items, pdf), ...composites]) {
+  for (const run of [...isolationRuns(items, pdf), ...composites, ...reveals].sort((a,b) => (a.end-a.start) - (b.end-b.start))) {
     const { start, end } = run;
     const children = layer.slice(start, end);
     layer.fill(null, start, end);
+    if ("effect" in run) {
+      layer[start] = <Appearance key={run.item.id+start} item={run.item} effect={run.effect}
+        progress={run.progress} exiting={run.exiting}>{children}</Appearance>;
+      continue;
+    }
     layer[start] = "opacity" in run
       ? <g key={run.group+start} opacity={run.opacity}>{children}</g>
       : <g key={"isolate-" + items[start].id} opacity={run.group.opacity}

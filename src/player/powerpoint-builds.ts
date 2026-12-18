@@ -139,7 +139,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       } else if (show !== undefined) {
         const effect = visibilityEffect(track, show, change, timing);
         if (!effect) return;
-        if (effect.flight || effect.zoom || effect.preset) effect.group = flights.get(target)?.id;
+        if (effect.flight || effect.zoom || effect.preset || effect.filter) effect.group = flights.get(target)?.id;
         effects.push(effect);
       } else return;
     }

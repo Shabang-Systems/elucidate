@@ -11,7 +11,7 @@
 5. Press <kbd>→</kbd> again, hover where the label was and click its hollow dot to show it. Click the short line between **1** and **2** on the timeline. Choose **Automatic** and a delay of 0 for a reveal after the move, or **On click** to wait for the presenter.
 6. Return to **0** and press <kbd>Space</kbd> to preview. Drag along a timeline interval to inspect intermediate positions. Double-click an interval to split it at the position you clicked.
 
-To soften an instant reveal, click the object’s transition line on the canvas and choose **Fade** under **Appear**. A cut with no visible duration starts at 0.6 seconds with **Linear** easing. Use **Disappear** for an exit. Group members with identical changes follow the same choice. Enter the group first to edit a single member.
+To soften an instant reveal, click the object’s transition line on the canvas and choose **Fade** under **Appear**. A cut with no visible duration starts at 0.6 seconds with **Linear** easing. Use **Disappear** for an exit. Group members with identical changes follow the same choice. Choose **Wipe from left** to reveal the group in one sweep. Enter the group first to edit a single member.
 
 Edits carry forward until another keyframe changes the same property. A blank keyframe keeps the previous pose until the next advance. To stagger two changes, put the second on a later keyframe. To change how long each takes, edit its own link.
 

@@ -17,6 +17,14 @@ export function flightOffset({ x, y }: Point, page: Box, box: Box) {
   };
 }
 
+export function revealMask(effect?: string) {
+  if (!effect) return;
+  if (effect === "blindsHorizontal" || effect === "blindsVertical") return "blinds";
+  if (/^(dissolve|randomBars|strips|wheel[12348]$|wedge)/.test(effect)) return "pattern";
+  if (/^(split|box|circle|diamond|checker|plus)/.test(effect)) return "shape";
+  if (effect.startsWith("wipe")) return "wipe";
+}
+
 export type FlightLayer = Member & { id: string; groups?: string[] };
 
 // Members can share an emphasis while moving independently, or travel
@@ -31,7 +39,8 @@ export function effectGroups(items: FlightLayer[], changes: Record<string, Chang
       continue;
     }
     const name = patch.show ? patch.appear : patch.disappear;
-    if (name && (flightEdges[name] || zoomEffects[name] || objectEffects[name])) {
+    const mask = patch.show !== undefined && !patch.unlinked && !patch.paragraphs && revealMask(name);
+    if (name && (mask || flightEdges[name] || zoomEffects[name] || objectEffects[name])) {
       signatures.set(id, [patch.show, name, clock]);
     }
   }

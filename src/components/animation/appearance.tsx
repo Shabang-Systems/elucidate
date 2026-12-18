@@ -1,6 +1,6 @@
 import { objectEffects, objectPose } from "../../api/cels/object-effects";
 import { zoomEffects, zoomPose } from "../../api/cels/zoom";
-import { flightEdges, flightOffset } from "../../api/cels/flight";
+import { flightEdges, flightOffset, revealMask } from "../../api/cels/flight";
 import type { Box } from "../../api/scene";
 import { PatternMask } from "./pattern-mask";
 import { RevealMask } from "./reveal-mask";
@@ -22,6 +22,7 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
   let transform = `rotate(${rotation} ${item.x+item.width/2} ${item.y+item.height/2})`;
   let alpha = opacity;
   if (t === 1) return <g opacity={opacity} transform={transform}>{children}</g>;
+  const reveal = revealMask(effect);
   const edge = effect && flightEdges[effect];
   if (effect && objectEffects[effect]) {
     const preset = objectEffects[effect];
@@ -47,7 +48,7 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
     children = <path transform={`translate(${path.x} ${path.y})`} d={path.d} pathLength={1} strokeDasharray={`${t} 1`}
       stroke={temporary ? style.fill : style.stroke} strokeWidth={temporary ? 2 * (1 - fill) : style.strokeWidth}
       strokeLinejoin="round" fill={style.fill} fillRule="evenodd" fillOpacity={fill} pointerEvents="none" />;
-  } else if (effect === "blindsHorizontal" || effect === "blindsVertical") {
+  } else if (reveal === "blinds") {
     // PowerPoint reveals six equal strips, each from its own top or left edge.
     const vertical = effect === "blindsVertical";
     children = <>
@@ -58,17 +59,17 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
       </clipPath></defs>
       <g clipPath={`url(#${mask})`}>{children}</g>
     </>;
-  } else if (effect && /^(dissolve|randomBars|strips|wheel[12348]$|wedge)/.test(effect)) {
+  } else if (effect && reveal === "pattern") {
     children = <>
       <defs><PatternMask id={mask} effect={effect} exiting={exiting} progress={t} box={bounds} /></defs>
       <g mask={`url(#${mask})`}>{children}</g>
     </>;
-  } else if (effect && /^(split|box|circle|diamond|checker|plus)/.test(effect)) {
+  } else if (effect && reveal === "shape") {
     children = <>
       <defs><RevealMask id={mask} effect={effect} exiting={exiting} progress={t} box={bounds} /></defs>
       <g mask={`url(#${mask})`}>{children}</g>
     </>;
-  } else if (effect?.startsWith("wipe")) {
+  } else if (reveal === "wipe") {
     // The soft edge travels fully outside the object at either endpoint.
     const vertical = effect === "wipeTop" || effect === "wipeBottom";
     const reverse = effect === "wipeBottom" || effect === "wipeRight";
