@@ -92,8 +92,19 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   } : undefined;
   const focus = useShortcutScope("canvas");
   const target = useRef<HTMLDivElement>(null);
-  const hiddenHover = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(hiddenHover.current), [owner, index, showControls, link, placing]);
+  const pendingDot = useRef<{ id: string; timer: number } | undefined>(undefined);
+  const cancelDot = useCallback(() => {
+    window.clearTimeout(pendingDot.current?.timer);
+    pendingDot.current = undefined;
+  }, []);
+  const deferDot = (id: string) => {
+    cancelDot();
+    pendingDot.current = { id, timer: window.setTimeout(() => {
+      pendingDot.current = undefined;
+      dispatch(setDesk({ visibilityTarget: id }));
+    }, 120) };
+  };
+  useEffect(() => cancelDot, [cancelDot, owner, index, showControls, link, placing]);
 
   const cancelled = useRef(false);
   const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
@@ -208,20 +219,30 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           if (id && content && (content.kind === "html" || content.kind === "math")) editSource({id,...content});
           if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
         }}
-        onPointerOver={({ target, buttons }) => {
+        onPointerDownCapture={cancelDot}
+        onPointerOver={({ target, currentTarget, buttons, clientX, clientY }) => {
+          cancelDot();
           if (link || pan || placing || buttons) return;
           if (!(target instanceof Element)) return;
           const id = target.closest("[data-object]")?.getAttribute("data-object") ?? null;
-          if (showControls && id && id !== store.getState().studio.visibilityTarget)
-            dispatch(setDesk({ visibilityTarget: id }));
+          const candidate = id ?? target.getAttribute("data-hidden-target");
+          if (showControls && candidate && candidate !== store.getState().studio.visibilityTarget) {
+            // The route to the dot can cross neighboring artwork in a tight stack.
+            const dot = currentTarget.querySelector("[data-show]")?.getBoundingClientRect();
+            const nearby = dot && Math.hypot(clientX - dot.x - dot.width / 2, clientY - dot.y - dot.height / 2) < 48;
+            if (!id || nearby) deferDot(candidate);
+            else dispatch(setDesk({ visibilityTarget: candidate }));
+          }
           if (id !== hovered) dispatch(hoverObject(id));
         }}
         onPointerMove={event => {
+          if (pendingDot.current && !event.buttons) deferDot(pendingDot.current.id);
           if (!pan && tool === "pen" && !event.buttons && drawing.draft.length)
             drawing.setCursor({ x: (event.clientX - x) / zoom, y: (event.clientY - y) / zoom });
           if (stamping && !event.buttons) hover(event.clientX, event.clientY, event[SHORTCUTS.components.canvas.bypassSnap]);
         }}
         onPointerLeave={() => {
+          cancelDot();
           dispatch(hoverObject(null));
           if (stamping) clear();
           drawing.setCursor(null);
@@ -240,14 +261,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
               {showControls && !link && items.map(item => item.show === false && item.parent === slide && hidden.has(item.id) &&
                 <rect key={item.id} data-hidden-target={item.id} x={item.x} y={item.y} width={item.width} height={item.height}
                   transform={item.rotation ? `rotate(${item.rotation} ${item.x + item.width/2} ${item.y + item.height/2})` : undefined}
-                  fill="transparent" pointerEvents="all"
-                  onPointerLeave={() => window.clearTimeout(hiddenHover.current)}
-                  onPointerMove={event => {
-                    // Crossing an invisible box on the way to a dot should not move it.
-                    window.clearTimeout(hiddenHover.current);
-                    if (placing || event.buttons || item.id === store.getState().studio.visibilityTarget) return;
-                    hiddenHover.current = window.setTimeout(() => dispatch(setDesk({ visibilityTarget: item.id })), 100);
-                  }}/>)}
+                  fill="transparent" pointerEvents="all"/>)}
               <Ghosts items={items} destination={sheets.current} before={sheets.before} earlier={sheets.earlier} slide={slide} zoom={zoom} ghosts={ghosts && !previewing}
                 index={sheets.displayedIndex ?? index}>
                 <Scene items={items.filter(item => item.kind === "object")} zoom={zoom}
