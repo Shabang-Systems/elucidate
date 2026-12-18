@@ -1,26 +1,11 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { fontSources } from "../api/media/document-fonts";
-import { dataUrl, imageSources, readAsset } from "../api/media/assets";
+import { packMedia } from "../api/media/package";
 import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 
 async function playerHtml(scene: Scene, file?: string) {
-  const { library, alignment, ...deck } = scene;
-  const sources = imageSources(deck);
-  for (const src of fontSources(deck.objects, deck.animation)) sources.add(src);
-  const previews = new Set<string>();
-  for (const { content } of Object.values(deck.objects)) {
-    if (content.kind === "math" && content.artwork) previews.add(content.artwork.src);
-  }
-  const assets: Record<string, string> = {};
-  for (const src of sources) {
-    assets[src] = await dataUrl(await readAsset(src));
-  }
-  for (const src of previews) {
-    if (sources.has(src)) continue;
-    const blob = await readAsset(src).catch(() => null);
-    if (blob) assets[src] = await dataUrl(blob);
-  }
+  const { library, alignment, ...content } = scene;
+  const { scene: deck, assets } = await packMedia(content);
   const { js, css } = await import("virtual:player");
   const json = JSON.stringify({ deck, assets, file }).replace(/</g, "\\u003c");
   const html = `<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">

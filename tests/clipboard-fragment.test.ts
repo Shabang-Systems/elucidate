@@ -105,3 +105,20 @@ test("a repeated paste on the same slide is visibly offset", () => {
   const a = scene.objects[first.ids[0]];
   expect(next.fragment.objects[next.ids[0]]).toMatchObject({parent:"two",x:a.x+24,y:a.y+24});
 });
+
+test("a missing equation preview travels as editable LaTeX without changing the source", async () => {
+  const { encodeSelection, decodeSelection } = await import("../src/api/clipboard/package");
+  const scene = deck();
+  const source = String.raw`\frac{x}{2}`;
+  const artwork = { src: "assets/missing.png", stamp: 17, x: 0, y: 0, width: 1, height: 1 };
+  for (const id of ["child", "b"]) scene.objects[id].content = { kind: "math", source, artwork };
+  const before = structuredClone(scene);
+  const pasted = await decodeSelection(await encodeSelection(scene));
+  expect(scene).toEqual(before);
+  for (const id of ["child", "b"]) expect(pasted.objects[id].content).toEqual({ kind: "math", source });
+  expect(pasted.animation).toEqual(scene.animation);
+
+  // A required picture can refer to the exact same file as a preview.
+  scene.objects.b.content = { kind: "image", src: artwork.src };
+  await expect(encodeSelection(scene)).rejects.toThrow();
+});

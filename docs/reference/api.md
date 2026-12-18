@@ -37,10 +37,12 @@ A desktop selection contains a JSON envelope with three fields.
 | Key | Value |
 | --- | --- |
 | `version` | Integer 1 |
-| `files` | Object containing four UTF-8 strings keyed by `slides.org`, `layout.lisp`, `warp.lisp` and `constraints.lisp` |
+| `files` | Object containing four UTF-8 strings keyed by `slides.org`, `layout.lisp`, `warp.lisp` and `constraints.lisp`, with an additional `notes.org` when slides have presenter notes |
 | `assets` | Object mapping referenced relative paths to base64 data URLs for images and PDFs |
 
 The fragment omits templates, playheads, history and playback start and end pins. A detached root uses world coordinates. A copied frame includes its children. Only complete groups and relationships inside the selection can travel with it. A link between two copied slides can survive the transfer. A link to an omitted slide is discarded.
+
+Clipboard fragments and HTML exports include pictures used only in later keyframes and PDFs supplying embedded fonts. If an optional equation preview is missing, the copy keeps the editable LaTeX and renders it locally. A missing file required by an image or PDF still stops the operation.
 
 Each paste assigns fresh IDs and places the selection around the destination point. Existing artwork keeps its identity. Media paths are updated for the destination deck. A plain text mention of a filename stays literal.
 
