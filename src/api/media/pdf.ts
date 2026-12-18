@@ -69,7 +69,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
   // Match page-level text paints to the original content stream. Nested
   // forms have their own streams and invisible paints still occupy a slot.
   let formDepth = 0;
-  const textPaints: ({ index: number; inverse: DOMMatrix } | null)[] = [];
+  const textPaints: ({ index: number; inverse: DOMMatrix; em: number; rise: number } | null)[] = [];
   for (let i = 0; i < fnArray.length; i++) {
     const op = fnArray[i];
     const start = items.length;
@@ -145,7 +145,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
     else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);
     if (!formDepth && op === OPS.showText) {
       textPaints.push(items.length === start + 1 && state.mode < 4 && !state.font.vertical
-        ? { index: start, inverse: state.transform.multiply(state.line).inverse() } : null);
+        ? { index: start, inverse: state.transform.multiply(state.line).inverse(), em: state.size * state.scale, rise: state.rise } : null);
     }
     for (let j = start; j < items.length; j++) {
       paintComposite(state, items[j], masks, j, stencil);
