@@ -1,6 +1,6 @@
 # PDF assets
 
-A PDF import can yield many ordinary objects on one page. All extracted objects for the same document refer to the original PDF by relative path in their Org drawers.
+A PDF import can yield many ordinary objects on one page. The source keeps its original bytes and receives a `.pdf` extension even if the browser provides no file type. All extracted objects for the same document refer to the original PDF by relative path in their Org drawers.
 
 ```org
 ** Text

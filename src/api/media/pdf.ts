@@ -203,7 +203,8 @@ async function openPdf(file: Blob, persist: boolean): Promise<Source[]> {
 
 export async function decodePdf(file: File) {
   const opened = await openPdf(file, true);
-  const src = await saveAsset(file);
+  // The PDF parser has verified the contents, even if the file picker omitted the MIME type.
+  const src = await saveAsset(file.type === "application/pdf" ? file : file.slice(0,file.size,"application/pdf"));
   documentMasks.set(src, opened.map(source => source.layout.masks));
   pages.set(src, Promise.resolve(opened));
   return { src, layouts: opened.map(({ layout: { width, height, items } }) => ({ width, height, items })) };
