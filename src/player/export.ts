@@ -1,11 +1,11 @@
+import { showDeck } from "./show-deck";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { packMedia } from "../api/media/package";
 import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 
 async function playerHtml(scene: Scene, file?: string) {
-  const { library, alignment, ...content } = scene;
-  const { scene: deck, assets } = await packMedia(content);
+  const { scene: deck, assets } = await packMedia(scene);
   const { js, css } = await import("virtual:player");
   const { default: muxerLicense } = await import("../../vendor/export/mp4-muxer.LICENSE?raw");
   const { renderFilm } = await import("./frames/render");
@@ -25,7 +25,8 @@ export async function exportDeck(scene: Scene, format: Format, builds = false, f
     if (choice === null) return;
     builds = choice;
   }
-  const bytes = format === "html" ? await playerHtml(scene, file) : await (await import("./pages")).staticExport(scene, format, builds);
+  const show = showDeck(scene);
+  const bytes = format === "html" ? await playerHtml(show, file) : await (await import("./pages")).staticExport(show, format, builds);
   if (isTauri()) return invoke("write_export", bytes);
   const a = document.createElement("a");
   a.download = STRINGS.files.name + "." + format;

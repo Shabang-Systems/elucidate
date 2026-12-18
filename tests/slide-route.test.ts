@@ -1,3 +1,4 @@
+import { showDeck } from "../src/player/show-deck";
 import { pageInsertion } from "../src/api/import/page-field";
 import { pageNumbers, pageField } from "../src/api/page-number";
 import { playbackPose } from "../src/player/pose";
@@ -78,4 +79,44 @@ test("PPTX numbers stay live only when physical page order matches the route", (
     item: { ...item, content: { kind: "text", text: "2" } }, pageNumber: false,
   });
   expect(pageInsertion(changed, "n", visible, 3)).toEqual({ item: visible });
+});
+
+const box = { x:0, y:0, width:100, height:100 };
+const outline = { ...emptyScene, order,
+  slides: Object.fromEntries(order.map(id => [id, {...box, children:[], name:id, notes:id}])) };
+
+test("an isolated Start stays a one-slide show even with a distant pinned End", () => {
+  const source = {...outline, animation:{ ...routes("ab","bc"), start:"d", ends:["c"],
+    sequences: {a:[], d:[]}, endDelays: {c:1}, introduced:{hidden:"a"} },
+    objectOrder:["hidden","shown"], objects:{
+      hidden:{...box, parent:"a",content:{kind:"image" as const,src:"private"}},
+      shown:{...box, parent:"d",content:{kind:"text" as const,text:"3"}},
+    }};
+  const show = showDeck(source);
+  expect(show.order).toEqual(["d"]);
+  expect(Object.keys(show.slides)).toEqual(["d"]);
+  expect(Object.keys(show.objects)).toEqual(["shown"]);
+  expect(show.animation?.slideLinks).toEqual({});
+  expect(show.animation?.sequences).toEqual({d:[]});
+  expect(show.animation?.introduced).toEqual({});
+  expect(show.animation?.endDelays).toEqual({});
+  expect(successors(show, beginning(show))).toEqual([]);
+  expect(source.order).toHaveLength(5);
+});
+
+test("an End stops both implicit outline order and explicit links after its own builds", () => {
+  const frame = {id:"final",name:"",delay:0,automatic:false};
+  for (const graph of [routes(), routes("bc","cd","de")]) {
+    const show = showDeck({...outline, animation:{...graph,start:"b",ends:["c"],sequences:{c:[frame]}}});
+    expect(show.order).toEqual(["b","c"]);
+    expect(successors(show, {owner:"c",index:0})[0].index).toBe(1);
+    expect(successors(show, {owner:"c",index:1})).toEqual([]);
+  }
+});
+
+test("the show includes every reachable branch once and retains links through a loop", () => {
+  const show = showDeck({...outline,animation:{...routes("db","da","bc","ac","cd","ce"),start:"d",ends:["e"]}});
+  expect(show.order).toEqual(["d","a","b","c","e"]);
+  expect(successors(show,beginning(show)).map(c=>c.owner)).toEqual(["a","b"]);
+  expect(show.animation?.slideLinks?.cd.from).toBe("c");
 });

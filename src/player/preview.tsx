@@ -1,8 +1,9 @@
+import { showDeck } from "./show-deck";
 import { buildsLeft } from "./sequence";
 import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, Maximize, Share, SkipBack, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useDeckFonts } from "../api/media/use-deck-fonts";
@@ -23,7 +24,8 @@ import { useShow } from "./use-show";
 const s = STRINGS.player;
 const control = "grid size-8 cursor-pointer place-items-center rounded-md hover:bg-tool-hover disabled:opacity-30 [&>svg]:size-4";
 
-export function Preview({deck, onExit}: {deck: Scene; onExit: () => void}) {
+export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void}) {
+  const deck = useMemo(() => showDeck(source), [source]);
   useDeckFonts();
   const dispatch = useAppDispatch();
   const start = useAppSelector(state => state.workspace.presenting);

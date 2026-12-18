@@ -91,7 +91,7 @@ With **Morph**, visible images that use the same asset on both slides move and r
 
 ### Page order
 
-With no connectors, playback follows the outline from the start. Once a connector exists, the player follows explicit links. An unconnected destination can therefore become unreachable. The page field shows **1** at the start and one more than the shortest number of links to any reachable slide. Two branches can share a page number. A slide without a route from the start has a blank field.
+With no connectors, playback follows the outline from the start. Once a connector exists, the player follows explicit links. A Start slide without an outgoing connection is a one-slide show if there are connections elsewhere. Playback never follows links out of End. Practice, the presenter and exports include only reachable slides. The page field shows **1** at the start and one more than the shortest number of links to any reachable slide. Two branches can share a page number. A slide without a route from the start has a blank field.
 
 ### Branch
 
@@ -103,11 +103,11 @@ At a slide with several exits, **Tab** cycles the next destination in outline or
 
 Press **Cmd+Enter** on macOS, **Ctrl+Enter** on Windows or **F5** to preview the slide with the largest visible area. Press the same shortcut again to save any pending presenter notes and return to the editor. When no slide is visible, preview starts at the start marker. In Animate, preview opens the active slide.
 
-The list on the left follows deck order. Click a thumbnail to jump to its first pose and pause automatic playback. **Previous** takes you back to the cue you left. Use the top-left button to hide or reopen the list.
+The list on the left starts at Start and groups slides by distance from it. Ties follow outline order. Click a thumbnail to jump to its first pose and pause automatic playback. **Previous** takes you back to the cue you left. Use the top-left button to hide or reopen the list.
 
 The dot beside the slide name is red during a delay or transition and green when playback settles. Full screen hides it.
 
-If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. An unconnected slide has no previous cue until you navigate.
+If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. If the opening slide is outside the route, Practice opens at Start.
 
 Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
 

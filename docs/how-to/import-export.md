@@ -58,6 +58,8 @@ Use the export button below the preview to choose HTML, PDF or PPTX. HTML and PP
 | Handout | **Export → PDF…** | Check page count, text and cropping. Each page shows one still state. |
 | Editable presentation | **Export → PPTX…** | Reopen it and test a shape, a text edit and a build. Some effects or layouts require a rendered slide image. |
 
+Check the Start triangle and End square before exporting. HTML, PDF and PPTX include only slides reachable from Start, stopping after End’s last build. With no connectors, the show follows outline order. Once you draw any connector, link each slide you want to include. Leave drafts disconnected. PDF and PPTX list each reachable slide once, in order of distance from Start, with ties in outline order.
+
 In the PDF or PPTX save dialog, choose **Export each keyframe** to put each build on its own page or slide. For a slide with states 0, 1 and 2, that produces three pages. Leave it off for one page per slide. PDF then shows the final state. PPTX can retain supported native builds.
 
 PDF export keeps simple rectangles, circles and closed fill-only paths as vectors and can embed PNG and JPEG images at their original resolution. Cropping can leave the full image in the file. Remove sensitive pixels from the source image before sharing.

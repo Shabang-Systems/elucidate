@@ -6,14 +6,17 @@ import { routeMarkers } from "./slide-route";
 export const pageField = "{{{page}}}";
 
 export const pageNumbers = createSelector(
-  [(deck: Scene) => deck.order, (deck: Scene) => routeMarkers(deck.order, deck.animation).start,
+  [(deck: Scene) => deck.order, (deck: Scene) => routeMarkers(deck.order, deck.animation),
     (deck: Scene) => deck.animation?.slideLinks],
-  (order, start, links) => {
+  (order, {start, ends}, links) => {
     const numbers = new Map<string, number>();
     if (!start) return numbers;
     const edges = Object.values(links ?? {});
     if (!edges.length) {
-      for (const id of order.slice(order.indexOf(start))) numbers.set(id, numbers.size + 1);
+      for (const id of order.slice(order.indexOf(start))) {
+        numbers.set(id, numbers.size + 1);
+        if (ends.includes(id)) break;
+      }
       return numbers;
     }
     const outgoing = new Map<string, string[]>();
@@ -27,6 +30,7 @@ export const pageNumbers = createSelector(
     // Map iteration follows insertion order, giving a breadth-first traversal.
     numbers.set(start, 1);
     for (const [id, number] of numbers) {
+      if (ends.includes(id)) continue;
       for (const to of outgoing.get(id) ?? []) if (!numbers.has(to)) numbers.set(to, number + 1);
     }
     return numbers;
