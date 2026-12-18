@@ -7,7 +7,7 @@ import { legDuration, writeCycles } from "../api/import/write-clock";
 import { motionOffset } from "../api/cels/motion";
 import { growthTargets } from "./powerpoint-growth";
 import type { Growth } from "../api/cels/growth";
-import { flightGroups, type FlightLayer } from "../api/cels/flight";
+import { effectGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
 import { writeMotionPath } from "../api/import/motion";
 import type { Point } from "../api/scene";
@@ -63,7 +63,8 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       tracks.push([id, { rotation, timing: rotationTiming }]);
     }
     const growth = growthTargets(bases, changes, offsets);
-    const flights = flightGroups(objects, changes);
+    const flights = effectGroups(objects, changes, "flight");
+    const emphasis = effectGroups(objects, changes, "emphasis");
     for (const [target, change] of [...Object.entries(changes), ...tracks]) {
       const timing = change.timing?.spin && step.changes[target].rotationTiming ? change.timing : linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
@@ -74,10 +75,10 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       if (timing.hue !== undefined || timing.temporaryOpacity !== undefined || timing.blinks) {
         if (timing.blinks) {
           const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
-          effects.push({ target, period, blinks: timing.blinks });
+          effects.push({ target, period, group: emphasis.get(target)?.id, blinks: timing.blinks });
         } else {
           const paint = timing.hue !== undefined ? { hue: timing.hue } : { temporaryOpacity: timing.temporaryOpacity };
-          effects.push({ ...track, group: flights.get(target)?.id, ...paint });
+          effects.push({ ...track, group: emphasis.get(target)?.id, ...paint });
         }
         if (Object.keys(change).length === 1) continue;
       }
@@ -227,12 +228,16 @@ export function writeBuilds(root: Element, builds: Build[], ids: Map<string, num
       hold.setAttribute("dur", "0");
       continue;
     }
-    const animated = new Set<string>();
+    // Each matching member carries the whole set of group effects.
+    // Emit every effect from the first member and skip its siblings.
+    const representatives = new Map<string, string>();
     for (const [index, effect] of build.effects.entries()) {
       // Interleaved groups may have been flattened to preserve stacking.
       const group = effect.group && ids.has(effect.group) ? effect.group : undefined;
-      if (group && animated.has(group)) continue;
-      if (group) animated.add(group);
+      if (group) {
+        if (!representatives.has(group)) representatives.set(group, effect.target);
+        if (representatives.get(group) !== effect.target) continue;
+      }
       const id = ids.get(group ?? effect.target);
       if (!id) throw new Error("missing_animation_target");
       const clock = parallel(effects, next++, build.delay + Math.round((effect.offset ?? 0) * 1000));

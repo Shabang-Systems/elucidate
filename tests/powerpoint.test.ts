@@ -938,6 +938,16 @@ test("a reflected parent reverses child turns, arrow direction and local rotatio
   }
 });
 
+test("a zero-alpha stroke retains its editable color and weight through a native rebuild", () => {
+  const palette = new Palette(node("theme"), node("master"));
+  const box = {x:0,y:0,width:200,height:100};
+  for (const [stroke, weight] of [["#33333300",8], ["#00000000",8], ["#00000000",0]] as const) {
+    const shape = node("sp", {}, node("spPr", {}, node("prstGeom", {prst:"rect"})));
+    expect(writeShape(shape,{fill:"#3498DB",stroke,weight})).toBe(true);
+    expect(shapeLayers(shape,box,palette,.5)[0].style).toMatchObject({stroke,strokeWidth:weight/2});
+  }
+});
+
 test("Pictures retain their crop and paint when editing round rectangle corners", () => {
   const palette = new Palette(node("theme"), node("master"));
   const box = {x:0,y:0,width:200,height:100};
@@ -1056,7 +1066,7 @@ test("PowerPoint reveal directions and preset metadata survive native rebuilds",
 });
 
 import { flightPresets, movementPresets, zoomPresets } from "../src/api/import/powerpoint-motion";
-import { flightEdges, flightGroups, flightOffset } from "../src/api/cels/flight";
+import { flightEdges, effectGroups, flightOffset } from "../src/api/cels/flight";
 
 test("Fly In and Fly Out use slide edges and native coordinate expressions in all eight directions", () => {
   const slide = {x:-2300, y:170, width:1920, height:1080};
@@ -1105,7 +1115,7 @@ test("a flying group shares its outside edge and has a single native target", ()
   const changes = data.transitions[data.sequences.s[0].id].changes;
   const other = {...items[0], id:"other", groups:["parent"]};
   const members = [...items,other];
-  const targets = flightGroups(members, changes);
+  const targets = effectGroups(members, changes, "flight");
   expect(targets.get("a")).toEqual({id:"g", x:0, y:0, width:500, height:40});
   expect(targets.get("a")).toBe(targets.get("b"));
   expect(targets.has("other")).toBe(false);
@@ -1120,7 +1130,7 @@ test("a flying group shares its outside edge and has a single native target", ()
     expect(shapes.length).toBe(grouped ? 3 : 6);
   }
   changes.b.timing = {ease:"linear",duration:.7};
-  expect(flightGroups(members, changes).size).toBe(0);
+  expect(effectGroups(members, changes, "flight").size).toBe(0);
 });
 
 test("background and paragraph effects stay independent across native PPTX builds", () => {
@@ -1218,6 +1228,53 @@ test("Grow/Shrink accumulates around the group center and exports a single targe
   expect(copy.sequences.s.map(f => copy.transitions[f.id].changes)).toEqual([a,b]);
   b.right.x = 420;
   expect(nativeBuilds(data,"s",initial)).toBeUndefined();
+});
+
+test("a shared opacity can accompany opposite flights and distinct hues can travel together", () => {
+  const members = page("s", ["a","b"]).sheet.items;
+  for (const item of members) item.groups = ["pair"];
+  const timing = { ease:"linear", duration:1, temporaryOpacity:.5 };
+  const changes = {
+    a:{ show:true, appear:"flyLeft", timing },
+    b:{ show:true, appear:"flyRight", timing:{temporaryOpacity:.5, duration:1, ease:"linear"} },
+  };
+  expect(effectGroups(members, changes, "flight").size).toBe(0);
+  expect(effectGroups(members, changes, "emphasis").size).toBe(2);
+  const split = {
+    a:{ show:true, appear:"flyLeft", timing:{ease:"linear", hue:120} },
+    b:{ show:true, appear:"flyLeft", timing:{ease:"linear", hue:-120} },
+  };
+  expect(effectGroups(members, split, "flight").size).toBe(2);
+  expect(effectGroups(members, split, "emphasis").size).toBe(0);
+});
+
+test("group emphasis and movement survive together without repeating either per member", () => {
+  const slide = page("s", ["a","b"]);
+  const members = slide.sheet.items;
+  members[1].x = 300;
+  for (const item of members) item.groups = ["pair"];
+  slide.drawing.targets.set("7", members);
+  const initial = [{id:"s",x:0,y:0,width:1920,height:1080}, ...members];
+  for (const move of [{show:true,flight:2}, {grow:[1.5,1] as [number,number]}]) {
+    for (const emphasis of [{hue:120}, {temporaryOpacity:.5}, {blinks:5,period:200}]) {
+      const xml = node("sld");
+      const effects = [move, emphasis].map(effect => ({target:"pair", period:1000, ...effect}));
+      const ids = new Map([["pair",7],["a",8],["b",9]]);
+      writeBuilds(xml, [{automatic:false,delay:0,effects}], ids);
+      const data = structuredClone(emptyAnimation);
+      builds(data,slide,xml);
+      const plan = nativeBuilds(data,"s",initial)!;
+      const output = node("sld");
+      writeBuilds(output,plan,ids);
+      const clocks = Array.from(output.getElementsByTagNameNS("*","cTn")).filter(n => n.hasAttribute("nodeType"));
+      expect(clocks.map(n => n.getAttribute("nodeType")).filter(t => t?.endsWith("Effect"))).toEqual(["clickEffect","withEffect"]);
+      expect(new Set(Array.from(output.getElementsByTagNameNS("*","spTgt"), t => t.getAttribute("spid")))).toEqual(new Set(["7"]));
+      const restored = structuredClone(emptyAnimation);
+      builds(restored,slide,output);
+      expect(restored.sequences.s).toHaveLength(1);
+      expect(restored.transitions[restored.sequences.s[0].id].changes).toEqual(data.transitions[data.sequences.s[0].id].changes);
+    }
+  }
 });
 
 test("motion and emphasis share one click in either effect order", () => {

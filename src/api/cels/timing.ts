@@ -1,5 +1,5 @@
 import { equivalent } from "../equivalent";
-import { flightGroups, type FlightLayer } from "./flight";
+import { effectGroups, type FlightLayer } from "./flight";
 import type { SlideLink, Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
@@ -161,5 +161,6 @@ export function intervalMotion(base: Scene, cursor: Cursor, items: FlightLayer[]
     changes[id] = { show, appear, disappear, timing };
     timings.set(id, timing);
   }
-  return { changes, morphs, timings, duration, flights: flightGroups(items, changes) };
+  return { changes, morphs, timings, duration, flights: effectGroups(items, changes, "flight"),
+    emphasisGroups: effectGroups(items, changes, "emphasis") };
 }

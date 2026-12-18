@@ -50,7 +50,10 @@ export function writeFill(parent: Element, color: string, gradient?: Gradient) {
     }
     return;
   }
-  if (color.endsWith("00") && color.length === 9) {
+  // A transparent stroke still has editable color and width, and its
+  // geometry affects edge antialiasing when the shape is scaled.
+  const stroke = parent.localName === "ln" && Number(parent.getAttribute("w")) > 0;
+  if (!stroke && color.endsWith("00") && color.length === 9) {
     property(parent, "noFill", before);
     return;
   }

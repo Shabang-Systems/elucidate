@@ -24,6 +24,7 @@ export type SceneTransition = {
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
+  emphasisGroups?: Map<string, { id: string }>;
   flights?: Map<string, Box & { id: string }>;
   morphs: Morph[];
   changes: Record<string, Change>;
@@ -123,7 +124,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       const from = before.get(morph?.from ?? id), to = after.get(id);
       const fade = transition && from && to && fadePose(from, to, transition, morph);
       if (fade) item = fade;
-      const group = transition?.flights?.get(id)?.id;
+      const group = transition?.emphasisGroups?.get(id)?.id;
       const timing = transition?.timings?.get(id);
       if (transition && group && timing?.temporaryOpacity !== undefined) {
         const p = linkProgress(timing, transition.progress, transition.duration);

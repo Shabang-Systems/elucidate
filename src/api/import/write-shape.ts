@@ -71,9 +71,9 @@ export function writeShape(shape: Element, change: Revision) {
   if (change.fill) writeFill(props, change.fill, change.gradient);
   if (change.ends || change.stroke || change.weight !== undefined) {
     const line = property(props, "ln", ["xfrm", "prstGeom", "custGeom", "solidFill", "gradFill", "noFill", "pattFill", "blipFill", "grpFill"]);
+    if (change.weight !== undefined) line.setAttribute("w", String(change.weight));
     if (change.stroke) writeFill(line, change.stroke);
     if (change.ends) writeEnds(line, change.ends);
-    if (change.weight !== undefined) line.setAttribute("w", String(change.weight));
   }
   if (change.pictureAxes) {
     const transform = property(props, "xfrm", []);

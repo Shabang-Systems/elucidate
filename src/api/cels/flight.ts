@@ -1,3 +1,4 @@
+import { equivalent } from "../equivalent";
 import { objectEffects } from "./object-effects";
 import { zoomEffects } from "./zoom";
 import type { Change } from "../animation";
@@ -18,15 +19,21 @@ export function flightOffset({ x, y }: Point, page: Box, box: Box) {
 
 export type FlightLayer = Member & { id: string; groups?: string[] };
 
-// A group leaving together travels as one rigid body. Keep independent
-// targets when a member has different timing or belongs to another build.
-export function flightGroups(items: FlightLayer[], changes: Record<string, Change>) {
+// Members can share an emphasis while moving independently, or travel
+// together with different paint. Match each effect on its own clock.
+export function effectGroups(items: FlightLayer[], changes: Record<string, Change>, track: "flight" | "emphasis") {
   const targets = new Map<string, Box & { id: string }>();
-  const signatures = new Map<string, string>();
+  const signatures = new Map<string, unknown>();
   for (const [id, patch] of Object.entries(changes)) {
+    const { hue, temporaryOpacity, blinks, ...clock } = patch.timing ?? {};
+    if (track === "emphasis") {
+      if (hue !== undefined || temporaryOpacity !== undefined || blinks) signatures.set(id, patch.timing);
+      continue;
+    }
     const name = patch.show ? patch.appear : patch.disappear;
-    if (patch.timing?.temporaryOpacity !== undefined || patch.timing?.hue !== undefined) signatures.set(id, JSON.stringify(["paint", patch.timing]));
-    else if (name && (flightEdges[name] || zoomEffects[name] || objectEffects[name])) signatures.set(id, JSON.stringify([patch.show, name, patch.timing]));
+    if (name && (flightEdges[name] || zoomEffects[name] || objectEffects[name])) {
+      signatures.set(id, [patch.show, name, clock]);
+    }
   }
   if (!signatures.size) return targets;
   const groups = new Map<string, FlightLayer[]>();
@@ -41,7 +48,7 @@ export function flightGroups(items: FlightLayer[], changes: Record<string, Chang
   for (const [id, members] of groups) {
     const first = members[0].id, signature = signatures.get(first);
     if (!signature || targets.has(first) || members.length < 2 ||
-        members.some(member => signatures.get(member.id) !== signature)) continue;
+        members.some(member => !equivalent(signatures.get(member.id), signature))) continue;
     const box = { id, ...groupBounds(members)! };
     for (const item of members) targets.set(item.id, box);
   }

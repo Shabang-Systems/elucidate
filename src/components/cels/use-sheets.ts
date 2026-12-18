@@ -111,7 +111,8 @@ export function useSheets() {
   const { before, current, changes, morphs } = stack;
   const pose = sampled?.index === index ? sampled : undefined;
   const motion = sampling && before && current ? {
-    before, after: current, progress: pose?.fraction ?? 0, changes: changes ?? {}, morphs: morphs ?? [], timings: stack.timings, flights: stack.flights, duration: stack.duration ?? 0,
+    before, after: current, progress: pose?.fraction ?? 0, changes: changes ?? {}, morphs: morphs ?? [], timings: stack.timings, flights: stack.flights,
+    emphasisGroups: stack.emphasisGroups, duration: stack.duration ?? 0,
   } : undefined;
   // The destination can arrive before the first fractional IPC reply.
   // Hold the source pose until the renderer has a sample for this interval.
