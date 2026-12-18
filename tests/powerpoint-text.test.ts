@@ -26,6 +26,30 @@ test("wrapped Calibri baselines follow whole-point positions across percentage s
   }
 });
 
+test("single-line emoji labels reserve the fallback descent before rounding", () => {
+  // Baseline offsets measured in points from top-aligned Calibri labels.
+  const sizes = [11, 14, 18, 22, 24, 28, 32, 40, 48];
+  for (const [lineHeight, offsets] of [
+    [114, [9, 12, 15, 19, 21, 24, 28, 34, 41]],
+    [120, [10, 13, 17, 20, 22, 26, 29, 37, 44]],
+    [144, [12, 15, 19, 24, 26, 30, 35, 43, 52]],
+  ] as const) {
+    for (const point of [1, 2, 8/3]) {
+      sizes.forEach((size, i) => {
+        const type = { ...style, size: size * point, lineHeight };
+        const probe = { ...metrics, width: 240, emoji: true };
+        const area = placeTextBox(title, type, probe, "fixed", point, () => probe.height);
+        expect(area.y + probe.baseline - title.y).toBeCloseTo(offsets[i] * point);
+      });
+    }
+  }
+  const plain = { ...metrics, width: 240 };
+  const box = placeTextBox(title, style, plain, "fixed", 2, () => plain.height);
+  expect(box.y + plain.baseline - title.y).toBeCloseTo(style.size * 1950 / 2048 * .95);
+  const wrapped = placeTextBox(title, style, { ...metrics, emoji: true }, "fixed", 2, () => 130);
+  expect(wrapped.y + metrics.baseline - title.y).toBe(50);
+});
+
 test("wrapped spacing only changes when the paragraph improves and the fit survives export", () => {
   for (const point of [1, 2, 8/3]) {
     const caption = { ...style, size: 11 * point, lineHeight: 120 };

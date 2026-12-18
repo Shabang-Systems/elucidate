@@ -3,7 +3,7 @@ import { measureTextHeight, naturalTextSize } from "../../components/text-metric
 import type { Box } from "../scene";
 import type { Typography } from "../style";
 
-type Metrics = { width: number; height: number; baseline?: number; lines?: number };
+type Metrics = { width: number; height: number; baseline?: number; lines?: number; emoji?: boolean };
 type Format = Pick<Typography, "size" | "align" | "vertical" | "lineHeight">;
 
 type Wrap = "fixed" | "none" | "auto" | "fallback";
@@ -19,10 +19,13 @@ export function loadOfficeFonts(fonts: Pick<FontFaceSet, "load">) {
 
 // Percentage spacing advances by 1.2 em at 100%. Office snaps each
 // baseline to a whole point, reserving the Calibri descent below it.
-export function officeBaseline(type: Format, point: number, index: number) {
+export function officeBaseline(type: Format, point: number, index: number, emoji = false) {
   const advance = type.lineHeight * type.size / 100;
   const normal = 1.2 * type.size;
-  const first = Math.max(.75 * advance, Math.min(advance, normal) - normal * 550 / 2500);
+  // Mixed emoji labels reserve about 0.28 em below the baseline in
+  // PowerPoint PDF output, even when the emoji ends the line.
+  const descent = emoji ? .28 * type.size : normal * 550 / 2500;
+  const first = Math.max(.75 * advance, Math.min(advance, normal) - descent);
   return Math.round((first + index * advance) / point) * point;
 }
 
@@ -74,7 +77,9 @@ export function officeTextBox(box: Box, type: Typography, text: string, scale: n
   if (mixedSize && natural.width > box.width && wrap !== "none") natural.baseline = undefined;
   const lines = sharedMetrics ? text.split("\n").length : 1;
   const point = 12700 * scale;
-  const area = placeTextBox(box, type, { ...natural, lines }, wrap, point, (width, fragments) =>
+  const emoji = sharedMetrics && !mixedSize && lines === 1 &&
+    /\p{Emoji_Presentation}(?!\uFE0E)|\p{Emoji}\uFE0F/u.test(text);
+  const area = placeTextBox(box, type, { ...natural, lines, emoji }, wrap, point, (width, fragments) =>
     measureTextHeight(text, width, type, fragments), mode === "read-exact");
   // Exact point spacing and mixed-size runs keep their authored line height.
   if (mode === "read" && !mixedSize && natural.baseline !== undefined && type.vertical === "top" && natural.width > area.width) {
@@ -133,7 +138,7 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
   // Exact spacing divides the first line by the font ascender ratio.
   // The last line still reserves the unscaled font descent.
   const top = exact ? size * type.lineHeight / 100 * ascent / (ascent + descent)
-    : measured > area.width ? officeBaseline(type, point, 0)
+    : measured > area.width || natural.emoji ? officeBaseline(type, point, 0, natural.emoji && !multiline)
     : multiline ? Math.round(target / point) * point : spacing > 1 ? target : ascent * spacing;
   area.y += (1 - fraction) * (top - baseline);
   if (fraction) {
