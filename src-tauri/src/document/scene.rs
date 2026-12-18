@@ -46,6 +46,8 @@ pub(crate) struct Scene {
 pub(crate) struct MathArtwork {
     src: String,
     stamp: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ink: Option<ImageCrop>,
     x: f64,
     y: f64,
     width: f64,
@@ -55,6 +57,7 @@ pub(crate) struct MathArtwork {
 impl MathArtwork {
     fn valid(&self) -> bool {
         storage::valid_asset(&self.src, false)
+            && self.ink.is_none_or(|crop| crop.0.iter().all(|edge| *edge >= 0.))
             && self.width > 0.
             && self.height > 0.
             && [self.x, self.y, self.width, self.height]

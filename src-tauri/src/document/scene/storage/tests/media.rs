@@ -230,7 +230,7 @@ fn equation_artwork_is_optional_layout_data() {
     f.edit(
         json!({"type":"addObject","id":id,"origin":{"x":100,"y":100},"width":200,"height":80,
         "content":{"kind":"math","source":"x^2","artwork":{"src":"assets/math.png",
-            "stamp":4080683584u32,"x":-0.1,"y":0.,"width":1.1,"height":1.}}}),
+            "stamp":4080683584u32,"ink":[0.01,0.05,0.1,0.2],"x":-0.1,"y":0.,"width":1.1,"height":1.}}}),
     );
     let raw = Files::read(&f.0.root).unwrap();
     assert!(raw.org.contains("x^2") && !raw.org.contains("math.png"));

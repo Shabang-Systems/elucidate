@@ -103,11 +103,11 @@ export class Drawing {
           const bounds = artworkBox(box, text, ["l","t","r","b"].map(k => num(rect,k)/100000));
           if (image && bounds && ref?.toLowerCase().endsWith(".png") && !child(image,"tile")) {
             try {
-              const src = await this.pictures.save(ref, image, label && {
+              const asset = await this.pictures.save(ref, image, label && {
                 ...label, x: bounds.x * text.width, width: bounds.width * text.width,
                 y: bounds.y * text.height, height: bounds.height * text.height, lineHeight: text.height,
               });
-              text.content.artwork = { ...bounds, src, stamp: artworkStamp(text.content.source, text.style.fill) };
+              text.content.artwork = { ...bounds, ...asset, stamp: artworkStamp(text.content.source, text.style.fill) };
             } catch {
               // A missing compatibility image cannot invalidate editable Office Math.
             }

@@ -10,5 +10,6 @@ Optional equation preview. The rectangle uses fractions of the equation box. A c
 | `:height` | `number` |
 | `:src` | `string` |
 | `:stamp` | `number` |
+| `:ink` | [ImageCrop](ImageCrop.md) |
 
 [Deck format](../storage.md) · [Data types](../types.md)

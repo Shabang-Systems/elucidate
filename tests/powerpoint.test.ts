@@ -2,7 +2,7 @@ import { Parts, relationship } from "../src/api/import/xml";
 import { JSZip } from "../vendor/export/pptxgen.mjs";
 import { placeholderChain } from "../src/api/import/placeholder";
 import { zoomEffects, zoomPose } from "../src/api/cels/zoom";
-import { artworkBox, artworkStamp } from "../src/api/media/math-artwork";
+import { artworkBox, artworkStamp, artworkInk, inkInsets } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
 import { expect, test } from "bun:test";
 import { emptyAnimation, slideEffects } from "../src/api/animation";
@@ -781,7 +781,7 @@ import { writeEnds, writeShape } from "../src/api/import/write-shape";
 test("master and layout shapes share neither animation targets nor placeholder text", async () => {
   const theme = node("theme"), master = node("master");
   const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
-    {save:async path => path}, new Map(), 1);
+    {save:async path => ({src:path})}, new Map(), 1);
   const matrix = { a:1, b:0, c:0, d:1, transformPoint:(p:DOMPoint) => p } as DOMMatrix;
   const image = node("pic", {}, node("cNvPr", {id:"2"}), node("blipFill", {}, node("blip", {"r:embed":"rId1"})));
   const sample = node("sp", {}, node("cNvPr", {id:"3"}), node("ph"), node("spPr", {},
@@ -1392,7 +1392,7 @@ import { mixCrop } from "../src/api/morph/image";
 
 test("picture fills resolve the owning part and compose source crop with destination offsets", async () => {
   const box = { x:0, y:0, width:320, height:180 };
-  const pictures = {save:async (path: string) => path};
+  const pictures = {save:async (path: string) => ({src:path})};
   const blip = node("blip", {"r:embed":"rId4"}, node("alphaModFix", {amt:"50000"}));
   const source = node("srcRect", {l:"25%"});
   const inset = node("blipFill", {}, blip, source, node("stretch", {}, node("fillRect", {l:"25000", r:"12500"})));
@@ -1611,7 +1611,7 @@ test("slide IDs, embedded pictures and exact durations follow namespaces regardl
       uri === "http://purl.oclc.org/ooxml/officeDocument/relationships" && name === "embed" ? "photo" : null,
   });
   const image = await pictureLayer(node("blipFill", {}, picture), {x:0,y:0,width:100,height:50},
-    new Map([["photo","photo.jpg"]]), {save:async src => src});
+    new Map([["photo","photo.jpg"]]), {save:async src => ({src})});
   expect(image?.content.src).toBe("photo.jpg");
   const transition = Object.assign(node("transition", {spd:"med", dur:"900"}, node("morph")), {
     getAttributeNS: (uri: string, name: string) =>
@@ -1650,4 +1650,19 @@ test("native text keeps mixed small caps and uppercase without changing the sour
     expect(plan?.change.text).toBe(content.text);
     expect(plan?.change.lettering?.type).toEqual(typography);
   }
+});
+
+test("equation ink moves independently of transparent cache margins and text insets", () => {
+  const pixels = { data: new Uint8ClampedArray(8 * 4 * 4), width:8, height:4 };
+  expect(inkInsets(pixels)).toBeUndefined();
+  pixels.data[(8 + 2)*4 + 3] = 1;
+  pixels.data[(16 + 5)*4 + 3] = 255;
+  const ink = inkInsets(pixels);
+  expect(ink).toEqual([.25, .25, .25, .25]);
+  const frame = { x:100, y:50, width:200, height:80 };
+  const art = { x:-.25, y:-.5, width:1.5, height:2, src:"assets/formula.png", stamp:0 };
+  expect(artworkInk(frame, art)).toEqual({ x:50, y:10, width:300, height:160 });
+  expect(artworkInk(frame, { ...art, ink })).toEqual({ x:125, y:50, width:150, height:80 });
+  pixels.data.fill(255);
+  expect(inkInsets(pixels)).toBeUndefined();
 });

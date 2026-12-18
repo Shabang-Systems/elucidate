@@ -1,6 +1,6 @@
 import { mixCrop } from "../../api/morph/image";
 import { samePaint } from "../../api/morph/vector";
-import { artworkStamp } from "../../api/media/math-artwork";
+import { artworkInk, artworkStamp } from "../../api/media/math-artwork";
 import { defaultText } from "../../api/style";
 import { interpolateLine } from "../../api/cels/line";
 import { mergeFields } from "../../api/cels/values";
@@ -12,6 +12,7 @@ import type { Morph } from "../../api/animation";
 import { mix, mixAngle } from "../../api/morph/contour";
 import { displayText } from "../../api/references";
 import { useAppSelector } from "../../api/store";
+import type { Box } from "../../api/scene";
 import type { Item } from "../scene";
 import { Appearance } from "./appearance";
 import { OutlineMorph } from "./outline-morph";
@@ -33,15 +34,17 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
     </Appearance>;
   }
 
-  const start = { x: from.x + from.width/2, y: from.y + from.height/2 };
-  const end = { x: to.x + to.width/2, y: to.y + to.height/2 };
+  const center = (box: Box) => ({ x: box.x + box.width/2, y: box.y + box.height/2 });
+  const start = center(from), end = center(to);
   const x = mix(start.x, end.x, t), y = mix(start.y, end.y, t);
   const angle = mixAngle(from.rotation ?? 0, to.rotation ?? 0, t);
   // Imported Move links carry the original equation ink with the box.
   // Explicit Morph still interpolates the editable glyph contours.
-  const moveArtwork = mode === "move" && from.content?.kind === "math" && to.content?.kind === "math"
-    && from.content.artwork?.stamp === artworkStamp(from.content.source, from.style?.fill ?? defaultText.fill)
-    && to.content.artwork?.stamp === artworkStamp(to.content.source, to.style?.fill ?? defaultText.fill);
+  const leftMath = from.content?.kind === "math" ? from.content : undefined;
+  const rightMath = to.content?.kind === "math" ? to.content : undefined;
+  const moveArtwork = mode === "move" && leftMath && rightMath
+    && leftMath.artwork?.stamp === artworkStamp(leftMath.source, from.style?.fill ?? defaultText.fill)
+    && rightMath.artwork?.stamp === artworkStamp(rightMath.source, to.style?.fill ?? defaultText.fill);
   let body: ReactNode;
   // Keep both HTML documents mounted across the first and last ticks.
   if (mode !== "crossfade" && from.content?.kind === "html" && to.content?.kind === "html") {
@@ -71,12 +74,19 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
     const sy = mix(from.height, to.height, t) / from.height;
     body = <g transform={`translate(${x} ${y}) scale(${sx} ${sy}) translate(${-start.x} ${-start.y})`}>{source}</g>;
   } else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
-    const move = mode === "move";
-    const place = (item: Item, center: {x:number;y:number}) => move ?
-      `translate(${x} ${y}) scale(${mix(from.width,to.width,t)/item.width} ${mix(from.height,to.height,t)/item.height}) translate(${-center.x} ${-center.y})` : undefined;
+    // Resizing one equation can change its preview margins independently
+    // of the editable box. Bring both copies of its ink to the same bounds.
+    const alignInk = moveArtwork && leftMath.source === rightMath.source;
+    const first = alignInk && leftMath.artwork ? artworkInk(from, leftMath.artwork) : from;
+    const last = alignInk && rightMath.artwork ? artworkInk(to, rightMath.artwork) : to;
+    const p = alignInk ? center(first) : start, q = alignInk ? center(last) : end;
+    const dx = mix(p.x, q.x, t), dy = mix(p.y, q.y, t);
+    const w = mix(first.width, last.width, t), h = mix(first.height, last.height, t);
+    const place = (box: Box, origin: typeof start) => mode === "move" ?
+      `translate(${dx} ${dy}) scale(${w/box.width} ${h/box.height}) translate(${-origin.x} ${-origin.y})` : undefined;
     body = <g style={moveArtwork ? {isolation:"isolate"} : undefined}>
-      <g opacity={1 - t} transform={place(from, start)}>{source}</g>
-      <g opacity={t} transform={place(to, end)} style={moveArtwork ? {mixBlendMode:"plus-lighter"} : undefined}>{target}</g>
+      <g opacity={1 - t} transform={place(first, p)}>{source}</g>
+      <g opacity={t} transform={place(last, q)} style={moveArtwork ? {mixBlendMode:"plus-lighter"} : undefined}>{target}</g>
     </g>;
   } else if (a && b) body = <TextMorph leftText={left} rightText={right} from={from} to={to} morph={morph} progress={t} />;
   else body = <OutlineMorph morph={morph} progress={t}
