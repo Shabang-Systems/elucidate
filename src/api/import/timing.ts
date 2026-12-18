@@ -33,6 +33,7 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
     const existing = emphasisKind(previous.timing);
     if (added) combined.timing = { ...previous.timing, [added]: next.timing[added] };
     else if (existing) combined.timing = { ...next.timing, [existing]: previous.timing[existing] };
+    else if (previous.timing.rgb) combined.timing = { ...next.timing, rgb: true };
   }
   return combined;
 }

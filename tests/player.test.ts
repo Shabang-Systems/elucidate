@@ -267,6 +267,24 @@ test("slide Morph moves matching images once while respecting explicit pairs and
   expect(step.morphs).toHaveLength(1);
 });
 
+test("Show and Hide fade sampled effects while empty text still uses its visible endpoint", () => {
+  const item = {id:"title",kind:"object" as const,x:0,y:0,width:120,height:40,
+    content:{kind:"text" as const,text:"Title"}};
+  for (const show of [true,false]) {
+    const before = {...item,show:!show}, after = {...item,show};
+    const timing = {ease:"linear",duration:1};
+    for (const track of [{x:200},{motion:{x:10,y:20}},{stretch:[2,2] as [number,number]},
+      {rotationTiming:{...timing,spin:true}},{timing:{...timing,rgb:true}}]) {
+      const patch = {show,timing,...track};
+      const motion = {before:[before],after:[after],changes:{title:patch},morphs:[],
+        duration:1,progress:.5,timings:new Map([["title",patch.timing]])};
+      expect(fadePose(before,after,motion)).toBeUndefined();
+      const empty = {...item,show:false,content:{...item.content,text:""}};
+      expect(fadePose(show ? empty : before,show ? after : empty,motion)).toMatchObject({opacity:.5,content:item.content});
+    }
+  }
+});
+
 test("a new textbox and its first visible paragraph fade with the complete destination style", () => {
   const animation = structuredClone(emptyAnimation);
   animation.sequences.a = [{id:"key", name:"", automatic:false, delay:0}];

@@ -34,4 +34,6 @@ When rebuilding a slide, unclipped frames export at their current layout positio
 
 Objects introduced under a keyframe in [slides.org](../slides.org/index.md) appear on that build even without a separate visibility change in [warp.lisp](../warp.lisp/index.md). Explicit entrance timing takes precedence.
 
+When an object fades while it moves along a path, grows or changes RGB color on the same clock, a rebuilt slide keeps both effects on one click. A simultaneous spin can have its own duration and offset.
+
 Structural changes, unsupported formatting or separate builds can require flattened export. Check the result before distributing.

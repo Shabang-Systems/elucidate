@@ -65,7 +65,6 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
         turns[id].y = primary.y;
       }
     }
-    const transforms = transformTargets(bases, changes, offsets);
     const spins = transformTargets(bases, turns, offsets);
     // Only a verified orbit owns both coordinates. Otherwise keep the
     // original translation on its own track alongside the local spin.
@@ -75,16 +74,27 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       delete track.x;
       delete track.y;
     }
+    // Visibility and geometry share a clock, but PowerPoint needs a
+    // separate command for each. Validate only the remaining transform.
     const flights = effectGroups(objects, changes, "flight");
+    const visibility: Record<string, Change> = {};
+    for (const [id, patch] of Object.entries(changes)) {
+      if (patch.show === undefined && !patch.paragraphs) continue;
+      const { show, paragraphs, appear, disappear, ...rest } = patch;
+      if (Object.keys(rest).every(key => key === "timing")) continue;
+      visibility[id] = { show, paragraphs, appear, disappear };
+      changes[id] = rest;
+    }
+    const transforms = transformTargets(bases, changes, offsets);
     const emphasis = effectGroups(objects, changes, "emphasis");
-    for (const [target, change] of [...Object.entries(changes), ...Object.entries(turns)]) {
+    for (const [target, change] of [...Object.entries(visibility), ...Object.entries(changes), ...Object.entries(turns)]) {
       const timing = change.timing?.spin && step.changes[target].rotationTiming ? change.timing : linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
         ...(timing.autoReverse && {autoReverse:true}) };
       // Emphasis can accompany another effect on the same click.
-      if (timing.hue !== undefined || timing.temporaryOpacity !== undefined || timing.blinks) {
+      if (change === changes[target] && (timing.hue !== undefined || timing.temporaryOpacity !== undefined || timing.blinks)) {
         if (timing.blinks) {
           const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
           effects.push({ target, period, group: emphasis.get(target)?.id, blinks: timing.blinks });

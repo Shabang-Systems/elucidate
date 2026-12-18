@@ -17,6 +17,12 @@ export function fadePose(from: Item, to: Item, transition: SceneTransition, morp
   if (left === right) return;
   const effect = left ? change?.disappear : change?.appear;
   if (effect && effect !== "fade") return;
+  // A hidden object can still have an authored transform or paint track.
+  // Appearance applies the fade to that live pose. Empty text has no pose.
+  if (!morph && change?.show !== undefined &&
+      (change.motion || change.x !== undefined || change.y !== undefined || change.stretch || change.rotationTiming ||
+       timing?.spin || timing?.rgb || timing?.hue !== undefined || timing?.temporaryOpacity !== undefined) &&
+      hasMoveContent({ ...(left ? to : from), show: true })) return;
   const visible = left ? from : to;
   const progress = Math.max(0, Math.min(1, linkProgress(timing, transition.progress, transition.duration)));
   const opacity = (visible.opacity ?? 1) * (left ? 1 - progress : progress);

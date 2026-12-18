@@ -1721,6 +1721,35 @@ test("one click can start the first listed effect later than its siblings", () =
   expect(linkProgress(linkTiming(step,"2"),.9,1.5)).toBe(0);
 });
 
+test("a visibility build shares a click with motion, growth or paint in either XML order", () => {
+  const clock = {target:"9",period:600,ramp:[.25,.5] as [number,number]};
+  const spin = {target:"9",period:400,offset:.2,spin:5400000};
+  for (const show of [true,false]) for (const action of [
+    {...clock,path:"M 0 0 L 0.25 0 E"},
+    {...clock,grow:[1.5,1.5] as [number,number]},
+    {...clock,paint:{attribute:"fillcolor",color:"#3E7CB1"}},
+  ]) {
+    const fade = {...clock,show,filter:"fade"};
+    for (const effects of [[fade,action,spin],[spin,action,fade]]) {
+      const slide = page("s",["9"]);
+      const size = {width:1920,height:1080};
+      Object.assign(slide.sheet,size);
+      slide.drawing.palette = new Palette(node("theme"),node("master"));
+      const initial = [{id:"s",x:0,y:0,...size},...slide.sheet.items];
+      const root = node("sld");
+      writeBuilds(root,[{automatic:false,delay:150,effects}],new Map([["9",9]]));
+      const data = structuredClone(emptyAnimation);
+      builds(data,slide,root);
+      const saved = structuredClone(data);
+      expect(nativeBuilds(data,"s",initial)).toEqual([{automatic:false,delay:150,effects:[fade,action,spin]}]);
+      expect(data).toEqual(saved);
+      const patch = data.transitions[data.sequences.s[0].id].changes["9"];
+      patch.opacity = .25;
+      expect(nativeBuilds(data,"s",initial)).toBeUndefined();
+    }
+  }
+});
+
 test("simultaneous Spin and Grow preserve separate clocks in either source order", () => {
   const grow = {target:"9",period:600,grow:[1.5,1.5] as [number,number]};
   const spin = {target:"9",period:400,offset:.2,autoReverse:true,spin:5400000};
