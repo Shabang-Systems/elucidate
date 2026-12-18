@@ -1781,3 +1781,34 @@ test("equation ink moves independently of transparent cache margins and text ins
   pixels.data.fill(255);
   expect(inkInsets(pixels)).toBeUndefined();
 });
+
+test("an incoming transition and final advance share the last page without losing builds", () => {
+  const addresses = { a: { part: "one", shape: "" }, b: { part: "two", shape: "" } };
+  for (const effect of [
+    { kind: "push", dir: "u" }, { kind: "split", dir: "in", orient: "vert" }, { kind: "wheel", spokes: 8 },
+  ] as const) {
+    const original = structuredClone(emptyAnimation);
+    const branches = ["Choice", "Fallback"].map(() => node("transition", {}, node(effect.kind)));
+    const root = node("sld", {}, ...branches, node("timing", {}, node("cTn", {id:"7"})));
+    connect(original, page("a", []), page("b", [], branches[0]));
+    const next = structuredClone(original);
+    Object.values(next.slideLinks!)[0].effect = effect;
+    next.endDelays = { b: 0 };
+    const edits = timingEdits(original, next, addresses, "b")!;
+    expect([...edits.keys()]).toEqual(["two"]);
+    expect(writeTiming(root, edits.get("two")!)).toBe(true);
+    for (const transition of branches) {
+      const read = structuredClone(emptyAnimation);
+      connect(read, page("a", []), page("b", [], transition));
+      expect(Object.values(read.slideLinks!)[0].effect).toEqual(effect);
+      expect(transition.getAttribute("advTm")).toBe("0");
+    }
+    expect(root.getElementsByTagNameNS("*","cTn")[0].getAttribute("id")).toBe("7");
+    const manual = structuredClone(next);
+    delete manual.endDelays;
+    expect(writeTiming(root, timingEdits(next, manual, addresses, "b")!.get("two")!)).toBe(true);
+    for (const entry of branches) expect(entry.hasAttribute("advTm")).toBe(false);
+    next.endDelays = { a: 1 };
+    expect(timingEdits(original, next, addresses, "b")).toBeUndefined();
+  }
+});

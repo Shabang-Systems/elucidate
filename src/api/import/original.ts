@@ -130,7 +130,7 @@ export async function originalPresentation(scene: Scene) {
   const {original,addresses}=metadata;
   const slides = slideEdits(original, scene, addresses);
   if (!slides || !equivalent(original.objectOrder, scene.objectOrder.filter(id => original.objects[id]))) return;
-  const timings = timingEdits(original.animation, scene.animation, addresses);
+  const timings = timingEdits(original.animation, scene.animation, addresses, original.order[original.order.length - 1]);
   if (!timings) return;
   const edits = new Map<string, Map<string, Revision>>();
   const members = new Map<string, string[]>();

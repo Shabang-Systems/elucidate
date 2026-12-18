@@ -5,7 +5,8 @@ import { equivalent } from "../equivalent";
 import { child, first, timingNamespace } from "./xml";
 
 type EffectEdit = { visibility?: VisibilityFilter; automatic?: boolean; delay?: number; timing?: Timing };
-type SlideEdit = { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
+const transitionFields = ["dir", "orient", "spokes"] as const;
+type SlideEdit = { incoming?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
 
@@ -24,7 +25,7 @@ export function writeCycles(clock: Element, timing: Pick<Timing, "cycles" | "aut
 
 // Mirror only edits representable by the original timing graph. Any other
 // difference must prevent a stale source presentation from being exported.
-export function timingEdits(original: Animation | undefined, next: Animation | undefined, addresses: Addresses) {
+export function timingEdits(original: Animation | undefined, next: Animation | undefined, addresses: Addresses, last?: string) {
   const edits = new Map<string, SlideEdit>();
   if (equivalent(original, next)) return edits;
   if (!original || !next) return;
@@ -35,6 +36,15 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
     edits.set(part, edit);
     return edit;
   };
+  // Only the final physical slide uses its advance to end the presentation.
+  if (last && addresses[last] && !equivalent(projected.endDelays, next.endDelays)) {
+    if ([...Object.keys(projected.endDelays ?? {}), ...Object.keys(next.endDelays ?? {})].some(id => id !== last)) return;
+    const delay = next.endDelays?.[last];
+    if (projected.endDelays?.[last] !== delay)
+      slide(last).advance = { automatic: delay !== undefined, delay: delay ?? 0 };
+    if (next.endDelays) projected.endDelays = next.endDelays;
+    else delete projected.endDelays;
+  }
   for (const [id, route] of Object.entries(projected.slideLinks ?? {})) {
     const update = next.slideLinks?.[id];
     if (!update || !addresses[route.from] || !addresses[route.to]) return;
@@ -43,6 +53,10 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       route.automatic = update.automatic;
       route.delay = update.delay;
       slide(route.from).advance = route;
+    }
+    if (route.effect && update.effect && !equivalent(route.effect, update.effect)) {
+      if (route.effect.kind !== update.effect.kind || route.effect.variant !== update.effect.variant) return;
+      slide(route.to).incoming = route.effect = update.effect;
     }
     const step = projected.transitions[id];
     const current = step?.changes[route.to]?.timing;
@@ -134,6 +148,15 @@ export function writeTiming(root: Element, edit: SlideEdit) {
   // Advance is stored on the outgoing slide, duration on the incoming one.
   // Keep both branches of AlternateContent in sync for older Office readers.
   for (const entry of transitions) {
+    if (edit.incoming) {
+      const effect = child(entry, edit.incoming.kind);
+      if (!effect) return false;
+      for (const key of transitionFields) {
+        const value = edit.incoming[key];
+        if (value === undefined) effect.removeAttribute(key);
+        else effect.setAttribute(key, String(value));
+      }
+    }
     if (edit.advance) {
       entry.setAttribute("advClick", edit.advance.automatic ? "0" : "1");
       if (edit.advance.automatic) entry.setAttribute("advTm", milliseconds(edit.advance.delay));
@@ -146,7 +169,7 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       }
     }
   }
-  if (edit.duration && !transitions.length) return false;
+  if ((edit.duration || edit.incoming) && !transitions.length) return false;
   if (!edit.effects.size) return true;
   const nodes = new Map(timingClocks(root).map(n => [n.getAttribute("id"), n]));
   // The main sequence waits on the outer parallel group. The first
