@@ -4,7 +4,7 @@ Import into an empty deck can preserve the source under `assets/<first-slide-uui
 
 ## Embedded fonts
 
-When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. Native PPTX export can include the original font parts.
+When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. PDF export embeds a subset of each face used for [selectable text](../../how-to/import-export.md). A subset contains only the glyphs used in the export. Native PPTX export can include the original font parts.
 
 Each part can contain a raw font or an uncompressed Embedded OpenType envelope up to 64 MiB. Compressed, protected, origin-bound and restricted faces are skipped. A subset can lack characters you type later. Keep the files alongside the [typography references](../layout.lisp/Typography.md) even if you remove the original presentation.
 

@@ -1,5 +1,6 @@
 import fontkit from "../../vendor/export/fontkit.mjs";
-import { layerMatrix } from "./pdf-batches";
+import { fontFiles, loadFontAsset } from "../api/media/font-assets";
+import { layerMatrix, pdfFontKey } from "./pdf-batches";
 import { concatTransformationMatrix, beginText, endText, PDFOperator, setTextMatrix, setFontAndSize, setFillingColor, setGraphicsState, type PDFName, popGraphicsState, pushGraphicsState, type PDFDocument, type PDFFont, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
 import regular from "../../vendor/carlito/carlito-400-normal.woff?inline";
 import bold from "../../vendor/carlito/carlito-700-normal.woff?inline";
@@ -7,47 +8,78 @@ import italic from "../../vendor/carlito/carlito-400-italic.woff?inline";
 import boldItalic from "../../vendor/carlito/carlito-700-italic.woff?inline";
 import { listRows } from "../api/list";
 import { segments } from "../api/morph/fragments";
-import type { Typography } from "../api/style";
-import { runPaint } from "../api/text-runs";
+import { runPaint, runType, textParts } from "../api/text-runs";
 import { textRuns } from "../components/animation/text-runs";
 import type { Item } from "../components/scene";
 import { fontFace, naturalTextSize } from "../components/text-metrics";
 import { alpha, ink } from "./pdf-overlay";
 
 const sources = { regular, bold, italic, boldItalic };
-type Face = Typography["face"];
-const fonts = new Map<Face, Uint8Array>();
-const coverage = new Map<Face, ReturnType<typeof fontkit.create>>();
+class PdfFace {
+  readonly metrics: ReturnType<typeof fontkit.create>;
+  constructor(readonly bytes: Uint8Array) {
+    this.metrics = fontkit.create(bytes);
+  }
+}
+
+const bundled = new Map<string, PdfFace>();
+const embedded = new WeakMap<Blob, PdfFace>();
+const prepared = new WeakMap<Item, Map<string, PdfFace>>();
 
 export async function preparePdfText(layer: Item) {
-  if (layer.content?.kind !== "text" || !layer.style) return false;
-  const style = layer.style;
-  const type = style.typography!;
-  const faces = new Set([type.face,...(type.runs ?? []).map(run => runPaint(style,run.start).type.face)]);
-  const markers = type.bullet && type.bullet !== "none" ? listRows(layer.content.text,type.bullet).map(row => row.marker).join("") : "";
-  for (const face of faces) {
-    if (!fonts.has(face)) {
-      const bytes = Uint8Array.from(atob(sources[face].split(",")[1]), c => c.charCodeAt(0));
-      fonts.set(face,bytes);
-      coverage.set(face,fontkit.create(bytes));
-    }
-    const file = coverage.get(face)!;
-    for (const ch of layer.content.text + markers) {
-      if (!/\s/u.test(ch) && !file.hasGlyphForCodePoint(ch.codePointAt(0)!)) return false;
-    }
-  }
-  await Promise.all(Array.from(faces, face => {
-    const css = fontFace({font:type.font,face});
-    return document.fonts.load(`${css.fontStyle} ${css.fontWeight} 16px Carlito`);
+  if (layer.content?.kind !== "text" || !layer.style?.typography) return false;
+  const type = layer.style.typography;
+  const { text } = layer.content;
+  const spans = textParts(type.runs,0,text.length).map(run => ({
+    type: runType(type,run), text: text.slice(run.start,run.end),
   }));
+  if (type.bullet && type.bullet !== "none") {
+    spans.push({ type, text: listRows(text,type.bullet).map(row => row.marker).join("") });
+  }
+  const files = new Map<string, PdfFace>();
+  try {
+    for (const span of spans) {
+      const key = pdfFontKey(span.type);
+      if (!key) return false;
+      let file = files.get(key) ?? bundled.get(key);
+      if (!file) {
+        const css = fontFace(span.type);
+        const faces = await loadFontAsset(span.type.font);
+        if (faces) {
+          const face = faces.find(f => f.weight === String(css.fontWeight) && f.style === css.fontStyle);
+          const source = face && fontFiles.get(face);
+          if (!(source instanceof Blob)) return false;
+          file = embedded.get(source);
+          if (!file) {
+            const bytes = new Uint8Array(await source.arrayBuffer());
+            file = new PdfFace(bytes);
+            embedded.set(source,file);
+          }
+        } else {
+          await document.fonts.load(`${css.fontStyle} ${css.fontWeight} 16px Carlito`);
+          const bytes = Uint8Array.from(atob(sources[span.type.face].split(",")[1]), c => c.charCodeAt(0));
+          file = new PdfFace(bytes);
+          bundled.set(key,file);
+        }
+      }
+      for (const ch of span.text) {
+        if (!/\s/u.test(ch) && !file.metrics.hasGlyphForCodePoint(ch.codePointAt(0)!)) return false;
+      }
+      files.set(key,file);
+    }
+  } catch {
+    // A browser can accept a face that the PDF encoder cannot read.
+    return false;
+  }
+  prepared.set(layer,files);
   return true;
 }
 
 // A subset belongs to one output file. Placement comes from the same line
 // breaks, rich runs and list markers used when animating the textbox.
 export class PdfText {
-  private readonly resources = new WeakMap<PDFPage, Map<Face,PDFName>>();
-  private readonly faces = new Map<Face, PDFFont>();
+  private readonly resources = new WeakMap<PDFPage, Map<string,PDFName>>();
+  private readonly faces = new Map<string, PDFFont>();
   private readonly baselines = new Map<string,number>();
   constructor(private readonly doc: PDFDocument) {
     doc.registerFontkit(fontkit);
@@ -63,15 +95,17 @@ export class PdfText {
     const local = { ...layer, x:0, y:0, width, height };
     const fragments = textRuns(local,layer.content.text,"line",true);
     page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...layerMatrix(layer,pageHeight,width,height)));
-    const resources = this.resources.get(page) ?? new Map<Face,PDFName>();
+    const resources = this.resources.get(page) ?? new Map<string,PDFName>();
     this.resources.set(page,resources);
     for (const part of fragments) for (const run of [...part.markers,...part.runs]) {
       if (!run.opacity) continue;
       const { type, fill } = runPaint(style,run.offset);
-      const { face, size } = type;
+      const { size } = type;
+      const face = pdfFontKey(type)!;
+      const file = prepared.get(layer)!.get(face)!;
       let font = this.faces.get(face);
       if (!font) {
-        font = await this.doc.embedFont(fonts.get(face)!, {subset:true,features:{liga:false,clig:false}});
+        font = await this.doc.embedFont(file.bytes, {subset:true,features:{liga:false,clig:false}});
         this.faces.set(face,font);
       }
       const key = [face,size,type.lineHeight].join("/");
@@ -104,7 +138,7 @@ export class PdfText {
       page.pushOperators(popGraphicsState());
       // Keep decorations in the same local coordinates as the selectable glyphs.
       if (!run.marker && (type.underline || type.strikethrough)) {
-        const metrics = coverage.get(face)!;
+        const metrics = file.metrics;
         const unit = size / metrics.unitsPerEm;
         const paint = { x, width: run.width, color, opacity, borderColor: color, borderWidth: 0, borderOpacity: 0 };
         if (type.underline) {

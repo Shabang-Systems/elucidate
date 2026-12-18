@@ -1,9 +1,11 @@
+import { faceSlots, fontAsset } from "../api/media/font-assets";
+import { runType } from "../api/text-runs";
 import { renderedFont } from "../api/media/font-family";
 import { sourceMask } from "../api/media/pdf-mask-layout";
 import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Box } from "../api/scene";
 import type { Item } from "../components/scene";
-import { transparent } from "../api/style";
+import { transparent, type Typography } from "../api/style";
 
 export type Batch = {
   mode: "image" | "vector" | "snapshot" | "text";
@@ -13,6 +15,12 @@ export type Batch = {
   bounds?: Box;
   data?: string;
 };
+
+export function pdfFontKey({ font, face }: Typography) {
+  if (renderedFont(font) === "Carlito") return "Carlito/" + face;
+  const asset = fontAsset(font);
+  if (asset && !/^Switzer/i.test(asset.name.trim())) return asset.paths[faceSlots.indexOf(face)];
+}
 
 export function vectorOverlay({ content, style, width, height }: Item) {
   const filledPath = content?.kind === "path" && content.closed && style?.strokeWidth === 0;
@@ -45,11 +53,11 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
       !style?.radius && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
       (!style?.gradient || style.gradient.kind === "none");
     const type = style?.typography;
-    const text = content?.kind === "text" && type && renderedFont(type.font) === "Carlito" && item.width > 0 && item.height > 0 &&
+    const text = content?.kind === "text" && type && pdfFontKey(type) && item.width > 0 && item.height > 0 &&
       type.casing === "normal" &&
       !style?.strokeWidth && (!style?.background || style.background === transparent) &&
       (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
-      !type.runs?.some(r => (r.font && renderedFont(r.font) !== "Carlito") || (r.casing && r.casing !== "normal"));
+      !type.runs?.some(r => !pdfFontKey(runType(type,r)) || (r.casing && r.casing !== "normal"));
     const mode = text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
     const prior = batches[batches.length-1];
     const layer = { ...item, x: item.x - surface.x, y: item.y - surface.y };

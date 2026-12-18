@@ -139,12 +139,21 @@ test("all four PDF faces keep aligned glyph offsets when subsetted", async () =>
   }
 });
 
-test("eligible rich text stays selectable while effects and mixed families use the renderer", () => {
+test("PDF text can mix embedded families when every requested face is available", () => {
   const page: Item = {kind:"slide",id:"slide",x:0,y:0,width:800,height:600};
   const label: Item = {...page,id:"title",kind:"object",content:{kind:"text",text:"Training Witnesses"},
     style:{...defaultText,typography:{...defaultType,font:"Carlito",underline:true,runs:[{start:0,end:8,bold:true,underline:false,strikethrough:true}]}}};
   const mixed = {...label,style:{...label.style!,typography:{...label.style!.typography!,runs:[{start:0,end:8,font:"Arial"}]}}};
   expect(pdfBatches([page,label])?.[0].mode).toBe("text");
+  expect(pdfBatches([page,mixed])).toBeUndefined();
+  const type = mixed.style.typography;
+  type.runs[0].font = "font:assets/regular.fntdata,,,#Example";
+  expect(pdfBatches([page,mixed])?.[0].mode).toBe("text");
+  Object.assign(type.runs[0],{bold:true});
+  expect(pdfBatches([page,mixed])).toBeUndefined();
+  type.runs[0].font = "font:assets/regular.fntdata,assets/bold.fntdata,,#Example";
+  expect(pdfBatches([page,mixed])?.[0].mode).toBe("text");
+  type.font = "font:assets/regular.fntdata,,,#Switzer";
   expect(pdfBatches([page,mixed])).toBeUndefined();
   const missing = {...defaultType,font:"fallback:Heading",runs:[{start:0,end:8,font:"fallback:Body"}]};
   expect(pdfBatches([page,{...label,style:{...defaultText,typography:missing}}])?.[0].mode).toBe("text");
