@@ -871,6 +871,18 @@ test("Office Math artwork retains the shape inset and only matches its original 
   expect(artworkStamp("x^2", "#012346")).not.toBe(stamp);
 });
 
+test("a label above an equation requires a clear row near the first baseline", () => {
+  const data = new Uint8ClampedArray(10*40*4);
+  const image = {data, width:10, height:40};
+  for (let y=3; y<16; y++) data[4*(y*10+2)+3] = 255;
+  expect(labelBoundary(image,16)).toBeUndefined();
+  for (let y=21; y<36; y++) data[4*(y*10+8)+3] = 255;
+  expect(labelBoundary(image,16)).toEqual({first:3,split:21});
+  expect(labelBoundary(image,8)).toBeUndefined();
+  for (let y=16; y<21; y++) data[4*y*10+3] = 1;
+  expect(labelBoundary(image,16)).toBeUndefined();
+});
+
 test("a substituted inline label needs clear space before the tall delimiter", () => {
   const data = new Uint8ClampedArray(10*10*4);
   const image = { data, width: 10, height: 10 };

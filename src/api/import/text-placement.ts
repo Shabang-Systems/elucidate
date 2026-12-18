@@ -7,6 +7,9 @@ type Format = Pick<Typography, "size" | "align" | "vertical" | "lineHeight">;
 
 type Wrap = "fixed" | "none" | "auto" | "fallback";
 
+// Windows Calibri ascender in em units, also used for substituted equation labels.
+export const officeAscent = 1950 / 2048;
+
 // Measuring a run before its italic face loads can bake a fallback baseline into the deck.
 export function loadOfficeFonts(fonts: Pick<FontFaceSet, "load">) {
   return Promise.all(["normal", "bold", "italic", "italic bold"].map(face =>
@@ -57,7 +60,7 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
 
   // Calibri's Windows ascender and descender are 1950 and 550 per 2048
   // units. Wrapped rows in the Office output start on whole point baselines.
-  const ascent = 1950 * size / 2048, descent = 550 * size / 2048;
+  const ascent = officeAscent * size, descent = 550 * size / 2048;
   const spacing = type.lineHeight / 120;
   const leading = (spacing - 1) * (ascent + descent);
   const multiline = measured > area.width;

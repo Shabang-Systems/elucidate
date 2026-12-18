@@ -58,7 +58,7 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
 export class Pictures {
   private assets = new Map<string, { src: string; ink?: ImageCrop }>();
   constructor(private parts: Parts) {}
-  async save(path: string, mathFill?: Element, label?: MathLabel & Box & { lineHeight: number }) {
+  async save(path: string, mathFill?: Element, label?: MathLabel & Box) {
     // Only Office Math compatibility images need a baked crop. Ordinary
     // pictures share the original bytes across all crops and keyframes.
     const crop = mathFill && pictureCrop(mathFill);
@@ -80,20 +80,26 @@ export class Pictures {
       const width = canvas.width/(1-l-r), height = canvas.height/(1-t-b);
       ctx.drawImage(bitmap, -l*width, -t*height, width, height);
       if (label && bitmap.width === canvas.width && bitmap.height === canvas.height && !l && !t) {
-        const edge = labelBoundary(ctx.getImageData(0,0,canvas.width,canvas.height));
         const sx = canvas.width/label.width, sy = canvas.height/label.height;
         const origin = -label.x*sx, em = label.size*sx;
-        ctx.font = em + "px " + JSON.stringify(label.font);
-        const advance = ctx.measureText(label.text).width;
-        const start = Math.round(origin + advance + .08*em);
-        // Leave the cache alone if the label fits or the gap is ambiguous.
-        if (edge && Math.abs(edge.first-origin) < em*.2 && start >= 0 &&
-            edge.split-start > em*.1 && edge.split-start < advance*.8) {
-          const width = canvas.width-edge.split;
-          ctx.clearRect(0,0,canvas.width,canvas.height);
-          ctx.drawImage(bitmap,edge.split,0,width,canvas.height,start,0,width,canvas.height);
+        const baseline = (label.baseline - label.y)*sy;
+        const edge = labelBoundary(ctx.getImageData(0,0,canvas.width,canvas.height), label.above ? baseline : undefined);
+        ctx.font = (label.bold ? "bold " : "") + em + "px " + JSON.stringify(label.font);
+        const metrics = ctx.measureText(label.text);
+        const start = Math.round(origin + metrics.width + .08*em);
+        const fits = edge && (label.above
+          ? origin >= 0 && origin + metrics.width <= canvas.width &&
+            baseline >= metrics.actualBoundingBoxAscent && baseline + metrics.actualBoundingBoxDescent < edge.split
+          : Math.abs(edge.first-origin) < em*.2 && start >= 0 &&
+            edge.split-start > em*.1 && edge.split-start < metrics.width*.8);
+        if (edge && fits) {
+          ctx.clearRect(0,0,canvas.width,label.above ? edge.split : canvas.height);
+          if (!label.above) {
+            const width = canvas.width-edge.split;
+            ctx.drawImage(bitmap,edge.split,0,width,canvas.height,start,0,width,canvas.height);
+          }
           ctx.fillStyle = label.fill;
-          ctx.fillText(label.text, origin, (label.lineHeight/2 - label.y + .35*label.size)*sy);
+          ctx.fillText(label.text, origin, baseline);
         }
       }
       bitmap.close();

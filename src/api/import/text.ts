@@ -1,5 +1,5 @@
 import { pageField } from "../page-number";
-import { officeTextBox } from "./text-placement";
+import { officeAscent, officeTextBox } from "./text-placement";
 import type { MathLabel } from "./math-label";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
 import type { Box } from "../scene";
@@ -113,9 +113,15 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
         }
       }
       const label = child(child(p,"r"),"t")?.textContent;
-      const substitute = font !== requested && face === "regular" && type.align === "left" &&
-        height > 2*size && label && source.startsWith("\\textsf{" + label + "}\\left(");
-      return {...area, ...(substitute ? {label:{text:label, font, size, fill}} : {}),content:{kind:"math",source},style:{...defaultText,typography:null,fill}};
+      const above = paragraphs.length === 2 && !first(p,"oMath") && !!first(paragraphs[1],"oMath") &&
+        attr(bodyProps,"wrap") === "none" && p.getElementsByTagNameNS("*","r").length === 1 && !first(p,"br") && !first(p,"fld") &&
+        type.vertical === "top" && type.bullet === "none" && type.lineHeight === 120 && !type.letterSpacing &&
+        !italic && !underline && !strikethrough && base.casing === "normal";
+      const inline = face === "regular" && source.startsWith("\\textsf{" + label + "}\\left(");
+      const substitute = font !== requested && type.align === "left" && height > 2*size && label && (above || inline);
+      const baseline = above ? size*officeAscent : height/2 + .35*size;
+      return { ...area, content:{kind:"math",source}, style:{...defaultText,typography:null,fill},
+        ...(substitute ? {label:{text:label, font, size, fill, above, bold, baseline}} : {}) };
     }
   }
   let text = "";

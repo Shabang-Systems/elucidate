@@ -105,7 +105,7 @@ export class Drawing {
             try {
               const asset = await this.pictures.save(ref, image, label && {
                 ...label, x: bounds.x * text.width, width: bounds.width * text.width,
-                y: bounds.y * text.height, height: bounds.height * text.height, lineHeight: text.height,
+                y: bounds.y * text.height, height: bounds.height * text.height,
               });
               text.content.artwork = { ...bounds, ...asset, stamp: artworkStamp(text.content.source, text.style.fill) };
             } catch {
