@@ -47,4 +47,6 @@ For a rotation from 0° to 360°, open the movement link and enable **Preserve f
 
 ## Finish a presentation
 
-Click a slide connector to choose **Through black** for Fade or Cut, **Stagger fades** for unmatched objects in Morph, or a saved **Variant** for Random. To exit playback automatically, select the final slide by its border in Design and enable **End after**. Enter the seconds to wait after the last build.
+Click a slide connector to choose **Through black** for Fade or Cut, **Stagger fades** for unmatched objects in Morph, or a saved **Variant** for Random. Choose a variant to see its own controls, such as direction and orientation for Split. For Wheel, enter a spoke count from 1 to 64.
+
+To exit playback automatically, select the final slide by its border in Design and enable **End after**. Enter the seconds to wait after the last build.

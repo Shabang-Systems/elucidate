@@ -86,6 +86,13 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   const kinds = [.5,.2,.9,.5].map(t => slideTransition(random, step, from, to, t).motion.page?.kind);
   expect(kinds[0]).toBeDefined();
   expect(new Set(kinds).size).toBe(1);
+  for (const variant of [{kind:"wheel",spokes:6},{kind:"split",dir:"in",orient:"vert"},{kind:"push",dir:"d"}] as const) {
+    const {kind,...settings} = variant;
+    const effect = {...random.effect,variant:kind,...settings};
+    expect(slideTransition({...route,effect},step,from,to,.5).motion.page).toMatchObject(variant);
+  }
+  const immediate = {...random,effect:{...random.effect,variant:"cut" as const}};
+  expect(slideTransition(immediate,step,from,to,.5).motion.dissolve).toBe(0);
   for (const t of [0, .2, .45, .5, .55, .8, 1]) {
     const { motion } = slideTransition(black, step, from, to, t);
     expect(motion.dissolve).toBe(t < .5 ? 0 : 1);

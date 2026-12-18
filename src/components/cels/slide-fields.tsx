@@ -1,5 +1,6 @@
 import { slideEffects, type SlideEffect } from "../../api/animation";
-import { setSlideEffect } from "../../api/cels/slide-effect";
+import { NumberField } from "../ui/number-field";
+import { resolvedEffect, setSlideEffect } from "../../api/cels/slide-effect";
 import { slideEffect } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
 import { Choice } from "./choice";
@@ -20,11 +21,12 @@ export function SlideFields({ id }: { id: string }) {
   const { data, transition, modify } = useCel(1, id);
   const route = data.slideLinks![id];
   const kind = slideEffect(route, transition);
-  const options = kind in directions ? directions[kind as keyof typeof directions] : undefined;
+  const effect = resolvedEffect(route.effect ?? {kind});
+  const options = effect.kind in directions ? directions[effect.kind as keyof typeof directions] : undefined;
   const update = (patch: Partial<SlideEffect>) => modify((animation, step) => {
     const link = animation.slideLinks![id];
     if (!patch.kind) {
-      link.effect = { kind, ...link.effect, ...patch };
+      link.effect = patch.variant ? { kind, variant: patch.variant } : { kind, ...link.effect, ...patch };
       return;
     }
     const effect: SlideEffect = { kind: patch.kind };
@@ -51,10 +53,13 @@ export function SlideFields({ id }: { id: string }) {
     </label>}
     {options && <Choice label={s.direction} value={route.effect?.dir ?? Object.keys(options)[0]}
       options={options} onChange={dir => update({ dir })} />}
-    {kind === "split" && <Choice label={s.orientation} value={route.effect?.orient ?? "horz"}
+    {effect.kind === "split" && <Choice label={s.orientation} value={route.effect?.orient ?? "horz"}
       options={{ horz, vert }} onChange={orient => update({ orient })} />}
-    {kind === "wheel" && <Choice label={s.spokes} value={String(route.effect?.spokes ?? 4)}
-      options={{ 1:"1", 2:"2", 3:"3", 4:"4", 8:"8" }} onChange={n => update({ spokes: Number(n) })} />}
+    {effect.kind === "wheel" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <span className="text-control-muted">{s.spokes}</span>
+      <NumberField label={s.spokes} min={1} max={64} wholeSteps value={effect.spokes || 4}
+        onChange={(n, live) => { if (!live) update({ spokes: Math.round(n) }); }} />
+    </label>}
     {(kind !== "cut" || route.throughBlack) && <LinkTiming id={route.to} routeId={id} />}
   </>;
 }

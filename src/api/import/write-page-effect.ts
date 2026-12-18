@@ -1,3 +1,4 @@
+import { resolvedEffect } from "../cels/slide-effect";
 import type { Morph, SlideLink } from "../animation";
 import { presentationNode } from "./insert-shape";
 import { child, first, timingNamespace } from "./xml";
@@ -44,7 +45,10 @@ export function writePageEffect(root: Element, timing: PageEffect) {
       morph.setAttribute("option", timing.morph);
       transition.append(morph);
     } else if (timing.effect && !timing.morph && timing.effect.kind !== "fade") {
-      const { kind, dir, orient, spokes } = timing.effect;
+      // The native random element cannot carry variant-specific settings.
+      const effect = timing.effect;
+      const { kind, dir, orient, spokes } = effect.dir || effect.orient || effect.spokes
+        ? resolvedEffect(effect) : effect;
       presentationNode(transition, kind, {
         ...(kind === "cut" && timing.black && { thruBlk: 1 }),
         ...(dir && { dir }), ...(orient && { orient }), ...(spokes && { spokes }),

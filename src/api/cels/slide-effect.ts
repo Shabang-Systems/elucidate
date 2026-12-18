@@ -2,6 +2,13 @@ import type { SlideEffect, SlideLink, Timing, Transition } from "../animation";
 import { equivalent } from "../equivalent";
 import { linkTiming, setLinkTiming, slideEffect } from "./timing";
 
+// Random stores one choice so scrubbing, practice and the player agree.
+export function resolvedEffect(effect: SlideEffect): SlideEffect {
+  if (effect.kind !== "random") return effect;
+  const kind = effect.variant && effect.variant !== "random" ? effect.variant : "wheel";
+  return { ...effect, kind, ...(kind === "wheel" && { spokes: effect.spokes ?? 1 }) };
+}
+
 // A plain fade follows a half cosine. Through-black shapes its own fade.
 export function defaultSlideTiming(kind: SlideEffect["kind"], duration: number, black = false): Timing {
   if (!duration || (kind === "cut" && !black)) return { ease: "cut", duration: 0 };

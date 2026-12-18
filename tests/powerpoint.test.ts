@@ -570,6 +570,20 @@ test("groups split across unrelated layers preserve the stacking order", () => {
 
 import { presentationTimings, writeTransition } from "../src/player/powerpoint-transitions";
 
+test("a configured Random variant writes its concrete native transition without losing builds", () => {
+  const data = structuredClone(emptyAnimation);
+  connect(data,page("a",[]),page("b",[],node("transition",{},node("random"))));
+  const next = structuredClone(data);
+  Object.values(next.slideLinks!)[0].effect = {kind:"random",variant:"split",dir:"in",orient:"vert"};
+  const edits = timingEdits(data,next,{a:{part:"one",shape:""},b:{part:"two",shape:""}})!;
+  const builds = node("timing");
+  const root = node("sld",{},node("transition",{},node("random")),builds);
+  expect(writeTiming(root,edits.get("two")!)).toBe(true);
+  expect(root.children[1]).toBe(builds);
+  const splits = Array.from(root.getElementsByTagNameNS("*","split"));
+  expect(splits.map(el => [el.getAttribute("dir"),el.getAttribute("orient")])).toEqual([["in","vert"],["in","vert"]]);
+});
+
 test("native page effects survive both Office branches and the final build keeps its hold", () => {
   for (const kind of slideEffects) {
     const animation = structuredClone(emptyAnimation);

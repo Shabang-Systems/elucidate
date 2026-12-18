@@ -66,7 +66,8 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
     }
     const step = projected.transitions[id];
     const effect = update.effect;
-    if (step && effect && (route.effect?.kind !== effect.kind || !!route.throughBlack !== !!update.throughBlack)) {
+    const variantChanged = effect?.kind === "random" && !equivalent(route.effect, effect);
+    if (step && effect && (variantChanged || route.effect?.kind !== effect.kind || !!route.throughBlack !== !!update.throughBlack)) {
       setSlideEffect(route, step, effect, update.throughBlack);
       const destination = slide(route.to);
       destination.replacement = { effect, black: update.throughBlack,

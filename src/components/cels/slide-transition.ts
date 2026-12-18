@@ -1,3 +1,4 @@
+import { resolvedEffect } from "../../api/cels/slide-effect";
 import { imageMorphs } from "../../api/cels/image-morphs";
 import type { SlideLink, Transition } from "../../api/animation";
 import { linkProgress, linkTiming, slideDuration, slideEffect } from "../../api/cels/timing";
@@ -35,12 +36,11 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
   if (kind !== "morph" && (kind !== "fade" || (b.opacity ?? 1) === 1)) {
-    if (route.effect?.kind === "cut") {
+    const effect = route.effect && resolvedEffect(route.effect);
+    if (effect?.kind === "cut") {
       motion.dissolve = t >= 1 ? 1 : 0;
       motion.blackout = route.throughBlack && t >= .5 && t < 1 ? 1 : 0;
-    } else if (route.effect?.kind === "random") {
-      motion.page = { kind: route.effect.variant ?? "wheel", spokes: 1, t };
-    } else if (route.effect && kind !== "fade") motion.page = { ...route.effect, t };
+    } else if (effect && kind !== "fade") motion.page = { ...effect, t };
     else if (route.throughBlack) {
       // Swap pages at the single fully black midpoint.
       motion.blackout = Math.sin(Math.PI * t) ** 2;
