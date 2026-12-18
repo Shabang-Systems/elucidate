@@ -50,6 +50,24 @@ test("fixed line spacing scales the first ascent and preserves the last descent"
   }
 });
 
+test("manual breaks and wrapped rows share the same first and last Office baselines", () => {
+  const box = { ...title, height: 400 };
+  const size = 40, line = 72, baseline = 49;
+  for (const vertical of ["top", "middle", "bottom"] as const) {
+    for (const rows of [3, 5]) {
+      const format = { ...style, size, vertical, lineHeight: 180 };
+      const probe = { width: rows === 3 ? 300 : box.width + 100, lines: 3, height: 3 * line, baseline: 2 * line + baseline };
+      const block = rows * line;
+      const placed = placeTextBox(box, format, probe, "fixed", 2, () => block, true);
+      const fraction = vertical === "top" ? 0 : vertical === "middle" ? .5 : 1;
+      const first = box.y + line * 1950 / 2500;
+      const last = box.y + box.height - size * 550 / 2048;
+      expect(placed.y + baseline + fraction * (box.height - block))
+        .toBeCloseTo(first * (1 - fraction) + (last - (rows - 1) * line) * fraction);
+    }
+  }
+});
+
 test("Office measurements wait for both italic faces on first use", async () => {
   const requested: string[] = [];
   let finish!: (faces: FontFace[]) => void;
