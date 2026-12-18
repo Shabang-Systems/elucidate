@@ -1,6 +1,6 @@
 import { linkProgress, linkTiming } from "./timing";
 import type { Transition } from "../animation";
-import { rotationPivot } from "../pivot";
+import { rotationPivot, type Member } from "../pivot";
 import { shortestTurn } from "../morph/contour";
 import type { Box, Point, Scene } from "../scene";
 
@@ -17,10 +17,21 @@ function rotate(item: Box, pivot: Point, degrees: number, scale: number) {
   };
 }
 
+// Store ordinary member endpoints. Playback can then recover the shared
+// arc, and editing a member still works without a separate group track.
+export function spinPoses(items: (Member & { id: string })[], turn: number) {
+  const pivot = rotationPivot([...items].sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return items.map(item => {
+    const p = rotate(item, pivot, turn, 1);
+    return { x: p.x - item.width/2, y: p.y - item.height/2, rotation: (item.rotation ?? 0) + turn };
+  });
+}
+
 // Match Rust's shared turn only when every member reaches its authored end pose.
 export function groupCenters(start: Scene["objects"], step: Transition, raw: number, span: number) {
   const result = new Map<string, Point>();
-  if (raw === 0 || raw === 1 || !Object.values(step.changes).some(c => c.rotation !== undefined)) return result;
+  if (raw === 0 || !Object.values(step.changes).some(c => c.rotation !== undefined &&
+      (raw !== 1 || (c.rotationTiming && (c.rotationTiming.autoReverse || c.timing?.autoReverse))))) return result;
   const groups = new Map<string, string[]>();
   for (const [id, item] of Object.entries(start)) {
     for (const group of item.groups ?? []) {
@@ -34,7 +45,7 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
       const from = start[id], change = step.changes[id];
       const to = { ...from, ...change };
       const angle = from.rotation ?? 0;
-      const turn = change?.timing?.spin ? (to.rotation ?? 0) - angle : shortestTurn(angle, to.rotation ?? 0);
+      const turn = change?.rotationTiming || change?.timing?.spin ? (to.rotation ?? 0) - angle : shortestTurn(angle, to.rotation ?? 0);
       return { id, from, to, turn, change };
     });
     const { from, to, turn } = members[0];
@@ -52,7 +63,9 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
     })) continue;
     for (const member of members) {
       const t = linkProgress(linkTiming(step, member.id), raw, span);
-      const p = rotate(member.from, pivot, turn * t, 1 + (scale - 1) * t);
+      const rotation = member.change?.rotationTiming;
+      const angleProgress = rotation ? linkProgress(rotation, raw, span) : t;
+      const p = rotate(member.from, pivot, turn * angleProgress, 1 + (scale - 1) * t);
       result.set(member.id, { x: p.x + dx * t, y: p.y + dy * t });
     }
   }

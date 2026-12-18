@@ -4,6 +4,7 @@ import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels } from "./emphasis";
+import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
 import type { Layer, Sheet } from "./deck";
@@ -42,8 +43,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   let frame: Keyframe | undefined;
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
-  const sizes = new Map<string, Scalable>();
-  const angles = new Map<string, number>();
+  const poses = new Map<string, Scalable & { id: string }>();
   const offsets = new Map<string, { x: number; y: number }>();
   const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
@@ -124,11 +124,11 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (kind === "emph" && by) {
       const factor: Growth = [num(by, "x", 100000)/100000, num(by, "y", 100000)/100000];
       if (factor.some(n => n <= 0)) throw new Error("invalid_animation_scale");
-      const items = layers.map(layer => sizes.get(layer.id) ?? layer);
+      const items = layers.map(layer => poses.get(layer.id) ?? layer);
       const pivot = scalePivot(items);
       for (const [i, {id}] of layers.entries()) {
         const box = scaledBox(items[i], pivot, factor);
-        if (!reverse) sizes.set(id, { ...items[i], ...box });
+        if (!reverse) poses.set(id, { ...items[i], ...box });
         const offset = offsets.get(id);
         if (offset) { box.x += offset.x; box.y += offset.y; }
         step.changes[id] = combineEffect(step.changes[id], { ...box, timing: travel });
@@ -136,11 +136,20 @@ export function builds(data: Animation, page: Page, root: Element) {
       continue;
     }
     if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
-      for (const layer of layers) {
-        const id = layer.id, start = angles.get(id) ?? layer.rotation ?? 0;
-        const rotation = spin.hasAttribute("by") ? start + (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000 : num(spin, "to") / 60000;
-        if (!reverse) angles.set(id, rotation);
-        step.changes[id] = combineEffect(step.changes[id], { rotation, timing: { ...travel, spin: true } });
+      const items = layers.map(layer => poses.get(layer.id) ?? layer);
+      const by = spin.hasAttribute("by") ? (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000 : undefined;
+      const turns = items.length > 1 && by !== undefined ? spinPoses(items, by) : undefined;
+      for (const [i, item] of items.entries()) {
+        const { id } = item;
+        const pose = turns?.[i] ?? { rotation: by === undefined ? num(spin, "to") / 60000 : (item.rotation ?? 0) + by };
+        if (!reverse) poses.set(id, { ...item, ...pose });
+        const change: Change = { ...pose, timing: { ...travel, spin: true } };
+        const offset = offsets.get(id);
+        if (offset && turns) {
+          change.x = turns[i].x + offset.x;
+          change.y = turns[i].y + offset.y;
+        }
+        step.changes[id] = combineEffect(step.changes[id], change);
       }
       continue;
     }
@@ -153,7 +162,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const previous = offsets.get(id) ?? { x: 0, y: 0 };
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
-        step.changes[id] = combineEffect(step.changes[id], { x: (sizes.get(id)?.x ?? x) + end.x, y: (sizes.get(id)?.y ?? y) + end.y, motion, timing: travel });
+        step.changes[id] = combineEffect(step.changes[id], { x: (poses.get(id)?.x ?? x) + end.x, y: (poses.get(id)?.y ?? y) + end.y, motion, timing: travel });
         offsets.set(id, reverse ? nodes[0] : end);
       }
       continue;

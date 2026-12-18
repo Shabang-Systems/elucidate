@@ -442,6 +442,71 @@ fn selection_turns_about_its_center_and_opacity_is_keyed_independently() {
 }
 
 #[test]
+fn reversing_group_spin_travels_the_signed_arc_and_returns_to_its_origin() {
+    let (mut scene, [key, ..]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"group","id":Uuid::new_v4().to_string(),"ids":["a","b"]}),
+    );
+    let step = scene.animation.transitions.entry(key.clone()).or_default();
+    for (id, y) in [("a", -50), ("b", 250)] {
+        step.changes.insert(
+            id.into(),
+            json!({"x":250,"y":y,"rotation":-270,
+                "timing":{"ease":"linear","duration":1,"spin":true,"autoReverse":true}}),
+        );
+    }
+    for t in [0.25, 0.75] {
+        let pose = scene.evaluate("s", 1, t).unwrap();
+        let a = &pose.objects["a"];
+        assert_eq!(a.playback.rotation, -135.);
+        let offset = 150. / 2_f64.sqrt();
+        assert!((a.local.x - 250. - offset).abs() < 1e-8);
+        assert!((a.local.y - 100. - offset).abs() < 1e-8);
+    }
+    assert_eq!(
+        scene.evaluate("s", 2, 1.).unwrap().objects["a"].local.x,
+        100.
+    );
+
+    // The opacity change ends before the group finishes rotating.
+    for patch in scene
+        .animation
+        .transitions
+        .get_mut(&key)
+        .unwrap()
+        .changes
+        .values_mut()
+    {
+        patch["rotationTiming"] = json!({"ease":"linear","duration":1,"spin":true});
+        patch["timing"] = json!({"ease":"linear","duration":0.5});
+        patch["opacity"] = json!(0.5);
+    }
+    let mid = scene.evaluate("s", 1, 0.5).unwrap();
+    let a = &mid.objects["a"];
+    assert_eq!(a.playback.opacity, 0.5);
+    assert_eq!(a.playback.rotation, -135.);
+    assert!((a.local.x - 250. - 150. / 2_f64.sqrt()).abs() < 1e-8);
+    for patch in scene
+        .animation
+        .transitions
+        .get_mut(&key)
+        .unwrap()
+        .changes
+        .values_mut()
+    {
+        patch["rotationTiming"]["autoReverse"] = json!(true);
+    }
+    for index in [1, 2] {
+        let end = scene.evaluate("s", index, 1.).unwrap();
+        let a = &end.objects["a"];
+        assert!((a.local.x - 100.).abs() < 1e-8);
+        assert_eq!(a.playback.rotation, 0.);
+        assert_eq!(a.playback.opacity, 0.5);
+    }
+}
+
+#[test]
 fn grouped_tick_stays_on_the_rim_through_a_turn() {
     let (mut scene, [key, ..]) = demo();
     apply(

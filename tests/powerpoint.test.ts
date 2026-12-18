@@ -1,3 +1,4 @@
+import { groupCenters } from "../src/api/cels/group-motion";
 import { readFontParts } from "../src/api/import/font-parts";
 import { pageField } from "../src/api/page-number";
 import { setAppearance } from "../src/api/cels/author";
@@ -798,6 +799,65 @@ test("signed PowerPoint spins accumulate without an entrance or a shortest-turn 
   expect(data.sequences.s.map(f => data.transitions[f.id].changes["9"].rotation)).toEqual([390, -150]);
   const box = {x:0,y:0,width:100,height:100};
   expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9",rotation:30}])).toEqual(steps);
+});
+
+test("a signed group Spin carries every member around one pivot and rebuilds as one effect", () => {
+  const root = node("sld"), slide = page("s", ["a","b"]);
+  const items = slide.sheet.items;
+  items[1].x = 300;
+  items.forEach(item => item.groups = ["g"]);
+  slide.drawing.targets.set("7", items);
+  const steps = [90, -270, -90].map((turn,i) => ({automatic:false,delay:0,effects:[
+    {target:"g",spin:turn*60000,period:1000,...(i === 1 && {autoReverse:true})},
+  ]}));
+  writeBuilds(root, steps, new Map([["g",7]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const [first, reverse, last] = data.sequences.s.map(f => data.transitions[f.id]);
+  expect(first.changes.a.x).toBeCloseTo(150);
+  expect(first.changes.a.y).toBeCloseTo(-150);
+  expect(first.changes.b.y).toBeCloseTo(150);
+  const objects = Object.fromEntries(items.map(item => [item.id, {...item,parent:"s"}]));
+  const halfway = groupCenters(objects,first,.5,1);
+  expect(halfway.get("a")!.x).toBeCloseTo(200 - 150/Math.sqrt(2));
+  expect(halfway.get("b")!.y).toBeCloseTo(20 + 150/Math.sqrt(2));
+  expect(reverse.changes.a.rotation).toBe(-180);
+  expect(last.changes.a.rotation).toBe(0);
+  expect(last.changes.a.x).toBeCloseTo(0);
+  expect(last.changes.b.x).toBeCloseTo(300);
+  const initial = [{id:"s",x:0,y:0,width:1920,height:1080},...items];
+  const rebuilt = node("sld");
+  writeBuilds(rebuilt,nativeBuilds(data,"s",initial)!,new Map([["g",7],["a",2],["b",3]]));
+  expect(Array.from(rebuilt.getElementsByTagNameNS("*","animRot"), el => Number(el.getAttribute("by"))))
+    .toEqual(steps.map(step => step.effects[0].spin));
+  expect(Array.from(rebuilt.getElementsByTagNameNS("*","spTgt"), el => el.getAttribute("spid"))).toEqual(["7","7","7"]);
+  last.changes.b.x = 310;
+  expect(nativeBuilds(data,"s",initial)).toBeUndefined();
+});
+
+test("a group can finish dimming while its signed turn continues", () => {
+  const root = node("sld"), slide = page("s", ["a","b"]);
+  const items = slide.sheet.items;
+  items[1].x = 300;
+  items.forEach(item => item.groups = ["g"]);
+  slide.drawing.targets.set("7", items);
+  writeBuilds(root, [{automatic:false, delay:0, effects:[
+    {target:"g",spin:-270*60000,period:1000}, {target:"g",temporaryOpacity:.5,period:500},
+  ]}], new Map([["g",7]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const step = data.transitions[data.sequences.s[0].id];
+  const objects = Object.fromEntries(items.map(item => [item.id, {...item,parent:"s"}]));
+  const halfway = groupCenters(objects,step,.5,1);
+  expect(halfway.get("a")!.x).toBeCloseTo(200 + 150/Math.sqrt(2));
+  expect(halfway.get("a")!.y).toBeCloseTo(20 + 150/Math.sqrt(2));
+  const initial = [{id:"s",x:0,y:0,width:1920,height:1080},...items];
+  const effects = nativeBuilds(data,"s",initial)![0].effects;
+  expect(effects.filter(e => e.target === "a")).toMatchObject([
+    {group:"g",period:500,temporaryOpacity:.5}, {group:"g",period:1000,spin:-270*60000},
+  ]);
+  for (const patch of Object.values(step.changes)) patch.rotationTiming!.autoReverse = true;
+  expect(groupCenters(objects,step,1,1).get("a")!.x).toBeCloseTo(50);
 });
 
 test("smooth PowerPoint starts and stops retain asymmetric rates when rebuilt", () => {

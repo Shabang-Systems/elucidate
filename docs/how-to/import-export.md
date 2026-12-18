@@ -52,6 +52,8 @@ On a slide with equations, check the labels beside the math. PPTX export keeps a
 
 To keep frame contents editable in PowerPoint, turn off clipping and export as PPTX. A frame becomes a group with a separate background shape. Nested frames keep their groups. You can move each child in PowerPoint, but resizing the group won’t run the frame’s layout rules. For a single entrance or exit, animate the frame. To reveal a caption on a later click, add it inside the frame at that keyframe. Leave **Export each keyframe** off to keep both steps on one slide. Reopen the file and advance twice to check the order.
 
+To keep a PowerPoint **Spin** on a group, leave the members together and retime the turn in **Animate**. Scrub halfway through the turn to check the spacing. Moving one member independently can break the shared pivot.
+
 To rotate a PowerPoint shape with an off-center label, rotate the group. The label keeps its position within the shape. To turn just the label around its own center, double-click the group and select the text box.
 
 To adjust artwork in a flipped PowerPoint group, double-click the group and select the child. Rotate it or drag a curve handle directly. Leave the group intact to keep the parent reflection when exporting the edited curve.

@@ -235,11 +235,23 @@ impl Animation {
         }
         for n in 0..=index {
             let key = self.key(owner, n)?;
-            let prev = (n == index && n > 0 && t != 1.).then(|| values.clone());
+            let transition = self.transitions.get(key);
+            let t = if n == index { t } else { 1. };
+            // A reversing group orbit can finish at a different center from
+            // its authored endpoint while another track holds its own result.
+            let orbit = t == 1.
+                && transition.is_some_and(|step| {
+                    step.changes.iter().any(|(id, patch)| {
+                        patch.get("rotationTiming").is_some()
+                            && (patch["rotationTiming"]["autoReverse"] == true
+                                || patch["timing"]["autoReverse"] == true)
+                            && values.get(id).is_some_and(|v| v["groups"].get(0).is_some())
+                    })
+                });
+            let prev = (n > 0 && (t != 1. || orbit)).then(|| values.clone());
             for id in births.get(key).into_iter().flatten() {
                 values.get_mut(*id).unwrap()["show"] = json!(true);
             }
-            let transition = self.transitions.get(key);
             if let Some(step) = transition {
                 for (id, patch) in &step.changes {
                     if patch.get("widget").is_some() {
@@ -306,9 +318,9 @@ impl Animation {
                     let turn = transition
                         .filter(|_| change.is_some_and(|v| v.get("rotationTiming").is_some()))
                         .map(|step| step.track_progress(id, "rotationTiming", t, span));
-                    let waiting =
-                        transition.is_some_and(|step| t * span < step.link_offset(id, "timing"));
-                    if change.is_some_and(|patch| patch["unlinked"] == true)
+                    let waiting = t < 1.
+                        && transition.is_some_and(|step| t * span < step.link_offset(id, "timing"));
+                    if (t < 1. && change.is_some_and(|patch| patch["unlinked"] == true))
                         || (waiting && turn.is_none())
                     {
                         value.clone_from(old);

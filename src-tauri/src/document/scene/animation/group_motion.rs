@@ -41,7 +41,6 @@ pub(super) fn centers(
 ) -> HashMap<String, Point> {
     let mut result = HashMap::new();
     if t == 0.
-        || t == 1.
         || !step.is_some_and(|step| {
             step.changes
                 .values()
@@ -89,7 +88,7 @@ pub(super) fn centers(
         let travel = |id: &String, a: f64, b: f64| {
             if step
                 .and_then(|s| s.changes.get(id))
-                .is_some_and(|p| p["timing"]["spin"] == true)
+                .is_some_and(|p| p["timing"]["spin"] == true || p.get("rotationTiming").is_some())
             {
                 b - a
             } else {
@@ -115,8 +114,20 @@ pub(super) fn centers(
             continue;
         }
         for (id, from, _) in members {
+            let angle_progress = step
+                .filter(|step| {
+                    step.changes
+                        .get(id)
+                        .is_some_and(|v| v.get("rotationTiming").is_some())
+                })
+                .map(|step| step.track_progress(id, "rotationTiming", t, span));
             let t = step.map_or(t, |step| step.progress(id, t, span));
-            let mut p = rotate(from.center(), pivot, turn * t, 1. + (scale - 1.) * t);
+            let mut p = rotate(
+                from.center(),
+                pivot,
+                turn * angle_progress.unwrap_or(t),
+                1. + (scale - 1.) * t,
+            );
             p.x += dx * t;
             p.y += dy * t;
             result.insert(id.clone(), p);

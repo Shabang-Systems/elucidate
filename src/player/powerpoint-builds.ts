@@ -5,7 +5,7 @@ import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
 import { legDuration, writeCycles } from "../api/import/write-clock";
 import { motionOffset } from "../api/cels/motion";
-import { growthTargets } from "./powerpoint-growth";
+import { transformTargets } from "./powerpoint-transforms";
 import type { Growth } from "../api/cels/growth";
 import { effectGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
@@ -36,7 +36,6 @@ function visibilityEffect(track: Effect, show: boolean, change: Change, timing: 
 export function nativeBuilds(animation: Animation, owner: string, initial: FlightLayer[] = []) {
   const [slide, ...objects] = initial;
   const bases = new Map(objects.map(item => [item.id, { ...item, x: item.x - slide.x, y: item.y - slide.y }]));
-  const angles = new Map<string, number>();
   const offsets = new Map<string, Point>();
   const builds: Build[] = [];
   const rows = new Map<string, number[]>();
@@ -55,17 +54,30 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     if (step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
     const changes = { ...step.changes };
-    const tracks: [string, Change][] = [];
+    const turns: Record<string, Change> = {};
     for (const [id, patch] of Object.entries(changes)) {
       if (!patch.rotationTiming) continue;
       const { rotation, rotationTiming, ...primary } = patch;
       changes[id] = primary;
-      tracks.push([id, { rotation, timing: rotationTiming }]);
+      turns[id] = { rotation, timing: rotationTiming };
+      if (!primary.motion && !primary.stretch && primary.x !== undefined && primary.y !== undefined) {
+        turns[id].x = primary.x;
+        turns[id].y = primary.y;
+      }
     }
-    const growth = growthTargets(bases, changes, offsets);
+    const transforms = transformTargets(bases, changes, offsets);
+    const spins = transformTargets(bases, turns, offsets);
+    // Only a verified orbit owns both coordinates. Otherwise keep the
+    // original translation on its own track alongside the local spin.
+    for (const [id, turn] of Object.entries(turns)) {
+      const track = spins.has(id) ? changes[id] : turn;
+      if (turn.x === undefined) continue;
+      delete track.x;
+      delete track.y;
+    }
     const flights = effectGroups(objects, changes, "flight");
     const emphasis = effectGroups(objects, changes, "emphasis");
-    for (const [target, change] of [...Object.entries(changes), ...tracks]) {
+    for (const [target, change] of [...Object.entries(changes), ...Object.entries(turns)]) {
       const timing = change.timing?.spin && step.changes[target].rotationTiming ? change.timing : linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
       const period = legDuration(timing);
@@ -92,18 +104,18 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
         }
         continue;
       }
-      if (change.stretch) {
-        const scale = growth.get(target);
-        if (!scale || (!ramp && timing.ease !== "linear")) return;
-        effects.push({ ...track, ...scale });
+      if (change.stretch || (timing.spin && change.x !== undefined)) {
+        const transform = (change === turns[target] ? spins : transforms).get(target);
+        if (!transform || (!ramp && timing.ease !== "linear")) return;
+        effects.push({ ...track, ...transform });
         continue;
       }
       if (timing.spin && change.rotation !== undefined) {
         const base = bases.get(target);
         if (!base || (!ramp && timing.ease !== "linear") || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
-        const spin = Math.round(60000 * (change.rotation - (angles.get(target) ?? base.rotation ?? 0)));
+        const spin = Math.round(60000 * (change.rotation - (base.rotation ?? 0)));
         effects.push({ ...track, spin });
-        if (!timing.autoReverse) angles.set(target, change.rotation);
+        if (!timing.autoReverse) bases.set(target, { ...base, rotation: change.rotation });
         continue;
       }
       if (change.motion || change.x !== undefined || change.y !== undefined) {
