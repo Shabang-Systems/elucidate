@@ -67,6 +67,8 @@ A standalone page number can remain a live PPTX field when its route number matc
 
 ## Use the HTML player on two displays
 
+Export renders every build and slide transition ahead of time, including alternate branches. Allow extra time and disk space for long animations. After changing a slide or its timing, export again to update the recording.
+
 Open the HTML file and check the cover and filename. Under **Presenter view**, choose what you want on your screen, then click **Present**.
 
 ![Current and next selected in the presenter layout](../assets/controls/presenter.png){ width="334" }

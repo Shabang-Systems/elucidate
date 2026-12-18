@@ -1,0 +1,87 @@
+import { useId, useLayoutEffect, useRef } from "react";
+import { frameIndex, type Film, type Projector } from "./film";
+
+// Reuse the displayed nodes. In particular an unchanged picture or HTML
+// document keeps its decoded backing even when its parent moves every frame.
+function draw(parent: Element, slot: number, film: Film, id: number, prior: number | undefined, prefix: string) {
+  if (id === prior) return;
+  const art = film.nodes[id];
+  const old = prior === undefined ? undefined : film.nodes[prior];
+  const child = parent.childNodes[slot];
+  const doc = parent.ownerDocument;
+  if (typeof art === "string") {
+    if (typeof old === "string") child.nodeValue = art;
+    else if (child) child.replaceWith(doc.createTextNode(art));
+    else parent.append(doc.createTextNode(art));
+    return;
+  }
+  const prev = typeof old === "object" && old.tag === art.tag && old.svg === art.svg ? old : undefined;
+  const node = prev ? child as Element : art.svg
+    ? doc.createElementNS("http://www.w3.org/2000/svg", art.tag) : doc.createElement(art.tag);
+  if (prev) for (const key in prev.attrs) if (!(key in art.attrs)) node.removeAttribute(key);
+  for (const key in art.attrs) {
+    let value = art.attrs[key];
+    if (prev?.attrs[key] === value) continue;
+    if (key === "id") value = prefix + value;
+    else if (key === "href" && value.startsWith("image/")) {
+      value = film.images[Number(value.slice(6))];
+    } else if (key === "href" && value.startsWith("#")) value = "#" + prefix + value.slice(1);
+    else if (value.includes("url(")) value = value.replace(/url\((["']?)#/g, "url($1#" + prefix);
+    node.setAttribute(key, value);
+  }
+  if (!prev) {
+    if (art.page !== undefined) node.setAttribute("sandbox", "allow-same-origin");
+    if (child) child.replaceWith(node);
+    else parent.append(node);
+  }
+  if (art.page !== undefined) {
+    const page = (node as HTMLIFrameElement).contentDocument!;
+    if (prev?.page !== art.page || prev.styles && !art.styles) {
+      page.open();
+      page.write(film.pages[art.page]);
+      page.close();
+    }
+    if (art.styles) {
+      const elements = page.body.querySelectorAll<HTMLElement>("*");
+      for (const [i, style] of art.styles) if (elements[i]) elements[i].style.cssText = style;
+    }
+    return;
+  }
+  while (node.childNodes.length > art.children.length) node.lastChild!.remove();
+  art.children.forEach((next, i) => draw(node, i, film, next, prev?.children[i], prefix));
+}
+
+export function RecordedFrame({ projector, frames, progress, width, height }: {
+  projector: Projector; frames: number[]; progress: number; width: number; height: number;
+}) {
+  const screen = useRef<HTMLDivElement>(null);
+  const prior = useRef<number>(undefined);
+  const prefix = useId().replace(/:/g, "") + "-";
+  useLayoutEffect(() => {
+    const host = screen.current!;
+    const box = host.parentElement!;
+    const fit = () => {
+      const scale = Math.min(box.clientWidth / width, box.clientHeight / height);
+      host.style.transform = "translate(-50%,-50%) scale(" + scale + ")";
+    };
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(box);
+    return () => resize.disconnect();
+  }, [width, height]);
+  useLayoutEffect(() => {
+    const show = (fraction: number) => {
+      const frame = frames[frameIndex(frames.length, fraction)];
+      draw(screen.current!, 0, projector.film, frame, prior.current, prefix);
+      prior.current = frame;
+    };
+    show(progress);
+    // The cover, next slide and navigation thumbnails always stay settled.
+    if (progress >= 1) return;
+    projector.screens.add(show);
+    return () => { projector.screens.delete(show); };
+  }, [projector, frames, progress, prefix]);
+  return <div className="relative size-full overflow-hidden">
+    <div ref={screen} className="absolute left-1/2 top-1/2" style={{width, height}}/>
+  </div>;
+}

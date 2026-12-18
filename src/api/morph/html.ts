@@ -1,6 +1,6 @@
 // Measure both endpoints in their own viewport. IDs survive reparenting,
 // text survives reordering, and structural paths handle edited labels.
-const paint = [
+export const animatedPaint = [
   "backgroundColor",
   "color",
   "borderColor",
@@ -31,7 +31,7 @@ function layout(doc: Document) {
     const key = node.dataset.layoutId || node.id || "";
     const text = node.childElementCount ? "" : node.textContent?.trim() || "";
     const css = win.getComputedStyle(node);
-    const style = Object.fromEntries(paint.map((k) => [k, css[k]]));
+    const style = Object.fromEntries(animatedPaint.map((k) => [k, css[k]]));
     entries.set(node, { path, key, text, rect, style });
   }
   return entries;

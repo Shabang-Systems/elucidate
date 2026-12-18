@@ -1,4 +1,6 @@
-import { memo, useMemo } from "react";
+import { Recorded, clipKey } from "./frames/film";
+import { RecordedFrame } from "./frames/playback";
+import { memo, useContext, useMemo } from "react";
 import { intervalMotion } from "../api/cels/timing";
 import { playbackPose } from "./pose";
 import type { Scene as Deck } from "../api/scene";
@@ -9,6 +11,14 @@ import type { Cue } from "./sequence";
 type Props = { deck: Deck; cue: Cue; progress?: number };
 
 export const Stage = memo(function Stage({ deck, cue, progress = 1 }: Props) {
+  const projector = useContext(Recorded);
+  if (!projector) return <LiveStage deck={deck} cue={cue} progress={progress}/>;
+  const frames = projector.film.clips[clipKey(cue)];
+  const { width, height } = deck.slides[cue.owner];
+  return <RecordedFrame projector={projector} frames={frames} progress={progress} width={width} height={height}/>;
+});
+
+function LiveStage({ deck, cue, progress = 1 }: Props) {
   const { owner, index, link } = cue;
   const { x, y, width, height } = deck.slides[owner];
   const pose = useMemo(() => {
@@ -36,4 +46,4 @@ export const Stage = memo(function Stage({ deck, cue, progress = 1 }: Props) {
         transition={waiting ? undefined : frame?.motion} />
     </svg>
   </div>;
-});
+}

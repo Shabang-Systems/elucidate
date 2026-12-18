@@ -1,5 +1,6 @@
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
+import { clipKey, filmCues, frameIndex, samples } from "../src/player/frames/film";
 import { beginning, buildsLeft, previewHistory, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
@@ -8,6 +9,30 @@ const deck = { order: ["a", "b", "c"], slides: { a: {}, b: {}, c: {} }, objects:
   transitions: { frame: { changes: { x: { x: 12, timing: { ease: "linear", duration: 1.2 } } }, morphs: [] } },
   start: "b", ends: ["a"], slideLinks: { z: { from: "b", to: "c" }, y: { from: "b", to: "a" }, x: { from: "a", to: "b" } }
 } } as unknown as Scene;
+
+test("HTML records every jump target, build and branch without following cycles", () => {
+  expect(Array.from(filmCues(deck), clipKey)).toEqual(["a/0", "b/0", "b/1", "link/y", "link/z", "c/0"]);
+  const loop = structuredClone(deck);
+  loop.animation!.ends = ["c"];
+  const keys = Array.from(filmCues(loop), clipKey);
+  expect(keys).toEqual(["a/0", "link/x", "b/0", "b/1", "link/y", "link/z", "c/0"]);
+  delete loop.animation;
+  expect(Array.from(filmCues(loop), clipKey)).toEqual(["a/0", "b/0", "c/0"]);
+});
+
+test("recorded playback samples exact endpoints, holds delayed cuts and seeks by elapsed time", () => {
+  const cue = beginning(deck);
+  expect([...samples(cue)]).toEqual([1]);
+  expect([...samples({...cue, delay: 4})]).toEqual([0, 1]);
+  expect(frameIndex(2, .99)).toBe(0);
+  expect(frameIndex(2, 1)).toBe(1);
+  const frames = [...samples(successors(deck, cue)[0])];
+  expect(frames).toHaveLength(73);
+  expect(frames[frameIndex(frames.length, .5)]).toBe(.5);
+  expect(frames[frameIndex(frames.length, .999)]).toBeLessThan(1);
+  expect(frames[frameIndex(frames.length, 1)]).toBe(1);
+  for (const [i, t] of frames.entries()) expect(frameIndex(frames.length, t)).toBe(i);
+});
 
 test("flags, keyframe timing and deterministic branches", () => {
   const first = beginning(deck);

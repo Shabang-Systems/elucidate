@@ -121,4 +121,10 @@ The presenter starts with the slide list closed. Use the top-left button to open
 
 The dot beside the timer is red during a transition, including its delay, and green when playback settles. Only the presenter sees it. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback.
 
+### Recorded HTML playback
+
+The HTML file includes pre-rendered vector frames for every slide, build and connection. Motion is sampled at 60 frames per second with an exact final pose. A delay holds the previous pose without adding repeated frames. Clicks, automatic advances, branch choices and slide jumps remain interactive.
+
+The audience and current-slide preview use the same playback clock. If the display misses a refresh, both advance to the frame for the elapsed time. The next-slide preview stays on its settled pose.
+
 See [all presentation shortcuts](shortcuts.md#menus-and-presentation) and [export options](../how-to/import-export.md).

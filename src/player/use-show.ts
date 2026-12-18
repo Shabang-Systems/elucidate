@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Recorded } from "./frames/film";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
 
@@ -6,6 +7,7 @@ export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "br
 export type Monitor = { running: boolean; current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
 
 export function useShow(deck: Scene, exit: () => void, editing = false, start?: string | null) {
+  const projector = useContext(Recorded);
   const [history, visit] = useState(() => previewHistory(deck, start));
   const [branch, choose] = useState(0);
   const [black, blank] = useState(false);
@@ -59,7 +61,7 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
       advance(next, now, now);
     }
   }, [deck, exit, next, running, options.length, advance, history, current]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const automatic = !editing && !review && next?.automatic && !black && options.length === 1;
     if (!running && !automatic) return;
     let request = 0;
@@ -70,12 +72,15 @@ export function useShow(deck: Scene, exit: () => void, editing = false, start?: 
         advance(next, running ? deadline.current : time, time);
         return;
       }
-      seek(fraction);
+      // Both recorded screens paint on the same refresh. React only needs
+      // cue boundaries to update the presenter controls and navigation.
+      if (projector) for (const show of projector.screens) show(fraction);
+      if (!projector || fraction === 1) seek(fraction);
       if (fraction < 1) request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [current, running, next, advance, review, black, options.length, editing]);
+  }, [current, running, next, advance, review, black, options.length, editing, projector]);
   const endDelay = deck.animation?.endDelays?.[current.owner];
   useEffect(() => {
     if (editing || running || review || black || options.length || endDelay === undefined) return;

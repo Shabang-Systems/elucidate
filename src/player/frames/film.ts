@@ -1,0 +1,55 @@
+import { createContext } from "react";
+import type { Scene } from "../../api/scene";
+import { beginning, successors, type Cue } from "../sequence";
+
+export type Artwork = string | {
+  tag: string;
+  svg: boolean;
+  attrs: Record<string, string>;
+  children: number[];
+  page?: number;
+  styles?: [number, string][];
+};
+
+export type Film = {
+  nodes: Artwork[];
+  clips: Record<string, number[]>;
+  images: string[];
+  pages: string[];
+};
+
+export type Projector = { film: Film; screens: Set<(progress: number) => void> };
+export const Recorded = createContext<Projector | null>(null);
+
+export function clipKey({ owner, index, link }: Cue) {
+  return link ? "link/" + link : owner + "/" + index;
+}
+
+export function frameIndex(length: number, progress: number) {
+  if (length <= 1 || progress >= 1) return length - 1;
+  // Keep the settled pose exclusive to the end, even for delayed cuts.
+  return Math.min(length - 2, Math.round(Math.max(0, progress) * (length - 1)));
+}
+
+// Include every jump target and each playable edge, even if the default
+// route would miss it. Following a link here would revisit cycles.
+export function* filmCues(deck: Scene) {
+  const first = beginning(deck);
+  for (const owner of deck.order) {
+    const entry = { ...first, owner };
+    yield entry;
+    const last = deck.animation?.sequences[owner]?.length ?? 0;
+    for (let index = 0; index <= last; index++) {
+      for (const next of successors(deck, {owner, index})) {
+        if (next.link || next.index) yield next;
+      }
+    }
+  }
+}
+
+export function* samples({ duration, delay }: Cue) {
+  const count = Math.ceil(duration * 60);
+  if (delay && !count) yield 0;
+  for (let i = 0; i < count; i++) yield i / count;
+  yield 1;
+}
