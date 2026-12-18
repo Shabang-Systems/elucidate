@@ -17,7 +17,7 @@ Click to place and type. Automatic growth ends on the first manual resize. Click
 | Bullet gap | Horizontal spacing between marker and text, when bullets are enabled |
 | Fill · Stroke · Box | Letter interiors · outlines · text box background |
 
-Selected words accept bold, italic, underline and strikethrough. With an insertion point, formatting shortcuts affect subsequent typing.
+Selected words accept bold, italic, underline and strikethrough. Select a word and choose **Case** to change its appearance without rewriting its letters. At the caret, case and formatting shortcuts affect subsequent typing. Press Escape to leave text editing and apply a case to the entire box.
 
 ## Behavior
 

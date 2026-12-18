@@ -4,10 +4,12 @@ import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 export type Marks = Omit<TextRun, "start" | "end">;
 const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough"];
 
-const attributes = [...formats, "fill", "size", "font"] as const;
+const attributes = [...formats, "casing", "fill", "size", "font"] as const;
 
 export function runType(base: Typography, marks: Marks): Typography {
-  let type = marks.font || marks.size ? { ...base, font: marks.font ?? base.font, size: marks.size ?? base.size } : base;
+  let type = marks.font || marks.size || marks.casing ? {
+    ...base, casing: marks.casing ?? base.casing, font: marks.font ?? base.font, size: marks.size ?? base.size,
+  } : base;
   for (const key of formats) {
     const value = marks[key];
     if (value !== undefined) type = { ...type, ...toggleFormat(type, key, value) };
@@ -42,7 +44,7 @@ export function selectionType(base: Typography, runs: TextRun[], start: number, 
   const parts = textParts(runs, start, end);
   return formats.reduce((type, key) => ({
     ...type, ...toggleFormat(type, key, parts.every(part => part[key] ?? hasFormat(base, key))),
-  }), { ...base, font: parts[0]?.font ?? base.font, size: parts[0]?.size ?? base.size });
+  }), { ...base, casing: parts[0]?.casing ?? base.casing, font: parts[0]?.font ?? base.font, size: parts[0]?.size ?? base.size });
 }
 
 // Both typing and formatting replace one interval. Split touching runs and

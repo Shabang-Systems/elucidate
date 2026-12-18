@@ -1640,3 +1640,14 @@ test("package relationships resolve renamed parts and both escaped and decoded m
   expect(await parts.related(key, "theme")).toBe("styles/palette.xml");
   expect([...await parts.relations(key, "image")]).toEqual([["3","talk/a%20b.png"],["4","talk/c d.png"]]);
 });
+
+test("native text keeps mixed small caps and uppercase without changing the source letters", () => {
+  const box = { x:10, y:20, width:400, height:200, parent:"slide" };
+  const content = { kind:"text", text:"Straße Two" } as const;
+  for (const casing of ["uppercase", "small-caps", "lowercase"] as const) {
+    const typography = { ...defaultType, casing, runs: [{ start:7, end:10, casing:"normal" as const }] };
+    const plan = shapePlan({ ...box, content, style:{ ...defaultCircle, typography } }, .01);
+    expect(plan?.change.text).toBe(content.text);
+    expect(plan?.change.lettering?.type).toEqual(typography);
+  }
+});

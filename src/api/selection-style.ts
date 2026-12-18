@@ -50,6 +50,7 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
       const typography = { ...type, ...change };
       if (change.font !== undefined) Object.assign(typography, clearOverrides(typography, "font"));
       if (change.size !== undefined) Object.assign(typography, clearOverrides(typography, "size"));
+      if (change.casing !== undefined) Object.assign(typography, clearOverrides(typography, "casing"));
       if (change.font && objects[id].pdf) typography.font = chosenFont(objects[id], change.font);
       if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };
     } else {

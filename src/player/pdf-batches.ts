@@ -36,7 +36,7 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
       type.casing === "normal" &&
       !style?.strokeWidth && (!style?.background || style.background === transparent) &&
       (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
-      !type.runs?.some(r => r.font && r.font !== type.font);
+      !type.runs?.some(r => (r.font && r.font !== type.font) || (r.casing && r.casing !== "normal"));
     const mode = text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
     const prior = batches[batches.length-1];
     const layer = { ...item, x: item.x - surface.x, y: item.y - surface.y };

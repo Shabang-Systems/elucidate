@@ -14,8 +14,11 @@ const attr = (list: (Element|undefined)[], key:string) => list.find(n => n?.hasA
 
 function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette, fallback: string, fontScale: number) {
   const points = Number(attr(nodes, "sz") ?? 1800) / 100;
+  const cap = attr(nodes, "cap");
+  const casing: Typography["casing"] = cap === "all" ? "uppercase" : cap === "small" ? "small-caps" : "normal";
   const fitted = fontScale === 1 ? points : Math.round(points * fontScale);
   return {
+    casing,
     size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
     fill: palette.paint(nodes.find(r => child(r, "solidFill") || child(r, "hlinkClick")), fallback),
     bold: ["1","true","on"].includes(attr(nodes, "b") ?? ""),
@@ -71,7 +74,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const exact = num(child(spacing, "spcPts"), "val");
   const lineHeight = exact > 0 ? exact * 12700 * scale / size
     : 120 * num(child(spacing, "spcPct"), "val", 100000) / 100000;
-  const type: Typography = { ...defaultType, size, face, font,
+  const type: Typography = { ...defaultType, size, face, font, casing: base.casing,
     underline, strikethrough,
     letterSpacing: Number(attr(runs, "spc") ?? 0) * 127 * scale,
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",

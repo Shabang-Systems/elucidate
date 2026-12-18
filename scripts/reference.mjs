@@ -81,6 +81,12 @@ const context = {
 };
 
 function describe(type) {
+  if (ts.isIndexedAccessTypeNode(type) && ts.isLiteralTypeNode(type.indexType)) {
+    const owner = declarations.get(type.objectType.getText());
+    const key = type.indexType.literal.text;
+    const member = owner && ts.isTypeLiteralNode(owner) && owner.members.find(field => field.name.text === key);
+    if (member) return describe(member.type);
+  }
   if (ts.isUnionTypeNode(type)) return type.types.map(describe).join(" or ");
   if (ts.isArrayTypeNode(type)) return "List of " + describe(type.elementType);
   if (ts.isTupleTypeNode(type) || ts.isArrayLiteralExpression(type)) {

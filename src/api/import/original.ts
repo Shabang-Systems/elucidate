@@ -64,8 +64,8 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     if (!scale) return false;
     const { fill, stroke, strokeWidth, typography: type } = style;
     if (content.kind === "text" && type && saved.typography) {
-      const { font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap } = type;
-      const editable = { ...saved.typography, font, face, size, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap };
+      const { font, face, size, casing, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap } = type;
+      const editable = { ...saved.typography, font, face, size, casing, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap };
       if (!equivalent({ ...saved, fill }, { ...style, typography: saved.typography }) ||
           !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing, bullet, bulletGap })) return false;
       change.text = content.text;

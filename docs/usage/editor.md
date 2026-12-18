@@ -22,7 +22,7 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 Use Command on Mac or Ctrl on Windows with **X** to cut, **C** to copy and **V** to paste. In Design, point to the destination slide. In Animate, paste into the current keyframe. Cutting there hides the original from that keyframe forward. Paste entire slides in Design.
 
-Artwork stays editable across decks. Selected text carries its font, size, color, bold, italic, underline and strikethrough into another text box. Copy the owning slide or group to include its timeline. Connections to objects outside the selection are omitted. A text caret gives ordinary text editing priority. Press Escape to finish typing before copying a whole text box.
+Artwork stays editable across decks. Selected text carries its font, size, color, casing, bold, italic, underline and strikethrough into another text box. Copy the owning slide or group to include its timeline. Connections to objects outside the selection are omitted. A text caret gives ordinary text editing priority. Press Escape to finish typing before copying a whole text box.
 
 ### Undo Tree
 

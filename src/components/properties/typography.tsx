@@ -43,11 +43,6 @@ export function TypographyFields({ children, mixed, value, update, clearPreview 
           onChange={(letterSpacing, preview) => update({ letterSpacing }, preview)} />
       </div>
       <div className="col-span-2 grid grid-cols-2 gap-2">
-        <Segments label={s.casing} mixed={mixed.has("casing")} value={value.casing} onChange={casing => update({ casing })} options={{
-          normal: [s.normal, s.cases.normal],
-          "small-caps": [s.smallCaps, <span style={{ fontVariantCaps: "small-caps" }}>{s.cases["small-caps"]}</span>],
-          uppercase: [s.uppercase, s.cases.uppercase], lowercase: [s.lowercase, s.cases.lowercase],
-        }} />
         {children}
       </div>
     </div>

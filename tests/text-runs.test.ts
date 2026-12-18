@@ -25,3 +25,16 @@ test("replacing text preserves distinct imported color and size runs", () => {
     { start: 1, end: 2, fill: "#B9314F" }, { start: 2, end: 3, size: 24 },
   ])).toEqual(runs);
 });
+
+test("casing survives adjacent edits and keeps offsets in the underlying text", () => {
+  const runs = replaceRuns([], 0, 0, 9, [
+    { start: 0, end: 6, casing: "uppercase" },
+    { start: 6, end: 9, casing: "small-caps" },
+  ]);
+  const edited = replaceRuns(runs, 6, 6, 1, [{ start: 6, end: 7, casing: "small-caps" }]);
+  expect(edited).toEqual([
+    { start: 0, end: 6, casing: "uppercase" },
+    { start: 6, end: 10, casing: "small-caps" },
+  ]);
+  expect(selectionType(defaultType, edited, 6, 10).casing).toBe("small-caps");
+});

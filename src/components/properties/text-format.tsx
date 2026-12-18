@@ -7,6 +7,7 @@ import type { StylePatch } from "../../api/selection-style";
 import { clearOverrides, hasFormat, toggleFormat, type TextFormat } from "../../api/text-format";
 import { STRINGS } from "../../assets/strings.js";
 import { shortcutLabel, SHORTCUTS } from "../../shotcuts.js";
+import { Segments } from "../ui/segments";
 import { formatSelection } from "../inline-editor";
 
 const keys = SHORTCUTS.components.textFormat;
@@ -53,14 +54,28 @@ export function TextFormatFields({ types, update }: Props) {
     if (!event.repeat) apply(command);
   }, { useKey: true, enableOnContentEditable: true, enableOnFormTags: ["textbox"] });
 
-  return <div className="flex h-7 gap-0.5 rounded-md bg-control p-0.5">
-    {formats.map(([key, Icon, label]) => <div key={key} className="flex flex-1 items-center">
-      <button type="button" aria-label={label} disabled={blocked}
-        title={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", shortcutLabel(keys[key]))} aria-pressed={pressed(key)}
-        onMouseDown={event => event.preventDefault()} onClick={() => apply(key)}
-        className="grid h-full flex-1 cursor-pointer place-items-center rounded hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tray aria-pressed:text-tool-active aria-pressed:shadow-tray">
-        <Icon size={15} />
-      </button>
-    </div>)}
-  </div>;
+  const casing = editing && inline ? inline.casing : types[0]?.casing ?? "normal";
+  return <>
+    <div className="flex" onMouseDown={event => event.preventDefault()}>
+      <Segments label={s.casing} value={casing} mixed={!editing && types.some(type => type.casing !== casing)}
+        onChange={value => {
+          if (blocked || (editing && formatSelection(editing, { casing: value }))) return;
+          update({ typography: { casing: value } });
+        }} options={{
+          normal: [s.normal, s.cases.normal],
+          "small-caps": [s.smallCaps, <span style={{ fontVariantCaps: "small-caps" }}>{s.cases["small-caps"]}</span>],
+          uppercase: [s.uppercase, s.cases.uppercase], lowercase: [s.lowercase, s.cases.lowercase],
+        }} />
+    </div>
+    <div className="flex h-7 gap-0.5 rounded-md bg-control p-0.5">
+      {formats.map(([key, Icon, label]) => <div key={key} className="flex flex-1 items-center">
+        <button type="button" aria-label={label} disabled={blocked}
+          title={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", shortcutLabel(keys[key]))} aria-pressed={pressed(key)}
+          onMouseDown={event => event.preventDefault()} onClick={() => apply(key)}
+          className="grid h-full flex-1 cursor-pointer place-items-center rounded hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tray aria-pressed:text-tool-active aria-pressed:shadow-tray">
+          <Icon size={15} />
+        </button>
+      </div>)}
+    </div>
+  </>;
 }

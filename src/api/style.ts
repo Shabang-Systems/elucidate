@@ -6,6 +6,7 @@ export type TextRun = {
   start: number;
   end: number;
   font?: string;
+  casing?: Typography["casing"];
   fill?: string;
   size?: number;
   bold?: boolean;

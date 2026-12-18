@@ -275,7 +275,7 @@ fn inline_text_ranges_round_trip_and_undo_as_one_edit() {
     f.replace("slides.org", "* Slide\n** Text\nBefore\n** Keyframe\n");
     let base = f.0.history.current().scene.clone();
     let id = &base.object_order[0];
-    let runs = json!([{"start":2,"end":6,"bold":true,"italic":true,"underline":true}]);
+    let runs = json!([{"start":2,"end":6,"bold":true,"italic":true,"underline":true,"casing":"small-caps"}]);
     f.edit(json!({"type":"setText","id":id,"text":"😀word","runs":runs}));
     let restored = Session::open(f.0.root.clone(), 800.);
     assert_eq!(restored.issue, None);

@@ -48,8 +48,13 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
       const { type, scale } = format;
       for (const part of textParts(type.runs, offset + start, offset + end)) {
         const piece = run.cloneNode(true) as Element;
-        child(piece, "t")!.textContent = line.slice(part.start - offset, part.end - offset);
+        const casing = part.casing ?? type.casing;
+        // DrawingML has no lowercase switch. Apply it after slicing so a
+        // length-changing conversion cannot shift the following style run.
+        const letters = line.slice(part.start - offset, part.end - offset);
+        child(piece, "t")!.textContent = casing === "lowercase" ? letters.toLowerCase() : letters;
         const props = property(piece, "rPr", []);
+        props.setAttribute("cap", casing === "uppercase" ? "all" : casing === "small-caps" ? "small" : "none");
         props.setAttribute("b", (part.bold ?? hasFormat(type, "bold")) ? "1" : "0");
         props.setAttribute("i", (part.italic ?? hasFormat(type, "italic")) ? "1" : "0");
         props.setAttribute("u", (part.underline ?? type.underline) ? "sng" : "none");

@@ -7,8 +7,10 @@ import type { ObjectStyle, Typography } from "../api/style";
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLDivElement | undefined;
 
-export function fontFace(t: Pick<Typography, "font" | "face">): CSSProperties {
+export function fontFace(t: Pick<Typography, "font" | "face"> & Partial<Pick<Typography, "casing">>): CSSProperties {
   return {
+    textTransform: t.casing === "uppercase" || t.casing === "lowercase" ? t.casing : "none",
+    fontVariantCaps: t.casing === "small-caps" ? "small-caps" : "normal",
     fontFamily: fontStack(t.font),
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
     fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
@@ -40,8 +42,6 @@ export function textLayout(t: Typography): CSSProperties {
     fontSize: `${t.size}px`,
     lineHeight: String(t.lineHeight / 100),
     textAlign: t.align,
-    textTransform: t.casing === "uppercase" || t.casing === "lowercase" ? t.casing : "none",
-    fontVariantCaps: t.casing === "small-caps" ? "small-caps" : "normal",
   };
 }
 

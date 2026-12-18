@@ -3,7 +3,9 @@ import { replaceRuns, runType, selectionType, textParts, type Marks } from "../a
 import type { TextRun, Typography } from "../api/style";
 import { renderRuns } from "./text-metrics";
 
-export function formatSelection(id: string, format: TextFormat) {
+export type InlineFormat = TextFormat | { casing: Typography["casing"] };
+
+export function formatSelection(id: string, format: InlineFormat) {
   const field = document.querySelector<HTMLElement>(`[contenteditable=true][data-object="${CSS.escape(id)}"]`);
   return !!field && !field.dispatchEvent(new CustomEvent("elucidate:format", { detail: format, cancelable: true }));
 }
@@ -62,18 +64,21 @@ export class InlineDraft {
     document.dispatchEvent(new CustomEvent("elucidate:text-format", { detail }));
   }
 
-  toggle(field: HTMLElement, type: Typography, key: TextFormat) {
+  format(field: HTMLElement, type: Typography, command: InlineFormat) {
     const range = readSelection(field);
     if (!range) return false;
     const { start, end } = range;
+    const marks = this.marks(start);
+    const current = start === end ? runType(type, marks) : selectionType(type, this.runs, start, end);
+    const key = typeof command === "string" ? command : "casing";
+    const value = typeof command === "string" ? !hasFormat(current, command) : command.casing;
     if (start === end) {
-      const marks = this.marks(start);
-      this.typing = { offset: start, marks: { ...marks, [key]: !hasFormat(runType(type, marks), key) } };
+      this.typing = { offset: start, marks: { ...marks, [key]: value } };
     } else {
-      const on = !hasFormat(selectionType(type, this.runs, start, end), key);
+      const inherited = key === "casing" ? type.casing : hasFormat(type, key);
       const parts = textParts(this.runs, start, end).map(part => {
-        if (hasFormat(type, key) === on) delete part[key];
-        else part[key] = on;
+        if (inherited !== value) return { ...part, [key]: value };
+        delete part[key];
         return part;
       });
       this.runs = replaceRuns(this.runs, start, end, end - start, parts);

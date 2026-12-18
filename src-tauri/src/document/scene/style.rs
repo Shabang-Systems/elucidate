@@ -162,6 +162,10 @@ pub(super) enum Bullet {
     Diamond,
 }
 
+fn valid_casing(value: &str) -> bool {
+    matches!(value, "normal" | "small-caps" | "uppercase" | "lowercase")
+}
+
 pub(super) fn valid_color(value: &str) -> bool {
     matches!(value.len(), 7 | 9)
         && value.starts_with('#')
@@ -177,6 +181,8 @@ pub(crate) struct TextRun {
     pub(super) end: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     font: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    casing: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     fill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -252,6 +258,7 @@ impl Object {
                         && r.font.as_ref().is_none_or(|f| {
                             !f.trim().is_empty() && f.len() <= 1024 && !f.chars().any(char::is_control)
                         })
+                        && r.casing.as_deref().is_none_or(valid_casing)
                         && r.fill.as_deref().is_none_or(valid_color)
                         && r.size.is_none_or(|n| (1.0..=1024.0).contains(&n))
                 })
@@ -269,10 +276,7 @@ impl Object {
                     && (50.0..=500.0).contains(&t.line_height)
                     && matches!(t.align.as_str(), "left" | "center" | "right")
                     && matches!(t.vertical.as_str(), "top" | "middle" | "bottom")
-                    && matches!(
-                        t.casing.as_str(),
-                        "normal" | "small-caps" | "uppercase" | "lowercase"
-                    ) => {}
+                    && valid_casing(&t.casing) => {}
             (
                 Content::Circle { .. }
                 | Content::Math { .. }

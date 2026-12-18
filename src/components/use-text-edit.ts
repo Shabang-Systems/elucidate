@@ -1,12 +1,11 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { richText, pastedRuns } from "../api/clipboard/text";
 import type { Typography } from "../api/style";
-import type { TextFormat } from "../api/text-format";
 import { beforeHistory, beforeSelection } from "../api/history";
 import { measureTextSize } from "./text-metrics";
 import { editScene, editText, previewTextSize } from "../api/slides";
 import { useAppDispatch } from "../api/store";
-import { InlineDraft, readSelection } from "./inline-editor";
+import { InlineDraft, readSelection, type InlineFormat } from "./inline-editor";
 import { listEdit } from "../api/list";
 import { SHORTCUTS } from "../shotcuts.js";
 
@@ -70,7 +69,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     const sync = () => draft.announce(input, type);
     const format = (event: Event) => {
       event.preventDefault();
-      if (draft.toggle(input, type, (event as CustomEvent<TextFormat>).detail)) changed(true);
+      if (draft.format(input, type, (event as CustomEvent<InlineFormat>).detail)) changed(true);
     };
     input.addEventListener("elucidate:format", format);
     document.addEventListener("selectionchange", sync);
