@@ -1446,6 +1446,28 @@ test("native pictures keep signed crop insets, the full asset reference and Draw
   expect(() => pictureCrop(node("blipFill",{},node("srcRect",{l:"50000",r:"50000"})))).toThrow();
 });
 
+test("editing and resetting a picture crop preserves the asset, margin and shape transform", async () => {
+  const box = { x:0, y:0, width:320, height:180 };
+  const pictures = { save:async (path: string) => ({src:path}) };
+  const links = new Map([["rId4","figure.png"]]);
+  for (const picture of [true, false]) {
+    const target = node("fillRect", {l:"-25%", t:"10000", r:"-20000"});
+    const fill = node("blipFill", {}, node("blip", {"r:embed":"rId4"}), node("stretch", {}, target));
+    const transform = node("xfrm", {flipH:"1", rot:"900000"});
+    const shape = picture ? node("pic", {}, fill, node("spPr", {}, transform))
+      : node("sp", {}, node("spPr", {}, transform, fill));
+    expect(writeShape(shape, {pictureCrop:[.1,-.05,.2,0], pictureOpacity:.6})).toBe(true);
+    expect(Array.from(fill.children, c => c.localName)).toEqual(["blip","srcRect","stretch"]);
+    const layer = await pictureLayer(fill, box, links, pictures);
+    expect(layer).toMatchObject({x:0,y:18,width:320,height:162,opacity:.6,
+      content:{kind:"image",src:"figure.png",crop:[.1,-.05,.2,0]}});
+    expect(writeShape(shape, {pictureCrop:[0,0,0,0]})).toBe(true);
+    expect((await pictureLayer(fill, box, links, pictures))?.content.crop).toBeUndefined();
+    expect(transform.getAttribute("flipH")).toBe("1");
+    expect(transform.getAttribute("rot")).toBe("900000");
+  }
+});
+
 test("picture Morph moves the original ink linearly through a changing crop", () => {
   const box = {x:0,y:0,width:1920,height:1080};
   const [left,top,right,bottom] = mixCrop(box,box,.5,[.125,0,.125,0],[-.125,0,-.125,0]);

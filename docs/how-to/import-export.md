@@ -22,6 +22,8 @@ To adjust fixed PowerPoint line spacing, select the text box and edit **Line hei
 
 To change a logo or other artwork inherited from a PowerPoint master or layout, select it on the slide you want to change. Each slide has its own editable copy. When you export a slide with edited background artwork, its inherited objects become local shapes behind the slide content. Other slides keep their own artwork. Hidden background graphics and sample placeholder text stay out of the canvas.
 
+To reframe a PowerPoint picture, select it and adjust the four percentages under **Crop**. Export as PPTX and reopen the file. The picture keeps its full source image, so you can reset the crop. Cropping alone preserves the original animation targets.
+
 To crop a picture background, select an exposed part of the picture and use **Crop**. A stretched picture fill imports as the bottom image on its slide. Its crop, position and opacity are editable. After you resize the picture, the slide color shows through the uncovered area. A tiled fill currently imports as a single image.
 
 To adjust an imported fade, click the connector between slides. An ordinary PowerPoint fade uses an editable Bézier curve. A fade through black uses a linear clock because the blackout already eases in and out. Linked text takes its color from the presentation theme when available.

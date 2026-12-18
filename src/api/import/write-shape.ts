@@ -2,7 +2,8 @@ import { writeCells, type CellEdit } from "./write-table";
 import { writeEquation, type Formula } from "./write-equation";
 import type { ObjectStyle } from "../style";
 import type { PathContent } from "../path";
-import { setPictureOpacity } from "./write-pictures";
+import type { ImageCrop } from "../scene";
+import { setPictureCrop, setPictureOpacity } from "./write-pictures";
 import { writeCurve } from "./curve";
 import type { Lettering } from "./write-text";
 import { writeParagraphs } from "./write-paragraphs";
@@ -27,7 +28,7 @@ export function writeEnds(line: Element, ends: LineEnds) {
   }
 }
 
-export type Revision = { cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = { pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   if (change.cells) {
@@ -41,10 +42,12 @@ export function writeShape(shape: Element, change: Revision) {
   }
   const props = child(shape, "spPr");
   if (!props) return false;
-  if (change.pictureOpacity !== undefined) {
-    const image = child(child(shape, "blipFill"), "blip");
-    if (!image) return false;
-    setPictureOpacity(image, change.pictureOpacity);
+  if (change.pictureCrop || change.pictureOpacity !== undefined) {
+    const fill = child(shape, "blipFill") ?? child(props, "blipFill");
+    const image = child(fill, "blip");
+    if (!fill || !image) return false;
+    if (change.pictureCrop) setPictureCrop(fill, change.pictureCrop);
+    if (change.pictureOpacity !== undefined) setPictureOpacity(image, change.pictureOpacity);
   }
   if (change.curve) writeCurve(props, change.curve);
   if (change.fill) writeFill(props, change.fill, change.gradient);

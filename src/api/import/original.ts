@@ -96,7 +96,10 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
         change.lettering ??= { type, previous: type, fill: style.fill, scale: Math.hypot(a, b) };
       }
     } else if (previous.kind === "image" && content.kind === "image") {
-      if (!address.space || previous.src !== content.src || !equivalent(previous.crop, content.crop)) return false;
+      if (!address.space || previous.src !== content.src) return false;
+      if (!equivalent(previous.crop, content.crop)) change.pictureCrop = content.crop ?? [0, 0, 0, 0];
+      if (equivalent(previous.mirror, content.mirror) && previous.transpose === content.transpose &&
+          equivalent([ox, oy, ow, oh, angle], [x, y, width, height, rotation])) return true;
       Object.assign(change, picturePlacement(placement(address.space, before, after), content, reflected));
       return true;
     } else if (previous.kind === "path" && content.kind === "path" && content.tool !== "line") {

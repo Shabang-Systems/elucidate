@@ -1,3 +1,4 @@
+import type { ImageCrop } from "../scene";
 import type { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import { readAsset } from "../media/assets";
 import { child, officeRelationships, type Parts } from "./xml";
@@ -5,6 +6,18 @@ import { property } from "./write-paint";
 import type { SlidePatch } from "./write-slide";
 
 export const supportedPicture = /\.(png|jpe?g|gif|bmp)$/i;
+
+export function setPictureCrop(fill: Element, crop: ImageCrop) {
+  const source = property(fill, "srcRect", ["blip"]);
+  const target = child(child(fill, "stretch"), "fillRect");
+  crop.forEach((edge, index) => {
+    const key = "ltrb"[index];
+    source.setAttribute(key, String(Math.round(edge * 100000)));
+    // Import folds destination overhang into the crop. Positive margins
+    // still position the picture within its original shape.
+    if (target && parseFloat(target.getAttribute(key) ?? "0") < 0) target.removeAttribute(key);
+  });
+}
 
 export function setPictureOpacity(image: Element, opacity: number) {
   if (opacity === 1) child(image, "alphaModFix")?.remove();
