@@ -41,7 +41,7 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
   for (const item of items) {
     if (item.show === false || item.opacity === 0) continue;
     const { content, style } = item;
-    const picture = content?.kind === "image" && /\.(png|jpe?g)$/i.test(content.src) &&
+    const picture = content?.kind === "image" && !content.tile?.enabled && /\.(png|jpe?g)$/i.test(content.src) &&
       !style?.radius && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
       (!style?.gradient || style.gradient.kind === "none");
     const type = style?.typography;

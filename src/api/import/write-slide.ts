@@ -1,3 +1,4 @@
+import type { TileSize } from "./tile-size";
 import { pageInsertion } from "./page-field";
 import type { Scene } from "../scene";
 import type { Addresses } from "./original";
@@ -8,7 +9,7 @@ import { insertShape } from "./insert-shape";
 import { child } from "./xml";
 
 type Caption = { key: string; group: string; item: Scene["objects"][string] };
-export type Insertion = { pageNumber?: boolean; caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
+export type Insertion = { extent?: TileSize; pageNumber?: boolean; caption?: Caption; key?: string; name?: string; item: Scene["objects"][string]; before?: string };
 export type SlidePatch = { detachArtwork?: boolean; notes?: string; name?: string | null; background?: string; gradient?: Scene["slides"][string]["gradient"]; insertions?: Insertion[]; replacements?: Map<string, Insertion["item"][]> };
 
 // Canvas placement is local to Elucidate. The slide's contents are already

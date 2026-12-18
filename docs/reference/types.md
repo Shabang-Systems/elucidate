@@ -24,6 +24,8 @@ Names in these tables use the [Lisp file syntax](storage.md#lisp-data-syntax). T
 
 [Image Crop](types/ImageCrop.md) · Insets use fractions of the source image. Opposite edges must sum to less than one. Negative values add space.
 
+[Image Tile](types/ImageTile.md) · The box describes one cropped repeat in local slide units. Width and height are positive. Each flip reverses alternate columns or rows. Disable tiling to keep the settings without repeating the image.
+
 [Insets](types/Insets.md) · Four distances in logical units, ordered top, right, bottom, left. A zero tuple leaves the box unchanged.
 
 [Keyframe](types/Keyframe.md) · One destination in timeline order. Delay is in seconds from 0 to 86400. Automatic starts without a click.

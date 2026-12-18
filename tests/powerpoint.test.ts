@@ -2209,3 +2209,20 @@ test("missing and malformed embedded faces leave the requested family available 
   const presentation = node("presentation", {}, node("embeddedFontLst", {}, entry));
   expect(await readFontParts(parts, "presentation.xml", presentation)).toEqual(new Map());
 });
+
+test("picture repeats keep crop, center alignment, signed offset and alternate reflections", async () => {
+  const src = "assets/bands.png", links = new Map([["rId9",src]]);
+  const extent = { width: 320, height: 180 };
+  const box = {x:0,y:0,width:960,height:540};
+  const pictures = { save: async () => ({ src, extent }) };
+  const fill = node("blipFill",{}, node("blip",{"r:embed":"rId9"}),
+    node("srcRect",{l:"25000"}),node("tile",{algn:"ctr",tx:"16",ty:"-8",flip:"xy",sx:"50000"}));
+  const original = await pictureLayer(fill,box,links,pictures,undefined,.5);
+  expect(original?.content.tile).toEqual({enabled:true, x:458,y:221,width:60,height:90,flipX:true,flipY:true});
+  const tree = node("spTree"), root = node("sld", {}, node("cSld", {}, tree));
+  const insertions = [{item:{...original!, parent:"slide"}, extent}];
+  expect(writeSlide(root, {insertions}, .5, new Map([[src,"rId9"]]))).toBe(true);
+  const output = root.getElementsByTagNameNS("*","blipFill")[0];
+  expect(Array.from(output.children,c=>c.localName)).toEqual(["blip","srcRect","tile"]);
+  expect(await pictureLayer(output,box,links,pictures,undefined,.5)).toEqual(original);
+});

@@ -3,7 +3,7 @@ import ts from "typescript";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const files = {
-  scene: "Point Box MathArtwork ImageCrop",
+  scene: "Point Box MathArtwork ImageCrop ImageTile",
   style: "Bullet Cap CapSize TextRun Typography Gradient blends effects ObjectStyle",
   path: "DrawingTool Knot PathContent",
   arc: "CircularArc",
@@ -30,6 +30,7 @@ const notes = {
   Point: "X increases rightward and Y downward. Use finite logical units. A slide child stores a local point.",
   Box: "Top-left point plus width and height before rotation. The slide supplies the origin for free children. Flex positions are solved in slide space.",
   MathArtwork: "Optional equation preview. The rectangle uses fractions of the equation box. A changed expression or fill invalidates the stamp.",
+  ImageTile: "The box describes one cropped repeat in local slide units. Width and height are positive. Each flip reverses alternate columns or rows. Disable tiling to keep the settings without repeating the image.",
   ImageCrop: "Insets use fractions of the source image. Opposite edges must sum to less than one. Negative values add space.",
   Bullet: "One marker style applies to all paragraphs in a box. The none value disables markers. List indentation still belongs to the text.",
   Cap: "Open path endpoint style. Start and end follow drawing order. The default is flat.",

@@ -91,7 +91,7 @@ export class Drawing {
         // The group's first axis is already represented by angle. A negative
         // determinant reverses its second axis and the child's local turn.
         const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
-        const image = fill && await pictureLayer(fill, box, this.links, this.pictures, mirror);
+        const image = fill && await pictureLayer(fill, box, this.links, this.pictures, mirror, scale);
         const shapes = shapeLayers(node,image ?? box,this.palette,scale,image);
         const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;

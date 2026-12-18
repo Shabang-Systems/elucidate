@@ -1,6 +1,7 @@
+import { pictureExtent, tileExtent, type TileSize } from "./tile-size";
 import { inkInsets } from "../media/math-artwork";
 import { labelBoundary, type MathLabel } from "./math-label";
-import type { Box, ImageCrop } from "../scene";
+import type { Box, ImageCrop, ImageTile } from "../scene";
 import { saveAsset } from "../media/assets";
 import { child, first, num, relationship, type Parts } from "./xml";
 
@@ -33,7 +34,7 @@ function pictureAxis(origin: number, size: number, start: number, end: number, n
 
 // A picture fill uses the relationships of the part containing the blip.
 export async function pictureLayer(fill: Element, box: Box, links: Map<string, string>,
-  pictures: Pick<Pictures, "save">, mirror?: [boolean, boolean]) {
+  pictures: Pick<Pictures, "save">, mirror?: [boolean, boolean], scale = 1) {
   const blip = child(fill, "blip");
   const path = links.get(relationship(blip, "embed") ?? "");
   if (!path) return;
@@ -48,24 +49,48 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
     box = { x:x.origin, y:y.origin, width:x.size, height:y.size };
     if (crop || x.start || y.start || x.end || y.end) crop = [x.start,y.start,x.end,y.end];
   }
+  const repeat = child(fill, "tile");
+  const asset = await pictures.save(path, undefined, undefined, !!repeat);
+  let tile: ImageTile | undefined;
+  if (repeat && asset.extent) {
+    const align = repeat.getAttribute("algn") ?? "tl";
+    const flip = repeat.getAttribute("flip") ?? "none";
+    const size = tileExtent(asset.extent, scale, crop);
+    const axis = (horizontal: boolean, length: number, frame: number) => {
+      const factor = repeat.getAttribute(horizontal ? "sx" : "sy") ?? "100000";
+      const fraction = factor.endsWith("%") ? parseFloat(factor)/100 : Number(factor)/100000;
+      const exact = fraction*length;
+      if (!Number.isFinite(exact) || exact <= 0) throw new Error("invalid_tile_size");
+      // Undo percentage rounding at integer boundaries to avoid texture seams.
+      const pixel = Math.round(exact);
+      const period = pixel > 0 && Math.abs(exact-pixel) <= length/200000 + 1e-5 ? pixel : exact;
+      const edge = align === "ctr" ? "" : horizontal ? align.slice(-1) : align[0];
+      const anchor = edge === (horizontal ? "l" : "t") ? 0 : edge === (horizontal ? "r" : "b") ? 1 : .5;
+      const offset = num(repeat, horizontal ? "tx" : "ty")*scale + (frame-period)*anchor;
+      return [period, offset];
+    };
+    const [width, x] = axis(true, size.width, box.width);
+    const [height, y] = axis(false, size.height, box.height);
+    tile = { enabled:true, width, height, x, y, flipX:flip.includes("x"), flipY:flip.includes("y") };
+  }
   return {
     ...box, opacity: num(first(blip, "alphaModFix"), "amt", 100000)/100000,
-    content: { kind:"image" as const, src:(await pictures.save(path)).src, crop,
+    content: { kind:"image" as const, src:asset.src, crop, ...(tile && { tile }),
       ...(mirror?.some(Boolean) && { mirror }) },
   };
 }
 
 export class Pictures {
-  private assets = new Map<string, { src: string; ink?: ImageCrop }>();
+  private assets = new Map<string, { src: string; ink?: ImageCrop; extent?: TileSize }>();
   constructor(private parts: Parts) {}
-  async save(path: string, mathFill?: Element, label?: MathLabel & Box) {
+  async save(path: string, mathFill?: Element, label?: MathLabel & Box, measure = false) {
     // Only Office Math compatibility images need a baked crop. Ordinary
     // pictures share the original bytes across all crops and keyframes.
     const crop = mathFill && pictureCrop(mathFill);
     const [l,t,r,b] = crop ?? [0,0,0,0];
     const key = JSON.stringify([path,!!mathFill,l,t,r,b,label]);
     const cached = this.assets.get(key);
-    if (cached) return cached;
+    if (cached && (!measure || cached.extent)) return cached;
     const ext = path.split(".").pop()!.toLowerCase();
     if (!["png","jpg","jpeg","gif","bmp","webp"].includes(ext)) throw new Error("picture_type");
     const bytes = await this.parts.part(path).async("blob");
@@ -107,7 +132,8 @@ export class Pictures {
       if (crop || label) blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("crop"))));
       canvas.width = canvas.height = 0;
     }
-    const asset = { src: await saveAsset(blob), ...(ink && {ink}) };
+    const extent = measure ? await pictureExtent(blob) : undefined;
+    const asset = { src: cached?.src ?? await saveAsset(blob), ...(ink && {ink}), extent };
     this.assets.set(key, asset);
     return asset;
   }

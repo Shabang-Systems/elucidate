@@ -20,6 +20,7 @@ pub(super) struct Layer {
     pub pdf_page: Option<usize>,
     pub mirror: Option<[bool; 2]>,
     pub transpose: Option<bool>,
+    pub tile: Option<super::super::tile::ImageTile>,
     pub crop: Option<super::super::ImageCrop>,
     pub artwork: Option<super::super::MathArtwork>,
     pub gradient: Option<super::super::style::Gradient>,
@@ -85,6 +86,7 @@ impl Field {
             },
             Kind::Image => Content::Image {
                 src: self.text.clone(),
+                tile: l.tile,
                 crop: l.crop,
                 mirror: l.mirror,
                 transpose: l.transpose.unwrap_or_default(),

@@ -25,8 +25,9 @@ export type Box = Point & { width: number; height: number };
 export const initialTextSize = { width: 108, height: 72 };
 export const slideSize = { width: 1920, height: 1080 };
 export type MathArtwork = Box & { src: string; stamp: number; ink?: ImageCrop };
+export type ImageTile = Box & { enabled: boolean; flipX: boolean; flipY: boolean };
 export type ImageCrop = [left: number, top: number, right: number, bottom: number];
-export type Content = {kind:"image";src:string;crop?:ImageCrop;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+export type Content = {kind:"image";src:string;crop?:ImageCrop;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 export type Scene = {
   library?: Library;
   animation?: Animation;
@@ -42,6 +43,7 @@ export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], 
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
 export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
+  | { type: "setTiles"; tiles: Record<string, ImageTile> }
   | { type: "setCrops"; crops: Record<string, ImageCrop> }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
@@ -191,6 +193,13 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
       }
     }
     if (payload.type === "deleteItems") return;
+  }
+  if (payload.type === "setTiles") {
+    for (const [id, tile] of Object.entries(payload.tiles)) {
+      const content = state.objects[id]?.content;
+      if (content?.kind === "image") content.tile = tile;
+    }
+    return;
   }
   if (payload.type === "setCrops") {
     for (const [id, crop] of Object.entries(payload.crops)) {

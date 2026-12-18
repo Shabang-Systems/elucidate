@@ -20,4 +20,5 @@ The viewport maps a world point to `world × zoom + (x,y)` inside the canvas. Zo
 | `:arc` | Circle `(:start 0 :sweep 270 :ratio 40)`. Start 0–360°, absolute sweep 1–360°, inner radius 0–99 percent. |
 | `:nodes :closed` | Path geometry and closure. |
 | `:mirror :transpose` | [Image orientation](../slides.org/Image.md#layout-entry) after cropping. |
+| `:tile` | [Repeated image](../slides.org/Image.md#repeated-images) size, offset and reflection. |
 | `:crop :artwork :pdf-page :pdf-index` | [Media metadata](../assets/index.md). |

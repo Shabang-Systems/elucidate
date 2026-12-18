@@ -30,7 +30,11 @@ To change a logo or other artwork inherited from a PowerPoint master or layout, 
 
 To reframe a PowerPoint picture, select it and adjust the four percentages under **Crop**. Export as PPTX and reopen the file. The picture keeps its full source image, so you can reset the crop. Cropping alone preserves the original animation targets.
 
-To crop a picture background, select an exposed part of the picture and use **Crop**. A stretched picture fill imports as the bottom image on its slide. Its crop, position and opacity are editable. After you resize the picture, the slide color shows through the uncovered area. A tiled fill currently imports as a single image.
+To crop a picture background, select an exposed part of the picture and use **Crop**. A stretched picture fill imports as the bottom image on its slide. Its crop, position and opacity are editable. After you resize the picture, the slide color shows through the uncovered area.
+
+For a repeating background, turn on **Tile** below **Crop**. Set **Width** and **Height** for one repeat, then drag **Offset X** or **Offset Y** to place the seams. The two flip buttons mirror alternate columns or rows. Turn **Tile** off to stretch the image again. The editor remembers the pattern settings.
+
+![Tile controls with a 160 by 90 repeat and both reflections enabled](../assets/controls/tile.png){ width="230" }
 
 To change when an imported build starts, open **Animate** and click the line between its keyframes. Choose **On click** or **Automatic** and set **Delay**. When you export as PPTX, a build with its own trigger keeps its simultaneous effects and their relative start times.
 

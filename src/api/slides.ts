@@ -5,7 +5,7 @@ import type { DrawingTool } from "./path";
 import type { ObjectStyle } from "./style";
 import type { Selection, ResizePreview } from "./selection";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { slideSize, editScene as applySceneEdit, emptyScene, type Box, type ImageCrop, type Point, type Scene, type SceneEdit } from "./scene";
+import { slideSize, editScene as applySceneEdit, emptyScene, type Box, type ImageCrop, type ImageTile, type Point, type Scene, type SceneEdit } from "./scene";
 
 type Marquee = Point & { width: number; height: number };
 export type Camera = Point & { zoom: number };
@@ -20,6 +20,7 @@ type Viewport = Camera & {
   editingPath: string | null;
   spacingHint: SpacingHint | null;
   layoutPreview: LayoutEdit | null;
+  tilePreview?: Record<string, ImageTile>;
   cropPreview?: Record<string, ImageCrop>;
   arcPreview: Record<string, CircularArc> | null;
   stylePreview: Record<string, ObjectStyle> | null;
@@ -104,7 +105,7 @@ const slides = createSlice({
     clearObjectFocus(state) {
       Object.assign(state.viewport, {
         scope: undefined, selection: { ids: [], editing: null }, editingPath: null, hovered: null,
-        stylePreview: null, cropPreview: undefined, arcPreview: null, layoutPreview: null, resize: null, marquee: null, spacingHint: null,
+        stylePreview: null, cropPreview: undefined, tilePreview: undefined, arcPreview: null, layoutPreview: null, resize: null, marquee: null, spacingHint: null,
       });
     },
     setSelection(state, { payload }: PayloadAction<string[]>) {
@@ -117,6 +118,9 @@ const slides = createSlice({
     editPath(state, { payload }: PayloadAction<string | null>) {
       state.viewport.editingPath = payload;
       if (payload) state.viewport.selection = { ids: [payload], editing: null };
+    },
+    previewTiles(state, { payload }: PayloadAction<Viewport["tilePreview"]>) {
+      state.viewport.tilePreview = payload;
     },
     previewCrops(state, { payload }: PayloadAction<Viewport["cropPreview"]>) {
       state.viewport.cropPreview = payload;
@@ -194,5 +198,5 @@ const slides = createSlice({
   },
 });
 
-export const { previewField, enterGroup, leaveGroup, clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewCrops, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
+export const { previewField, enterGroup, leaveGroup, clearObjectFocus, previewTextSize, showSpacing, selectParentFrame, previewLayout, reportStorage, editPath, previewTiles, previewCrops, previewArcs, previewStyle, setSelection, hoverObject, previewResize, editText, editScene, restoreScene, showMinimap, restoreCamera, setTool, panBy, zoomAt, resetView, setMarquee } = slides.actions;
 export const slidesReducer = slides.reducer;

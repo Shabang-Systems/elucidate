@@ -49,7 +49,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const props = child(bg, "bgPr");
     const { fill: background, gradient } = palette.surface(props ?? child(bg, "bgRef"), "#FFFFFF");
     const fill = child(props, "blipFill");
-    const image = fill && await pictureLayer(fill, {x:0,y:0,width:1920,height}, media, pictures);
+    const image = fill && await pictureLayer(fill, {x:0,y:0,width:1920,height}, media, pictures, undefined, scale);
     if (image) items.push({...image, id:crypto.randomUUID()});
     const showArtwork = (part: Element) => !["0", "false"].includes(part.getAttribute("showMasterSp") ?? "");
     if (showArtwork(root)) {

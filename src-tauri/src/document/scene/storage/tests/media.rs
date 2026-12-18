@@ -277,6 +277,14 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("[[file:assets/bands.png]]"));
     assert!(files.lisp.contains(":crop"));
+    let tile = json!({"enabled":true,"width":96.,"height":72.,"x":-5.,"y":8.,
+        "flipX":true,"flipY":false});
+    f.edit(json!({"type":"setTiles","tiles":{(id.clone()):tile}}));
+    assert!(Files::read(&f.0.root).unwrap().lisp.contains(":tile"));
+    let mut invalid = tile.clone();
+    invalid["height"] = json!(0);
+    assert!(serde_json::from_value::<Content>(json!({"kind":"image",
+        "src":"assets/bands.png","tile":invalid})).is_err());
     f.edit(json!({"type":"transform","ids":[id],"action":"flipX"}));
     assert_eq!(json!(f.0.history.current().scene.objects[&id].content)["mirror"], json!([true, false]));
     f.edit(json!({"type":"transform","ids":[id],"action":"right"}));
@@ -284,6 +292,7 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
     assert_eq!(content["transpose"], true);
     assert_eq!(content["mirror"], json!([true, true]));
     assert_eq!(content["crop"], json!([0.125, -0.05, 0.125, 0.]));
+    assert_eq!(content["tile"], tile);
     assert_eq!(Files::read(&f.0.root).unwrap().org, files.org);
     let reopened = Session::open(f.0.root.clone(), 800.);
     assert_eq!(reopened.issue, None);

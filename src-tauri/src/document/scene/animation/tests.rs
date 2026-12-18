@@ -1075,6 +1075,10 @@ fn design_changes_preserve_sparse_keys_and_introductions() {
 fn first_crop_and_tracking_keys_use_displayed_defaults() {
     use super::interpolate::mix;
     let image = json!({"kind":"image"});
+    let left = json!({"tile":{"width":80.,"x":-4.}});
+    let right = json!({"tile":{"width":40.,"x":8.}});
+    assert_eq!(mix(&left, &right, 0.5)["tile"], json!({"width":60.,"x":2.}));
+    assert_eq!(mix(&left, &right, 1.5)["tile"], right["tile"]);
     let cropped = json!({"kind":"image","crop":[0.8,-0.1,0.1,0.]});
     assert_eq!(mix(&image, &cropped, 0.5)["crop"], json!([0.4,-0.05,0.05,0.]));
     assert_eq!(mix(&image, &cropped, 1.2)["crop"], cropped["crop"]);

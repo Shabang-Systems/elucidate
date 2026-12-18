@@ -1,5 +1,5 @@
 import type { Content } from "../../api/scene";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ImageOff } from "lucide-react";
 import { retainImage, releaseImage } from "../../api/media/image-url";
 import { embeddedAssets, readAsset } from "../../api/media/assets";
@@ -53,7 +53,8 @@ type ImageProps = Omit<Extract<Content, {kind:"image"}>, "kind"> & {
   width: number; height: number; fallback?: ReactNode;
 };
 
-export function ImageObject({ src, width, height, crop, mirror, transpose, fallback }: ImageProps) {
+export function ImageObject({ src, width, height, crop, tile, mirror, transpose, fallback }: ImageProps) {
+  const pattern = useId().replace(/:/g, "");
   const { url, setLoaded } = useImageSource(src);
   if (url === null) return fallback ?? <ImageOff data-asset-failed="" x={width/2-12} y={height/2-12} className="text-control-muted" />;
   if (!url) return <g data-asset-pending=""/>;
@@ -63,10 +64,23 @@ export function ImageObject({ src, width, height, crop, mirror, transpose, fallb
     ? `translate(${mx ? width : 0} ${my ? height : 0}) scale(${mx ? -1 : 1} ${my ? -1 : 1})${transpose ? " matrix(0 1 1 0 0 0)" : ""}`
     : undefined;
   if (transpose) [width, height] = [height, width];
-  const image = <image href={url} width={crop ? 1 : width} height={crop ? 1 : height}
+  const w = tile?.enabled ? tile.width : width;
+  const h = tile?.enabled ? tile.height : height;
+  const image = <image href={url} width={crop ? 1 : w} height={crop ? 1 : h}
     preserveAspectRatio="none" onError={() => setLoaded({src,url:null})} />;
   const [left, top, right, bottom] = crop ?? [0, 0, 0, 0];
-  const visible = !crop ? image : <svg width={width} height={height} overflow="hidden" preserveAspectRatio="none"
+  const cell = !crop ? image : <svg width={w} height={h} overflow="hidden" preserveAspectRatio="none"
     viewBox={`${left} ${top} ${1-left-right} ${1-top-bottom}`}>{image}</svg>;
+  // A mirrored pair shares a single repeating pattern, even for very small tiles.
+  const visible = !tile?.enabled ? cell : <>
+    <defs><pattern id={pattern} patternUnits="userSpaceOnUse" x={tile.x} y={tile.y}
+      width={tile.flipX ? 2*w : w} height={tile.flipY ? 2*h : h}>
+      {cell}
+      {tile.flipX && <g transform={`translate(${2*w} 0) scale(-1 1)`}>{cell}</g>}
+      {tile.flipY && <g transform={`translate(0 ${2*h}) scale(1 -1)`}>{cell}</g>}
+      {tile.flipX && tile.flipY && <g transform={`translate(${2*w} ${2*h}) scale(-1 -1)`}>{cell}</g>}
+    </pattern></defs>
+    <rect width={width} height={height} fill={`url(#${pattern})`} />
+  </>;
   return transform ? <g transform={transform}>{visible}</g> : visible;
 }

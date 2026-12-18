@@ -125,7 +125,7 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
-                    if k == "crop" {
+                    if k == "crop" || k == "tile" {
                         result.insert(k.clone(), mix(old, v, t.clamp(0., 1.)));
                     } else if k == "nodes"
                         && start["kind"] == "path"

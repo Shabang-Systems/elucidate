@@ -18,6 +18,7 @@ mod stack;
 pub(crate) mod storage;
 pub(super) mod style;
 mod templates;
+mod tile;
 mod transform;
 use super::Change;
 use super::slide::{Point, Slide};
@@ -96,6 +97,8 @@ pub(crate) enum Content {
         src: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crop: Option<ImageCrop>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tile: Option<tile::ImageTile>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         mirror: Option<[bool; 2]>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -291,6 +294,9 @@ pub(crate) enum Edit {
         origin: Point,
     },
     SetPath(path::Replacement),
+    SetTiles {
+        tiles: HashMap<String, tile::ImageTile>,
+    },
     SetCrops {
         crops: HashMap<String, ImageCrop>,
     },
@@ -506,6 +512,16 @@ impl Scene {
             }
             Edit::JoinPaths { remove, path } => self.replace_path(path, Some(remove)),
             Edit::SetPath(path) => self.replace_path(path, None),
+            Edit::SetTiles { tiles } if !tiles.is_empty() => {
+                for (id, value) in tiles {
+                    let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                    let Content::Image { tile, .. } = &mut Arc::make_mut(object).content else {
+                        return Err("not_image");
+                    };
+                    *tile = Some(value);
+                }
+                Ok(Change::EditTile)
+            }
             Edit::SetCrops { crops } if !crops.is_empty() => {
                 for (id, value) in crops {
                     let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
@@ -779,7 +795,7 @@ impl Scene {
         }?;
         if matches!(
             change,
-            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc | Change::EditCrop
+            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc | Change::EditCrop | Change::EditTile
         ) {
             return Ok(change);
         }

@@ -34,3 +34,15 @@ The example crops 10% from each side and flips the result horizontally. The two 
 Crop fractions run left, top, right, bottom. Negative fractions add space. Opposing edges must sum to less than one. Omitting crop uses the entire source. See [media](../storage.md#media-and-source-files) for formats and file names.
 
 For PDF imports, an aligned rectangular clip, including a PDF form boundary, contributes to the crop fractions. Other image clips use the PNG alpha channel at the image’s original resolution. The linked PDF retains its original clipping paths.
+
+## Repeated images
+
+An image can repeat inside its original box. Keep the same Org link and add a [tile](../types/ImageTile.md) to its layout entry.
+
+```lisp
+:tile (:enabled t :width 160 :height 90 :x 16 :y -8 :flip-x t :flip-y nil)
+```
+
+All seven fields are required when `:tile` is present. Width and height are positive and describe one copy after cropping. The first copy starts 16 units to the right and 8 units above the image origin. Copies extend in both directions. Here every other column is mirrored. Set `:flip-y t` to mirror alternate rows. The image’s own orientation applies to the whole pattern. Omitting `:tile` or setting `:enabled nil` stretches the crop to the image box.
+
+A PowerPoint tile alignment becomes a local offset at import. Changing the box later keeps that offset. The importer reads PNG pixel density and JPEG JFIF density when available, with 144 pixels per inch as the fallback. Other density metadata and rounding in PowerPoint can change the spacing. PPTX export keeps a native picture fill. PDF export renders the pattern as an image.

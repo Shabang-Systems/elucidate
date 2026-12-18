@@ -1,3 +1,4 @@
+import { pictureExtent, type TileSize } from "./tile-size";
 import type { ImageCrop } from "../scene";
 import type { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import { readAsset } from "../media/assets";
@@ -27,13 +28,21 @@ export function setPictureOpacity(image: Element, opacity: number) {
 // Media is shared across the presentation. Each slide owns its relationship IDs.
 export class PictureParts {
   private types?: Element;
+  private extents = new Map<string, TileSize>();
   private media = new Map<string, string>();
   constructor(private zip: JSZip, private parts: Parts) {}
 
   async attach(key: string, patch: SlidePatch) {
     const sources = new Set<string>();
-    for (const { item } of patch.insertions ?? []) {
-      if (item.content.kind === "image" && supportedPicture.test(item.content.src)) sources.add(item.content.src);
+    for (const insertion of patch.insertions ?? []) {
+      const { content } = insertion.item;
+      if (content.kind !== "image" || !supportedPicture.test(content.src)) continue;
+      sources.add(content.src);
+      if (!content.tile?.enabled) continue;
+      if (!this.extents.has(content.src)) {
+        this.extents.set(content.src, await pictureExtent(await readAsset(content.src)));
+      }
+      insertion.extent = this.extents.get(content.src);
     }
     const links = new Map<string, string>();
     if (!sources.size) return links;

@@ -78,7 +78,11 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
       next[k] = `color-mix(in ${rgb ? "srgb" : "oklab"}, ${prior} ${100 * (1-p)}%, ${v})`;
       continue;
     }
-    if (k === "gradient" && !prior && p < 1) continue;
+    if (k === "tile" && prior && v && typeof v === "object") {
+      next[k] = mergeFields(prior as Fields, v as Fields, Math.max(0, Math.min(1, p)), rgb);
+      continue;
+    }
+    if ((k === "gradient" || k === "tile") && !prior && p < 1) continue;
     if (k === "nodes" && a.kind === "path" && p > 0 && p < 1 && Array.isArray(v) && Array.isArray(prior)
       && prior.length >= 2 && v.length >= 2 && (prior.length !== v.length || prior.some((node,i) => node.move !== v[i].move))) {
       next[k] = mixContour(prior, v, !!a.closed, p);

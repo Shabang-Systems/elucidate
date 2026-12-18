@@ -1,3 +1,4 @@
+import { tileExtent } from "./tile-size";
 import { officeTextBox } from "./text-placement";
 import { formula } from "./write-equation";
 import { STRINGS } from "../../assets/strings.js";
@@ -88,7 +89,7 @@ export function shapePlan(item: Layer, scale: number) {
   return { change, preset: "rect", label: STRINGS.editor.text };
 }
 
-export function insertShape(tree: Element, { item, name, caption, pageNumber }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
+export function insertShape(tree: Element, { item, name, caption, pageNumber, extent }: Insertion, id: number, scale: number, before?: Element, links?: Map<string, string>) {
   const plan = shapePlan(item, scale);
   if (!plan) return false;
   const picture = item.content.kind === "image";
@@ -108,7 +109,19 @@ export function insertShape(tree: Element, { item, name, caption, pageNumber }: 
     image.setAttributeNS(officeRelationships, "r:embed", link);
     setPictureOpacity(image, item.opacity ?? 1);
     if (item.content.crop) setPictureCrop(fill, item.content.crop);
-    property(property(fill, "stretch", ["blip", "srcRect"]), "fillRect", []);
+    const tile = item.content.tile;
+    if (tile?.enabled) {
+      if (!extent) return false;
+      const repeat = property(fill, "tile", ["blip", "srcRect"]);
+      const size = tileExtent(extent, scale, item.content.crop);
+      const attrs = {
+        algn:"tl", flip: ((tile.flipX ? "x" : "") + (tile.flipY ? "y" : "")) || "none",
+        tx:Math.round(tile.x/scale), ty:Math.round(tile.y/scale),
+        sx:Math.max(1, Math.round(100000*tile.width/size.width)),
+        sy:Math.max(1, Math.round(100000*tile.height/size.height)),
+      };
+      for (const [k,v] of Object.entries(attrs)) repeat.setAttribute(k, String(v));
+    } else property(property(fill, "stretch", ["blip", "srcRect"]), "fillRect", []);
   }
   const props = presentationNode(shape, "spPr");
   const geometry = property(props, "prstGeom", []);

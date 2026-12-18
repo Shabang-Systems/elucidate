@@ -77,6 +77,7 @@ pub(crate) enum Change {
     AddPath,
     EditArc,
     EditCrop,
+    EditTile,
     EditPath,
     AddText,
     EditText,

@@ -84,6 +84,7 @@ impl Scene {
             | Edit::SetBackground { .. }
             | Edit::SetArcs { .. }
             | Edit::SetCrops { .. }
+            | Edit::SetTiles { .. }
             | Edit::SetPath(_)
             | Edit::SetPlacement { .. }
             | Edit::TransformSelection { .. }
