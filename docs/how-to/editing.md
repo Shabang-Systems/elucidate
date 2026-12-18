@@ -16,6 +16,7 @@ An object dragged onto a slide travels with that slide. Deleting a slide also de
 | To do this | Use |
 | --- | --- |
 | Pan without changing tools | Hold <kbd>Space</kbd> and drag in Design. |
+| Nudge a selection | Press an arrow key for one slide unit. Hold Shift for ten. |
 | Duplicate in place and move the copy | Hold Option on Mac or Alt on Windows while dragging. Add Shift to constrain the direction. |
 | Edit a number | Drag horizontally over the field. Hold Shift for tenths, or click to type. |
 | Resize a group without scaling text and strokes | Drag a selection handle with **Select**. Hold Shift to keep the aspect ratio. |

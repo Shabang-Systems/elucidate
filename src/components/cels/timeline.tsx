@@ -44,9 +44,10 @@ export function Timeline() {
     hapticTick();
   };
   const options = { preventDefault: true, ignoreEventWhen: (e: KeyboardEvent) => e.defaultPrevented || e.isComposing };
-  useHotkeys(keys.previous, () => go(index - 1), options);
-  useHotkeys(keys.next, e => { if (!e.repeat || index < frames.length) go(index + 1); }, options);
-  useHotkeys(keys.insert, e => { if (!e.repeat) go(index + 1, true); }, options);
+  const navigation = { ...options, enabled: !selection.ids.length };
+  useHotkeys(keys.previous, () => go(index - 1), navigation);
+  useHotkeys(keys.next, e => { if (!e.repeat || index < frames.length) go(index + 1); }, navigation);
+  useHotkeys(keys.insert, e => { if (!e.repeat) go(index + 1, true); }, navigation);
   useHotkeys(keys.play, e => { if (!e.repeat) play(); }, options);
   useHotkeys(keys.trigger, () => modify(a => {
     const f = link ? a.slideLinks![link] : a.sequences[owner][index - 1];

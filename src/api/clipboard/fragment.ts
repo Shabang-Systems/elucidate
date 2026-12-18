@@ -4,6 +4,8 @@ import { subtree } from "../frame";
 import { groupBounds } from "../pivot";
 import type { Point, Scene } from "../scene";
 
+export type ClipboardFragment = Scene & { sourceSlide?: Point };
+
 const origin = { x: 0, y: 0 };
 
 // Animate in slide coordinates. Detached roots and their group timelines
@@ -62,13 +64,18 @@ function internalTracks(data: Animation, fragment: Scene) {
   return tracks;
 }
 
-export function captureFragment(scene: Scene, ids: string[]): Scene {
+export function captureFragment(scene: Scene, ids: string[]): ClipboardFragment {
   const selected = new Set(ids);
   const members = scene.objectOrder.filter(id => scene.objects[id].groups?.some(g => selected.has(g)));
   const included = subtree(scene, [...ids, ...members]);
   const order = scene.order.filter(id => included.has(id));
   const objectOrder = scene.objectOrder.filter(id => included.has(id));
-  const fragment: Scene = { order, slides: {}, objectOrder, objects: {} };
+  const fragment: ClipboardFragment = { order, slides: {}, objectOrder, objects: {} };
+  const parent = scene.objects[objectOrder[0]]?.parent;
+  if (!order.length && parent && objectOrder.every(id => scene.objects[id].parent === parent)) {
+    const { x, y } = scene.slides[parent];
+    fragment.sourceSlide = { x, y };
+  }
   for (const id of order) fragment.slides[id] = { ...scene.slides[id], children: [] };
 
   // A selection inside an entered group must not recreate a partial parent.
@@ -102,7 +109,7 @@ export function captureFragment(scene: Scene, ids: string[]): Scene {
   return copy;
 }
 
-export function preparePaste(scene: Scene, source: Scene, point: Point, parent: string | null) {
+export function preparePaste(scene: Scene, source: ClipboardFragment, point: Point, parent: string | null, previous?: { source: string; copy: string }) {
   const roots = [...source.order, ...source.objectOrder.filter(id => {
     const o = source.objects[id];
     return !o.parent && !o.frame;
@@ -110,16 +117,23 @@ export function preparePaste(scene: Scene, source: Scene, point: Point, parent: 
   const bounds = groupBounds(roots.map(id => source.slides[id] ?? source.objects[id]));
   const fragment: Scene = { order: [], slides: {}, objectOrder: [], objects: {} };
   if (!bounds) return { fragment, ids: [] };
-  const delta = { x: point.x - bounds.x - bounds.width / 2, y: point.y - bounds.y - bounds.height / 2 };
   const slide = parent ? scene.slides[parent] : undefined;
-  // Give repeated pastes a visible displacement even at the slide center.
+  const anchor = slide && !source.order.length ? source.sourceSlide : undefined;
+  const delta = anchor && slide
+    ? { x: slide.x - anchor.x, y: slide.y - anchor.y }
+    : { x: point.x - bounds.x - bounds.width / 2, y: point.y - bounds.y - bounds.height / 2 };
+  // Compare the first root, since a selection's top-left can be empty.
+  const first = roots[0];
+  const reference = anchor ? source.objects[first] : bounds;
+  const repeated = previous?.source === first && scene.objects[previous.copy]?.parent === parent;
   const occupied = new Set<string>();
-  for (const other of source.order.length ? Object.values(scene.slides) :
-    Object.values(scene.objects).filter(o => o.parent === parent)) {
-    occupied.add(Math.round(other.x) + "," + Math.round(other.y));
+  if (!anchor || repeated || scene.objects[first]?.parent === parent) {
+    const peers = source.order.length ? Object.values(scene.slides) :
+      Object.values(scene.objects).filter(o => o.parent === parent);
+    for (const other of peers) occupied.add(Math.round(other.x) + "," + Math.round(other.y));
   }
-  const left = bounds.x + delta.x - (source.order.length ? 0 : slide?.x ?? 0);
-  const top = bounds.y + delta.y - (source.order.length ? 0 : slide?.y ?? 0);
+  const left = reference.x + delta.x - (source.order.length ? 0 : slide?.x ?? 0);
+  const top = reference.y + delta.y - (source.order.length ? 0 : slide?.y ?? 0);
   let shift = 0;
   while (occupied.has(Math.round(left + shift) + "," + Math.round(top + shift))) shift += 24;
   delta.x += shift;
@@ -159,7 +173,7 @@ export function preparePaste(scene: Scene, source: Scene, point: Point, parent: 
     translateTracks(tracks, offsets);
     fragment.animation = tracks;
   }
-  return { fragment: structuredClone(fragment), ids: roots.map(fresh) };
+  return { fragment: structuredClone(fragment), ids: roots.map(fresh), previous: { source: first, copy: fresh(first) } };
 }
 
 export function applyPaste(scene: Scene, fragment: Scene) {

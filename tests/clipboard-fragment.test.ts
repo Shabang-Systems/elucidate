@@ -32,7 +32,7 @@ test("frame children detach in world space and paste into existing slides", () =
   const { fragment, ids } = preparePaste(scene, child, { x: 1300, y: 400 }, "two");
   applyPaste(scene, fragment);
   expect(scene.slides.two.children).toEqual(ids);
-  expect(scene.objects[ids[0]]).toMatchObject({ x: 250, y: 275, parent: "two" });
+  expect(scene.objects[ids[0]]).toMatchObject({ x: 10, y: 20, parent: "two" });
   expect(scene.objects.child.frame).toBe("a");
   expect(captureFragment(scene, ["b"]).objects.b.groups).toEqual([]);
 });
@@ -45,13 +45,13 @@ test("group tracks and frame descendants move with the selection on each paste",
   const { fragment, ids } = preparePaste(scene, source, { x: 1400, y: 325 }, "two");
   const [a, child, b] = fragment.objectOrder;
   expect(ids).toEqual([a, b]);
-  expect(fragment.objects[a]).toMatchObject({ x: 250, y: 200 });
-  expect(fragment.objects[child]).toMatchObject({ x: 250, y: 200, frame: a });
+  expect(fragment.objects[a]).toMatchObject({ x: 10, y: 20 });
+  expect(fragment.objects[child]).toMatchObject({ x: 10, y: 20, frame: a });
   const group = fragment.objects[a].groups![0];
   expect(fragment.objects[b].groups).toEqual([group]);
   expect(group).not.toBe("group");
   const frame = fragment.animation!.sequences[group][0].id;
-  expect(fragment.animation!.transitions[frame].changes[a].x).toBe(370);
+  expect(fragment.animation!.transitions[frame].changes[a].x).toBe(130);
   applyPaste(scene, fragment);
   expect(scene.slides.two.children).toEqual([a, child, b]);
   expect(scene.animation?.transitions.nested.changes.a.x).toBe(130);
@@ -101,7 +101,7 @@ test("a repeated paste on the same slide is visibly offset", () => {
   const point = { x: 1300, y: 400 };
   const first = preparePaste(scene, source, point, "two");
   applyPaste(scene, first.fragment);
-  const next = preparePaste(scene, source, point, "two");
+  const next = preparePaste(scene, source, point, "two", first.previous);
   const a = scene.objects[first.ids[0]];
   expect(next.fragment.objects[next.ids[0]]).toMatchObject({parent:"two",x:a.x+24,y:a.y+24});
 });
@@ -121,4 +121,18 @@ test("a missing equation preview travels as editable LaTeX without changing the 
   // A required picture can refer to the exact same file as a preview.
   scene.objects.b.content = { kind: "image", src: artwork.src };
   await expect(encodeSelection(scene)).rejects.toThrow();
+});
+
+test("the clipboard carries slide-local placement across decks of different sizes", async () => {
+  const { encodeSelection, decodeSelection } = await import("../src/api/clipboard/package");
+  const source = deck();
+  const json = await encodeSelection(captureFragment(source, ["b"]));
+  const target = deck();
+  Object.assign(target.slides.two, { x: -2100, y: 950, width: 1200 });
+  target.objects.existing = { ...target.objects.b, parent: "two", groups: [] };
+  target.objectOrder.push("existing");
+  target.slides.two.children.push("existing");
+  const { fragment, ids } = preparePaste(target, await decodeSelection(json), { x: 0, y: 0 }, "two");
+  expect(fragment.objects[ids[0]]).toMatchObject({ parent: "two", x: 210, y: 20 });
+  expect(fragment).not.toHaveProperty("sourceSlide");
 });

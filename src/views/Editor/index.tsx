@@ -15,7 +15,7 @@ import { joinSelection } from "../../api/menu";
 import { canJoin } from "../../api/join";
 import { navigate } from "../../api/history";
 import { editScene, selectParentFrame, resetView, setTool, showMinimap, zoomAt } from "../../api/slides";
-import { useAppDispatch, useAppSelector } from "../../api/store";
+import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { showTree } from "../../api/tree";
 import Properties from "../../components/properties";
@@ -125,6 +125,26 @@ export default function Editor() {
   }, [openTemplates]);
   useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });
   useHotkeys(SHORTCUTS.views.editor.toggleTree, () => dispatch(showTree(!treeOpen)), { ...options, enabled: isTauri() });
+  useHotkeys(SHORTCUTS.views.editor.nudge, event => {
+    const { slides, workspace, studio } = store.getState();
+    if (workspace.presenting || studio.playing || document.querySelector("dialog[open], :popover-open")) return;
+    const { ids } = slides.viewport.selection;
+    const slide = slides.slides[ids[0]];
+    if (slide ? enabled || ids.length !== 1 : !ids.every(id => slides.objects[id])) return;
+    event.preventDefault();
+    const field = event.key === "ArrowLeft" || event.key === "ArrowRight" ? "x" : "y";
+    const value = (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) * (event.shiftKey ? 10 : 1);
+    if (slide) {
+      const origin = { x: slide.x, y: slide.y };
+      origin[field] += value;
+      dispatch(editScene({ type: "moveSlide", id: ids[0], origin }));
+    } else {
+      dispatch(editScene({ type: "transformSelection", ids, field, value }));
+    }
+  }, {
+    enabled: !!selection.ids.length && !selection.editing && !editingPath && !gesture && !templateTarget && !previewing,
+    ignoreEventWhen: options.ignoreEventWhen,
+  }, [enabled]);
   useHotkeys(SHORTCUTS.views.editor.deleteSelection, () => {
     dispatch(editScene({ type: "deleteItems", ids: selection.ids }));
   }, { ...options, enabled: !!selection.ids.length && !selection.editing && !gesture && (active === "select" || active === "resize") }, [selection.ids]);

@@ -9,6 +9,7 @@
 | Mod+N · Mod+O | New deck · Open |
 | Mod+Shift+N | New window |
 | Mod+Alt+E | Export HTML |
+| Arrow keys · Shift+Arrow keys | Nudge the selection by 1 · 10 slide units in Design or Animate |
 | Mod+X · Mod+C · Mod+V | Cut · Copy · Paste |
 | Mod+Z | Undo |
 | Mod+Shift+Z · Ctrl+Y | Redo |
@@ -70,8 +71,8 @@
 | V · K · H | Select · Resize · Pan |
 | A · M · C | Handle · Measure · Connect |
 | E · U | Emphasis · Bend |
-| Left · Right | Previous · Next keyframe. Right at the end adds a keyframe |
-| Shift+Right | Insert a keyframe after the current keyframe |
+| Left · Right | With nothing selected, previous · next keyframe. Right at the end adds a keyframe |
+| Shift+Right | With nothing selected, insert a keyframe after the current keyframe |
 | Enter | Toggle the current transition’s trigger |
 | Space | Preview or pause |
 | Delete or Backspace | Remove the selected link, control or focused keyframe. On an object, hide it |

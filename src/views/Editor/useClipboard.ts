@@ -1,6 +1,6 @@
 import { defaultType, defaultText } from "../../api/style";
 import { richText } from "../../api/clipboard/text";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { selectIndex, selectOwner } from "../../api/cels/studio";
 import { useHotkeys } from "react-hotkeys-hook";
 import { captureFragment, preparePaste } from "../../api/clipboard/fragment";
@@ -17,6 +17,7 @@ import { SHORTCUTS } from "../../shotcuts.js";
 import { selectItems } from "./layout";
 
 export function useClipboard(report: (status:string) => void, slideUnderPointer: (canvasOnly: boolean) => string | null) {
+  const previous = useRef<ReturnType<typeof preparePaste>["previous"]>(undefined);
   const keys = SHORTCUTS.views.editor;
   const options = { useKey:true, ignoreEventWhen:(event:KeyboardEvent) => event.defaultPrevented ||
     event.isComposing || !!document.querySelector("dialog[open], :popover-open") };
@@ -76,10 +77,11 @@ export function useClipboard(report: (status:string) => void, slideUnderPointer:
       if (json) {
         const source = await decodeSelection(json);
         if (!current() || (studio.enabled && source.order.length)) return;
-        const {fragment,ids} = preparePaste(store.getState().slides,source,point,parent);
+        const {fragment,ids,previous: pasted} = preparePaste(store.getState().slides,source,point,parent,previous.current);
         if (!ids.length) return;
         store.dispatch(editScene({type:"paste",fragment}));
         store.dispatch(setSelection(ids));
+        previous.current = pasted;
       } else if (png || text) {
         const edit = png ? await importFile(new File([png],"clipboard.png",{type:png.type}), point) : {
           type:"addObject" as const, id:crypto.randomUUID(), width:360, height:72, pointer:point,

@@ -6,7 +6,7 @@
 
 1. In Design, draw a circle and a text label. Hover over the slide and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The timeline starts at **0** on a new slide. On a slide you have animated before, click **0** to return to its initial state.
 2. Hover over the label and click its visibility dot to hide it. The faint outline lets you find the label while editing.
-3. Press <kbd>→</kbd> at the end of the timeline to add a keyframe. Drag the circle to its destination. Turn on **Show shadows** to compare with the previous pose.
+3. Click empty space to clear any selection. Press <kbd>→</kbd> at the end of the timeline to add a keyframe. Drag the circle to its destination. Turn on **Show shadows** to compare with the previous pose.
 4. Click the movement line on the canvas. Set **Duration** to 0.6 seconds and **Easing** to **Ease**. The duration belongs to this movement.
 5. Press <kbd>→</kbd> again, hover where the label was and click its hollow dot to show it. Click the short line between **1** and **2** on the timeline. Choose **Automatic** and a delay of 0 for a reveal after the move, or **On click** to wait for the presenter.
 6. Return to **0** and press <kbd>Space</kbd> to preview. Drag along a timeline interval to inspect intermediate positions. Double-click an interval to split it at the position you clicked.

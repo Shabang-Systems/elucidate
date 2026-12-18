@@ -1,19 +1,22 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { dataUrl, readAsset, saveAsset } from "../media/assets";
 import { mediaSources, packMedia } from "../media/package";
-import type { Scene } from "../scene";
+import type { ClipboardFragment } from "./fragment";
 
-export async function encodeSelection(selection: Scene) {
+export async function encodeSelection({sourceSlide, ...selection}: ClipboardFragment) {
   const { scene, assets } = await packMedia(selection);
   const files = isTauri() ? await invoke("encode_fragment",{ scene }) : undefined;
   // Browser-only previews have no native Org reader.
-  return JSON.stringify({ version:1, files, preview:files ? undefined : scene, assets });
+  return JSON.stringify({ version:1, files, preview:files ? undefined : scene, assets, sourceSlide });
 }
 
 export async function decodeSelection(json: string) {
-  const {version,files,preview,assets} = JSON.parse(json);
+  const {version,files,preview,assets,sourceSlide} = JSON.parse(json);
   if (version !== 1) throw new Error("clipboard_version");
-  const scene: Scene = isTauri() ? await invoke("decode_fragment",{files}) : preview;
+  const scene: ClipboardFragment = isTauri() ? await invoke("decode_fragment",{files}) : preview;
+  if (Number.isFinite(sourceSlide?.x) && Number.isFinite(sourceSlide?.y)) {
+    scene.sourceSlide = { x: sourceSlide.x, y: sourceSlide.y };
+  }
   const paths = new Map<string,string>();
   const { required, previews } = mediaSources(scene);
   for (const src of [...required, ...previews.keys()]) {
@@ -34,5 +37,5 @@ export async function decodeSelection(json: string) {
       if (paths.has(src)) return value.replace(src, paths.get(src)!);
     }
     return value;
-  }) as Scene;
+  }) as ClipboardFragment;
 }
