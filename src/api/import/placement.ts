@@ -1,14 +1,24 @@
-import type { Box, Scene } from "../scene";
+import type { Box, Point, Scene } from "../scene";
 
-export type Space = Box & { rotation: number; axes: [number, number, number, number] };
+export type Space = Box & { rotation: number; labelOffset?: Point; axes: [number, number, number, number] };
 type Layer = Scene["objects"][string];
+
+// The text frame can be off-center inside the shape. DrawingML rotates
+// both around the shape center, while each editor layer has its own pivot.
+export function rotatedOffset({x, y}: Point, degrees: number) {
+  const angle = degrees * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  return { x: x * cos - y * sin, y: x * sin + y * cos };
+}
 
 // DrawingML stores offsets in the immediate group's coordinate system. The
 // scene stores centers in slide space and dimensions along the group's axes.
-export function localBox(layer: Layer, axes: Space["axes"]) {
+function localBox(layer: Layer, { axes, labelOffset }: Space) {
   const [a, b, c, d] = axes;
   const determinant = a * d - b * c;
-  const cx = layer.x + layer.width / 2, cy = layer.y + layer.height / 2;
+  const delta = labelOffset && rotatedOffset(labelOffset, layer.rotation ?? 0);
+  const cx = layer.x + layer.width / 2 - (delta?.x ?? 0);
+  const cy = layer.y + layer.height / 2 - (delta?.y ?? 0);
   const width = layer.width / Math.hypot(a, b), height = layer.height / Math.hypot(c, d);
   return {
     x: (d * cx - c * cy) / determinant - width / 2,
@@ -35,8 +45,8 @@ export function picturePlacement(box: Box & { rotation: number },
 // Subtracting the two projections cancels group translation, text insets
 // and path normalization. Round once at the boundary to integer EMUs.
 export function placement(space: Space, before: Layer, after: Layer) {
-  const start = localBox(before, space.axes);
-  const end = localBox(after, space.axes);
+  const start = localBox(before, space);
+  const end = localBox(after, space);
   return {
     x: Math.round(space.x + end.x - start.x),
     y: Math.round(space.y + end.y - start.y),

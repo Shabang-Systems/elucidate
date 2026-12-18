@@ -185,7 +185,20 @@ test("exit before re-entry keeps the original visible and uses the full fade dur
   expect(second.changes.x.show).toBe(true);
 });
 
-import { placement, type Space } from "../src/api/import/placement";
+import { placement, rotatedOffset, type Space } from "../src/api/import/placement";
+
+test("rotating an inset label with its shape keeps their shared native pivot", () => {
+  const labelOffset = { x: 20, y: 10 };
+  const space: Space = { x: 100, y: 200, width: 200, height: 120, rotation: 0, axes: [1,0,0,1], labelOffset };
+  const before = { x: 140, y: 220, width: 160, height: 100, parent: "s", content: {kind: "text" as const, text: "Example"} };
+  const offset = rotatedOffset(labelOffset, 90);
+  expect(offset.x).toBeCloseTo(-10);
+  expect(offset.y).toBeCloseTo(20);
+  const turned = { ...before, x: 110, y: 230, rotation: 90 };
+  expect(placement(space, before, turned)).toEqual({ x: 100, y: 200, width: 200, height: 120, rotation: 5400000 });
+  // A turn about the label alone must instead move the containing shape.
+  expect(placement(space, before, { ...before, rotation: 90 })).toMatchObject({ x: 130, y: 190 });
+});
 
 test("group axes convert slide deltas back into local units, retaining shape insets", () => {
   const space: Space = { x: 80, y: 100, width: 240, height: 120, rotation: 20, axes: [0, 2, -3, 0] };

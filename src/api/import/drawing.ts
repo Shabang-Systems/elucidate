@@ -3,7 +3,7 @@ import { Table } from "./table";
 import type { CellAddress } from "./table-grid";
 import { placeholderChain } from "./placeholder";
 import { artworkBox, artworkStamp } from "../media/math-artwork";
-import type { Space } from "./placement";
+import { rotatedOffset, type Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
@@ -115,6 +115,15 @@ export class Drawing {
             }
           }
         }
+        const labelOffset = text && {
+          x: text.x + text.width / 2 - center.x,
+          y: text.y + text.height / 2 - center.y,
+        };
+        if (text && labelOffset && angle) {
+          const offset = rotatedOffset(labelOffset, angle);
+          text.x = center.x + offset.x - text.width / 2;
+          text.y = center.y + offset.y - text.height / 2;
+        }
         layers = [];
         const membership = shapes.length + Number(!!text) > 1 ? [...groups,crypto.randomUUID()] : groups;
         for (const [index, art] of [...shapes,text].entries()) {
@@ -126,6 +135,7 @@ export class Drawing {
             if (body && first(body, "br")) this.paragraphOffsets.set(key, paragraphOffsets(body));
           }
           if (off && ext) this.spaces.set(key, {
+            ...(art === text && labelOffset && (labelOffset.x || labelOffset.y) ? {labelOffset} : {}),
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });
           const content = reflected && art.content.kind === "path"

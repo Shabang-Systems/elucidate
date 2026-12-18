@@ -6,7 +6,7 @@ import type { Scene } from "../scene";
 import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
 import { writeCorners, writeEnds, writeShape, type Revision } from "./write-shape";
-import { picturePlacement } from "./placement";
+import { picturePlacement, rotatedOffset } from "./placement";
 import { setPictureCrop, setPictureOpacity, supportedPicture } from "./write-pictures";
 import { writePageField } from "./page-field";
 import { child, officeRelationships } from "./xml";
@@ -134,7 +134,11 @@ export function insertShape(tree: Element, { item, name, caption, pageNumber }: 
     if (caption) {
       insets.tIns += dy;
       insets.bIns -= dy;
-    } else plan.change.box.y += dy;
+    } else {
+      const offset = rotatedOffset({x: 0, y: dy}, item.rotation ?? 0);
+      plan.change.box.x += Math.round(offset.x);
+      plan.change.box.y += Math.round(offset.y);
+    }
   }
   if (plan.change.lettering || plan.change.equation) {
     if (!caption) flags.setAttribute("txBox", "1");
