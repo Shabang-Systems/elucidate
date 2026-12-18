@@ -9,7 +9,8 @@ import type { Box, Scene } from "../api/scene";
 import { store } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
 import SceneLayer from "../components/scene";
-import type { Overlay, SourcePage } from "./pdf-overlay";
+import type { Batch } from "./pdf-batches";
+import type { SourcePage } from "./pdf-overlay";
 import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
@@ -46,7 +47,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         const pdf = layers?.[1]?.pdf;
         if (layers && pdf) {
           const { pdfPages } = await import("../api/media/pdf");
-          const { sourcePage, vectorOverlay } = await import("./pdf-overlay");
+          const { sourcePage } = await import("./pdf-overlay");
           const sources = await pdfPages(pdf);
           layout = sources[(layers[1].pdfPage ?? 1) - 1]?.layout;
           base = sourcePage(layers, sources);
@@ -54,12 +55,12 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
             const { translatedPage } = await import("./pdf-text-moves");
             base = await translatedPage(layers, sources);
           }
-          if (base && (!base.overlay || base.overlay.layers.every(vectorOverlay))) {
+          if (base && !base.overlay) {
             yield base;
             continue;
           }
         }
-        const render = async (overlay?: Overlay, bounds?: Box) => {
+        const render = async (overlay?: Batch, bounds?: Box) => {
           host.style.height = 1920 * height / width + "px";
           flushSync(() => root.render(<Provider store={store}>{overlay
             ? <svg className="size-full" viewBox={`0 0 ${width} ${height}`}><SceneLayer ghost zoom={1} items={overlay.layers}/></svg>
@@ -74,13 +75,9 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           const scale = Math.min(1920/width, 1920/height);
           return snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale), undefined, bounds);
         };
-        if (base?.overlay) {
-          yield { ...base, overlay: { ...base.overlay, layers: [], data: await render(base.overlay) } };
-          continue;
-        }
         if (layers) {
           const { pdfBatches } = await import("./pdf-batches");
-          const batches = pdfBatches(layers, layout);
+          const batches = base?.overlay?.batches ?? pdfBatches(layers, layout);
           if (batches) {
             for (const batch of batches) {
               if (batch.mode === "text") {
@@ -92,7 +89,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
                 batch.data = await render(batch,batch.bounds);
               }
             }
-            yield { width, height, batches };
+            yield base ?? { width, height, batches };
             continue;
           }
         }

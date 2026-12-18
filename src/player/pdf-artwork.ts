@@ -3,7 +3,7 @@ import { clip, concatTransformationMatrix, endPath, popGraphicsState, pushGraphi
 import type { Box } from "../api/scene";
 import { readAsset } from "../api/media/assets";
 import { layerMatrix, type Batch } from "./pdf-batches";
-import { drawOverlay } from "./pdf-overlay";
+import { drawVectors } from "./pdf-overlay";
 
 // Image references belong to a single document and can be reused across
 // pages, including builds with a different crop or orientation.
@@ -22,7 +22,7 @@ export class PdfArtwork {
       return this.text.draw(target,batch.layers[0],batch.height);
     }
     if (batch.mode === "vector") {
-      drawOverlay(target, batch);
+      drawVectors(target, batch);
       return;
     }
     const [layer] = batch.layers;

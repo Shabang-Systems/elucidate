@@ -21,7 +21,7 @@ test("only the complete source can reuse the original PDF catalog and byte strea
   }
 });
 
-import { sourcePage, vectorOverlay } from "../src/player/pdf-overlay";
+import { sourcePage } from "../src/player/pdf-overlay";
 import type { Item } from "../src/components/scene";
 
 test("an added vector forces composition and never returns the unchanged original", async () => {
@@ -31,17 +31,20 @@ test("an added vector forces composition and never returns the unchanged origina
   const pdf = await saveAsset(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
   const layer: Item = { kind: "object", id: "new", x: 10, y: 12, width: 20, height: 40, content: { kind: "rectangle" } };
   expect(vectorOverlay(layer)).toBe(true);
-  expect(vectorOverlay({ ...layer, rotation: 30 })).toBe(false);
+  expect(vectorOverlay({ ...layer, rotation: 30 })).toBe(true);
   expect(sourcePage([layer], [])).toBeUndefined();
   const mixed = await exportPdf([{ pdf, pdfPage: 1, pageCount: 1,
-    overlay: { matrix: [1, 0, 0, 1, 0, 0], width: 120, height: 120, layers: [layer] } }]);
+    overlay: { matrix: [1, 0, 0, 1, 0, 0], batches: [
+      {mode:"vector", width: 120, height: 120, layers: [{...layer, rotation:30}, layer]},
+    ] } }]);
+  expect(new TextDecoder().decode(mixed)).not.toContain("/Subtype /Image");
   expect(mixed).not.toEqual(bytes);
   const copy = await PDFDocument.load(new Uint8Array(mixed).buffer);
   expect(copy.getPageCount()).toBe(1);
 });
 
 import { paintedBounds } from "../src/player/painted-bounds";
-import { pdfBatches, layerMatrix } from "../src/player/pdf-batches";
+import { pdfBatches, layerMatrix, vectorOverlay } from "../src/player/pdf-batches";
 
 test("PDF snapshot trims include faint edge pixels and align downsampled origins", () => {
   const data = new Uint8ClampedArray(32*64*4);
@@ -149,22 +152,49 @@ test("filled compound paths export without a page bitmap", async () => {
   expect(batches[0].mode).toBe("vector");
   const data = await exportPdf([{width:200,height:100,batches}]);
   expect(new TextDecoder().decode(data)).not.toContain("/Subtype /Image");
-  expect(vectorOverlay({...path,rotation:30})).toBe(false);
+  expect(vectorOverlay({...path,rotation:30})).toBe(true);
   expect(vectorOverlay({...path,style:{...path.style!,strokeWidth:3}})).toBe(false);
 });
 
 import { pageTransform } from "../src/api/media/pdf-layout";
 import { defaultPath } from "../src/api/style";
 
-test("the original PDF page can be reused only while both stroke caps still match", () => {
-  // Bun has no DOMMatrix. This fixture keeps the page at its original pose.
+// Bun has no DOMMatrix. Both fixtures hold the source page at its original pose.
+class PageMatrix {
+  a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
+  translate() { return this; }
+  rotate() { return this; }
+  scale() { return this; }
+  inverse() { return this; }
+  transformPoint(point: DOMPointInit) { return point; }
+}
+
+test("a copied PDF page keeps mixed additions in drawing order and retains editable layers", () => {
   const original = globalThis.DOMMatrix;
-  globalThis.DOMMatrix = class {
-    translate() { return this; }
-    rotate() { return this; }
-    scale() { return this; }
-    transformPoint(point: DOMPointInit) { return point; }
-  } as unknown as typeof DOMMatrix;
+  globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
+  try {
+    const page: Item = {kind:"slide",id:"page",x:0,y:0,width:200,height:120};
+    const art = { x:0, y:0, width:100, height:50, content:{kind:"rectangle" as const} };
+    const source = { layout:{width:200,height:120,items:[art]}, page: {getViewport: () => ({transform:[1,0,0,-1,0,120]})} };
+    const label: Item = { ...art, kind:"object", id:"label", content:{kind:"text",text:"Caption"},
+      style:{...defaultText,typography:{...defaultType,font:"Carlito"}} };
+    const output = sourcePage([page,
+      {...art,kind:"object",id:"original",pdf:"assets/a.pdf",pdfIndex:0},
+      {...art,kind:"object",id:"shape",rotation:45}, label,
+      {...label,id:"fallback",style:defaultText},
+      {...art,kind:"object",id:"image",content:{kind:"image",src:"assets/a.png"}},
+    ], [source as unknown as Parameters<typeof sourcePage>[1][number]]);
+    expect(output?.overlay?.batches.map(b => b.mode)).toEqual(["vector","text","snapshot","image"]);
+    expect(output?.overlay?.batches.flatMap(b => b.layers.map(l => l.id))).toEqual(["shape","label","fallback","image"]);
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});
+
+test("the original PDF page can be reused only while both stroke caps still match", () => {
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
   try {
     for (const cap of ["flat", "round", "square"] as const) {
       const path = {

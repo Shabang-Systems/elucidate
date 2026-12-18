@@ -1,7 +1,7 @@
 import { PdfArtwork } from "./pdf-artwork";
 import type { Batch } from "./pdf-batches";
-import { PDFDocument, PDFObjectCopier, PDFName } from "../../vendor/export/pdf-lib.mjs";
-import { drawOverlay, type Overlay, type SourcePage } from "./pdf-overlay";
+import { PDFDocument, PDFObjectCopier, PDFName, concatTransformationMatrix, popGraphicsState, pushGraphicsState } from "../../vendor/export/pdf-lib.mjs";
+import type { Overlay, SourcePage } from "./pdf-overlay";
 import { readAsset } from "../api/media/assets";
 
 type Page = SourcePage |
@@ -55,7 +55,13 @@ export async function exportPdf(pages: AsyncIterable<Page> | Iterable<Page>) {
     for (const [i, copy] of copies.entries()) {
       const { at, overlay, contents } = batch[i];
       if (contents) copy.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(contents)));
-      if (overlay) drawOverlay(copy, overlay, overlay.data ? await doc.embedPng(overlay.data) : undefined);
+      if (overlay) {
+        // The inverse viewport handles crop offsets, rotation and UserUnit
+        // for every added layer without transforming the source streams.
+        copy.pushOperators(pushGraphicsState(), concatTransformationMatrix(...overlay.matrix));
+        for (const batch of overlay.batches) await artwork.draw(copy, batch);
+        copy.pushOperators(popGraphicsState());
+      }
       originals.push({ at, copy });
     }
   }

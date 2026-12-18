@@ -70,7 +70,7 @@ After you confirm the destination, a small spinner in the upper right shows that
 
 In the PDF or PPTX save dialog, choose **Export each keyframe** to put each build on its own page or slide. For a slide with states 0, 1 and 2, that produces three pages. Leave it off for one page per slide. PDF then shows the final state. PPTX can retain supported native builds.
 
-PDF export keeps simple rectangles, circles and closed fill-only paths as vectors and can embed PNG and JPEG images at their original resolution. Cropping can leave the full image in the file. Remove sensitive pixels from the source image before sharing.
+PDF export keeps simple rectangles, circles and closed fill-only paths as vectors, even after rotation. You can add these shapes, selectable Carlito text and original-resolution PNG or JPEG images over an imported PDF page. Keep the source artwork in place and add the new objects above it to preserve the original page. Cropping can leave the full image in the file. Remove sensitive pixels from the source image before sharing.
 For selectable PDF text, use **Carlito**. You can select and copy regular, bold, italic, underlined and struck-through text, including rotated, flipped and stretched labels. Underlines and strike marks import as separate shapes. When you import the PDF again, each styled line or part of a line is editable. Other fonts, missing glyphs, text outlines, complex effects and clipped frames may be rasterized.
 
 A standalone page number can remain a live PPTX field when its route number matches the physical page. If a branch or expanded build gives the page a different number, generated slides keep the displayed number as editable text.
