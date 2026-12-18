@@ -7,6 +7,12 @@ type Format = Pick<Typography, "size" | "align" | "vertical" | "lineHeight">;
 
 type Wrap = "fixed" | "none" | "auto";
 
+// Measuring a run before its italic face loads can bake a fallback baseline into the deck.
+export function loadOfficeFonts(fonts: Pick<FontFaceSet, "load">) {
+  return Promise.all(["normal", "bold", "italic", "italic bold"].map(face =>
+    fonts.load(`${face} 16px Carlito`)));
+}
+
 // The Office baseline correction is a translation for a fixed-size text box.
 // Undo it when writing the native shape so repeated imports cannot accumulate it.
 export function officeTextBox(box: Box, type: Typography, text: string, scale: number, wrap: Wrap, mode: "read" | "read-exact" | "write") {

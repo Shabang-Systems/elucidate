@@ -1,3 +1,4 @@
+import { loadOfficeFonts } from "../api/import/text-placement";
 import { pageInsertion } from "../api/import/page-field";
 import { labeledShapes } from "./powerpoint-labels";
 import { createRoot } from "react-dom/client";
@@ -108,6 +109,7 @@ export async function staticExport(deck: Scene, format: "pdf" | "pptx", builds: 
     const { exportPdf } = await import("./pdf-pages");
     return exportPdf(pages(deck, builds, true));
   }
+  await loadOfficeFonts(document.fonts);
   if (!builds) {
     const { originalPresentation } = await import("../api/import/original");
     const source = await originalPresentation(deck);

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { placeTextBox } from "../src/api/import/text-placement";
+import { loadOfficeFonts, placeTextBox } from "../src/api/import/text-placement";
 
 const style = { size: 56, lineHeight: 114, align: "left", vertical: "top" } as const;
 const title = { x: 110, y: 80, width: 1698, height: 138 };
@@ -48,4 +48,21 @@ test("fixed line spacing scales the first ascent and preserves the last descent"
       expect(area.y + metrics.baseline + free * fraction).toBeCloseTo(box.y + first + (last - first) * fraction);
     }
   }
+});
+
+test("Office measurements wait for both italic faces on first use", async () => {
+  const requested: string[] = [];
+  let finish!: (faces: FontFace[]) => void;
+  const pending = new Promise<FontFace[]>(resolve => { finish = resolve; });
+  let ready = false;
+  const loading = loadOfficeFonts({ load: font => {
+    requested.push(font);
+    return font === "italic bold 16px Carlito" ? pending : Promise.resolve([]);
+  } }).then(() => { ready = true; });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(requested).toEqual(["normal 16px Carlito", "bold 16px Carlito", "italic 16px Carlito", "italic bold 16px Carlito"]);
+  expect(ready).toBe(false);
+  finish([]);
+  await loading;
+  expect(ready).toBe(true);
 });
