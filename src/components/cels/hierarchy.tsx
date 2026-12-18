@@ -1,5 +1,6 @@
 import { ChevronRight, Eye, EyeOff } from "lucide-react";
-import { useState, useEffect } from "react";
+import { groupCommands, selectGroups } from "../../api/groups";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { groupBounds } from "../../api/pivot";
 import { enterGroup, setSelection } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
@@ -13,6 +14,10 @@ export function Hierarchy({ items, hovered }: { items: Map<string, Item>; hovere
   const { x, y, zoom } = useAppSelector(state => state.slides.viewport);
   const { enabled, tool, visibilityTarget } = useAppSelector(state => state.studio);
   const visibility = enabled && tool === "visibility";
+  const selected = useAppSelector(state => {
+    const { ids } = state.slides.viewport.selection;
+    return ids.length === 1 ? ids[0] : ids.length ? groupCommands(selectGroups(state), ids).ungroup : undefined;
+  });
   const toggle = useVisibility();
   const [preview, setPreview] = useState<string>();
   // Let the pointer cross a frame border on its way to a child’s breadcrumb.
@@ -21,14 +26,19 @@ export function Hierarchy({ items, hovered }: { items: Map<string, Item>; hovere
   const crossing = last && last !== hovered && (!hovered || objectHierarchy(items, last).some(([key]) => key === hovered));
   useEffect(() => {
     if (inside || last === hovered) return;
+    setPreview(undefined);
     if (!crossing) return setLast(hovered);
     const timer = setTimeout(() => setLast(hovered), 180);
     return () => clearTimeout(timer);
   }, [hovered, last, crossing, inside]);
+  // Keep the leaf trail in place when Escape steps up. The next pointer
+  // target takes over, even when the selection stays on an ancestor.
+  useLayoutEffect(() => { setPreview(visibility ? visibilityTarget : selected); }, [selected, visibility, visibilityTarget]);
   const id = inside || crossing ? last : hovered;
   if (!id) return null;
   const path = objectHierarchy(items, id);
-  const active = preview ?? (visibility && visibilityTarget || id);
+  const target = preview ?? (visibility ? visibilityTarget : undefined);
+  const active = target && path.some(([key]) => key === target) ? target : id;
   const ids = targetMembers(items, active);
   const members = ids.map(key => items.get(key));
   const box = groupBounds(members);
@@ -39,7 +49,7 @@ export function Hierarchy({ items, hovered }: { items: Map<string, Item>; hovere
   const left = Math.max(4, x + anchor.x * zoom);
   const Icon = shown ? Eye : EyeOff;
   return <>
-    {(visibility || preview) && <div className="absolute pointer-events-none border border-tool-active bg-tool-active/10"
+    {(visibility || (inside && preview)) && <div className="absolute pointer-events-none border border-tool-active bg-tool-active/10"
       style={{ left: x + box.x * zoom, top: y + box.y * zoom, width: box.width * zoom, height: box.height * zoom }} />}
     <div data-hierarchy="" data-cel-control="" className="absolute flex max-w-full pb-1.5"
       style={{ left, top: Math.max(35, top - 32),
@@ -48,7 +58,7 @@ export function Hierarchy({ items, hovered }: { items: Map<string, Item>; hovere
       <div className="flex items-center overflow-x-auto rounded-lg border border-tray-edge bg-tray px-0.5 shadow-tray">
         {path.map(([key, label], index) => <div key={key} className="flex shrink-0 items-center">
           {index > 0 && <ChevronRight size={11} className="text-control-muted" />}
-          <button type="button" data-crumb={key} onPointerEnter={() => setPreview(key)}
+          <button type="button" data-crumb={key} aria-current={key === active ? "true" : undefined} onPointerMove={() => { if (key !== preview) setPreview(key); }}
             className={`flex cursor-pointer items-center gap-1 rounded px-1.5 h-6 text-xs font-medium ${key === active ? "text-tool-active" : "text-control-muted"}`}
             onClick={event => {
               const targets = targetMembers(items, key);

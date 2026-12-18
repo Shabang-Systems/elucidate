@@ -6,7 +6,7 @@ Design · <kbd>F</kbd>
 
 ## Lay out children automatically
 
-An automatic layout container. A frame can contain other frames. Drag its edge or its name in the breadcrumb to move the entire frame, including all nested children. The drop footprint identifies the destination. Hover over a frame or select it to see its boundary. Escape from a selected child can step out to the parent.
+An automatic layout container. A frame can contain other frames. Drag its edge or its name in the breadcrumb to move the entire frame, including all nested children. The drop footprint identifies the destination. Hover over a frame or select it to see its boundary. Press Escape to select the parent. The breadcrumb highlights that level while keeping the full path in place. Hover another name to preview it.
 
 | Field | Controls |
 | --- | --- |

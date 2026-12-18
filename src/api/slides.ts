@@ -99,7 +99,6 @@ const slides = createSlice({
       const frame = state.objects[selection.ids[0]]?.frame;
       if (selection.ids.length === 1) {
         state.viewport.selection = { ids: frame ? [frame] : [], editing: null };
-        state.viewport.hovered = null;
       }
     },
     clearObjectFocus(state) {
