@@ -1,5 +1,6 @@
 import { slideEffects, type SlideEffect } from "../../api/animation";
-import { linkTiming, setLinkTiming, slideEffect } from "../../api/cels/timing";
+import { setSlideEffect } from "../../api/cels/slide-effect";
+import { slideEffect } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
 import { Choice } from "./choice";
 import { LinkTiming } from "./link-timing";
@@ -26,16 +27,12 @@ export function SlideFields({ id }: { id: string }) {
       link.effect = { kind, ...link.effect, ...patch };
       return;
     }
-    link.effect = { kind: patch.kind };
-    delete link.throughBlack;
-    delete link.stagedFade;
-    const clock = linkTiming(step, link.to);
+    const effect: SlideEffect = { kind: patch.kind };
     if (patch.kind === "random") {
       const choices = ["wheel", "push", "diamond", "circle", "wipe", "blinds", "dissolve"] as const;
-      link.effect.variant = choices[Math.floor(Math.random() * choices.length)];
+      effect.variant = choices[Math.floor(Math.random() * choices.length)];
     }
-    if (patch.kind === "cut") setLinkTiming(step, link.to, { ease: "cut", duration: 0 }, link.to);
-    else if (clock.ease === "cut") setLinkTiming(step, link.to, { ease: "ease", duration: .6 }, link.to);
+    setSlideEffect(link, step, effect);
   });
   return <>
     <Choice label={s.transition} value={kind} options={s.slideEffects} onChange={kind => update({ kind })} />
@@ -44,13 +41,7 @@ export function SlideFields({ id }: { id: string }) {
       onChange={variant => update({ variant })} />}
     {(kind === "fade" || kind === "cut") && <label className="flex cursor-pointer items-center gap-2">
       <input type="checkbox" className="accent-tool-active" checked={!!route.throughBlack}
-        onChange={e => modify((a, step) => {
-          const link = a.slideLinks![id];
-          link.throughBlack = e.target.checked;
-          link.effect = { kind };
-          if (kind === "cut") setLinkTiming(step, link.to, link.throughBlack
-            ? { ease: "linear", duration: .6 } : { ease: "cut", duration: 0 }, link.to);
-        })} />
+        onChange={e => modify((a, step) => setSlideEffect(a.slideLinks![id], step, { kind }, e.target.checked))} />
       {s.throughBlack}
     </label>}
     {kind === "morph" && <label className="flex cursor-pointer items-center gap-2">

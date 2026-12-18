@@ -1,3 +1,4 @@
+import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels } from "./emphasis";
@@ -266,11 +267,7 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   const speed = to.transition?.getAttribute("spd");
   const duration = num(to.transition, "dur", speed === "slow" ? 1000 : speed === "med" ? 750 : 500, timingNamespace) / 1000;
   const span = morph || fade || (kind && (!cut || throughBlack)) ? duration : 0;
-  // A plain fade follows a half cosine. The editable cubic differs by
-  // less than 0.00022 in opacity. Through-black already shapes its own fade.
-  const clock: Timing = fade && !throughBlack && !morph && span
-    ? { duration: span, ease: "bezier", curve: [.3642, 0, .6358, 1] }
-    : { duration: span, ease: morph ? "glide" : kind === "push" ? "quadratic" : span ? "linear" : "cut" };
+  const clock = defaultSlideTiming(morph ? "morph" : fade ? "fade" : kind ?? "cut", span, throughBlack);
   setLinkTiming(step, target, clock, target);
   if (!morph) return;
   // Reserve explicit identities before a nearby lookalike can claim a layer.

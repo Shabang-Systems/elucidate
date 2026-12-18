@@ -1812,3 +1812,58 @@ test("an incoming transition and final advance share the last page without losin
     expect(timingEdits(original, next, addresses, "b")).toBeUndefined();
   }
 });
+
+import { setSlideEffect } from "../src/api/cels/slide-effect";
+
+test("replacing Morph rewrites both branches and preserves the outgoing advance, sound and builds", () => {
+  const addresses = { a: { part: "one", shape: "" }, b: { part: "two", shape: "" } };
+  const original = structuredClone(emptyAnimation);
+  const primary = node("transition", { "p14:dur": "700", advTm: "1250" }, node("morph"), node("sndAc"));
+  const fallback = node("transition", { advTm: "1250" }, node("fade"), node("sndAc"));
+  const builds = node("timing", {}, node("cTn", { id: "7" }));
+  const root = node("sld", {}, node("AlternateContent", {}, node("Choice", {}, primary), node("Fallback", {}, fallback)), builds);
+  connect(original, page("a", ["x"]), page("b", ["y"], primary));
+  const next = structuredClone(original);
+  const [key, route] = Object.entries(next.slideLinks!)[0];
+  const step = next.transitions[key];
+  setSlideEffect(route, step, { kind: "push", dir: "r" });
+  expect(step.morphs).toEqual(original.transitions[key].morphs);
+  expect(linkTiming(step, "b")).toEqual({ ease: "quadratic", duration: .7 });
+  const edits = timingEdits(original, next, addresses)!;
+  expect(writeTiming(root, edits.get("two")!)).toBe(true);
+  expect(root.children[1]).toBe(builds);
+  const entries = Array.from(root.getElementsByTagNameNS("*", "transition"));
+  expect(entries).toHaveLength(2);
+  for (const entry of entries) {
+    expect(entry.getAttribute("advTm")).toBe("1250");
+    expect(Array.from(entry.children, c => c.localName)).toEqual(["push", "sndAc"]);
+    expect(entry.children[0].getAttribute("dir")).toBe("r");
+  }
+  const imported = structuredClone(emptyAnimation);
+  connect(imported, page("a", ["x"]), page("b", ["y"], entries[0]));
+  expect(Object.values(imported.slideLinks!)[0].effect).toEqual(route.effect);
+  expect(linkTiming(Object.values(imported.transitions)[0], "b")).toEqual(linkTiming(step, "b"));
+});
+
+test("switching from an empty cut creates native transitions and keeps custom easing in the editor", () => {
+  const original = structuredClone(emptyAnimation);
+  connect(original, page("a", []), page("b", []));
+  const addresses = { a: { part: "one", shape: "" }, b: { part: "two", shape: "" } };
+  for (const kind of ["fade", "cut", "morph", "split"] as const) {
+    const next = structuredClone(original);
+    const [key, link] = Object.entries(next.slideLinks!)[0];
+    const step = next.transitions[key];
+    setSlideEffect(link, step, { kind }, kind === "cut");
+    const root = node("sld", {}, node("timing"));
+    expect(writeTiming(root, timingEdits(original, next, addresses)!.get("two")!)).toBe(true);
+    const first = root.getElementsByTagNameNS("*", "transition")[0];
+    expect(first.children[0].localName).toBe(kind);
+    expect(first.getAttribute("p14:dur")).toBe("600");
+    if (kind === "cut") expect(first.children[0].getAttribute("thruBlk")).toBe("1");
+    if (kind === "morph") expect(root.getElementsByTagNameNS("*", "fade")).toHaveLength(1);
+    const custom = { ease: "ease-in", duration: .9 };
+    setLinkTiming(step, "b", custom, "b");
+    setSlideEffect(link, step, { kind: "push" });
+    expect(linkTiming(step, "b")).toEqual(custom);
+  }
+});

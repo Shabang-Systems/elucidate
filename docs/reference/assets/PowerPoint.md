@@ -4,6 +4,6 @@ Import into an empty deck can preserve the source under `assets/<first-slide-uui
 
 When a requested typeface is unavailable, Elucidate uses the bundled Carlito family. Import and PPTX export wait for the regular, bold, italic and bold italic faces before measuring text. A substitute font can still change line breaks.
 
-Keep the pair together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update [presenter notes](../notes.org/index.md), source runs, transforms, colors or effect timings. You can also change the direction, split orientation or wheel spoke count of an existing slide transition. On the final slide, **End after** sets the automatic advance. Clearing it restores manual advance.
+Keep the pair together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update [presenter notes](../notes.org/index.md), source runs, transforms, colors or effect timings. Changing the transition type, direction, split orientation or wheel spoke count can preserve the original slide objects and builds. PowerPoint uses its own easing and object matching for native transitions. Use HTML to keep custom curves and explicit Morph pairs. On the final slide, **End after** sets the automatic advance. Clearing it restores manual advance.
 
 Structural changes, unsupported formatting or separate builds can require flattened export. Check the result before distributing.

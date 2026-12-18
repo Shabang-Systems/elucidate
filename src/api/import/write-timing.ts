@@ -1,3 +1,5 @@
+import { setSlideEffect } from "../cels/slide-effect";
+import { writePageEffect, type PageEffect } from "./write-page-effect";
 import { filterRevision, writeFilter, type VisibilityFilter } from "./write-filter";
 import type { Animation, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
@@ -6,7 +8,7 @@ import { child, first, timingNamespace } from "./xml";
 
 type EffectEdit = { visibility?: VisibilityFilter; automatic?: boolean; delay?: number; timing?: Timing };
 const transitionFields = ["dir", "orient", "spokes"] as const;
-type SlideEdit = { incoming?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
+type SlideEdit = { replacement?: PageEffect; incoming?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
 
@@ -54,11 +56,18 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       route.delay = update.delay;
       slide(route.from).advance = route;
     }
-    if (route.effect && update.effect && !equivalent(route.effect, update.effect)) {
-      if (route.effect.kind !== update.effect.kind || route.effect.variant !== update.effect.variant) return;
-      slide(route.to).incoming = route.effect = update.effect;
-    }
     const step = projected.transitions[id];
+    const effect = update.effect;
+    if (step && effect && (route.effect?.kind !== effect.kind || !!route.throughBlack !== !!update.throughBlack)) {
+      setSlideEffect(route, step, effect, update.throughBlack);
+      const destination = slide(route.to);
+      destination.replacement = { effect, black: update.throughBlack,
+        morph: effect.kind === "morph" ? "byObject" : undefined };
+      destination.duration = step.duration;
+    } else if (route.effect && effect && !equivalent(route.effect, effect)) {
+      if (route.effect.kind !== effect.kind || route.effect.variant !== effect.variant) return;
+      slide(route.to).incoming = route.effect = effect;
+    }
     const current = step?.changes[route.to]?.timing;
     const duration = next.transitions[id]?.changes[route.to]?.timing?.duration;
     if (current && duration && current.duration !== duration && current.ease !== "cut") {
@@ -139,6 +148,7 @@ function timingClocks(root: Element) {
 }
 
 export function writeTiming(root: Element, edit: SlideEdit) {
+  if (edit.replacement && !writePageEffect(root, edit.replacement)) return false;
   const transitions = Array.from(root.getElementsByTagNameNS("*", "transition"));
   if (!transitions.length && edit.advance) {
     const transition = root.ownerDocument.createElementNS(root.namespaceURI, "p:transition");

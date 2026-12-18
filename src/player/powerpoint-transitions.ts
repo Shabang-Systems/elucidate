@@ -4,11 +4,10 @@ import { routeMarkers } from "../api/slide-route";
 import type { Scene } from "../api/scene";
 import type { SlideLink } from "../api/animation";
 import { slideDuration, slideEffect } from "../api/cels/timing";
-import { presentationNode } from "../api/import/insert-shape";
+import { writePageEffect, type PageEffect } from "../api/import/write-page-effect";
 import { writeTiming } from "../api/import/write-timing";
-import { child, timingNamespace } from "../api/import/xml";
 
-type PageTiming = { effect?: SlideLink["effect"]; advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; morph?: string; black?: boolean };
+type PageTiming = PageEffect & { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number };
 
 // A split build occupies its own physical page. Advance from the last
 // build of the outgoing slide and transition into the first of the next.
@@ -55,36 +54,7 @@ export function presentationTimings(deck: Scene, split: boolean) {
   return { pages, names };
 }
 
-const compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-const morphNamespace = "http://schemas.microsoft.com/office/powerpoint/2015/09/main";
-
-// Office selects the first supported branch. Older viewers still get a
-// timed dissolve and the same advance trigger.
 export function writeTransition(root: Element, timing: PageTiming) {
-  if (timing.duration || timing.effect?.kind === "cut") {
-    const xml = root.ownerDocument;
-    const alternate = xml.createElementNS(compatibility, "mc:AlternateContent");
-    root.insertBefore(alternate, child(root, "timing") ?? child(root, "extLst") ?? null);
-    const prefix = timing.morph ? "p159" : "p14";
-    alternate.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:" + prefix, timing.morph ? morphNamespace : timingNamespace);
-    for (const tag of ["Choice", "Fallback"]) {
-      const branch = xml.createElementNS(compatibility, "mc:" + tag);
-      alternate.append(branch);
-      if (tag === "Choice") branch.setAttribute("Requires", prefix);
-      const transition = xml.createElementNS(root.namespaceURI, "p:transition");
-      branch.append(transition);
-      if (tag === "Choice" && timing.morph) {
-        const morph = xml.createElementNS(morphNamespace, "p159:morph");
-        morph.setAttribute("option", timing.morph);
-        transition.append(morph);
-      } else if (timing.effect) {
-        const { kind, dir, orient, spokes } = timing.effect;
-        presentationNode(transition, kind, {
-          ...(kind === "cut" && timing.black && { thruBlk: 1 }),
-          ...(dir && { dir }), ...(orient && { orient }), ...(spokes && { spokes }),
-        });
-      } else presentationNode(transition, "fade", timing.black ? { thruBlk: 1 } : {});
-    }
-  }
+  if ((timing.duration || timing.effect?.kind === "cut") && !writePageEffect(root, timing)) return false;
   return writeTiming(root, { ...timing, effects: new Map() });
 }
