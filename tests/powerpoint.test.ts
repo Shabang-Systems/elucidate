@@ -1161,6 +1161,49 @@ test("changing cycle controls updates native timing in place without rewriting a
   expect(root.getElementsByTagNameNS("*","animRot")[0].getElementsByTagNameNS("*","cTn")[0].getAttribute("dur")).toBe("250");
 });
 
+test("switching a native build trigger keeps its sibling effects, offsets and neighboring clicks", () => {
+  const slide = page("s", ["2", "3"]);
+  const root = node("sld");
+  const effects = [
+    {target:"2", show:true, filter:"fade", period:400, offset:.6},
+    {target:"3", show:true, filter:"fade", period:1000},
+  ];
+  writeBuilds(root, [
+    {automatic:false, delay:200, effects},
+    {automatic:false, delay:0, effects:[{target:"3", show:false, filter:"fade", period:500}]},
+  ], new Map([["2",2],["3",3]]));
+  for (const automatic of [true, false]) {
+    const original = structuredClone(emptyAnimation);
+    const addresses = {s:{part:"slide", shape:"", effects:builds(original,slide,root)}};
+    const next = structuredClone(original);
+    Object.assign(next.sequences.s[0], {automatic, delay:automatic ? .3 : .2});
+    const edits = timingEdits(original, next, addresses)!;
+    expect(writeTiming(root, edits.get("slide")!)).toBe(true);
+    const clocks = Array.from(root.getElementsByTagNameNS("*","cTn"));
+    const main = clocks.find(n => n.getAttribute("nodeType") === "mainSeq")!;
+    const gates = main.getElementsByTagNameNS("*","childTnLst")[0].children;
+    expect(Array.from(gates, gate => gate.getElementsByTagNameNS("*","cond")[0].getAttribute("delay")))
+      .toEqual([automatic ? "0" : "indefinite", "indefinite"]);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy, slide, root);
+    expect(copy.sequences.s).toHaveLength(2);
+    expect(nativeBuilds(copy, "s")[0]).toEqual({automatic,delay:automatic ? 300 : 200,effects});
+  }
+});
+
+test("a trigger edit cannot retime another build or bypass an event condition", () => {
+  for (const shared of [true, false]) {
+    const start = node("cond", shared ? {delay:"indefinite"} : {delay:"0",evt:"onClick"});
+    const leader = node("cTn", {id:"5",nodeType:"clickEffect"});
+    const sibling = node("cTn", {id:"6",nodeType:shared ? "afterEffect" : "withEffect"});
+    const gate = node("cTn", {id:"3"}, node("stCondLst",{},start),node("childTnLst",{},leader,sibling));
+    const root = node("sld",{},node("cTn",{id:"2",nodeType:"mainSeq"},node("childTnLst",{},node("par",{},gate))));
+    expect(writeTiming(root, {effects:new Map([["5",{automatic:true}]])})).toBe(false);
+    expect(start.getAttribute("delay")).toBe(shared ? "indefinite" : "0");
+    expect(leader.getAttribute("nodeType")).toBe("clickEffect");
+  }
+});
+
 test("one click can start the first listed effect later than its siblings", () => {
   const original = structuredClone(emptyAnimation);
   const slide = page("s",["2","3"]);

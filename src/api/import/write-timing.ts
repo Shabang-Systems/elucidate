@@ -3,7 +3,7 @@ import type { Addresses } from "./original";
 import { equivalent } from "../equivalent";
 import { child, first, timingNamespace } from "./xml";
 
-type EffectEdit = { delay?: number; timing?: Timing };
+type EffectEdit = { automatic?: boolean; delay?: number; timing?: Timing };
 type SlideEdit = { advance?: Pick<SlideLink, "automatic" | "delay">; duration?: number; effects: Map<string, EffectEdit> };
 
 const milliseconds = (seconds: number) => String(Math.round(seconds * 1000));
@@ -57,8 +57,11 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       const step = projected.transitions[frame.id];
       const target = next.transitions[frame.id];
       if (!update || !step || !target) return;
-      for (const { node, targets, spin } of addresses[owner]?.effects?.[frame.id] ?? []) {
+      const effects = addresses[owner]?.effects?.[frame.id];
+      if (!effects?.length) continue;
+      for (const { node, targets, spin } of effects) {
         const patch: EffectEdit = {};
+        if (node === effects[0].node && frame.automatic !== update.automatic) patch.automatic = update.automatic;
         const source = step.changes[targets[0]];
         const field = spin && source?.rotationTiming ? "rotationTiming" : "timing";
         const timing = target.changes[targets[0]]?.[field];
@@ -92,12 +95,24 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
           }
           patch.timing = timing;
         }
-        if (patch.delay !== undefined || patch.timing) slide(owner).effects.set(node, patch);
+        if (Object.keys(patch).length) slide(owner).effects.set(node, patch);
       }
-      if (addresses[owner]?.effects?.[frame.id]?.length) frame.delay = update.delay;
+      frame.delay = update.delay;
+      frame.automatic = update.automatic;
     }
   }
   return equivalent(projected, next) ? edits : undefined;
+}
+
+function startCondition(clock: Element) {
+  const starts = child(clock, "stCondLst");
+  const condition = child(starts, "cond");
+  if (starts?.children.length !== 1 || condition?.hasAttribute("evt") || condition?.children.length) return;
+  return condition;
+}
+
+function timingClocks(root: Element) {
+  return Array.from(root.getElementsByTagNameNS("*", "cTn"));
 }
 
 export function writeTiming(root: Element, edit: SlideEdit) {
@@ -123,12 +138,33 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     }
   }
   if (edit.duration && !transitions.length) return false;
-  const nodes = new Map(Array.from(root.getElementsByTagNameNS("*", "cTn"), n => [n.getAttribute("id"), n]));
-  for (const [key, { delay, timing }] of edit.effects) {
+  if (!edit.effects.size) return true;
+  const nodes = new Map(timingClocks(root).map(n => [n.getAttribute("id"), n]));
+  // The main sequence waits on the outer parallel group. The first
+  // effect describes its trigger. Siblings keep their relative delays.
+  const triggers = new Map<Element, Element>();
+  if (Array.from(edit.effects.values()).some(e => e.automatic !== undefined)) {
+    const main = Array.from(nodes.values()).find(n => n.getAttribute("nodeType") === "mainSeq");
+    for (const group of Array.from(child(main, "childTnLst")?.children ?? [])) {
+      const gate = child(group, "cTn");
+      if (!gate || group.localName !== "par") continue;
+      const condition = startCondition(gate);
+      const leaders = timingClocks(gate).filter(n => ["clickEffect", "afterEffect"].includes(n.getAttribute("nodeType") ?? ""));
+      if (leaders.length === 1 && condition &&
+          ["indefinite", "0"].includes(condition.getAttribute("delay") ?? "")) triggers.set(leaders[0], condition);
+    }
+  }
+  for (const [key, { automatic, delay, timing }] of edit.effects) {
     const node = nodes.get(key);
     if (!node) return false;
+    if (automatic !== undefined) {
+      const condition = triggers.get(node);
+      if (!condition) return false;
+      condition.setAttribute("delay", automatic ? "0" : "indefinite");
+      node.setAttribute("nodeType", automatic ? "afterEffect" : "clickEffect");
+    }
     if (delay !== undefined) {
-      const condition = child(child(node, "stCondLst"), "cond");
+      const condition = startCondition(node);
       if (!condition) return false;
       condition.setAttribute("delay", milliseconds(delay));
     }
