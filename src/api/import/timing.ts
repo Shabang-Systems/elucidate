@@ -1,3 +1,4 @@
+import { emphasisKind } from "../cels/author";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
@@ -24,6 +25,13 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
     combined.rotationTiming = next.timing;
   } else if (previous.timing?.spin && !next.timing?.spin) {
     combined.rotationTiming = previous.timing;
+  } else if (previous.timing && next.timing) {
+    // An emphasis marker shares the object's clock. Preserve the primary
+    // effect's easing even when a blink is listed last in the click.
+    const added = emphasisKind(next.timing);
+    const existing = emphasisKind(previous.timing);
+    if (added) combined.timing = { ...previous.timing, [added]: next.timing[added] };
+    else if (existing) combined.timing = { ...next.timing, [existing]: previous.timing[existing] };
   }
   return combined;
 }

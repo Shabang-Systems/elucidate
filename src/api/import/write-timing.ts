@@ -1,3 +1,4 @@
+import { emphasisKind } from "../cels/author";
 import { legDuration, writeCycles } from "./write-clock";
 import { setSlideEffect } from "../cels/slide-effect";
 import type { Scene } from "../scene";
@@ -100,6 +101,10 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
         const source = step.changes[targets[0]];
         const field = spin && source?.rotationTiming ? "rotationTiming" : "timing";
         const timing = target.changes[targets[0]]?.[field];
+        // A shared marker edit must rebuild both XML nodes. Patching only
+        // the first would leave the companion effect on its old clock.
+        if (field === "timing" && source?.timing && (emphasisKind(source.timing) || emphasisKind(timing)) &&
+            !equivalent(timing, source.timing) && Object.keys(source).length > 1) return;
         const delay = update.delay + (timing?.offset ?? 0);
         if (delay !== frame.delay + (source?.[field]?.offset ?? 0)) patch.delay = delay;
         if (source?.[field] && timing && source[field].offset !== timing.offset) {

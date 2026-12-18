@@ -79,6 +79,8 @@ In the PDF or PPTX save dialog, choose **Export each keyframe** to put each buil
 PDF export keeps simple rectangles, circles and closed fill-only paths as vectors, even after rotation. You can add these shapes, selectable Carlito text and original-resolution PNG or JPEG images over an imported PDF page. Keep the source artwork in place and add the new objects above it to preserve the original page. Cropping can leave the full image in the file. Remove sensitive pixels from the source image before sharing.
 For selectable PDF text, use **Carlito**. You can select and copy regular, bold, italic, underlined and struck-through text, including rotated, flipped and stretched labels. Underlines and strike marks import as separate shapes. When you import the PDF again, each styled line or part of a line is editable. Other fonts, missing glyphs, text outlines, complex effects and clipped frames may be rasterized.
 
+To emphasize a moving object on the same click, add an emphasis marker to its movement keyframe. For a native PPTX build, use linear or smooth motion. Blink, temporary opacity and hue changes share the movement timing.
+
 A standalone page number can remain a live PPTX field when its route number matches the physical page. If a branch or expanded build gives the page a different number, generated slides keep the displayed number as editable text.
 
 ## Use the HTML player on two displays

@@ -70,13 +70,16 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
         ...(timing.autoReverse && {autoReverse:true}) };
-      if (timing.hue !== undefined && Object.keys(change).length === 1) {
-        effects.push({ ...track, group: flights.get(target)?.id, hue: timing.hue });
-        continue;
-      }
-      if (timing.temporaryOpacity !== undefined && Object.keys(change).length === 1) {
-        effects.push({ ...track, group: flights.get(target)?.id, temporaryOpacity: timing.temporaryOpacity });
-        continue;
+      // Emphasis can accompany another effect on the same click.
+      if (timing.hue !== undefined || timing.temporaryOpacity !== undefined || timing.blinks) {
+        if (timing.blinks) {
+          const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
+          effects.push({ target, period, blinks: timing.blinks });
+        } else {
+          const paint = timing.hue !== undefined ? { hue: timing.hue } : { temporaryOpacity: timing.temporaryOpacity };
+          effects.push({ ...track, group: flights.get(target)?.id, ...paint });
+        }
+        if (Object.keys(change).length === 1) continue;
       }
       if (timing.rgb && change.style && Object.keys(change).every(key => key === "style" || key === "timing")) {
         if (!ramp && timing.ease !== "linear") return;
@@ -104,7 +107,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       }
       if (change.motion || change.x !== undefined || change.y !== undefined) {
         const base = bases.get(target);
-        if (!base || (!ramp && timing.ease !== "linear") || timing.blinks ||
+        if (!base || (!ramp && timing.ease !== "linear") ||
             Object.keys(change).some(k => !["x", "y", "motion", "timing"].includes(k))) return;
         const start = offsets.get(target) ?? { x: 0, y: 0 };
         const end = {
@@ -122,7 +125,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       if (Object.keys(change).some(key => !["show", "appear", "disappear", "timing", "paragraphs"].includes(key))) return;
       const { show } = change;
       if (change.paragraphs) {
-        if (show !== undefined || timing.blinks) return;
+        if (show !== undefined) return;
         const prior = rows.get(target) ?? animation.transitions[owner]?.changes[target]?.paragraphs;
         for (const [paragraph, value] of change.paragraphs.entries()) {
           if (value !== 0 && value !== 1) return;
@@ -132,9 +135,6 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
           effects.push({ ...effect, paragraph });
         }
         if (!timing.autoReverse) rows.set(target, change.paragraphs);
-      } else if (timing.blinks && show === undefined) {
-        const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
-        effects.push({ target, period, blinks: timing.blinks });
       } else if (show !== undefined) {
         const effect = visibilityEffect(track, show, change, timing);
         if (!effect) return;

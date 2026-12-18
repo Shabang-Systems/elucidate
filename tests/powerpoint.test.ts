@@ -1220,6 +1220,30 @@ test("Grow/Shrink accumulates around the group center and exports a single targe
   expect(nativeBuilds(data,"s",initial)).toBeUndefined();
 });
 
+test("motion and emphasis share one click in either effect order", () => {
+  const slide = page("s", ["9"]);
+  Object.assign(slide.sheet, { width: 1000, height: 500 });
+  const initial = [{ ...slide.sheet, x: 0, y: 0 }, ...slide.sheet.items];
+  const motion = { target: "9", path: "M 0 0 L 0.1 0.2 E", period: 1000, ramp: [.25, .5] as [number, number] };
+  for (const effect of [{ hue: 120 }, { temporaryOpacity: .5 }, { blinks: 5, period: 200 }]) {
+    const marker = { target: "9", period: 1000, ...effect };
+    for (const effects of [[motion, marker], [marker, motion]]) {
+      const xml = node("sld");
+      writeBuilds(xml, [{ delay: 0, automatic: false, effects }], new Map([["9", 9]]));
+      const data = structuredClone(emptyAnimation);
+      const addresses = { s: { part: "one", shape: "", effects: builds(data, slide, xml) } };
+      const edited = structuredClone(data);
+      edited.transitions[data.sequences.s[0].id].changes["9"].timing!.duration = 2;
+      expect(timingEdits(data, edited, addresses)).toBeUndefined();
+      const output = nativeBuilds(data, "s", initial);
+      expect(output).toHaveLength(1);
+      expect(output?.[0].effects).toHaveLength(2);
+      expect(output?.[0].effects[0]).toMatchObject(marker);
+      expect(output?.[0].effects[1]).toEqual(motion);
+    }
+  }
+});
+
 test("a motion path keeps its original reference after consecutive growth clicks", () => {
   const slide = page("s", ["9"]);
   Object.assign(slide.sheet,{width:1000,height:500});
