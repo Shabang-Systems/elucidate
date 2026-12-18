@@ -11,3 +11,5 @@ Revenue
 ```
 
 The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
+
+Open solid lines keep their flat, round or square ends. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.

@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { OPS } from "../vendor/pdfjs/pdf.min.mjs";
+import { paintPath } from "../src/api/media/pdf-path";
 import init from "../vendor/pathkit/pathkit.mjs";
 import { clipPolygon, convexClip } from "../src/api/media/pdf-clip";
 import { strokeOutline } from "../src/api/media/pdf-stroke";
@@ -38,4 +40,32 @@ test("stroke width and dash phase follow the PDF user transform before clipping"
     return [Math.min(...xs), Math.max(...xs)];
   });
   expect(spans.sort((a, b) => a[0] - b[0])).toEqual([[0, 4], [8, 14], [18, 20]]);
+});
+
+test("compound dashes repeat with phase on every subpath, doubling odd patterns", async () => {
+  for (const pattern of [[3, 2, 1], [3, 2, 1, 3, 2, 1]]) {
+    const nodes = await strokeOutline("M0 5L20 5M0 15L20 15", {
+      ...state, clips: undefined, dash: [pattern, 1],
+    }, kit);
+    for (const y of [5, 15]) {
+      const spans = contours(nodes).filter(part => Math.abs(part[0].y - y) <= 2).map(part => {
+        const xs = part.map(p => p.x);
+        return [Math.min(...xs), Math.max(...xs)];
+      });
+      expect(spans.sort((a, b) => a[0] - b[0])).toEqual([
+        [0, 2], [4, 5], [8, 10], [11, 14], [16, 17],
+      ]);
+    }
+  }
+});
+
+test("only open strokes receive editable endpoint caps in a mixed PDF path", async () => {
+  const items: Parameters<typeof paintPath>[0] = [];
+  await paintPath(items, [
+    { nodes: box.slice(0, 2), closed: false },
+    { nodes: box, closed: true, rectangle: "aligned" },
+    { nodes: box, closed: true },
+  ], { ...state, clips: undefined, cap: 2 }, OPS.stroke);
+  expect(items.map(item => item.style?.startCap)).toEqual(["square", undefined, undefined]);
+  expect(items.map(item => item.style?.endCap)).toEqual(["square", undefined, undefined]);
 });

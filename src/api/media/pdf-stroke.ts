@@ -19,13 +19,27 @@ export async function strokeOutline(data: string, state: Graphics, kit?: PathKit
       .then(wasm => init({ locateFile: () => wasm.default }));
     kit = await engine;
   }
-  const path = kit.FromSVGString(data);
-  if (!path) return [];
+  const source = kit.FromSVGString(data);
+  if (!source) return [];
+  // Odd PDF patterns reverse on/off roles on their second pass. PathKit
+  // accepts one interval per period, so layer the intervals before stroking.
+  const [pattern, phase] = state.dash ?? [[], 0];
+  const cycle = pattern.length % 2 ? pattern.concat(pattern) : pattern;
+  const period = cycle.reduce((sum, length) => sum + length, 0);
+  const path = cycle.length > 2 && period > 0 ? kit.NewPath() : source;
   try {
-    path.transform(matrix(t.inverse()));
-    const [pattern, phase] = state.dash ?? [[], 0];
-    if (pattern.length === 1 || pattern.length === 2)
-      path.dash(pattern[0], pattern[1] ?? pattern[0], phase);
+    source.transform(matrix(t.inverse()));
+    let offset = 0;
+    for (let i = 0; period > 0 && i < cycle.length; i += 2) {
+      const segment: typeof path = path === source ? source : source.copy();
+      try {
+        if (!segment.dash(cycle[i], period - cycle[i], phase - offset)) return [];
+        if (segment !== path) path.addPath(segment);
+      } finally {
+        if (segment !== source) segment.delete();
+      }
+      offset += cycle[i] + cycle[i + 1];
+    }
     const { BUTT, ROUND, SQUARE } = kit.StrokeCap;
     const { MITER, BEVEL } = kit.StrokeJoin;
     if (!path.stroke({
@@ -37,6 +51,7 @@ export async function strokeOutline(data: string, state: Graphics, kit?: PathKit
     const outline = path.transform(matrix(t)).toSVGString();
     return outline ? intersectFill(outline, false, state.clips ?? []) : [];
   } finally {
-    path.delete();
+    if (path !== source) path.delete();
+    source.delete();
   }
 }

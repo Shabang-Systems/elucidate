@@ -57,13 +57,14 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
 }
 
 export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
-  if (op !== OPS.fill && op !== OPS.eoFill && state.clips?.length) {
+  const dashed = state.dash?.[0].some(length => length > 0);
+  if (op !== OPS.fill && op !== OPS.eoFill && (dashed || state.clips?.length)) {
     const t = state.transform;
     const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
     const radius = (state.width || 1 / scale) * Math.hypot(t.a, t.b, t.c, t.d) / 2;
     const reach = state.join === 0 && paths.some(p => p.nodes.length > 2)
       ? state.miter : state.cap === 2 ? Math.SQRT2 : 1;
-    const contained = state.clips.every(clip => "points" in clip &&
+    const contained = !dashed && state.clips?.every(clip => "points" in clip &&
       paths.every(p => clipPolygon(p.nodes, clip, radius * reach) === p.nodes));
     if (!contained) {
       if (op !== OPS.stroke && op !== OPS.closeStroke) {
@@ -90,6 +91,7 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
   const t = state.transform;
   const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
   const evenOdd = op === OPS.eoFill || op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
+  const cap = (["flat", "round", "square"] as const)[state.cap];
   const style = {
     ...defaultPath,
     fill: fill ? state.fill : transparent,
@@ -142,6 +144,10 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
       node.x = Math.min(1, Math.max(0, node.x));
       node.y = Math.min(1, Math.max(0, node.y));
     }
-    items.push({ ...box, style, opacity, content: rectangle === "aligned" ? { kind: "rectangle" } : content });
+    items.push({
+      ...box, opacity,
+      style: close ? style : { ...style, startCap: cap, endCap: cap },
+      content: rectangle === "aligned" ? { kind: "rectangle" } : content,
+    });
   }
 }
