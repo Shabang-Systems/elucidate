@@ -1,11 +1,55 @@
+import { playbackPose } from "./pose";
+import { defaultFrame } from "../api/style";
 import { sourceMask } from "../api/media/pdf-mask-layout";
-import type { Build } from "./powerpoint-builds";
+import { nativeBuilds, type Build } from "./powerpoint-builds";
 import type { Item } from "../components/scene";
-import type { Box } from "../api/scene";
+import type { Box, Scene } from "../api/scene";
 import type { SlidePatch } from "../api/import/write-slide";
 import { shapePlan } from "../api/import/insert-shape";
 
 export type EditableSlide = { patch: SlidePatch; scale: number; builds?: Build[] };
+
+const frameGroup = (id: string) => "frame:" + id;
+
+// Playback has already resolved flex layout and inherited visibility. A native
+// group can preserve those positions, but cannot clip its children to a frame.
+export function presentationLayers(layers: Item[]): Item[] {
+  const parents = new Map<string, string[]>();
+  return layers.map(layer => {
+    const frame = layer.content?.kind === "frame" ? layer.content.layout : undefined;
+    if (!frame && !layer.frame) return layer;
+    const parent = layer.frame ? parents.get(layer.frame) : [];
+    if (!parent || frame?.clip) return layer;
+    const groups = [...new Set([...parent, ...(layer.groups ?? [])])];
+    const item = { ...layer, frame: undefined, groups };
+    if (frame) {
+      groups.push(frameGroup(layer.id));
+      parents.set(layer.id, groups);
+      item.content = { kind: "rectangle" };
+      item.style = { ...(layer.style ?? defaultFrame), radius: frame.radius };
+    }
+    return item;
+  });
+}
+
+// A frame and its descendants can share a visibility effect when no child
+// needs an independent target inside that same PowerPoint group.
+export function editableBuilds(deck: Scene, owner: string) {
+  if (!deck.animation) return;
+  const pose = playbackPose(deck, { owner, index: 0 }, owner);
+  const initial = pose();
+  const builds = nativeBuilds(deck.animation, owner, initial);
+  if (!builds) return;
+  const frames = new Set<string>();
+  for (const { effects } of builds) for (const effect of effects) {
+    if (deck.objects[effect.target]?.content.kind !== "frame") continue;
+    if (effect.show === undefined) return;
+    frames.add(effect.target);
+    effect.group = frameGroup(effect.target);
+  }
+  const layers = presentationLayers(frames.size ? pose(1, frames) : initial);
+  return editableSlide(layers, deck.slides[deck.order[0]], builds);
+}
 
 // Playback poses are in canvas coordinates. A PPTX uses one physical page
 // size, with offsets measured from the top left of each slide.
@@ -33,6 +77,8 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
       paragraphs.set(target, rows);
     }
   }
+  // Splitting a targeted frame would animate only its background.
+  for (const target of targets) if (split.has(frameGroup(target))) return;
   const insertions = [];
   for (const layer of objects) {
     if (!targets.delete(layer.id) && (layer.show === false || layer.opacity === 0)) continue;

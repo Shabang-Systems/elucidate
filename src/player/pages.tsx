@@ -13,8 +13,8 @@ import type { Overlay, SourcePage } from "./pdf-overlay";
 import { playbackPose } from "./pose";
 import { beginning } from "./sequence";
 import { snapshot } from "./snapshot";
-import { nativeBuilds, writeBuilds } from "./powerpoint-builds";
-import { editableSlide, type EditableSlide } from "./editable-slide";
+import { writeBuilds } from "./powerpoint-builds";
+import { editableBuilds, editableSlide, presentationLayers, type EditableSlide } from "./editable-slide";
 import { presentationTimings, writeTransition } from "./powerpoint-transitions";
 import { Stage } from "./stage";
 
@@ -31,11 +31,8 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
         const slide = deck.slides[owner];
         const { width, height } = slide;
         if (!vector) {
-          const initial = !builds && last ? playbackPose(deck, { owner, index: 0 }, owner)() : undefined;
-          const effects = initial && deck.animation ? nativeBuilds(deck.animation, owner, initial) : undefined;
-          // Native builds replay from the authored pose, including paint and geometry.
-          const layers = initial && effects ? initial : playbackPose(deck, cue, owner)();
-          const editable = editableSlide(layers, deck.slides[deck.order[0]], effects);
+          const animated = !builds && last ? editableBuilds(deck, owner) : undefined;
+          const editable = animated ?? editableSlide(presentationLayers(playbackPose(deck, cue, owner)()), deck.slides[deck.order[0]]);
           if (editable) {
             yield { editable, notes: slide.notes };
             continue;

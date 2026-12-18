@@ -24,7 +24,7 @@ export function playbackPose(deck: Scene, cursor: Cursor, destination: string) {
     return { local: { ...base, order: [], objectOrder: ids, objects: members }, cursor: { owner: group, index: at } };
   });
   const duration = Math.max(0, ...intervalSteps(base, cursor).map(playbackDuration));
-  return (progress = 1) => {
+  return (progress = 1, visibilityGroups?: ReadonlySet<string>) => {
     const pose = previewScene(base, cursor, progress, {}, duration);
     if (pose === base) pose.objects = { ...objects };
     for (const track of tracks) {
@@ -40,9 +40,14 @@ export function playbackPose(deck: Scene, cursor: Cursor, destination: string) {
     }
     for (const id of objectOrder) {
       const item = pose.objects[id];
-      const frame = item.frame && pose.objects[item.frame];
-      if (frame && (frame.show === false || (frame.opacity ?? 1) !== 1)) {
-        pose.objects[id] = { ...item, show: item.show !== false && frame.show !== false,
+      if (!item.frame) continue;
+      const frame = pose.objects[item.frame];
+      if (!frame) continue;
+      // An exported group entrance hides the group itself. Keep each child's
+      // own visibility so a hidden sibling stays hidden when the group appears.
+      const hidden = frame.show === false && !visibilityGroups?.has(item.frame);
+      if (hidden || (frame.opacity ?? 1) !== 1) {
+        pose.objects[id] = { ...item, show: item.show !== false && !hidden,
           opacity: (frame.opacity ?? 1) * (item.opacity ?? 1) };
       }
     }

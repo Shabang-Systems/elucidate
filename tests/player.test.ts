@@ -149,7 +149,7 @@ test("automatic transitions keep their clock across late frames, delays and cuts
   expect(cueProgress({ ...cue, duration: 0 }, 2300, 2300)).toBe(1);
 });
 
-import { editableSlide } from "../src/player/editable-slide";
+import { editableBuilds, editableSlide, presentationLayers } from "../src/player/editable-slide";
 import { nativeBuilds } from "../src/player/powerpoint-builds";
 
 test("editable slide export keeps exiting objects and offsets layers from the canvas", () => {
@@ -273,4 +273,44 @@ test("Preview breaks near ties under the pointer using visible area at the curre
   view.viewport.x = -12;
   expect(await visibleSlide(view,240,100,{x:20,y:10})).toBe("b");
   expect(await visibleSlide(view,240,100)).toBe("b");
+});
+
+import { defaultLayout } from "../src/api/frame";
+
+test("resolved frames export as nested editable shapes without changing the source pose", () => {
+  const slide = { id: "s", kind: "slide" as const, x: 2400, y: 120, width: 1920, height: 1080 };
+  const outer = { ...slide, kind: "object" as const, id: "outer", groups: ["collection"],
+    content: { kind: "frame" as const, layout: { ...defaultLayout, radius: 20 } } };
+  const inner = { ...outer, id: "inner", frame: "outer", width: 400 };
+  const child = { ...inner, frame: "inner", id: "child", x: 2440, content: { kind: "circle" as const } };
+  const layers = presentationLayers([slide, outer, inner, child]);
+  const items = editableSlide(layers, slide)?.patch.insertions?.map(row => row.item);
+  expect(items?.[0]).toMatchObject({ content: { kind: "rectangle" }, style: { radius: 20, fill: "#FFFFFF" } });
+  expect(items?.[1].groups).toEqual(["collection", "frame:outer", "frame:inner"]);
+  expect(items?.[2]).toMatchObject({ x: 40, y: 0, groups: items?.[1].groups, content: { kind: "circle" } });
+  expect(outer.content.kind).toBe("frame");
+  expect(child.frame).toBe("inner");
+  const build = { automatic: false, delay: 0, effects: [{ target: "child", period: 800, show: true }] };
+  expect(editableSlide(layers, slide, [build])?.patch.insertions?.[2].item.groups).toEqual([]);
+  outer.content.layout.clip = true;
+  expect(editableSlide(presentationLayers([slide, outer, inner, child]), slide)).toBeUndefined();
+});
+
+test("a frame entrance reveals its group and leaves individually hidden children out", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.sequences.s = [{id:"k", name:"", automatic:false, delay:0}];
+  const step = entrance(animation, "k");
+  step.changes.f = { show: true, timing: { ease: "linear", duration: .5 } };
+  const box = { x: 0, y: 0, width: 800, height: 450, parent: "s" };
+  const child = { ...box, frame: "f", content: { kind: "circle" as const } };
+  const scene: Scene = { ...emptyScene, animation, order: ["s"], objectOrder: ["f", "a", "b"],
+    slides: { s: { ...box, name: null, children: ["f"] } },
+    objects: { f: { ...box, show: false, content: { kind: "frame", layout: defaultLayout } },
+      a: child, b: { ...child, show: false } } };
+  const page = editableBuilds(scene, "s");
+  expect(page?.patch.insertions?.map(item => item.key)).toEqual(["f", "a"]);
+  expect(page?.builds?.[0].effects).toMatchObject([{ group: "frame:f", show: true, period: 500 }]);
+  expect(playbackPose(scene, { owner: "s", index: 0 }, "s")()[2].show).toBe(false);
+  step.changes.a = { show: false, timing: { ease: "cut" } };
+  expect(editableBuilds(scene, "s")).toBeUndefined();
 });

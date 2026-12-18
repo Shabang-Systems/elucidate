@@ -36,6 +36,8 @@ To force two shapes to morph, give them the same unique name beginning with `!!`
 
 On a slide with equations, check the labels beside the math. PPTX export keeps adjacent sans-serif text in the same box as the editable equation. A stack of left-aligned or right-aligned equations uses separate paragraphs. Matrices keep their rows and columns. Double-click a sum, product or integral to edit its LaTeX. Use `\limits` to stack the bounds above and below the symbol or `\nolimits` to put them beside it. These export as editable PowerPoint equations.
 
+To keep frame contents editable in PowerPoint, turn off clipping and export as PPTX. A frame becomes a group with a separate background shape. Nested frames keep their groups. You can move each child in PowerPoint, but resizing the group won’t run the frame’s layout rules. For a single entrance or exit, animate the frame. If the frame and its children need separate visibility steps, choose **Export each keyframe**.
+
 To adjust artwork in a flipped PowerPoint group, double-click the group and select the child. Rotate it or drag a curve handle directly. Leave the group intact to keep the parent reflection when exporting the edited curve.
 
 Double-click an imported table to edit its labels, cell backgrounds and borders. A shared border is one line. Move the whole group to keep the table intact on PPTX export. Moving individual cells can turn it into grouped shapes. Check theme-only table styles and patterned borders against the original.
