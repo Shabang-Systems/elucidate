@@ -1,9 +1,11 @@
 import type { SoftMask } from "./pdf-mask";
+import type { ObjectStyle } from "../style";
 import type { Box } from "../scene";
 
 type Placement = Box & { rotation?: number };
 type Source = { pdf?: string; pdfPage?: number; pdfIndex?: number };
-export type MaskLayer = { original: Placement; masks: SoftMask[] };
+type Isolation = { blend?: ObjectStyle["blend"]; opacity: number };
+export type MaskLayer = { original: Placement; masks: SoftMask[]; isolation?: Isolation[] };
 export const documentMasks = new Map<string, Map<number, MaskLayer>[]>();
 
 export function sourceMask({ pdf, pdfPage = 1, pdfIndex }: Source) {
@@ -17,4 +19,31 @@ export function maskTransform(original: Placement, current: Box) {
     .scale(current.width / original.width, current.height / original.height)
     .rotate(-(original.rotation ?? 0))
     .translate(-original.x - original.width / 2, -original.y - original.height / 2);
+}
+
+// Each group has one shared identity in its source page. Splitting on gaps
+// keeps unrelated artwork in place when individual objects are reordered.
+export function isolationRuns(items: (Source & { id: string; parent?: string | null; groups?: string[] })[],
+  cached: ReadonlyMap<string, unknown>) {
+  const runs: { group: Isolation; start: number; end: number }[] = [];
+  if (!documentMasks.size) return runs;
+  const active: typeof runs = [];
+  for (const [index, item] of items.entries()) {
+    if (!item.pdf || cached.has(item.id)) continue;
+    const groups = sourceMask(item)?.isolation;
+    if (!groups) continue;
+    const last = items[index - 1];
+    const samePage = last && last.parent === item.parent &&
+      last.groups?.[last.groups.length - 1] === item.groups?.[item.groups.length - 1];
+    for (const [depth, group] of groups.entries()) {
+      const prior = active[depth];
+      if (samePage && prior?.group === group && prior.end === index) prior.end++;
+      else {
+        active[depth] = { group, start: index, end: index + 1 };
+        runs.push(active[depth]);
+      }
+    }
+  }
+  // Compose the inner groups before wrapping their parents.
+  return runs.reverse();
 }

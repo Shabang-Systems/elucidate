@@ -23,6 +23,7 @@ export type Graphics = typeof textDefaults & {
   groupMasks: SoftMask[];
   groupBlend?: ObjectStyle["blend"];
   groupAlpha: number;
+  isolation?: MaskLayer["isolation"];
   mask?: SoftMask;
   cap: number;
   join: number;
@@ -82,7 +83,7 @@ async function decodePage(page: Page, persist: boolean) {
     }
     if (op === OPS.beginGroup) {
       stack.push(state);
-      state = groupGraphics(state);
+      state = groupGraphics(state, (args[0] as { isolated?: boolean }).isolated);
     } else if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
       stack.push({ ...state });
       if (args[0]) state.transform = state.transform.multiply(new DOMMatrix(args[0] as number[]));

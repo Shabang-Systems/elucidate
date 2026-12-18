@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { maskPixels } from "../vendor/pdfjs/soft-mask.mjs";
 import { applyGraphics, groupGraphics, paintComposite } from "../src/api/media/pdf-graphics";
 import type { Artwork, Graphics } from "../src/api/media/pdf";
-import { documentMasks, sourceMask, type MaskLayer } from "../src/api/media/pdf-mask-layout";
+import { documentMasks, isolationRuns, sourceMask, type MaskLayer } from "../src/api/media/pdf-mask-layout";
 import { blends } from "../src/api/style";
 import { pdfBatches } from "../src/player/pdf-batches";
 
@@ -48,6 +48,35 @@ test("PDF group masks and blend modes survive an inner reset and stay scoped to 
     expect(pdfBatches([{ ...box, kind: "slide", id: "s" },
       { ...box, ...layer, id: "r", kind: "object", content: { kind: "rectangle" } }],
       { width: 40, height: 20, items: [] })).toBeUndefined();
+  } finally {
+    documentMasks.delete(pdf);
+  }
+});
+
+test("isolated PDF groups composite inside out, separating copies and intervening objects", () => {
+  const pdf = "assets/isolated.pdf";
+  const masks = new Map<number, MaskLayer>();
+  const outer = groupGraphics({
+    alpha: .5, groupAlpha: 1, groupMasks: [], blend: "multiply",
+  } as unknown as Graphics, true);
+  const inner = groupGraphics({ ...outer, blend: "darken" }, true);
+  const layers = [outer, inner, inner, outer].map((state, pdfIndex) => {
+    const item: Artwork = { x: 0, y: 0, width: 8, height: 8, content: { kind: "rectangle" } };
+    paintComposite(state, item, masks, pdfIndex);
+    expect(item.opacity).toBeUndefined();
+    expect(item.style?.blend).toBeUndefined();
+    return { id: String(pdfIndex), pdf, pdfIndex };
+  });
+  documentMasks.set(pdf, [masks]);
+  try {
+    const cache = new Map();
+    expect(isolationRuns(layers, cache)).toEqual([
+      { start: 1, end: 3, group: { blend: "darken", opacity: 1 } },
+      { start: 0, end: 4, group: { blend: "multiply", opacity: .5 } },
+    ]);
+    expect(isolationRuns([...layers, { ...layers[0], groups: ["copy"] }], cache)).toHaveLength(3);
+    expect(isolationRuns([layers[0], { id: "other" }, layers[3]], cache)).toHaveLength(2);
+    expect(isolationRuns(layers, new Map(layers.map(item => [item.id, null])))).toEqual([]);
   } finally {
     documentMasks.delete(pdf);
   }

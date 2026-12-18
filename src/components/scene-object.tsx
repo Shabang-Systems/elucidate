@@ -35,7 +35,7 @@ export function SceneObject(props: SceneObjectProps) {
     <Artwork {...props} item={source} style={{ ...style, [field]: `url(#${paint})` }}/>
   </> : <Artwork {...props} item={source} style={style}/>;
   const layer = sourceMask(item);
-  if (layer) {
+  if (layer?.masks.length) {
     const transform = maskTransform(layer.original, source).toString();
     for (const [index, mask] of layer.masks.entries()) {
       const id = paint + "-mask-" + index;

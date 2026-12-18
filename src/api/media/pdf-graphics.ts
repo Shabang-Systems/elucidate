@@ -18,12 +18,16 @@ export function applyGraphics(state: Graphics, key: string, value: unknown) {
 
 // A group starts with normal paint. Resetting its inner graphics state must
 // leave the enclosing transparency mask and blend in effect.
-export function groupGraphics(state: Graphics): Graphics {
+export function groupGraphics(state: Graphics, isolated = false): Graphics {
+  const blend = state.blend ?? state.groupBlend;
+  const opacity = state.groupAlpha * state.alpha;
   return {
     ...state,
     groupMasks: state.mask ? [...state.groupMasks, state.mask] : state.groupMasks,
-    groupBlend: state.blend ?? state.groupBlend,
-    groupAlpha: state.groupAlpha * state.alpha,
+    // An isolated group blends with its backdrop once, after its children.
+    isolation: isolated ? [...(state.isolation ?? []), { blend, opacity }] : state.isolation,
+    groupBlend: isolated ? undefined : blend,
+    groupAlpha: isolated ? 1 : opacity,
     mask: undefined, blend: undefined, alpha: 1, strokeAlpha: 1,
   };
 }
@@ -32,8 +36,8 @@ export function paintComposite(state: Graphics, item: Artwork, masks: Map<number
   const blend = state.blend ?? state.groupBlend;
   if (blend) item.style = { ...(item.style ?? { ...defaultFrame, fill: transparent }), blend };
   if (state.groupAlpha !== 1) item.opacity = (item.opacity ?? 1) * state.groupAlpha;
-  if (stencil || state.mask || state.groupMasks.length) {
+  if (stencil || state.mask || state.groupMasks.length || state.isolation) {
     const active = state.mask ? [...state.groupMasks, state.mask] : state.groupMasks;
-    masks.set(index, { original: item, masks: stencil ? [...active, stencil] : active });
+    masks.set(index, { original: item, isolation: state.isolation, masks: stencil ? [...active, stencil] : active });
   }
 }

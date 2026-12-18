@@ -3,6 +3,7 @@ import { SlideThumbnail } from "./slide-thumbnail";
 import { linkProgress } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
+import { isolationRuns } from "../api/media/pdf-mask-layout";
 import { usePdfLayers } from "./media/pdf-layer";
 import { PageTurn } from "./cels/page-turn";
 import type { SlideEffect, Change, Morph, Pose, Timing } from "../api/animation";
@@ -172,10 +173,14 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       </g>
     );
   });
-  for (const { start, end, group, opacity } of composites) {
+  for (const run of [...isolationRuns(items, pdf), ...composites]) {
+    const { start, end } = run;
     const children = layer.slice(start, end);
     layer.fill(null, start, end);
-    layer[start] = <g key={group+start} opacity={opacity}>{children}</g>;
+    layer[start] = "opacity" in run
+      ? <g key={run.group+start} opacity={run.opacity}>{children}</g>
+      : <g key={"isolate-" + items[start].id} opacity={run.group.opacity}
+          style={{ isolation: "isolate", mixBlendMode: run.group.blend }}>{children}</g>;
   }
   return <>
     <defs>{frames.map(({ id, x, y, width, height, content }) => content?.kind === "frame" && content.layout.clip &&
