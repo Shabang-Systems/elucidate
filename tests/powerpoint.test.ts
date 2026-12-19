@@ -49,7 +49,7 @@ function page(id: string, names: string[], transition?: Element) {
   const items = names.map((name, x) => ({ id: name, x, y: 0, width: 100, height: 40, content: {kind: "rectangle"} }));
   return {
     sheet: { id, items }, transition,
-    drawing: { paragraphOffsets: new Map(), targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
+    drawing: { paragraphOffsets: new Map(), targetAngles: new Map(), targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
   } as unknown as Page;
 }
 
@@ -854,6 +854,33 @@ test("signed PowerPoint spins accumulate without an entrance or a shortest-turn 
   expect(data.sequences.s.map(f => data.transitions[f.id].changes["9"].rotation)).toEqual([390, -150]);
   const box = {x:0,y:0,width:100,height:100};
   expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9",rotation:30}])).toEqual(steps);
+});
+
+test("absolute group turns preserve member angles and account for the preceding spin", () => {
+  const root = node("sld"), slide = page("s", ["a","b"]);
+  const items = slide.sheet.items;
+  items[1].x = 300;
+  items[0].rotation = 45;
+  items[1].rotation = -15;
+  items.forEach(item => item.groups = ["g"]);
+  slide.drawing.targets.set("7", items);
+  slide.drawing.targetAngles.set("7", 30);
+  writeBuilds(root, [90, 120, 30].map(turn => ({automatic:false,delay:0,effects:[
+    {target:"g",spin:turn*60000,period:1000},
+  ]})), new Map([["g",7]]));
+  for (const spin of Array.from(root.getElementsByTagNameNS("*","animRot")).slice(1)) {
+    spin.setAttribute("to", spin.getAttribute("by")!);
+    spin.removeAttribute("by");
+  }
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, root);
+  const [first, hold, last] = data.sequences.s.map(f => data.transitions[f.id].changes);
+  expect(hold).toEqual(first);
+  for (const item of items) {
+    expect(last[item.id].rotation).toBe(item.rotation);
+    expect(last[item.id].x).toBeCloseTo(item.x);
+    expect(last[item.id].y).toBeCloseTo(item.y);
+  }
 });
 
 test("a signed group Spin carries every member around one pivot and rebuilds as one effect", () => {

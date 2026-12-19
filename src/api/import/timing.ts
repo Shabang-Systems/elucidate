@@ -47,6 +47,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const textPaints = new Map<string, TextRun[]>();
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
+  const angles = new Map(page.drawing.targetAngles);
   const poses = new Map<string, Scalable & { id: string }>();
   const offsets = new Map<string, { x: number; y: number }>();
   const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
@@ -178,11 +179,16 @@ export function builds(data: Animation, page: Page, root: Element) {
     }
     if (kind === "emph" && spin && (spin.hasAttribute("by") || spin.hasAttribute("to"))) {
       const items = layers.map(layer => poses.get(layer.id) ?? layer);
-      const by = spin.hasAttribute("by") ? (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000 : undefined;
-      const turns = items.length > 1 && by !== undefined ? spinPoses(items, by) : undefined;
+      // Absolute angles belong to the whole target. Its children can have
+      // different local rotations, including a caption on a rotated shape.
+      const angle = items.length === 1 ? items[0].rotation ?? 0 : angles.get(shape) ?? 0;
+      const turn = spin.hasAttribute("by") ? (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000
+        : num(spin, "to") / 60000 - angle;
+      if (!reverse && items.length > 1) angles.set(shape, angle + turn);
+      const turns = items.length > 1 ? spinPoses(items, turn) : undefined;
       for (const [i, item] of items.entries()) {
         const { id } = item;
-        const pose = turns?.[i] ?? { rotation: by === undefined ? num(spin, "to") / 60000 : (item.rotation ?? 0) + by };
+        const pose = turns?.[i] ?? { rotation: (item.rotation ?? 0) + turn };
         if (!reverse) poses.set(id, { ...item, ...pose });
         const change: Change = { ...pose, timing: { ...travel, spin: true } };
         // Compose authored endpoints before reversals restore the resting pose.

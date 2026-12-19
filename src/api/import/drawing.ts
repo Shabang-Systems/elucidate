@@ -30,6 +30,7 @@ export class Drawing {
   readonly paragraphOffsets = new Map<string, number[]>();
   readonly chartTargets = new Map<string, Chart["targets"]>();
   readonly diagramTargets = new Map<string, Map<string, Layer[]>>();
+  readonly targetAngles = new Map<string, number>();
   readonly targets = new Map<string,Layer[]>();
   // Preserve the association for Morph even though the backing and label
   // can be edited separately once imported.
@@ -222,7 +223,9 @@ export class Drawing {
           if (identity) this.identities.set(key, role + ":" + identity + (shapes.length > 1 && art !== text ? ":" + index : ""));
         }
       }
-      this.targets.set(node.getAttribute("modelId") ?? id,layers);
+      const target = node.getAttribute("modelId") ?? id;
+      this.targets.set(target, layers);
+      if (layers.length > 1) this.targetAngles.set(target, rotation);
       items.push(...layers);
     }
     return items;
