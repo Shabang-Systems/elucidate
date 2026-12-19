@@ -1,5 +1,6 @@
 """Compare native-resolution stage captures with decoded reference frames."""
 
+import argparse
 import csv
 import json
 import subprocess
@@ -9,7 +10,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-movie, directory = map(Path, sys.argv[1:])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("movie", type=Path)
+parser.add_argument("directory", type=Path)
+parser.add_argument("--motion", action="store_true", help="Compare pixel changes between successive samples")
+args = parser.parse_args()
+movie, directory = args.movie, args.directory
 samples = sorted(json.loads((directory / "samples.json").read_text()))
 if not samples or len(samples) != len({sample[0] for sample in samples}):
     raise ValueError("Expected unique, nonempty reference frame numbers")
@@ -24,7 +30,12 @@ for frame, *_ in samples:
         ranges.append([frame, frame])
     if not (directory / f"{frame}.png").is_file():
         raise FileNotFoundError(f"Missing capture for frame {frame}")
-selection = "+".join(f"between(n,{first},{last})" for first, last in ranges)
+# FFmpeg limits expression depth. Pair adjacent terms so a sparse list
+# of hundreds of holds does not become a single left-deep addition.
+terms = [f"between(n,{first},{last})" for first, last in ranges]
+while len(terms) > 1:
+    terms = [f"({'+'.join(terms[i:i+2])})" for i in range(0, len(terms), 2)]
+selection = terms[0]
 command = [
     "ffmpeg", "-v", "error", "-i", str(movie), "-map", "0:v:0",
     "-vf", f"select='{selection}'", "-fps_mode", "passthrough",
@@ -37,7 +48,10 @@ metadata = subprocess.check_output([
 video = json.loads(metadata)["streams"][0]
 width, height = video["width"], video["height"]
 writer = csv.writer(sys.stdout)
-writer.writerow(["frame", "slide", "build", "progress", "mean_abs_rgb", "changed_pixels", "max_channel_error"])
+fields = ["frame", "slide", "build", "progress", "mean_abs_rgb", "changed_pixels", "max_channel_error"]
+motion_fields = ["reference_motion", "capture_motion", "shared_motion"]
+writer.writerow(fields + (motion_fields if args.motion else []))
+previous = None
 with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
     for sample in samples:
         frame = sample[0]
@@ -48,7 +62,20 @@ with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
         with Image.open(directory / f"{frame}.png") as image:
             if image.size != (width, height):
                 raise ValueError(f"Unexpected capture size {image.size} at frame {frame}")
-            delta = np.abs(np.asarray(image.convert("RGB"), np.int16) - reference)
-        writer.writerow([*sample, delta.mean(), np.any(delta, axis=2).sum(), delta.max()])
+            capture = np.asarray(image.convert("RGB"), np.int16)
+        delta = np.abs(capture - reference)
+        row = [*sample, delta.mean(), np.any(delta, axis=2).sum(), delta.max()]
+        if args.motion:
+            # Filter compression noise and compare changes in each rendering
+            # independently so static glyph differences do not hide a small build.
+            if previous is None:
+                row.extend([""] * len(motion_fields))
+            else:
+                before, prior_capture = previous
+                expected = np.any(np.abs(reference - before) > 60, axis=2)
+                actual = np.any(np.abs(capture - prior_capture) > 60, axis=2)
+                row.extend([expected.sum(), actual.sum(), (expected & actual).sum()])
+            previous = reference.astype(np.int16), capture
+        writer.writerow(row)
     if decoder.wait():
         raise subprocess.CalledProcessError(decoder.returncode, command)

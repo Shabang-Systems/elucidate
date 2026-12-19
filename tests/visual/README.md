@@ -44,4 +44,6 @@ python3 tests/visual/compare.py reference.mov captures > errors.csv
 
 Inspect the numbered PNGs at the movie's original dimensions. The CSV reports the mean absolute RGB channel difference on a 0–255 scale, the number of pixels that differ in any channel and the largest channel difference. Compression, colour conversion and font substitution can contribute to all three. An average can hide missing objects, so inspect the affected region and neighboring frames.
 
+Add `--motion` to the comparison command to check small reveals and cuts. For each pair of consecutive samples, the CSV counts pixels where any colour channel changed by more than 60 out of 255 in the movie, the capture and both. The first row has no previous sample. A large reference change with little capture activity can flag a missed effect. This diagnostic can miss subtle fades. Compare consecutive settled poses to isolate click effects, or sample every frame to inspect motion.
+
 Check `coverage.json` for missing settled poses and timed cues with no intermediate samples. The test follows a single linear route and rejects branches and cycles. It checks the requested poses independently of wall-clock playback. Verify click handling, timing and dropped frames separately in the exported player.
