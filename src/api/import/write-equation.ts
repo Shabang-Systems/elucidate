@@ -108,7 +108,22 @@ function expression(parent: Element, element: Element, format: Format) {
     }
     return;
   }
-  if (name === "msqrt" || name === "mroot") {
+  if (name === "menclose" && element.getAttribute("notation") === "box") {
+    const box = mathNode(parent, "borderBox");
+    lettering(mathNode(mathNode(box, "borderBoxPr"), "ctrlPr"), format);
+    parent = mathNode(box, "e");
+  } else if (name === "mphantom" || name === "mpadded") {
+    const phantom = mathNode(parent, "phant");
+    const props = mathNode(phantom, "phantPr");
+    const hidden = children.length === 1 && children[0].localName === "mphantom" && name === "mpadded";
+    mathNode(props, "show", hidden || name === "mphantom" ? "0" : "1");
+    if (element.getAttribute("width") === "0") mathNode(props, "zeroWid", "1");
+    if (element.getAttribute("height") === "0") mathNode(props, "zeroAsc", "1");
+    if (element.getAttribute("depth") === "0") mathNode(props, "zeroDesc", "1");
+    lettering(mathNode(props, "ctrlPr"), format);
+    parent = mathNode(phantom, "e");
+    if (hidden) children.splice(0, 1, ...Array.from(children[0].children));
+  } else if (name === "msqrt" || name === "mroot") {
     const root = mathNode(parent, "rad");
     const props = mathNode(root, "radPr");
     mathNode(props, "degHide", name === "msqrt" ? "1" : "0");

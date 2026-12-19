@@ -33,7 +33,7 @@ export function equation(source: string) {
       g = g.parentElement as SVGGraphicsElement | null
     ) {
       const fill = g.getAttribute("fill");
-      if (fill && fill !== "currentColor" && CSS.supports("color", fill)) color ??= fill;
+      if (fill && fill !== "none" && fill !== "currentColor" && CSS.supports("color", fill)) color ??= fill;
       // MathJax joins tall delimiters and wide accents with clipped,
       // axis-aligned pieces inside a second SVG viewport.
       if (g instanceof SVGSVGElement) {
@@ -55,8 +55,16 @@ export function equation(source: string) {
     let path = node.getAttribute("d") ?? "";
     if (node.localName === "rect") {
       matrix.translateSelf(Number(node.getAttribute("x")), Number(node.getAttribute("y")));
-      matrix.scaleSelf(Number(node.getAttribute("width")), Number(node.getAttribute("height")));
-      path = "M0 0H1V1H0Z";
+      const w = Number(node.getAttribute("width")), h = Number(node.getAttribute("height"));
+      const stroke = Number(node.getAttribute("stroke-width"));
+      if (node.getAttribute("fill") === "none" && stroke > 0) {
+        // Opposite winding keeps the middle open when the glyph is filled.
+        const r = stroke / 2;
+        path = `M${-r} ${-r}H${w+r}V${h+r}H${-r}ZM${r} ${r}V${h-r}H${w-r}V${r}Z`;
+      } else {
+        matrix.scaleSelf(w, h);
+        path = "M0 0H1V1H0Z";
+      }
     }
     const text = node.localName === "text" ? (node.textContent ?? "") : undefined;
     const key = node.getAttribute("data-c") ?? text ?? path;

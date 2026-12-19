@@ -1145,6 +1145,27 @@ test("Office grouping braces keep the alphabet and position of editable terms", 
   expect(latex(node("groupChr", {}, node("groupChrPr", {}, node("chr", {"m:val":""})), arg))).toBe("x");
 });
 
+test("Office equation boxes and invisible spacing survive a native equation rewrite", () => {
+  const x = Object.assign(node("mi"), { textContent: "x" });
+  const root = node("math", {}, node("menclose", {notation:"box"}, x),
+    node("mphantom", {}, x),
+    node("mpadded", {height:"0", depth:"0"}, node("mphantom", {}, x)),
+    node("mpadded", {width:"0"}, node("mphantom", {}, x)),
+    node("mpadded", {height:"0"}, x), node("mpadded", {depth:"0"}, x),
+    node("mpadded", {height:"0", depth:"0"}, x), node("mpadded", {width:"0"}, x));
+  const body = node("txBody");
+  writeEquation(body, {root, fill:"#0D1821", size:2400});
+  expect(body.getElementsByTagNameNS("*","phant")).toHaveLength(7);
+  const source = latex(body.getElementsByTagNameNS("*","oMath")[0]);
+  expect(source).toBe(String.raw`\boxed{x}\phantom{x}\hphantom{x}\vphantom{x}\smash[t]{x}\smash[b]{x}\smash{x}\rlap{x}`);
+  expect(mathML(source)).toContain('<menclose notation="box">');
+  const term = node("e", {}, Object.assign(node("t"), {textContent:"x"}));
+  expect(latex(node("phant", {}, term))).toBe("x");
+  expect(latex(node("phant", {}, node("phantPr", {}, node("show", {"m:val":"off"}), node("zeroDesc")), term)))
+    .toBe("\\smash[b]{\\phantom{x}}");
+  expect(latex(node("borderBox", {}, node("borderBoxPr", {}, node("hideTop")), term))).toBe("x");
+});
+
 test("Office accents and bars keep their operands when equations are edited", () => {
   const token = (textContent: string) => Object.assign(node("mi"), { textContent });
   const mark = (textContent: string) => Object.assign(node("mo"), { textContent });

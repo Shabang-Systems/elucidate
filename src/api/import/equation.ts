@@ -50,9 +50,9 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
   const read = (part: Element | undefined) => latex(part, paint);
   const arg = (name: string) => read(child(node, name));
   const props = child(node, node.localName + "Pr");
-  const hidden = (name: string) => {
-    const flag = child(props, name + "Hide");
-    return !!flag && ["1", "true", "on"].includes(value(flag, "1"));
+  const enabled = (name: string, fallback = false) => {
+    const flag = child(props, name);
+    return flag ? ["1", "true", "on"].includes(value(flag, "1")) : fallback;
   };
   const colored = (text: string, style = child(child(props, "ctrlPr"), "rPr")) => {
     const color = paint?.palette.paint(style, paint.fill);
@@ -80,6 +80,25 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       }
       return colored(text, drawing);
     }
+    case "borderBox": {
+      const base = arg("e");
+      if (!["Top", "Bot", "Left", "Right"].some(side => enabled("hide" + side))) {
+        return colored("\\boxed{" + base + "}");
+      }
+      return base;
+    }
+    case "phant": {
+      const top = enabled("zeroAsc"), bottom = enabled("zeroDesc");
+      const narrow = enabled("zeroWid");
+      let base = arg("e");
+      if (!enabled("show", true)) {
+        if (top && bottom) return narrow ? "" : "\\hphantom{" + base + "}";
+        base = (narrow ? "\\vphantom{" : "\\phantom{") + base + "}";
+      } else if (narrow) base = "\\rlap{" + base + "}";
+      if (!top && !bottom) return base;
+      const side = top && bottom ? "" : top ? "[t]" : "[b]";
+      return "\\smash" + side + "{" + base + "}";
+    }
     case "groupChr": {
       const mark = value(child(props, "chr"), "⏟");
       const top = value(child(props, "pos")) === "top";
@@ -105,7 +124,7 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       const symbol = value(child(props, "chr"), "∫");
       const placement = value(child(props, "limLoc"));
       const limits = placement === "undOvr" ? "\\limits" : placement === "subSup" ? "\\nolimits" : "";
-      const lower = hidden("sub") ? "" : arg("sub"), upper = hidden("sup") ? "" : arg("sup");
+      const lower = enabled("subHide") ? "" : arg("sub"), upper = enabled("supHide") ? "" : arg("sup");
       const op = operators.get(symbol) ?? "\\mathop{" + literal(symbol) + "}";
       const head = op + limits + (lower ? "_{" + lower + "}" : "") + (upper ? "^{" + upper + "}" : "");
       return colored(head) + " " + arg("e");
@@ -129,7 +148,7 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       }
     }
     case "rad": {
-      const degree = hidden("deg") ? "" : arg("deg");
+      const degree = enabled("degHide") ? "" : arg("deg");
       return "\\sqrt"+(degree ? "["+degree+"]" : "")+"{"+arg("e")+"}";
     }
     case "d": {
