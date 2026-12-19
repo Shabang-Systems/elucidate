@@ -1886,6 +1886,35 @@ test("a visibility build shares a click with motion, growth or paint in either X
   }
 });
 
+test("a reversing group transform reaches its full orbit before settling for the next click", () => {
+  for (const reverse of ["grow", "spin", "both"]) for (const spinFirst of [true, false]) {
+    const slide = page("s", ["a", "b"]);
+    const items = slide.sheet.items;
+    items[1].x = 300;
+    items.forEach(item => item.groups = ["g"]);
+    slide.drawing.targets.set("7", items);
+    const spin = { target: "g", period: 500, spin: 5400000, autoReverse: reverse !== "grow" };
+    const grow = { target: "g", period: 500, grow: [2, 2] as [number, number], autoReverse: reverse !== "spin" };
+    const root = node("sld");
+    writeBuilds(root, [
+      { automatic: false, delay: 0, effects: spinFirst ? [spin, grow] : [grow, spin] },
+      { automatic: false, delay: 0, effects: [{ ...spin, autoReverse: false }] },
+    ], new Map([["g", 7]]));
+    const data = structuredClone(emptyAnimation);
+    builds(data, slide, root);
+    const [first, next] = data.sequences.s.map(frame => data.transitions[frame.id]);
+    const objects = Object.fromEntries(items.map(item => [item.id, { ...item, parent: "s" }]));
+    const peak = groupCenters(objects, first, .5, 1);
+    expect(peak.get("a")?.x).toBeCloseTo(200);
+    expect(peak.get("a")?.y).toBeCloseTo(-280);
+    const end = groupCenters(objects, first, 1, 1);
+    expect(end.get("a")?.x).toBeCloseTo(reverse === "grow" ? 200 : reverse === "spin" ? -100 : 50);
+    expect(end.get("a")?.y).toBeCloseTo(reverse === "grow" ? -130 : 20);
+    expect(next.changes.a.x).toBeCloseTo(reverse === "grow" ? 300 : reverse === "spin" ? 100 : 150);
+    expect(next.changes.a.y).toBeCloseTo(reverse === "grow" ? 0 : reverse === "spin" ? -320 : -150);
+  }
+});
+
 test("simultaneous Spin and Grow preserve separate clocks in either source order", () => {
   const grow = {target:"9",period:600,grow:[1.5,1.5] as [number,number]};
   const spin = {target:"9",period:400,offset:.2,autoReverse:true,spin:5400000};

@@ -96,6 +96,8 @@ For example, moving right by 25% twice crosses half the slide. Setting a target 
 
 A group turns around a shared pivot. Each member keeps its angle relative to the group. If a group starts at 30° and spins by 90°, its angle is now 120°. A subsequent build that sets the angle to 120° holds that pose. Setting it back to 30° turns the group back by 90°.
 
+If a group doubles in size as it turns 90° and only the turn reverses, it returns to its original angle at double size. The next click starts from that pose.
+
 ## Grow and shrink
 
 A relative scale multiplies the current size. A target scale uses the original size. For example, a shape 100 units wide that grows to 150 units and then scales to a target of 80% ends up 80 units wide. A relative change of 80% would leave it 120 units wide.

@@ -51,6 +51,26 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
   return combined;
 }
 
+type TransformPose = Scalable & { id: string };
+
+// Sibling effects compose at full travel even when the first one reverses.
+// Only the settled geometry is inherited by the next click.
+function composeTransform<T extends Partial<Scalable>>(
+  items: TransformPose[], settled: Map<string, TransformPose>, peaks: Map<string, TransformPose>,
+  reverse: boolean, transform: (group: TransformPose[]) => T[],
+) {
+  const group = items.some(item => peaks.has(item.id)) ? items.map(item => peaks.get(item.id) ?? item) : items;
+  const changes = transform(group);
+  if (reverse || group !== items) {
+    group.forEach((item, i) => peaks.set(item.id, { ...item, ...changes[i] }));
+  }
+  if (!reverse) {
+    const resting = group === items ? changes : transform(items);
+    items.forEach((item, i) => settled.set(item.id, { ...item, ...resting[i] }));
+  }
+  return changes;
+}
+
 export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
   const effects: EffectMap = {};
@@ -59,7 +79,8 @@ export function builds(data: Animation, page: Page, root: Element) {
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
   const angles = new Map(page.drawing.targetAngles);
-  const poses = new Map<string, Scalable & { id: string }>();
+  const poses = new Map<string, TransformPose>();
+  const peaks = new Map<string, TransformPose>();
   const offsets = new Map<string, { x: number; y: number }>();
   const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
@@ -99,6 +120,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       node.getAttribute("dur") === "0" && !child(node, "childTnLst");
     if (!frame || type !== "withEffect") {
       // PowerPoint counts every sibling's delay from the same click.
+      peaks.clear();
       earliest = wait;
       for (let i=index+1; tracks[i]?.type === "withEffect"; i++) earliest = Math.min(earliest, tracks[i].wait);
       frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:earliest/1000};
@@ -188,11 +210,15 @@ export function builds(data: Animation, page: Page, root: Element) {
       const factor: Growth = [percentage(size, "x", 1), percentage(size, "y", 1)];
       if (factor.some(n => !Number.isFinite(n) || n <= 0)) throw new Error("invalid_animation_scale");
       const items = layers.map(layer => poses.get(layer.id) ?? layer);
-      const pivot = scalePivot(items);
+      const boxes = composeTransform(items, poses, peaks, reverse, group => {
+        const pivot = scalePivot(group);
+        return group.map(item => {
+          const [sx, sy] = item.stretch ?? [1,1];
+          return scaledBox(item, pivot, targetSize ? [factor[0]/sx, factor[1]/sy] : factor);
+        });
+      });
       for (const [i, {id}] of layers.entries()) {
-        const [sx, sy] = poses.get(id)?.stretch ?? [1,1];
-        const box = scaledBox(items[i], pivot, targetSize ? [factor[0]/sx, factor[1]/sy] : factor);
-        if (!reverse) poses.set(id, { ...items[i], ...box });
+        const box = boxes[i];
         const offset = offsets.get(id);
         if (offset) { box.x += offset.x; box.y += offset.y; }
         step.changes[id] = combineEffect(step.changes[id], { ...box, timing: travel });
@@ -207,18 +233,17 @@ export function builds(data: Animation, page: Page, root: Element) {
       const turn = spin.hasAttribute("by") ? (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000
         : num(spin, "to") / 60000 - angle;
       if (!reverse && items.length > 1) angles.set(shape, angle + turn);
-      const turns = items.length > 1 ? spinPoses(items, turn) : undefined;
+      const turns = composeTransform(items, poses, peaks, reverse, group => spinPoses(group, turn));
       for (const [i, item] of items.entries()) {
         const { id } = item;
-        const pose = turns?.[i] ?? { rotation: (item.rotation ?? 0) + turn };
-        if (!reverse) poses.set(id, { ...item, ...pose });
-        const change: Change = { ...pose, timing: { ...travel, spin: true } };
+        const pose = turns[i];
+        const change: Change = { rotation: pose.rotation, timing: { ...travel, spin: true } };
         // Compose authored endpoints before reversals restore the resting pose.
-        if (turns) {
+        if (items.length > 1) {
           const prior = step.changes[id];
           const offset = offsets.get(id);
-          change.x = turns[i].x + (prior?.motion && typeof prior.x === "number" ? prior.x - item.x : offset?.x ?? 0);
-          change.y = turns[i].y + (prior?.motion && typeof prior.y === "number" ? prior.y - item.y : offset?.y ?? 0);
+          change.x = pose.x + (prior?.motion && typeof prior.x === "number" ? prior.x - item.x : offset?.x ?? 0);
+          change.y = pose.y + (prior?.motion && typeof prior.y === "number" ? prior.y - item.y : offset?.y ?? 0);
         }
         step.changes[id] = combineEffect(step.changes[id], change);
       }
