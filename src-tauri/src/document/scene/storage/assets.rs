@@ -92,18 +92,22 @@ pub(crate) fn read_asset(
     window: tauri::WebviewWindow,
     src: String,
 ) -> Result<Response, &'static str> {
-    let pdf = valid_asset(&src, true);
-    let font = src
-        .strip_prefix("assets/")
-        .and_then(|name| name.strip_suffix(".fntdata"))
-        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
-    if !pdf && !font && !valid_asset(&src, false) {
-        return Err("invalid_asset");
-    }
     let dir = crate::workspace::session(&window)?
         .lock()
         .map_err(|_| "session")?
         .assets_dir()?;
+    read_bytes(dir, &src).map(Response::new)
+}
+
+pub(super) fn read_bytes(dir: PathBuf, src: &str) -> Result<Vec<u8>, &'static str> {
+    let pdf = valid_asset(src, true);
+    let font = src
+        .strip_prefix("assets/")
+        .and_then(|name| name.strip_suffix(".fntdata"))
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+    if !pdf && !font && !valid_asset(src, false) {
+        return Err("invalid_asset");
+    }
     let path = dir.join(&src["assets/".len()..]);
     let info = fs::symlink_metadata(&path).map_err(|_| "asset_missing")?;
     if !info.is_file() || info.len() > MAX_BYTES as u64 {
@@ -114,7 +118,7 @@ pub(crate) fn read_asset(
     if (kind == "pdf") != pdf || (kind == "fntdata") != font {
         return Err("invalid_asset");
     }
-    Ok(Response::new(bytes))
+    Ok(bytes)
 }
 
 #[test]

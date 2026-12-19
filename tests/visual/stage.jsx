@@ -2,6 +2,9 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
 import { store } from "../../src/api/store";
+import { mediaSources } from "../../src/api/media/package";
+import { readAsset } from "../../src/api/media/assets";
+import { loadAssetFonts } from "../../src/api/media/document-fonts";
 import { decodeDeck } from "../../src/api/import/deck";
 import { editScene, emptyScene } from "../../src/api/scene";
 import { beginning, successors } from "../../src/player/sequence";
@@ -17,11 +20,28 @@ window.decodeFixture = async name => {
   return decodeDeck(file, emptyScene);
 };
 
-window.loadDeck = ({ payload, scene }) => {
-  if (scene) flushSync(() => root.render(null));
+window.loadDeck = async ({ payload, scene, compare }) => {
+  if (scene) {
+    window.__TAURI_INTERNALS__ = {
+      async invoke(command, { src }) {
+        if (command !== "read_asset" || !src.startsWith("assets/")) throw new Error(command);
+        const response = await fetch("/media/" + src.slice(7));
+        if (!response.ok) throw new Error(src);
+        return response.arrayBuffer();
+      },
+    };
+  }
   deck = scene ? JSON.parse(scene) : structuredClone(emptyScene);
   if (payload) editScene(deck, { type: "edit", payload });
-  cues.clear();
+  if (compare) {
+    const { required, previews } = mediaSources(deck);
+    for (const src of [...required, ...previews.keys()]) {
+      const body = await (await readAsset(src)).arrayBuffer();
+      const response = await fetch("/media/" + src.slice(7), { method: "POST", body });
+      if (!response.ok) throw new Error(src);
+    }
+  }
+  await loadAssetFonts(deck);
   const route = [];
   for (let cue = beginning(deck); cue; ) {
     const slide = deck.order.indexOf(cue.owner) + 1;

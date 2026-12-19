@@ -83,8 +83,16 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   });
 
   useLayoutEffect(() => {
-    const value = field.current?.textContent ?? visible;
-    setMeasured(textHeight(value, type));
+    const measure = () => setMeasured(textHeight(field.current?.textContent ?? visible, type));
+    measure();
+    // A cold layout can start loading the face while measuring fallback ink.
+    // Recheck the current draft without updating an old slide or selection.
+    if (pdf || document.fonts.status !== "loading") return;
+    let current = true;
+    void document.fonts.ready.then(() => {
+      if (current) measure();
+    });
+    return () => { current = false; };
   }, [visible, pdf, box.width, editing, type, fonts]);
 
   useLayoutEffect(() => {

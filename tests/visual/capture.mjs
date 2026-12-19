@@ -30,20 +30,35 @@ try {
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on("pageerror", error => errors.push(error));
-  await page.route("**/*", route => {
+  const media = join(outDir, "imported");
+  const compare = option === "--reopen";
+  if (compare) await mkdir(media);
+  await page.route("**/*", async route => {
     const url = new URL(route.request().url());
     if (url.protocol === "blob:") return route.continue();
     if (url.origin !== "http://localhost") return route.abort();
+    if (url.pathname.startsWith("/media/")) {
+      const name = url.pathname.slice(7);
+      if (!compare || !/^[a-f0-9-]+\.[a-z0-9]+$/i.test(name)) return route.abort();
+      if (route.request().method() === "POST") {
+        await writeFile(join(media, name), route.request().postDataBuffer(), { flag: "wx" });
+        return route.fulfill({ status: 204 });
+      }
+      const path = join(outDir, "restored", name);
+      return route.fulfill({ path }).catch(error => {
+        errors.push(error);
+        return route.abort();
+      });
+    }
     const path = url.pathname === "/fixture" ? deck : join(outDir, url.pathname.slice(1) || "index.html");
     return route.fulfill({ path });
   });
   await page.goto("http://localhost/");
   if (errors.length) throw errors[0];
   const payload = await page.evaluateHandle(name => window.decodeFixture(name), basename(deck));
-  const route = await page.evaluate(payload => window.loadDeck({ payload }), payload);
-  const compare = option === "--reopen";
+  const route = await page.evaluate(args => window.loadDeck(args), { payload, compare });
   const changed = [];
-  // Both passes share exactly the same asset blobs and sample schedule.
+  // Recreate the page so the second pass cannot use decoded imports or cached fonts.
   for (const pass of compare ? ["import", "reopen"] : ["import"]) {
     if (pass === "reopen") {
       const input = join(outDir, "import.json");
@@ -51,8 +66,9 @@ try {
       await writeFile(input, await payload.evaluate(edit => JSON.stringify(edit)));
       execFileSync("cargo", ["test", "--lib", "local_import_fixture", "--", "--ignored"], {
         cwd: "src-tauri", stdio: "inherit",
-        env: { ...process.env, ELUCIDATE_IMPORT_FIXTURE: input, ELUCIDATE_REOPENED_SCENE: reopened },
+        env: { ...process.env, ELUCIDATE_IMPORT_FIXTURE: input, ELUCIDATE_REOPENED_SCENE: reopened, ELUCIDATE_IMPORT_ASSETS: media },
       });
+      await page.reload();
       const scene = await readFile(reopened, "utf8");
       deepStrictEqual(await page.evaluate(scene => window.loadDeck({ scene }), scene), route);
     }

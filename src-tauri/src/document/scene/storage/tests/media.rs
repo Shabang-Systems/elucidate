@@ -214,9 +214,29 @@ fn local_import_fixture() {
     } else {
         serde_json::from_value(edit["animation"].clone()).unwrap()
     };
+    let media = std::env::var_os("ELUCIDATE_IMPORT_ASSETS").map(PathBuf::from);
+    if let Some(dir) = &media {
+        let assets = f.0.assets_dir().unwrap();
+        fs::create_dir_all(&assets).unwrap();
+        for entry in fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            assert!(entry.file_type().unwrap().is_file());
+            fs::copy(entry.path(), assets.join(entry.file_name())).unwrap();
+        }
+    }
     f.edit(edit.clone());
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
+    if let Some(dir) = media {
+        let output = dir.with_file_name("restored");
+        fs::create_dir(&output).unwrap();
+        for entry in fs::read_dir(dir).unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            let src = format!("assets/{name}");
+            let bytes = assets::read_bytes(loaded.assets_dir().unwrap(), &src).unwrap();
+            fs::write(output.join(name), bytes).unwrap();
+        }
+    }
     let scene = &loaded.history.current().scene;
     let source = &f.0.history.current().scene;
     assert_eq!(scene.order, source.order);
