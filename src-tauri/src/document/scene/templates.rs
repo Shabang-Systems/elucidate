@@ -160,7 +160,13 @@ impl Scene {
                 .ok_or("invalid_template")?;
             target.playback.opacity = root.playback.opacity;
             target.playback.rotation = root.playback.rotation;
-            target.set_style(root.style.clone().unwrap_or_else(|| (&root.content).into()))?;
+            let mut style = root.style.clone().unwrap_or_else(|| (&root.content).into());
+            if let (Content::Text { text: from, .. }, Content::Text { text: to, .. }) =
+                (&root.content, &target.content)
+            {
+                style.fit_text(from, to);
+            }
+            target.set_style(style)?;
             match (&mut target.content, &root.content) {
                 (Content::Frame { layout }, Content::Frame { layout: source }) => {
                     *layout = source.clone();

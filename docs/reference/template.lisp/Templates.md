@@ -22,3 +22,9 @@ Hovering over a slide template previews keyframe 0, including its background, gr
 Applying the slide template places that opening pose on the active keyframe. Existing artwork is hidden there and new artwork is introduced there or on the template’s own later builds. Template builds are inserted immediately after that keyframe. Later destination keyframes retain their IDs, timing and changes.
 
 The slide background, gradient and opacity take effect at the same keyframe. For example, applying a plain white template at keyframe 2 clears the gradient there. Keyframes 0 and 1 keep their original fills.
+
+## Text formatting
+
+A style that covers the entire sample applies to the entire destination, even when the new label is longer. If you make that template the default, an empty box uses the style for the first characters you type.
+
+Mixed formatting follows character positions. For example, if only the first letter of **A**BC is bold, applying the template to “Go” makes **G** bold. An emoji or a letter with a combining accent counts as one character. Ranges past the end of the destination disappear. Extra characters use the base typography.

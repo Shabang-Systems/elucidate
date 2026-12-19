@@ -1,3 +1,4 @@
+import { fitTemplateText } from "./template-text";
 import { current, isDraft } from "@reduxjs/toolkit";
 import { copyTracks } from "./cels/copy-tracks";
 import { emptyAnimation, type Animation } from "./animation";
@@ -84,6 +85,9 @@ export function applyTemplate(scene: Scene, id: string, t: Template, keyed = fal
     const root = t.objects.find(([key]) => key === t.root)?.[1];
     if (!root || !target) return;
     target.style = root.style ?? (keyed && target.style != null ? savedStyle(root) : undefined);
+    if (target.style && root.content.kind === "text" && target.content.kind === "text") {
+      target.style = fitTemplateText(target.style, root.content.text, target.content.text);
+    }
     target.opacity = root.opacity ?? (keyed && target.opacity != null ? 1 : undefined);
     target.rotation = root.rotation ?? (keyed && target.rotation != null ? 0 : undefined);
     if (root.content.kind === "circle" || root.content.kind === "frame") target.content = root.content;

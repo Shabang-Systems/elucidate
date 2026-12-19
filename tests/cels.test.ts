@@ -792,3 +792,29 @@ test("frame templates translate every descendant once and keep foreground siblin
   expect(after.objects[label]).toMatchObject({ x:832, y:324, frame:inner });
   expect(saved.objects.label).toMatchObject({ x:32, y:24, frame:"inner" });
 });
+
+test("text templates fit whole and mixed styles to destination characters", () => {
+  const style = { ...defaultText, typography: { ...defaultType, runs: [{ start: 0, end: 3, bold: true, fill: "#B9314F" }] } };
+  const source = { ...document().objects.a, content: { kind: "text" as const, text: "ABC" }, style };
+  const target = { ...source, content: { ...source.content, text: "🦦é" } };
+  const scene = { ...document(), objects: { a: source, b: target }, objectOrder: ["a", "b"] };
+  const apply = { type: "applyTemplate", id: "b", name: "Title" } as const;
+  const save = { type: "saveTemplate", id: "a", name: "Title" } as const;
+  for (const text of ["", "Longer title"]) {
+    const saved = browserEdit({ ...scene, objects: { a: source, b: { ...target, content: { ...target.content, text } } } }, save);
+    const result = browserEdit(saved, apply).objects.b;
+    expect(result.content).toMatchObject({ text });
+    if (text) expect(result.style?.typography?.runs?.[0].end).toBe(text.length);
+    else {
+      expect(result.style).toMatchObject({ fill: "#B9314F", typography: { face: "bold" } });
+      expect(result.style?.typography?.runs).toBeUndefined();
+    }
+  }
+  const mixed = { ...style, typography: { ...defaultType, runs: [
+    { start: 0, end: 1, bold: true }, { start: 1, end: 2, italic: true }, { start: 2, end: 3, underline: true },
+  ] } };
+  const saved = browserEdit({ ...scene, objects: { a: { ...source, style: mixed }, b: target } }, save);
+  expect(browserEdit(saved, apply).objects.b.style?.typography?.runs).toEqual([
+    { start: 0, end: 2, bold: true }, { start: 2, end: 4, italic: true },
+  ]);
+});

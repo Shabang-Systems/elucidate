@@ -760,3 +760,31 @@ fn frame_preview_reflows_the_target_and_uses_the_active_keys_children() {
         assert_eq!(design.objects[id].height, saved.height);
     }
 }
+
+#[test]
+fn text_template_fits_graphemes_at_the_active_key_after_reopening() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Source\n** Text\nABC\n** Text\n🦦é\n** Keyframe: First\n");
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let [source, target] = [scene.object_order[0].clone(), scene.object_order[1].clone()];
+    f.edit(json!({"type":"setText","id":source,"text":"ABC","runs":[
+        {"start":0,"end":1,"bold":true},{"start":1,"end":2,"italic":true},
+        {"start":2,"end":3,"underline":true}
+    ]}));
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Mixed"}));
+    f.edit(json!({"type":"pose","owner":owner,"index":1,
+        "edit":{"type":"applyTemplate","name":"Mixed","id":target}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    let first = scene.evaluate(&owner, 0, 1.).unwrap();
+    assert!(json!(first.objects[&target])["style"]["typography"]["runs"].is_null());
+    let next = scene.evaluate(&owner, 1, 1.).unwrap();
+    let object = json!(next.objects[&target]);
+    assert_eq!(object["content"]["text"], "🦦é");
+    assert_eq!(
+        object["style"]["typography"]["runs"],
+        json!([{"start":0,"end":2,"bold":true},{"start":2,"end":4,"italic":true}])
+    );
+}
