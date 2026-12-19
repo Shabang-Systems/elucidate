@@ -1,7 +1,8 @@
 import { mergeFields } from "../src/api/cels/values";
 import { expect, test } from "bun:test";
 import { beginBend, pullAnchor, splitSegment } from "../src/api/bend";
-import { motionOffset, motionPath, saveMotion } from "../src/api/cels/motion";
+import { motionTravel } from "../src/api/cels/motion-travel";
+import { motionDestination, motionOffset, motionPath, motionProgress, saveMotion } from "../src/api/cels/motion";
 import { incoming } from "../src/api/path";
 
 test("subdividing a curved movement keeps every sampled position and time", () => {
@@ -20,6 +21,43 @@ test("subdividing a curved movement keeps every sampled position and time", () =
   const bent = saveMotion(bend({ x: 80, y: 120 }, false), path.times);
   expect(motionOffset(bent, split.t/2, "y")).toBeGreaterThan(motionOffset(motion, split.t/2, "y"));
   expect(motionOffset(bent, 0.9, "y")).toBeCloseTo(motionOffset(motion, 0.9, "y"));
+});
+
+test("the movement edge reaches the full destination on a partial repeat or reversal", () => {
+  const slide = { x: 1500, y: -600 };
+  const start = { x: 1600, y: -550, width: 100, height: 80 };
+  const halfway = { ...start, x: 1800, y: -400, width: 150 };
+  const patch = { x: 500, width: 200 };
+  for (const timing of [{ ease: "linear", cycles: 1.5 }, { ease: "ease", autoReverse: true }]) {
+    const rest = timing.autoReverse ? start : halfway;
+    expect(motionDestination(start, rest, slide, { ...patch, timing })).toEqual({ x: 2100, y: -510 });
+  }
+  expect(motionDestination(start, halfway, slide)).toEqual({ x: 1875, y: -360 });
+});
+
+test("splitting a paced bend preserves travel and pulling a mirrored tangent updates both segments", () => {
+  const slide = { width: 960, height: 540 };
+  const start = { x: 100, y: 100 }, end = { x: 700, y: 100 };
+  const original = motionTravel([
+    { ...start, handle: { x: 0, y: 350 } },
+    { ...end, incoming: { x: 0, y: 100 } },
+  ], slide, start)!;
+  const split = splitSegment(motionPath(start, end, original).nodes, false, { x: 260, y: 280 })!;
+  const divided = motionTravel(split.nodes, slide, start)!;
+  expect(divided.nodes[1].at).toBeGreaterThan(split.t);
+  for (let i = 0; i <= 100; i++) {
+    const [a, b] = [original, divided].map(path => {
+      const p = motionProgress(path, i/100);
+      return { x: 600*p + motionOffset(path, p, "x"), y: motionOffset(path, p, "y") };
+    });
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(.5);
+  }
+  const pulled = pullAnchor(split, { x: 320, y: 170 }, false);
+  const edited = motionTravel(pulled, slide, start)!;
+  const explicit = pulled.slice();
+  explicit[1] = { ...pulled[1], incoming: incoming(pulled[1]) };
+  expect(edited).toEqual(motionTravel(explicit, slide, start)!);
+  for (const i of [0, 1]) expect(edited.nodes[i].pace).not.toEqual(divided.nodes[i].pace);
 });
 
 test("splitting a closing segment preserves the neighboring mirrored handle", () => {

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import { motionDestination } from "../../api/cels/motion";
 import { objectLink } from "../../api/cels/links";
 import { selectGroups } from "../../api/groups";
 import { useAppSelector } from "../../api/store";
@@ -25,6 +26,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
   const { transition, modify } = useCel();
   const groups = useAppSelector(selectGroups);
   const { ghosts, link: route, tool } = useAppSelector(state => state.studio);
+  const slides = useAppSelector(state => state.slides.slides);
   const selected = useAppSelector(state => state.slides.viewport.selection.ids);
   const { x, y } = useAppSelector(state => state.slides.viewport);
   const [ink, setInk] = useState(new Map<string, DOMRect>());
@@ -51,7 +53,8 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
     const html = from.content?.kind === "html" && to.content?.kind === "html" && from.content.source !== to.content.source;
     const patch = transition?.changes[to.id];
     if (!link && patch && emphasisKind(patch.timing) && Object.keys(patch).length === 1) return null;
-    const moved = Math.hypot(to.x - from.x + (to.width - from.width)/2, to.y - from.y + (to.height - from.height)/2) * zoom > 8;
+    const target = motionDestination(from, to, to.parent ? slides[to.parent] : undefined, patch);
+    const moved = Math.hypot(target.x - from.x - from.width/2, target.y - from.y - from.height/2) * zoom > 8;
     if (route && tool === "bend" && moved) return <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;
     const motion = !link && !patch?.unlinked && (ghosts || tool === "bend") && from.show !== false && to.show !== false &&
       (moved || patch?.motion) && <MotionPath key={to.id} item={to} previous={from} zoom={zoom} />;

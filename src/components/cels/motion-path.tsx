@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { BendStroke } from "../bend-stroke";
 import { pathData, type Knot } from "../../api/path";
-import { motionPath, saveMotion } from "../../api/cels/motion";
+import { motionDestination, motionPath, saveMotion } from "../../api/cels/motion";
+import { motionTravel } from "../../api/cels/motion-travel";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { PathAnchors } from "../path-anchors";
@@ -17,17 +18,16 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
   const slide = useAppSelector(state => item.parent ? state.slides.slides[item.parent] : undefined);
   const [draft, setDraft] = useState<Knot[]>();
   const start = { x: previous.x + previous.width/2, y: previous.y + previous.height/2 };
-  const end = { x: item.x + item.width/2, y: item.y + item.height/2 };
   const patch = transition?.changes[item.id];
-  // The displayed pose has already returned. Draw the path to its turning point.
-  if (patch?.timing?.autoReverse) {
-    if (typeof patch.x === "number") end.x = (slide?.x ?? 0) + patch.x + item.width/2;
-    if (typeof patch.y === "number") end.y = (slide?.y ?? 0) + patch.y + item.height/2;
-  }
+  const end = motionDestination(previous, item, slide, patch);
   const { nodes, times } = motionPath(start, end, patch?.motion);
   const path = pathData(draft ?? nodes, false);
   const update = (next: Knot[], drop: boolean) => {
-    if (drop) change(item.id, { motion: saveMotion(next, times, start), unlinked: false });
+    if (drop) {
+      const paced = patch?.motion && "nodes" in patch.motion && patch.motion.nodes.some(n => n.pace);
+      const travel = paced && slide ? motionTravel(next, slide, start) : undefined;
+      change(item.id, { motion: travel ?? saveMotion(next, times, start), unlinked: false });
+    }
     setDraft(drop ? undefined : next);
   };
   const controls = <g data-cel-control="" onClick={e => e.stopPropagation()}>

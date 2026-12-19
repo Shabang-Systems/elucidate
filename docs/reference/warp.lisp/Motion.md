@@ -14,6 +14,10 @@ Motion displaces an object from straight travel between the source and destinati
 - `:independent` optionally separates the two tangents.
 - `:pace` optionally supplies at least two nondecreasing distance samples beginning at 0 and ending at 1.
 
+For a paced path, **Bend** recalculates waypoint times and distance samples when you release a waypoint or tangent. Distance is measured as a fraction of the slide width on X and slide height on Y. The total duration and easing stay the same. On an unpaced path, existing waypoints keep their times.
+
+For a partial repeat or an automatic reversal, **Bend** shows the full pass. For example, with `:cycles 1.5` the object stops halfway through the second pass, but you can still edit the curve all the way to its destination.
+
 A [drawing knot](../types/Knot.md) instead describes geometry in fractions of an object's box. A motion waypoint never edits that geometry.
 
 When group members share a path and their endpoints describe a shared rotation and resize, the group turns around its moving center. The path bends the center's trajectory. A separate `:rotation-timing` controls how fast the group turns. Giving members different paths lets them travel independently.

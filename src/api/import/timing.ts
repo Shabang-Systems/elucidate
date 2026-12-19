@@ -15,7 +15,8 @@ import { entrance, slideEffects, type Animation, type Change, type Keyframe, typ
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
-import { motionLine, motionPoint, motionRest, motionTravel, readMotionPath } from "./motion";
+import { motionTravel } from "../cels/motion-travel";
+import { motionLine, motionPoint, motionRest, readMotionPath } from "./motion";
 import { child, first, num, percentage, timingNamespace } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };

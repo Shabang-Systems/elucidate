@@ -1,10 +1,25 @@
 import type { Knot } from "../path";
-import type { Point } from "../scene";
+import type { Change } from "../animation";
+import type { Box, Point } from "../scene";
 import { incoming } from "../path";
 
 export type MotionKnot = Knot & { independent?: boolean };
 type Waypoint = Point & { pace?: number[]; independent?: boolean; at: number; handle: Point; incoming: Point };
 export type Motion = Point | { nodes: Waypoint[] };
+
+// A repeat can stop anywhere on the curve. Hit testing and Bend both
+// need the center at the end of one complete forward pass.
+export function motionDestination(before: Box, after: Box, slide?: Point, patch?: Change) {
+  if (!patch?.timing || (!patch.timing.autoReverse && Number.isInteger(patch.timing.cycles ?? 1))) {
+    return { x: after.x + after.width/2, y: after.y + after.height/2 };
+  }
+  const x = typeof patch.x === "number" ? (slide?.x ?? 0) + patch.x : before.x;
+  const y = typeof patch.y === "number" ? (slide?.y ?? 0) + patch.y : before.y;
+  return {
+    x: x + (typeof patch.width === "number" ? patch.width : before.width)/2,
+    y: y + (typeof patch.height === "number" ? patch.height : before.height)/2,
+  };
+}
 
 // Store deviations from straight travel. Moving either endpoint then keeps
 // each waypoint attached to the same fraction of the journey.

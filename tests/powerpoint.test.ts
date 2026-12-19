@@ -889,7 +889,8 @@ test("native list paragraphs preserve every marker and hanging indent in slide u
   expect(readBullet(node("pPr", {}, node("buNone")))).toBe("none");
 });
 
-import { readMotionPath, motionTravel } from "../src/api/import/motion";
+import { motionTravel } from "../src/api/cels/motion-travel";
+import { readMotionPath } from "../src/api/import/motion";
 import { motionOffset, motionProgress, motionPath } from "../src/api/cels/motion";
 
 test("PowerPoint paths retain absolute offsets across clicks without hiding their targets", () => {
