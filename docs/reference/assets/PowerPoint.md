@@ -98,6 +98,8 @@ After import, edit the individual shapes and labels like any other group. Changi
 
 Import resolves theme colors for each slide. A slide can override its layout’s color map or return to the master’s map. A shape or slide background with its own fill keeps it. Otherwise a reference to a solid or gradient theme fill supplies the colors, including adjustments to lightness, saturation, tint, shade and opacity.
 
+Elucidate reads sRGB, linear RGB (scRGB), hue–saturation–lightness (HSL) and named preset colors. It applies color changes in their saved order. For example, inverting a color before applying a tint gives a different result from tinting it first. These rules also apply to gradient stops and the destination colors of animation effects.
+
 The resulting colors and gradient stops are editable in Elucidate. Changing a fill affects that object alone. Other objects that used the same PowerPoint theme color keep their imported values.
 
 ## Motion paths

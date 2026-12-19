@@ -3748,3 +3748,49 @@ test("picture strip captions honor the font limit and keep separate build target
     ["entry",["caption","image"]],["composite",["caption","image"]],
   ]));
 });
+
+test("DrawingML colors survive themes, gradient stops, percent coordinates and opacity", () => {
+  const blue = node("hslClr",{hue:"12600000",sat:"50%",lum:"40000"});
+  const linear = node("scrgbClr",{r:"10%",g:"20000",b:"50000"},node("alpha",{val:"80%"}));
+  const palette = new Palette(node("theme",{},node("clrScheme",{},node("accent1",{},blue))),node("master"));
+  expect(palette.scheme("accent1","")).toBe("#336699");
+  expect(palette.surface(node("spPr",{},node("gradFill",{},
+    node("gsLst",{},node("gs",{pos:"0%"},node("schemeClr",{val:"accent1"})),node("gs",{pos:"100%"},linear)),
+    node("path",{},node("fillToRect",{l:"25%",t:"75%"})),node("tileRect",{l:"10%",r:"10%"}))),""))
+    .toEqual({fill:"#336699",gradient:{kind:"radial",color:"#597CBCCC",ellipse:[.1+.8*.25,.75,.4,.5]}});
+  expect(palette.paint(node("solidFill",{},node("hslClr",{sat:"50%"})),"#AABBCC")).toBe("#AABBCC");
+  expect(palette.paint(node("solidFill",{},node("prstClr",{val:"white"})),"")).toBe("#FFFFFF");
+});
+
+test("DrawingML color transforms use the correct channel space and preserve operation order", () => {
+  const palette = new Palette(node("theme"),node("master"));
+  const paint = (...steps:Element[])=>palette.paint(node("solidFill",{},node("srgbClr",{val:"336699"},...steps)),"");
+  for (const [key,val,expected] of [
+    ["inv","","#FBEFD7"], ["comp","","#996633"], ["gray","","#5F5F5F"],
+    ["gamma","","#7CAACB"], ["invGamma","","#082251"],
+    ["hue","5400000","#669933"], ["hueOff","-5400000","#339933"],
+    ["hueMod","50%","#4D9933"], ["red","50%","#BC6699"],
+    ["greenMod","50000","#334999"], ["blueOff","10000","#3366AD"],
+  ]) expect(paint(node(key,val ? {val} : {}))).toBe(expected);
+  expect(paint(node("hueOff",{val:"-70200000"}))).toBe(rotateHue("#336699",-1170));
+  expect(paint(node("sat",{val:"0"}),node("hue",{val:"0"}),node("sat",{val:"100%"}))).toBe("#CC0000");
+  expect(paint(node("red",{val:"100%"}),node("inv"))).not.toBe(paint(node("inv"),node("red",{val:"100%"})));
+});
+
+test("a non-RGB animation target becomes an editable native color change", () => {
+  const slide = page("s",["9"]);
+  Object.assign(slide.drawing,{palette:new Palette(node("theme"),node("master"))});
+  const root = node("sld");
+  writeBuilds(root,[{automatic:false,delay:0,effects:[{
+    target:"9",period:500,paint:{attribute:"fillcolor",color:"#FFFFFF"},
+  }]}],new Map([["9",9]]));
+  const action = root.getElementsByTagNameNS("*","animClr")[0];
+  const target = action.getElementsByTagNameNS("*","to")[0];
+  target.removeChild(target.firstElementChild!);
+  target.append(node("hslClr",{hue:"12600000",sat:"50000",lum:"40000"},node("comp")));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const change = data.transitions[data.sequences.s[0].id].changes["9"];
+  expect(change.style).toEqual({fill:"#996633"});
+  expect(change.timing).toMatchObject({rgb:true,duration:.5});
+});
