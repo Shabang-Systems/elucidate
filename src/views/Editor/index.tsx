@@ -102,7 +102,7 @@ export default function Editor() {
   }, options);
   useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
   const openTemplates = (event: Event) => {
-    if (templateTarget || document.querySelector("dialog[open]") || document.activeElement?.closest(":popover-open")) return;
+    if (templateTarget || document.querySelector("dialog[open]")) return;
     // Tab belongs to the canvas even when there is no template target.
     event.preventDefault();
     if (gesture || selection.ids.length > 1 || document.querySelector(":popover-open")) return;
@@ -121,7 +121,7 @@ export default function Editor() {
     return () => window.removeEventListener(editorCommand, run);
   }, [media, toggle, enabled, openTemplates]);
   useHotkeys(SHORTCUTS.views.editor.templates, openTemplates, {
-    ...options, preventDefault: false, enableOnContentEditable: !!selection.ids.length, enableOnFormTags: !!selection.ids.length,
+    ...options, preventDefault: false, enableOnContentEditable: true, enableOnFormTags: true,
     ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey,
   }, [openTemplates]);
   useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });
