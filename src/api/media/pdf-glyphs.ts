@@ -47,7 +47,7 @@ export function displayGlyphs(run: GlyphRun, text: string) {
   const { alphabet, positions, text: source } = run;
   if (!alphabet || !text) return;
   if (/[\p{C}\p{M}\p{Zl}\p{Zp}]/u.test(text)) return;
-  if (!run.vertical && /[^ -~\u00a0\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Sm}\u{1D400}-\u{1D7FF}]/u.test(text)) return;
+  if (!run.vertical && /[^ -~°·\u2000-\u206f\u3000-\u303f\p{Zs}\p{Sc}\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Sm}\u{1D400}-\u{1D7FF}]/u.test(text)) return;
 
   // Keep the PDF's spacing in unchanged regions. Insertions use the
   // font's own advances and shift the remaining text as a unit.
@@ -67,11 +67,19 @@ export function displayGlyphs(run: GlyphRun, text: string) {
     const index = !delta || i < prefix ? i : i >= tail ? i + delta : -1;
     const glyph = alphabet.get(char) ?? (char === " " ? alphabet.get("\u00a0") : undefined);
     if (glyph?.d) paths.push({ d: glyph.d, ...glyphPosition(advance, glyph.origin) });
-    if (positions && index >= 0 && (original[index] === char || (glyph && glyph.width === alphabet.get(original[index])?.width))) {
+    const previous = original[index];
+    if (positions && previous === char) {
       if (!glyph && char !== " ") return;
       advance += positions[index + 1] - positions[index];
+      continue;
+    }
+    if (!glyph) return;
+    // A PDF space can be a positioning gap with no glyph at all. When
+    // replacing it, discard the gap and use the new character's advance.
+    const prior = positions && index >= 0 && previous !== " " && char !== " " && alphabet.get(previous);
+    if (positions && prior) {
+      advance += positions[index + 1] - positions[index] + (glyph.width - prior.width);
     } else {
-      if (!glyph) return;
       advance += glyph.width + (run.spacing ?? 0);
       if (char === " ") advance += run.wordSpacing ?? 0;
     }

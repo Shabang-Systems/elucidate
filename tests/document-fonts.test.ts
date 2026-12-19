@@ -69,6 +69,16 @@ test("edited PDF labels keep adjusted advances and gaps inferred from positionin
   expect(displayGlyphs(source, "AB\u00a0 C")?.paths.map(p => p.x)).toEqual([.125, .5, 2]);
 });
 
+test("PDF replacements preserve pair adjustments across punctuation and variable widths", () => {
+  const alphabet = new Map(Array.from("“iW”", d => [d, { d, width: d === "W" ? 1 : .25 }] as const));
+  alphabet.set(" ", { d: "", width: .25 });
+  const source = { ...run, text: "“i”", alphabet, positions: [0, .25, .625, .875], wordSpacing: .25 };
+  expect(displayGlyphs(source, "“W”")?.paths.map(p => p.x)).toEqual([0, .25, 1.375]);
+  expect(displayGlyphs(source, "“ ”")?.paths.map(p => p.x)).toEqual([0, .75]);
+  const gap = { ...source, text: "“ ”", positions: [0, .25, 1, 1.25] };
+  expect(displayGlyphs(gap, "“i”")?.paths.map(p => p.x)).toEqual([0, .25, .5]);
+});
+
 test("PDF gradient ink grows with edited labels without changing the source ramp", () => {
   const alphabet = new Map([["A", { d: "A", width: .5 }]]);
   const ink = { fill: "#ff0000", gradient: { kind: "linear" as const, color: "#0000ff" },
