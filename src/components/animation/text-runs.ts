@@ -1,3 +1,4 @@
+import { emojiPresentation } from "../../api/text-format";
 import type { Morph } from "../../api/animation";
 import { segments, type Fragment } from "../../api/morph/fragments";
 import { paint } from "../../api/morph/vector";
@@ -16,7 +17,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"] | number[
   const probe = document.createElement("div");
   probe.className = textStyle + " invisible fixed top-0 left-0 pointer-events-none";
   Object.assign(probe.style, textLayout(type), { width: item.width + "px" });
-  const mixed = type.runs?.some(r => r.size || r.font || r.bold !== undefined || r.italic !== undefined);
+  const mixed = emojiPresentation.test(text) || type.runs?.some(r => r.size || r.font || r.bold !== undefined || r.italic !== undefined);
   const rows = type.bullet && type.bullet !== "none" ? listRows(text, type.bullet, type.bulletAlign) : [];
   const base = (mixed || rows.length) && lineProbe(probe);
   const markerProbe = rows.length && type.bulletFont && lineProbe(probe, fontFace(markerType(type)));
@@ -43,7 +44,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"] | number[
   range.setStart(nodes[0].node, 0);
   range.collapse(true);
   const normal = base ? base() : {
-    inset: range.getBoundingClientRect().top, baseline: 0, height: type.size * type.lineHeight / 100,
+    inset: range.getBoundingClientRect().top, lift: 0, baseline: 0, height: type.size * type.lineHeight / 100,
   };
   const markerBox = markerProbe ? markerProbe() : normal;
   const metrics = new Map(Array.from(probes, ([key, measure]) => [key, measure()]));
@@ -67,7 +68,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"] | number[
       const rect = range.getBoundingClientRect();
       const metric = metrics.get(nodes[piece].key) ?? normal;
       const y = top + rect.y - metric.inset;
-      const baseline = y + metric.baseline;
+      const baseline = y + metric.baseline + metric.lift;
       // Stored text steps use UTF-16 starts, including punctuation and
       // whitespace. Keep unchanging rows outside the active range separate.
       if (Array.isArray(unit)) {

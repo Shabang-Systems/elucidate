@@ -2,6 +2,9 @@ import type { Typography } from "./style";
 
 export type TextFormat = "bold" | "italic" | "underline" | "strikethrough" | "kerning";
 
+// A text presentation selector keeps the ordinary text baseline.
+export const emojiPresentation = /\p{Emoji_Presentation}(?!\uFE0E)|\p{Emoji}\uFE0F/u;
+
 // Resolve case after slicing each run. One source character can display as several letters.
 export function displayCase(text: string, casing: Typography["casing"]) {
   return casing === "uppercase" ? text.toUpperCase() : casing === "lowercase" ? text.toLowerCase() : text;

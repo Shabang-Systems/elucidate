@@ -84,3 +84,14 @@ test("continuation layout follows list depth without moving style or caret offse
   expect(layoutRuns(text.slice(2,8), type, 2, 2).filter(p => p.indent)).toEqual(parts.filter(p => p.indent === 50));
   expect(type.runs[1]).toEqual({ start:5, end:8, italic:true });
 });
+
+test("emoji alignment keeps joined glyphs, formatting and list offsets intact", () => {
+  const body = "A👩🏽‍🔬B❤️C☀︎";
+  const type = { ...defaultType, font: "Carlito", runs: [{ start: 2, end: 2 + body.length, bold: true }] };
+  const parts = layoutRuns(body, type, 2);
+  expect(parts.map(p => body.slice(p.start - 2, p.end - 2))).toEqual(["A", "👩🏽‍🔬", "B", "❤️", "C☀︎"]);
+  expect(parts.map(p => runFont(type, p).verticalAlign)).toEqual([undefined, ".12em", undefined, ".12em", undefined]);
+  expect(parts.every(p => p.bold)).toBe(true);
+  expect(layoutRuns(body, { ...type, font: "Arial" }, 2)).toEqual(type.runs);
+  expect(layoutRuns("⌚︎", type)).toEqual([{ start: 0, end: 2 }]);
+});

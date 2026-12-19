@@ -1,3 +1,4 @@
+import { emojiPresentation } from "../text-format";
 import { visualLines } from "../list";
 import { renderedFont } from "../media/font-family";
 import { measureTextHeight, naturalTextSize } from "../../components/text-metrics";
@@ -81,8 +82,7 @@ export function officeTextBox(box: Box, type: Typography, text: string, scale: n
   if (mixedSize && natural.width > box.width && wrap !== "none") natural.baseline = undefined;
   const lines = sharedMetrics ? explicitRows : 1;
   const point = 12700 * scale;
-  const emoji = sharedMetrics && !mixedSize && lines === 1 &&
-    /\p{Emoji_Presentation}(?!\uFE0E)|\p{Emoji}\uFE0F/u.test(text);
+  const emoji = sharedMetrics && !mixedSize && lines === 1 && emojiPresentation.test(text);
   const area = placeTextBox(box, type, { ...natural, lines, emoji }, wrap, point, (width, fragments) =>
     measureTextHeight(text, width, type, fragments), mode === "read-exact");
   // Exact point spacing and mixed-size runs keep their authored line height.

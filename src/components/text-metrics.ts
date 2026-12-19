@@ -1,3 +1,5 @@
+import { segments } from "../api/morph/fragments";
+import { emojiPresentation } from "../api/text-format";
 import { markerType, softBreak, visualLines } from "../api/list";
 import { renderedFont } from "../api/media/font-family";
 import { fontStack } from "../api/media/document-fonts";
@@ -69,13 +71,34 @@ function listGutter(type: Typography) {
   return type.bullet && type.bullet !== "none" ? type.size + (type.bulletGap ?? type.size / 2) : 0;
 }
 
+type VisualMarks = { indent?: number; emoji?: boolean };
+
 // Split only the visual spans. Adding tabs to the string would shift the
 // caret, rich text and animation spans after each continuation.
 export function layoutRuns(text: string, type: Typography, offset = 0, depth = 0) {
-  const parts: (TextRun & { indent?: number })[] = textParts(type.runs, offset, offset + text.length);
+  let parts: (TextRun & VisualMarks)[] = textParts(type.runs, offset, offset + text.length);
+  // Carlito delegates emoji to the system face, whose ink sits below
+  // the Latin baseline. Keep joined glyphs and their UTF-16 offsets intact.
+  if (emojiPresentation.test(text) && typeof Intl.Segmenter === "function") {
+    parts = parts.flatMap(part => {
+      const value = text.slice(part.start - offset, part.end - offset);
+      if (!emojiPresentation.test(value) || renderedFont(part.font ?? type.font) !== "Carlito") return [part];
+      const pieces: (TextRun & VisualMarks)[] = [];
+      let start = part.start;
+      for (const { index, segment } of segments(value, "grapheme")) {
+        if (!emojiPresentation.test(segment)) continue;
+        const at = part.start + index;
+        if (start < at) pieces.push({ ...part, start, end: at });
+        start = at + segment.length;
+        pieces.push({ ...part, start: at, end: start, emoji: true });
+      }
+      if (start < part.end) pieces.push({ ...part, start });
+      return pieces;
+    });
+  }
   const gutter = listGutter(type);
   if (!gutter || !text.includes(softBreak)) return parts;
-  const result: (TextRun & { indent?: number })[] = [];
+  const result: typeof parts = [];
   let piece = 0;
   for (const line of text.split("\n")) {
     const tabs = depth || line.match(/^\t*/)?.[0].length || 0;
@@ -92,9 +115,10 @@ export function layoutRuns(text: string, type: Typography, offset = 0, depth = 0
   return result.concat(parts.slice(piece));
 }
 
-export function runFont(type: Typography, marks: Marks & { indent?: number }): CSSProperties {
+export function runFont(type: Typography, marks: Marks & VisualMarks): CSSProperties {
   const face = runType(type, marks);
   return { ...fontFace(face),
+    ...(marks.emoji && { verticalAlign: ".12em" }),
     ...(marks.letterSpacing !== undefined && { letterSpacing: marks.letterSpacing + "px" }),
     ...(marks.indent && { marginLeft: marks.indent + "px" }),
     ...(marks.stroke && { WebkitTextStrokeColor: marks.stroke }),
@@ -151,6 +175,8 @@ export function lineProbe(parent: HTMLElement, style?: CSSStyleDeclaration | CSS
   const range = new Range();
   range.selectNodeContents(letter);
   return () => ({
+    // Raised ink still belongs to the surrounding line during a line morph.
+    lift: sample.style.verticalAlign ? parseFloat(getComputedStyle(sample).verticalAlign) || 0 : 0,
     inset: range.getBoundingClientRect().top,
     baseline: mark.getBoundingClientRect().top,
     height: sample.getBoundingClientRect().height,

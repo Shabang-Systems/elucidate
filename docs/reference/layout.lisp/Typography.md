@@ -9,6 +9,8 @@
 
 The seven typography fields before `:runs` are required. Font is a nonblank family name up to 1024 UTF-8 bytes without control characters. Face accepts `regular bold italic boldItalic`. Size is 1–1024. Line height is a percentage, 50–500. Alignment accepts `left center right`, vertical accepts `top middle bottom`, and casing accepts `normal small-caps uppercase lowercase`.
 
+Carlito aligns color emoji with the surrounding letters. A joined emoji stays together during a line animation. These adjustments leave the text and run offsets unchanged.
+
 A [PowerPoint font](../assets/PowerPoint.md#embedded-fonts) uses four comma-separated paths in face order, followed by `#` and the display name. Keep empty slots. This example provides regular and bold italic faces and leaves bold and italic empty.
 
 ```lisp
