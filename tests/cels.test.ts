@@ -9,7 +9,7 @@ import { setEmphasis, insertCel, removeCel, showAt, showGroupAt, showThroughout,
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
 import { activeOpacity, emphasisActive, animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
-import { assignField, mergeFields } from "../src/api/cels/values";
+import { assignField, mergeFields, properties } from "../src/api/cels/values";
 import { solveWidgets } from "../src/api/cels/solve";
 import { defaultCircle, defaultText, defaultType } from "../src/api/style";
 import { limits, unset } from "../src/api/cels/handles";
@@ -1011,5 +1011,23 @@ test("partial fades inherit authored opacity and hold it through the next move",
       expect(item.show).toBe(true);
       expect(item.opacity).toBeCloseTo(show ? .2 : .6);
     }
+  }
+});
+
+test("a sampled reveal follows the next move without becoming an authored property", () => {
+  for (const effect of ["wipeRight", "blindsVertical", "wheel4", "diamondIn", "zoomFade"]) {
+    const animation = structuredClone(emptyAnimation);
+    const deck = { ...document(), animation };
+    deck.objects.a.show = false;
+    insertCel(animation, "s", 0).changes.a = { show: true, appear: effect,
+      timing: { ease: "linear", duration: 1, cycles: 1.75, autoReverse: true } };
+    insertCel(animation, "s", 1).changes.a = { x: 240, timing: { ease: "linear", duration: 1 } };
+    insertCel(animation, "s", 2).changes.a = { show: false };
+    for (const [index, progress, x] of [[1,1,20], [2,.5,130], [2,1,240]]) {
+      const item = previewScene(deck, {owner:"s", index}, progress).objects.a;
+      expect(item).toMatchObject({ x, show:true, reveal:{effect, progress:.5, exiting:false} });
+      expect(properties(item)).not.toHaveProperty("reveal");
+    }
+    expect(previewScene(deck, {owner:"s", index:3}).objects.a.reveal).toBeUndefined();
   }
 });

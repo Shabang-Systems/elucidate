@@ -25,6 +25,9 @@ impl Slide {
 impl Object {
     pub(super) fn properties(&self) -> Value {
         let mut value = json!(self);
+        if self.playback.reveal.is_some() {
+            value.as_object_mut().unwrap().remove("reveal");
+        }
         if self.style.is_none() {
             value["style"] = json!(Style::from(&self.content));
         }

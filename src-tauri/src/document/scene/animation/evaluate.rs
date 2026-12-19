@@ -306,6 +306,9 @@ impl Animation {
                             target["rotation"] = angle;
                         }
                         if let Some(fields) = target.as_object_mut() {
+                            if patch.get("show").is_some() {
+                                fields.remove("reveal");
+                            }
                             fields.remove("timing");
                             fields.remove("rotationTiming");
                             fields.remove("emphasisTiming");
@@ -381,17 +384,19 @@ impl Animation {
                                 sample["opacity"] = json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
                             }
                         }
-                        // Partial fades persist as ordinary opacity on later clicks.
+                        // Carry the sampled appearance through subsequent edits to geometry.
                         if let Some(show) = patch["show"].as_bool()
                             && old["show"] != show
                             && patch["unlinked"] != true
                             && patch["timing"]["textSteps"].is_null()
                             && patch["timing"]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.)
-                            && patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade") == "fade"
                         {
+                            let effect = patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade");
                             let visible = (if show { t } else { 1. - t }).clamp(0., 1.);
                             sample["show"] = json!(visible > 0.);
-                            if visible > 0. {
+                            if visible > 0. && visible < 1. && effect != "fade" {
+                                sample["reveal"] = json!({"effect":effect,"progress":visible,"exiting":!show});
+                            } else if visible > 0. {
                                 sample["opacity"] = json!(sample["opacity"].as_f64().unwrap_or(1.) * visible);
                             }
                         }

@@ -3,7 +3,7 @@ import { objectEffects } from "./object-effects";
 import { zoomEffects } from "./zoom";
 import type { Change } from "../animation";
 import { groupBounds, type Member } from "../pivot";
-import type { Box, Point } from "../scene";
+import type { Box, Point, Reveal } from "../scene";
 
 export const flightEdges: Readonly<Record<string, Point>> = {
   flyTop: {x:0,y:-1}, flyRight: {x:1,y:0}, flyBottom: {x:0,y:1}, flyLeft: {x:-1,y:0},
@@ -25,13 +25,16 @@ export function revealMask(effect?: string) {
   if (effect.startsWith("wipe")) return "wipe";
 }
 
-export type FlightLayer = Member & { id: string; groups?: string[] };
+export type FlightLayer = Member & { id: string; groups?: string[]; reveal?: Reveal };
 
 // Members can share an emphasis while moving independently, or travel
 // together with different paint. Match each effect on its own clock.
-export function effectGroups(items: FlightLayer[], changes: Record<string, Change>, track: "flight" | "emphasis") {
+export function effectGroups(items: FlightLayer[], changes: Record<string, Change>, track: "flight" | "emphasis" | "held") {
   const targets = new Map<string, Box & { id: string }>();
   const signatures = new Map<string, unknown>();
+  if (track === "held") {
+    for (const item of items) if (item.reveal) signatures.set(item.id, item.reveal);
+  }
   for (const [id, patch] of Object.entries(changes)) {
     if (patch.unlinked) continue;
     const { hue, temporaryOpacity, blinks, ...clock } = patch.timing ?? {};

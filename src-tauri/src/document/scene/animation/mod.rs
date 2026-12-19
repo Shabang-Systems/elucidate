@@ -178,6 +178,8 @@ pub(crate) struct Handle {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Playback {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reveal: Option<Reveal>,
     pub rotation: f64,
     pub opacity: f64,
     pub show: bool,
@@ -189,9 +191,18 @@ pub(super) struct Playback {
     pub frame_offset: Option<[f64; 2]>,
 }
 
+// Derived from the visibility track. Never written as a layout property.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(super) struct Reveal {
+    pub effect: String,
+    pub progress: f64,
+    pub exiting: bool,
+}
+
 impl Default for Playback {
     fn default() -> Self {
         Self {
+            reveal: None,
             rotation: 0.,
             opacity: 1.,
             show: true,

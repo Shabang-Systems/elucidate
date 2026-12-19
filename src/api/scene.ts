@@ -29,6 +29,9 @@ export type MathArtwork = Box & { src: string; stamp: number; ink?: ImageCrop };
 export type ImageTile = Box & { enabled: boolean; flipX: boolean; flipY: boolean };
 export type ImageCrop = [left: number, top: number, right: number, bottom: number];
 export type Content = {kind:"image";src:string;crop?:ImageCrop;pathCrop?:boolean;shear?:number;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+// Evaluated appearance only. Authored effects live on the visibility track.
+export type Reveal = { effect: string; progress: number; exiting: boolean };
+
 export type Scene = {
   library?: Library;
   animation?: Animation;
@@ -36,7 +39,7 @@ export type Scene = {
   slides: Record<string, Box & { notes?: string; name: string | null; opacity?: number; gradient?: Gradient; background?: string | null; children: string[] }>;
   order: string[];
   // parent indexes the slide for snapping. frame is the immediate flex container.
-  objects: Record<string, Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
+  objects: Record<string, Box & Pose & { reveal?: Reveal; pdf?: string; pdfIndex?: number; pdfPage?: number; parent: string | null; frame?: string; groups?: string[]; sizing?: Sizing; content: Content; style?: ObjectStyle }>;
   objectOrder: string[];
 };
 

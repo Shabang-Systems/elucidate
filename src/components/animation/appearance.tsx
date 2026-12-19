@@ -75,7 +75,9 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
     // The soft edge travels fully outside the object at either endpoint.
     const vertical = effect === "wipeTop" || effect === "wipeBottom";
     const reverse = effect === "wipeBottom" || effect === "wipeRight";
-    const feather = .14, edge = (1 + feather) * t;
+    // Equivalent repeat clocks can differ by a few ulps. Keep the gradient
+    // coordinates stable when the same instant is reached on different passes.
+    const feather = .14, edge = (1 + feather) * (Math.round(t * 1e12) / 1e12);
     const start = reverse ? 1 - edge + feather : edge - feather;
     const end = reverse ? 1 - edge : edge;
     children = <>

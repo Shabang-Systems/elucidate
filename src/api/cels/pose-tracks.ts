@@ -2,7 +2,7 @@ import { interpolateRunMetrics } from "./run-metrics";
 import { steppedRuns } from "./text-steps";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
-import { activeOpacity, intervalSteps, linkProgress, linkTiming, partialFade, playbackDuration } from "./timing";
+import { activeOpacity, intervalSteps, linkProgress, linkTiming, partialAppearance, playbackDuration } from "./timing";
 import { groupCenters } from "./group-motion";
 import { motionOffset, motionProgress } from "./motion";
 import { interpolateLine } from "./line";
@@ -67,7 +67,7 @@ export function poseTracks(base: Scene, cursor: Cursor, positions: Record<string
         const delta = changedFields(properties(initial), properties(value));
         if (delta.x !== undefined) delta.x = parent.x + value.x - initial.x;
         if (delta.y !== undefined) delta.y = parent.y + value.y - initial.y;
-        pose.objects[id] = { ...parent, ...mergeFields(parent, delta) };
+        pose.objects[id] = { ...parent, ...mergeFields(parent, delta), ...(value.reveal && { reveal: value.reveal }) };
       }
     }
     // Frame slots are in slide coordinates. Carry a moved container's displacement
@@ -158,10 +158,15 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
             ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
       if (alpha !== undefined) item.opacity = (start.opacity ?? 1) * alpha;
-      if (partialFade(t.changes[id], initial.show)) {
+      if (change.show !== undefined && item.reveal) delete item.reveal;
+      const appearance = partialAppearance(t.changes[id], initial.show);
+      if (appearance) {
         const visible = Math.max(0, Math.min(1, change.show ? p : 1 - p));
         item.show = visible > 0;
-        if (item.show) item.opacity = (item.opacity ?? 1) * visible;
+        if (item.show && visible < 1) {
+          if (appearance === "fade") item.opacity = (item.opacity ?? 1) * visible;
+          else item.reveal = { effect: appearance, progress: visible, exiting: !change.show };
+        }
       }
       if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
         const end = { ...start, ...mergeFields(properties(start), change) };

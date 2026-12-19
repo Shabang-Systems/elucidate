@@ -1560,3 +1560,31 @@ fn partial_fades_hold_opacity_through_the_next_click() {
         assert_eq!(pose.objects["b"].playback.opacity, 0.25);
     }
 }
+
+#[test]
+fn partial_wipe_follows_geometry_until_visibility_is_changed() {
+    let (mut scene, [first, second, third]) = demo();
+    scene.animation.transitions.entry(first).or_default().changes.insert(
+        "a".into(),
+        json!({"show":false,"disappear":"wipeRight","timing":{"ease":"linear","duration":1,"cycles":1.25}}),
+    );
+    scene.animation.transitions.entry(second).or_default().changes.insert(
+        "a".into(), json!({"x":240,"timing":{"ease":"linear","duration":1}}),
+    );
+    scene.animation.transitions.entry(third).or_default().changes.insert(
+        "a".into(), json!({"show":true}),
+    );
+    for (index, t, x) in [(1, 1., 100.), (2, 0.5, 170.), (2, 1., 240.)] {
+        let pose = scene.evaluate("s", index, t).unwrap();
+        let item = &pose.objects["a"];
+        assert_eq!(item.local.x, x);
+        assert!(item.playback.show);
+        let mask = item.playback.reveal.as_ref().unwrap();
+        assert_eq!(mask.effect, "wipeRight");
+        assert_eq!(mask.progress, 0.75);
+        assert!(mask.exiting);
+        assert!(item.properties().get("reveal").is_none());
+    }
+    let pose = scene.evaluate("s", 3, 1.).unwrap();
+    assert!(pose.objects["a"].playback.reveal.is_none());
+}

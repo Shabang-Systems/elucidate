@@ -1,10 +1,10 @@
 import { Shadow } from "./shadow";
-import { revealMask } from "../api/cels/flight";
+import { effectGroups, revealMask } from "../api/cels/flight";
 import { Appearance } from "./animation/appearance";
 import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
 import { collectReveal, type RevealRun } from "./animation/reveal-runs";
-import { activeOpacity, partialFade } from "../api/cels/timing";
+import { activeOpacity, partialAppearance } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { isolationRuns } from "../api/media/pdf-mask-layout";
@@ -16,10 +16,10 @@ import type { ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
 import { memo, useCallback, useId, useState, type CSSProperties } from "react";
 import { useAppSelector } from "../api/store";
-import type { Box, Content } from "../api/scene";
+import type { Box, Content, Reveal } from "../api/scene";
 import SlideLabel from "./slide-label";
 
-export type Item = Box & Pose & { pdf?: string; pdfIndex?: number; pdfPage?: number; groups?: string[]; style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; gradient?: ObjectStyle["gradient"]; background?: string | null; name?: string | null };
+export type Item = Box & Pose & { reveal?: Reveal; pdf?: string; pdfIndex?: number; pdfPage?: number; groups?: string[]; style?: ObjectStyle; id: string; kind: "slide" | "object"; content?: Content; parent?: string | null; frame?: string; gradient?: ObjectStyle["gradient"]; background?: string | null; name?: string | null };
 export type SceneTransition = {
   before: Item[];
   after: Item[];
@@ -117,6 +117,10 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
   // Keep nonadjacent runs separate so unrelated layers retain their z-order.
   const composites: { group: string; start: number; end: number; opacity: number }[] = [];
   const reveals: RevealRun[] = [];
+  const heldFrames = new Map<string, Item>();
+  const heldGroups = items.some(item => item.reveal && item.groups?.length)
+    ? effectGroups(items, {}, "held") : undefined;
+  const pages = new Map<string, Item>();
   const layer = items.map((item, index) => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
@@ -135,11 +139,18 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       const frameId = transition?.frameVisibility?.get(id);
       const frame = frameId && byFrame.get(frameId);
       const frameExits = frame && before.get(frame.id)?.show !== false;
-      // A fractional fade already contributes opacity to the sampled object
-      // and its descendants. Applying the reveal again would square it.
-      const fadeId = frameId ?? id;
-      const sampledFade = transition && !morphs.has(id) && partialFade(transition.changes[fadeId], before.get(fadeId)?.show);
-      const frameEffect = !sampledFade && frame && transition && frameExits !== transition.changes[frame.id].show &&
+      // A fractional appearance is already sampled. Apply its mask once,
+      // even when a frame or group owns the reveal for several layers.
+      const owner = frameId ?? id;
+      const sampled = transition && !morphs.has(id) && partialAppearance(transition.changes[owner], before.get(owner)?.show);
+      const heldFrame = item.content?.kind === "frame" && item.reveal ? item : item.frame ? heldFrames.get(item.frame) : undefined;
+      if (heldFrame && item.content?.kind === "frame") heldFrames.set(id, heldFrame);
+      const held = heldFrame?.reveal ?? item.reveal;
+      const heldBox = heldFrame ?? heldGroups?.get(id);
+      const page = after.get(item.parent ?? "") ?? pages.get(item.parent ?? "");
+      const heldMask = held && heldBox && (heldFrame || revealMask(held.effect)) &&
+        collectReveal(reveals, index, heldBox, id, held, held.exiting, page);
+      const frameEffect = !sampled && frame && transition && frameExits !== transition.changes[frame.id].show &&
         collectReveal(reveals, index, frame, frame.id, transition, !!frameExits, after.get(item.parent ?? ""));
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
@@ -153,16 +164,16 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
         if (to.show === false) to = { ...to, show };
         if (item.show === false) item = { ...item, show };
       }
-      const fade = !sampledFade && transition && from && to && fadePose(from, to, transition, morph);
+      const fade = !sampled && transition && from && to && fadePose(from, to, transition, morph);
       if (fade) item = fade;
       const group = transition?.emphasisGroups?.get(id)?.id;
       const timing = transition?.timings?.get(id);
-      const bounds = transition?.flights?.get(id);
-      const change = bounds && transition?.changes[id];
+      const bounds = heldBox ?? transition?.flights?.get(id);
+      const change = !sampled && bounds ? transition?.changes[id] : undefined;
       const exiting = from?.show !== false;
       const effect = exiting ? change?.disappear : change?.appear;
       const target = timing?.autoReverse ? change?.show ?? to?.show : to?.show;
-      let groupMasked = !!frameEffect;
+      let groupMasked = !!frameEffect || !!heldMask;
       if (!frameEffect && bounds && transition && from && to && !morph && effect && revealMask(effect) && exiting === (target === false)) {
         groupMasked = collectReveal(reveals, index, bounds, id, transition, exiting);
       }
@@ -178,8 +189,8 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       }
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
       const artId = prefix+"-art-"+id;
-      const pose = { item, flightBox: bounds, groupMasked, page: after.get(item.parent ?? ""), from, to,
-        zoom: zoom && item.content?.kind !== "path" ? 1 : zoom, morph, transition: fade || sampledFade ? undefined : transition };
+      const pose = { item, flightBox: bounds, groupMasked, page, from, to,
+        zoom: zoom && item.content?.kind !== "path" ? 1 : zoom, morph, transition: fade || sampled ? undefined : transition };
       const filter = style?.effect === "blur" ? `blur(${style.blur ?? 12}px)` : undefined;
       const glass = style?.effect === "glass" && item.show !== false;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.
@@ -199,6 +210,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       </g>);
     }
 
+    pages.set(id, item);
     const box = { x, y, width, height };
     const draft = !ghost ? preview?.[id] : undefined;
     const fill = draft?.fill ?? item.background ?? undefined;

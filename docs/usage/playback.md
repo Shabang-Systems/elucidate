@@ -59,7 +59,7 @@ Additional controls depend on what changes in the link.
 | Color space | RGB or Oklab for a changing fill, background or stroke. Choose RGB to blend between inline text colors. |
 | Format | Apply a text entrance, exit or inline formatting change together, by word or by character. For a staggered change, **Interval** sets the gap between starts as a percentage of the link duration. **Reverse order** starts with the last unit. |
 | Offset | Start time within the interval when it contains offset tracks |
-| Cycles | Total passes within the track’s duration, including the first. Enter **1.5** to play once and stop halfway through the next pass. A linear fade from hidden to fully visible then stays at 50% opacity through the next move. |
+| Cycles | Total passes within the track’s duration, including the first. Enter **1.5** to play once and stop halfway through the next pass. A linear fade from hidden to fully visible then stays at 50% opacity through the next move. A wipe stops with half the object revealed. |
 | Auto-reverse | Return to the initial value in each complete cycle. A reversing entrance ends hidden and a reversing exit ends visible. |
 | Smooth start · Smooth end | Fractions of the duration allocated to acceleration and deceleration. Their sum cannot exceed 100% |
 

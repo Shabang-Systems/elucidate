@@ -53,7 +53,8 @@ export function animationStyle(saved: ObjectStyle, content?: Content) {
 export function properties(item: Scene["objects"][string]) {
   const content = item.content.kind === "circle" ? { arc: fullCircle, ...item.content } : item.content;
   const style = animationStyle(savedStyle(item), content);
-  return { ...item, content, style, opacity: item.opacity ?? 1, rotation: item.rotation ?? 0, show: item.show ?? true };
+  const { reveal: _reveal, ...authored } = item;
+  return { ...authored, content, style, opacity: item.opacity ?? 1, rotation: item.rotation ?? 0, show: item.show ?? true };
 }
 
 // Resolve tracking when a pin reads it. Materializing it in every pose would
