@@ -100,7 +100,8 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         advance -= (glyph * state.size) / 1000;
       } else {
         // Multi-character glyphs cannot be indexed by character after an edit.
-        if (glyph.unicode.length !== 1) positions = undefined;
+        const single = /^.$/u.test(glyph.unicode);
+        if (!single) positions = undefined;
         positions?.push(advance / state.size);
         const start = paths.length;
         // Vertical metrics give a signed Y advance and the displacement
@@ -125,7 +126,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
           if (accent) outline(accent.fontChar, gx + accent.offset.x, gy + accent.offset.y);
         }
         text += glyph.unicode.replace(/[\x00-\x1f\x7f-\x9f]/g, "\ufffd");
-        if (glyph.unicode === " " || glyph.unicode === "\u00a0" || (glyph.unicode.length === 1 && !glyph.accent && paths.length === start + 1)) {
+        if (glyph.unicode === " " || glyph.unicode === "\u00a0" || (single && !glyph.accent && paths.length === start + 1)) {
           alphabet.set(glyph.unicode, { width, origin, d: paths[start]?.d ?? "" });
         }
         advance += width * state.size + state.spacing + (glyph.isSpace ? state.word : 0);

@@ -14,7 +14,7 @@ The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-inde
 
 Font changes in a PDF graphics state apply to the enclosed text. Restoring the previous graphics state restores its font and size, even after you edit other objects on the page.
 
-When you edit a single line of basic Latin text, Elucidate keeps the PDF’s custom spacing in unchanged portions of the label. Replacing a digit with another of the same width keeps the following characters in place. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
+When you edit a single line, Elucidate can reuse the original outlines and spacing for Latin, Greek, Cyrillic and Han characters and mathematical symbols. Each character must have its own available glyph. For example, changing **Café Ω12** to **Café Ω21** preserves the gap before the digits. Replacing a digit with another of the same width keeps the following characters in place. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
 
 Text with PDF glyph outlines can keep a linear or radial gradient across the whole label. The gradient follows the label when you move or rotate it. A longer replacement can stretch the gradient to cover new letters. Choosing a different text colour replaces the gradient with solid ink. While typing or when the PDF lacks outlines for an edit, the text uses a single colour.
 

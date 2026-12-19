@@ -44,22 +44,26 @@ export function glyphPosition(advance: number, origin?: Point) {
 // edits. Shaping, multiline layout and missing glyphs stay with the browser.
 export function displayGlyphs(run: GlyphRun, text: string) {
   if (text === run.text) return run.paths.length ? run : undefined;
-  const { alphabet, positions, text: original } = run;
+  const { alphabet, positions, text: source } = run;
   if (!alphabet || !text) return;
-  if (run.vertical ? /[\p{C}\p{M}\p{Zl}\p{Zp}]/u.test(text) : /[^ -~\u00a0]/.test(text)) return;
+  if (/[\p{C}\p{M}\p{Zl}\p{Zp}]/u.test(text)) return;
+  if (!run.vertical && /[^ -~\u00a0\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Sm}\u{1D400}-\u{1D7FF}]/u.test(text)) return;
 
   // Keep the PDF's spacing in unchanged regions. Insertions use the
   // font's own advances and shift the remaining text as a unit.
-  let prefix = 0, tail = text.length;
-  const delta = original.length - text.length;
+  // The importer records one origin per Unicode scalar, including symbols
+  // represented by a surrogate pair in a JavaScript string.
+  const original = Array.from(source), edited = Array.from(text);
+  let prefix = 0, tail = edited.length;
+  const delta = original.length - edited.length;
   if (positions && delta) {
-    while (prefix < text.length && text[prefix] === original[prefix]) prefix++;
-    while (tail > prefix && tail + delta > prefix && text[tail - 1] === original[tail + delta - 1]) tail--;
+    while (prefix < edited.length && edited[prefix] === original[prefix]) prefix++;
+    while (tail > prefix && tail + delta > prefix && edited[tail - 1] === original[tail + delta - 1]) tail--;
   }
   const paths: GlyphPath[] = [];
   let advance = positions?.[0] ?? 0;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
+  for (let i = 0; i < edited.length; i++) {
+    const char = edited[i];
     const index = !delta || i < prefix ? i : i >= tail ? i + delta : -1;
     const glyph = alphabet.get(char) ?? (char === " " ? alphabet.get("\u00a0") : undefined);
     if (glyph?.d) paths.push({ d: glyph.d, ...glyphPosition(advance, glyph.origin) });

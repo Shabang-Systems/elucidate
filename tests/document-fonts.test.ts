@@ -93,3 +93,13 @@ test("edits to a vertical PDF column keep glyph origins and adjusted advances", 
   expect(displayGlyphs(source, "日火")).toBeUndefined();
   expect(displayGlyphs(source, "日\n月")).toBeUndefined();
 });
+
+test("edited PDF labels count supplementary symbols once when preserving glyph positions", () => {
+  const alphabet = new Map(Array.from("éΩ𝑥12", d => [d, { d, width: .5 }] as const));
+  const source = { ...run, text: "éΩ𝑥12", alphabet, positions: [0, .625, 1, 2, 2.375, 3] };
+  expect(displayGlyphs(source, "éΩ𝑥21")?.paths.map(p => p.x)).toEqual([0, .625, 1, 2, 2.375]);
+  expect(displayGlyphs(source, "éΩ𝑥𝑥12")?.paths.map(p => p.x)).toEqual([0, .625, 1, 2, 2.5, 2.875]);
+  expect(displayGlyphs(source, "éΩ12")?.paths.map(p => p.x)).toEqual([0, .625, 1, 1.375]);
+  alphabet.set("\u0301", { d: "accent", width: .5 });
+  expect(displayGlyphs(source, "Ω\u0301")).toBeUndefined();
+});
