@@ -115,7 +115,7 @@ At a slide with several exits, **Tab** cycles the next destination in outline or
 
 Press **Cmd+Enter** on macOS, **Ctrl+Enter** on Windows or **F5** to preview the slide with the largest visible area. Press the same shortcut again to save any pending presenter notes and return to the editor. When no slide is visible, preview starts at the start marker. In Animate, preview opens the active slide.
 
-Practice, HTML playback and recordings show translucent slide backgrounds over white. Artwork outside the slide is clipped. In fullscreen playback and recordings, any extra space around the slide stays black.
+Practice, HTML playback and recordings show translucent slide backgrounds over white. Artwork outside the slide is clipped. During whole-slide effects such as Fade and Push, the outgoing slide fits inside the new slide without stretching. In fullscreen playback and recordings, any extra space around the slide stays black.
 
 The list on the left starts at Start and groups slides by distance from it. Ties follow outline order. Click a thumbnail to jump to its first pose and pause automatic playback. **Previous** takes you back to the cue you left. Use the top-left button to hide or reopen the list.
 

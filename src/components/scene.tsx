@@ -57,15 +57,17 @@ export type Translation = CSSProperties & { "--drag-x": string; "--drag-y": stri
 
 export default memo(function Scene({ items, copying, movingIds, ...props }: SceneProps) {
   const fade = props.transition;
-  if (fade?.page) return <PageTurn box={fade.after[0]} effect={fade.page}
-    before={<SceneLayer items={fade.before} zoom={props.zoom} ghost />}
-    after={<SceneLayer items={fade.after} zoom={props.zoom} ghost />} />;
-  if (fade?.dissolve !== undefined) {
+  if (fade && (fade.page || fade.dissolve !== undefined)) {
+    const target = fade.after[0];
+    const outgoing = <PageLayer items={fade.before} target={target} zoom={props.zoom} />;
+    const incoming = <PageLayer items={fade.after} target={target} zoom={props.zoom} />;
+    if (fade.page) return <PageTurn box={fade.after[0]} effect={fade.page}
+      before={outgoing} after={incoming} />;
+    const dissolve = fade.dissolve ?? 0;
     if (fade.blackout !== undefined) {
-      const page = fade.dissolve ? fade.after : fade.before;
-      const { x, y, width, height } = page[0];
+      const { x, y, width, height } = target;
       return <>
-        <SceneLayer items={page} zoom={props.zoom} ghost />
+        {dissolve ? incoming : outgoing}
         <rect x={x} y={y} width={width} height={height} fill="black" opacity={fade.blackout} />
       </>;
     }
@@ -74,17 +76,17 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
     // Sum weighted, premultiplied pages before compositing onto the stage.
     if ((opacity ?? 1) < 1 || background?.length === 9 || (gradient && gradient.kind !== "none")) {
       return <g style={{ isolation: "isolate" }}>
-        <g opacity={1 - fade.dissolve}><SceneLayer items={fade.before} zoom={props.zoom} ghost /></g>
-        <g opacity={fade.dissolve} style={{ mixBlendMode: "plus-lighter" }}>
-          <SceneLayer items={fade.after} zoom={props.zoom} ghost />
+        <g opacity={1 - dissolve}>{outgoing}</g>
+        <g opacity={dissolve} style={{ mixBlendMode: "plus-lighter" }}>
+          {incoming}
         </g>
       </g>;
     }
     // Composite the two opaque pages once. Fading each object independently
     // leaks the background through coincident shapes and overlapping ink.
     return <>
-      <SceneLayer items={fade.before} zoom={props.zoom} ghost />
-      <g opacity={fade.dissolve}><SceneLayer items={fade.after} zoom={props.zoom} ghost /></g>
+      {outgoing}
+      <g opacity={dissolve}>{incoming}</g>
     </>;
   }
   if (!copying || !movingIds) return <SceneLayer items={items} movingIds={movingIds} {...props} />;
@@ -94,6 +96,26 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
     <SceneLayer items={copies} zoom={props.zoom} movingIds={movingIds} thumbnails={props.thumbnails} snapshots={props.snapshots} />
   </>;
 });
+
+function PageLayer({ items, target, zoom }: { items: Item[]; target: Box; zoom?: number }) {
+  const source = items[0];
+  const layer = <SceneLayer items={items} zoom={zoom} ghost />;
+  if (source.width === target.width && source.height === target.height) return layer;
+
+  // The transition uses destination coordinates. Clip the old page to its
+  // fitted bounds so off-slide artwork cannot spill into the letterbox.
+  const scale = Math.min(target.width / source.width, target.height / source.height);
+  const width = source.width * scale, height = source.height * scale;
+  return <>
+    <rect x={target.x} y={target.y} width={target.width} height={target.height} fill="black" />
+    <svg x={target.x + (target.width - width) / 2} y={target.y + (target.height - height) / 2}
+      width={width} height={height} overflow="hidden"
+      viewBox={`${source.x} ${source.y} ${source.width} ${source.height}`}>
+      <rect x={source.x} y={source.y} width={source.width} height={source.height} fill="white" />
+      {layer}
+    </svg>
+  </>;
+}
 
 function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, interactive, hiddenTargets, movingIds, ghost, transition }: SceneProps) {
   const [covered, cover] = useState(() => new Set<string>());
