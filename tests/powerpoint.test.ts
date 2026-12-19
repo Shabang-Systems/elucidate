@@ -2847,25 +2847,25 @@ test("font color builds follow paragraph breaks and animate the ink of styled wo
   expect(label.style.typography.runs).toEqual([mark]);
 });
 
-test("SVG pictures preserve inherited fills and cubic handles and reject partial conversions", () => {
+test("SVG pictures preserve inherited fills and cubic handles and reject partial conversions", async () => {
   const box = { x: 10, y: 30, width: 200, height: 200 };
   const identity = { transformPoint: (point: DOMPointInit) => point } as DOMMatrix;
   const layers: Artwork[] = [];
   const paths = node("g", { fill: "#345" },
     node("path", { d: "M0 0 H1 V1 H0 Z" }),
     node("path", { fill: "#B9314F", d: "M0 0 C.25 0 .75 0 1 1 H0 Z" }));
-  expect(svgPaths(node("svg", {}, paths), box, identity, layers)).toBe(true);
+  expect(await svgPaths(node("svg", {}, paths), box, identity, layers)).toBe(true);
   expect(layers.map(layer => layer.style?.fill)).toEqual(["#334455", "#B9314F"]);
   expect(layers[1].content).toMatchObject({ kind: "path", closed: true });
   if (layers[1].content.kind === "path") {
     expect(layers[1].content.nodes[0].handle).toEqual({ x: .25, y: 0 });
   }
   for (const extra of [node("defs"), node("image"), node("path", { style: "fill:red" })]) {
-    expect(svgPaths(node("svg", {}, paths, extra), box, identity, [])).toBe(false);
+    expect(await svgPaths(node("svg", {}, paths, extra), box, identity, [])).toBe(false);
   }
 });
 
-test("SVG primitives share the picture coordinate system and clamp rounded corners", () => {
+test("SVG primitives share the picture coordinate system and clamp rounded corners", async () => {
   const box = { x: 20, y: 30, width: 500, height: 500 };
   const scale = { transformPoint: ({x, y}: DOMPoint) => ({x: x / 100, y: y / 100}) } as DOMMatrix;
   const layers: Artwork[] = [];
@@ -2876,7 +2876,7 @@ test("SVG primitives share the picture coordinate system and clamp rounded corne
     node("rect", { width: "100", height: "100" }),
     node("polygon", { points: "10,20 40,50 50,10" }),
     node("polyline", { points: "10 20 40 50 50 10" }));
-  expect(svgPaths(shapes, box, scale, layers)).toBe(true);
+  expect(await svgPaths(shapes, box, scale, layers)).toBe(true);
   expect(layers).toHaveLength(6);
   for (const layer of layers) expect(layer).toMatchObject(box);
   expect(layers[0].content).toEqual(layers[1].content);
@@ -2884,7 +2884,29 @@ test("SVG primitives share the picture coordinate system and clamp rounded corne
   const circle = layers[2].content;
   if (circle.kind !== "path") throw new Error("Expected an editable circle");
   expect(circle.nodes.map(k => [k.x,k.y])).toEqual([[.5,.2],[.8,.5],[.5,.8],[.2,.5]]);
-  expect(svgPaths(node("circle", {r:"30%"}), box, scale, [])).toBe(false);
-  expect(svgPaths(node("rect", {width:"1",height:"2",rx:"-1"}), box, scale, [])).toBe(false);
-  expect(svgPaths(node("polygon", {points:"0 0 1 2 3"}), box, scale, [])).toBe(false);
+  expect(await svgPaths(node("circle", {r:"30%"}), box, scale, [])).toBe(false);
+  expect(await svgPaths(node("rect", {width:"1",height:"2",rx:"-1"}), box, scale, [])).toBe(false);
+  expect(await svgPaths(node("polygon", {points:"0 0 1 2 3"}), box, scale, [])).toBe(false);
+});
+
+test("SVG strokes keep open endpoints and separate the fill of an open cubic", async () => {
+  const box = { x: 20, y: 30, width: 200, height: 200 };
+  const matrix = { a: .01, b: 0, c: 0, d: .01, transformPoint: ({x, y}: DOMPoint) => ({x: x / 100, y: y / 100}) } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const group = node("g", { stroke: "#345", "stroke-width": "2px" },
+    node("line", { x1:"10", x2:"90", y1:"20", y2:"50" }),
+    node("path", { d: "M10 50 C20 10 80 10 90 50", fill: "#fff", "stroke-linecap": "round" }));
+  expect(await svgPaths(group, box, matrix, layers)).toBe(true);
+  expect(layers).toHaveLength(3);
+  expect(layers[0].style).toMatchObject({ stroke:"#334455", strokeWidth:4, startCap:"flat", endCap:"flat" });
+  expect(layers[0].content).toMatchObject({ closed:false, nodes:[{x:.1,y:.2},{x:.9,y:.5}] });
+  expect(layers[1].style).toMatchObject({ fill:"#FFFFFF", strokeWidth:0 });
+  expect(layers[1].content).toMatchObject({ closed:true });
+  expect(layers[2].style).toMatchObject({ fill:"#00000000", strokeWidth:4, endCap:"round" });
+  expect(layers[2].content).toMatchObject({ closed:false });
+  const ring = node("circle", { cx:"50", cy:"50", r:"20", fill:"none", stroke:"#345" });
+  expect(await svgPaths(ring, box, matrix, layers)).toBe(true);
+  expect(layers[3].style?.startCap).toBeUndefined();
+  expect(layers[3].style?.endCap).toBeUndefined();
+  expect(await svgPaths(node("line", { stroke:"#345", "stroke-width":"5%" }), box, matrix, [])).toBe(false);
 });

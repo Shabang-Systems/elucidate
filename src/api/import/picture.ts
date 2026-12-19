@@ -101,7 +101,7 @@ export class Pictures {
       if (aspect !== "none" && (Math.abs(box.width * h / (box.height * w) - 1) > .001)) return;
       const matrix = new DOMMatrix().scale(1 / w, 1 / h).translate(-x, -y);
       const layers: Artwork[] = [];
-      if (svgPaths(root, box, matrix, layers) && layers.length) return layers;
+      if (await svgPaths(root, box, matrix, layers) && layers.length) return layers;
     } catch {
       // A damaged optional vector part can still have a usable preview.
     }

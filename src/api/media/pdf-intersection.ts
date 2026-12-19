@@ -10,7 +10,7 @@ function shape(contours: Knot[][] | string, evenOdd: boolean) {
 
 // Operate on the complete fill so holes and disconnected islands survive.
 // Copy only geometry back to the scene. Paper handles are relative vectors.
-export function intersectFill(contours: Knot[][] | string, evenOdd: boolean, masks: PdfClip[]) {
+export function intersectFill(contours: Knot[][] | string, evenOdd: boolean, masks: PdfClip[], closed = true) {
   let result = shape(contours, evenOdd);
   for (const mask of masks) {
     const clip = "points" in mask ? shape([mask.points], false) : shape(mask.contours, mask.evenOdd);
@@ -30,7 +30,7 @@ export function intersectFill(contours: Knot[][] | string, evenOdd: boolean, mas
     }
     // A closed pen path needs three anchors. Preserve the returning tangent
     // of a two-segment lens on an explicit final point.
-    if (path.segments.length === 2) {
+    if (closed && path.segments.length === 2) {
       const first = nodes[start];
       nodes.push({ x: first.x, y: first.y, incoming: first.incoming });
       first.straight = true;

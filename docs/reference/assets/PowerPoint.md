@@ -12,7 +12,9 @@ Import into an existing deck keeps its pinned markers. If every source slide is 
 
 A rectangular SVG picture with a matching view box and solid hexadecimal fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
-For SVGs with gradients, text, clipping, strokes or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+Solid lines and curves with a uniform width and round joins can retain their stroke controls. Flat and round ends remain editable on open paths. A filled open curve has separate fill and stroke paths so the closing edge stays invisible. Square ends, sharp joins and uneven scaling can produce editable outlines instead. Select the outline to change its fill or reshape its anchors.
+
+For SVGs with gradients, text, clipping, dashed strokes or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

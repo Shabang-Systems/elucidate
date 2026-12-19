@@ -10,7 +10,7 @@ function matrix(t: DOMMatrix) {
 
 // PDF strokes expand in user space. Clipping the centerline instead would
 // add caps at cuts and miss partial strokes whose center lies outside.
-export async function strokeOutline(data: string, state: Graphics, kit?: PathKit) {
+export async function strokeOutline(data: string, state: Pick<Graphics, "transform" | "width" | "cap" | "join" | "miter" | "dash" | "clips">, kit?: PathKit) {
   const t = state.transform;
   const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
   if (!scale) return [];
