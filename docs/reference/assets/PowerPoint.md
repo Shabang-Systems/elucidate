@@ -88,7 +88,9 @@ Automatic spacing, legend placement, curve smoothing, marker shapes and number f
 
 When the presentation includes a saved drawing of a diagram, import uses its shapes, pictures and text as an editable group. Each label can have its own position and rotation. A build aimed at the whole diagram applies to the group’s members. A build that identifies a saved shape or its associated data point can target just those layers.
 
-Editing the group does not run a SmartArt layout algorithm. If a file contains only the diagram model or an empty saved drawing, the diagram can be missing. Check these slides in Practice before exporting.
+If the saved drawing is empty or absent, Elucidate uses the diagram’s connections to order the items and reconstructs an editable group. It recognizes chevrons, cycles, picture strips, accent processes and organization charts. Other layouts use a row or hierarchy. Check spacing, label alignment and connectors in Practice. These reconstructed layouts are approximate.
+
+After import, edit the individual shapes and labels like any other group. Changing a label does not rearrange the diagram.
 
 ## Theme colors
 

@@ -1,3 +1,4 @@
+import { diagramTree } from "./diagram";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import { chartWithWorkbook } from "./chart-workbook";
 import { child, first, relationship, Parts } from "./xml";
@@ -34,14 +35,22 @@ export async function readGraphics(source: Element, links: Map<string,string>, p
       graphics.set(frame, {chart:root,split:split.has(first(frame,"cNvPr")?.getAttribute("id") ?? "")});
       continue;
     }
-    const path = links.get(relationship(first(frame, "relIds"), "dm") ?? "");
+    const refs = first(frame, "relIds");
+    const path = links.get(relationship(refs, "dm") ?? "");
     if (!path) continue;
     const model = await parts.xml(path);
     const drawing = links.get(first(model, "dataModelExt")?.getAttribute("relId") ?? "");
-    if (!drawing) continue;
-    const original = first(await parts.xml(drawing), "spTree");
-    if (!original) continue;
-    const tree = original.cloneNode(true) as Element;
+    const original = drawing ? first(await parts.xml(drawing), "spTree") : undefined;
+    const cached = original && Array.from(original.children).some(c => ["sp","pic","grpSp","cxnSp"].includes(c.localName));
+    const extent = child(child(frame, "xfrm"), "ext");
+    let tree: Element;
+    if (cached) tree = original.cloneNode(true) as Element;
+    else {
+      if (!extent) continue;
+      const layout = links.get(relationship(refs,"lo") ?? "");
+      const colors = links.get(relationship(refs,"cs") ?? "");
+      tree = diagramTree(model,extent,layout ? await parts.xml(layout) : undefined,colors ? await parts.xml(colors) : undefined);
+    }
     // Builds can refer either to a presentation shape or to the logical
     // node that supplies text to several shapes.
     const aliases = new Map<string,string[]>();
@@ -49,13 +58,16 @@ export async function readGraphics(source: Element, links: Map<string,string>, p
       const shape = point.getAttribute("modelId");
       const source = child(point, "prSet")?.getAttribute("presAssocID");
       if (source && shape) {
+        if (!cached) {
+          aliases.set(shape,[source]);
+          continue;
+        }
         const ids = aliases.get(source) ?? [];
         ids.push(shape);
         aliases.set(source, ids);
       }
     }
     const bg = child(model, "bg");
-    const extent = child(child(frame, "xfrm"), "ext");
     if (bg?.children.length && extent) {
       const shape = tree.ownerDocument.createElementNS(tree.namespaceURI, "sp");
       const meta = tree.ownerDocument.createElementNS(tree.namespaceURI, "cNvPr");
@@ -69,7 +81,7 @@ export async function readGraphics(source: Element, links: Map<string,string>, p
       shape.append(props);
       tree.insertBefore(shape, tree.firstElementChild);
     }
-    graphics.set(frame, {tree, aliases, links:await parts.relations(drawing)});
+    graphics.set(frame, {tree, aliases, links:await parts.relations(cached && drawing ? drawing : path)});
   }
   return graphics;
 }

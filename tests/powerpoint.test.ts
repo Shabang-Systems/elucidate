@@ -1,3 +1,5 @@
+import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
+import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
 import { svgText, readSvgRuns } from "../src/api/import/svg-text";
 import { steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
@@ -3642,4 +3644,56 @@ test("SVG lines resolve nested styles, whitespace, and successive baseline shift
     const unsupported = Object.assign(node("text"),{childNodes:[text("A"),span(attrs,text("B"))]});
     expect(readSvgRuns(unsupported,svgDefaults,[],budget)).toBe(false);
   }
+});
+
+test("model-only diagrams use sibling order and keep presentation targets when the cache is empty", async () => {
+  const refs = node("relIds", {"r:dm":"data","r:lo":"layout","r:cs":"colors"});
+  const frame = node("graphicFrame", {}, refs, node("xfrm", {}, node("ext", {cx:"600000",cy:"200000"})));
+  const model = node("dataModel", {}, node("dataModelExt",{relId:"cache"}),
+    node("ptLst", {}, node("pt",{modelId:"b"}), node("pt",{modelId:"a"}),
+      node("pt",{type:"pres",modelId:"shape"},node("prSet",{presAssocID:"a"}))),
+    node("cxnLst", {}, node("cxn",{srcId:"root",destId:"b",srcOrd:"1"}),
+      node("cxn",{srcId:"root",destId:"a",srcOrd:"0"})));
+  const files = new Map([
+    ["data",model],["cache",node("drawing",{},node("spTree",{},node("nvGrpSpPr")))],
+    ["layout",node("layoutDef",{},node("alg",{type:"lin"}),node("shape",{type:"chevron"}))],
+    ["colors",node("colorsDef",{},node("styleLbl",{name:"node1"},
+      node("fillClrLst",{},node("schemeClr",{val:"accent4"}))))],
+  ]);
+  const links = new Map(Array.from(files.keys(),id=>[id,id]));
+  for (const cached of [true,false]) {
+    if (!cached) links.delete("cache");
+    const graphics = await readGraphics(node("spTree",{},frame),links,{
+      xml:async path=>files.get(path)!, relations:async path=>new Map([["part",path]]),
+    });
+    const graphic = graphics.get(frame)!;
+    if (!("tree" in graphic)) throw Error("Expected diagram");
+    expect(graphic.links.get("part")).toBe("data");
+    expect(graphic.aliases.get("shape")).toEqual(["a"]);
+    expect(Array.from(graphic.tree.children,s=>s.getAttribute("modelId"))).toEqual(["a","b"]);
+    expect(graphic.tree.getElementsByTagNameNS("*","prstGeom")[0].getAttribute("prst")).toBe("chevron");
+    expect(graphic.tree.getElementsByTagNameNS("*","schemeClr")[0].getAttribute("val")).toBe("accent4");
+  }
+});
+
+test("cycles fit their frame and hierarchy connectors share one build target", () => {
+  const frame = {x:0,y:0,width:720000,height:540000};
+  for (const n of [2,3,4,5,8]) {
+    const rows = diagramCycle(frame,n);
+    expect(rows.length).toBe(n);
+    for (const {box} of rows) {
+      expect(box.x).toBeGreaterThanOrEqual(-1e-6);
+      expect(box.y).toBeGreaterThanOrEqual(-1e-6);
+      expect(box.x+box.width).toBeLessThanOrEqual(frame.width+1e-6);
+      expect(box.y+box.height).toBeLessThanOrEqual(frame.height+1e-6);
+    }
+  }
+  const model = node("dataModel",{},node("ptLst",{},node("pt",{modelId:"a"}),node("pt",{modelId:"b"})),
+    node("cxnLst",{},node("cxn",{srcId:"a",destId:"b",parTransId:"edge"}),node("cxn",{srcId:"b",destId:"a"})));
+  const tree = node("spTree");
+  hierarchyDiagram(tree,diagramRoots(model),new Map(),frame,.2);
+  expect(Array.from(tree.children,s=>s.getAttribute("modelId"))).toEqual(["edge","edge","a","b"]);
+  const cycle = diagramTree(node("dataModel",{},model.children[0]),node("ext",{cx:"720000",cy:"540000"}),
+    node("layoutDef",{},node("alg",{type:"cycle"})));
+  expect(Array.from(cycle.children,s=>s.getAttribute("modelId"))).toEqual(["a","a-next","b","b-next"]);
 });

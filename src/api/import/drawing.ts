@@ -232,7 +232,9 @@ export class Drawing {
         }
       }
       const target = node.getAttribute("modelId") ?? id;
-      this.targets.set(target, layers);
+      const previous = node.hasAttribute("modelId") && this.targets.get(target);
+      if (previous) previous.push(...layers);
+      else this.targets.set(target, layers);
       if (layers.length > 1) this.targetAngles.set(target, rotation);
       items.push(...layers);
     }

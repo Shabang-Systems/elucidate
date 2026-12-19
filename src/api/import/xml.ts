@@ -3,7 +3,7 @@ import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 export const officeRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 export const timingNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
 
-export function relationship(node: Element | undefined, name: "id" | "embed" | "dm") {
+export function relationship(node: Element | undefined, name: "id" | "embed" | "dm" | "lo" | "cs") {
   return node?.getAttributeNS(officeRelationships, name)
     ?? node?.getAttributeNS("http://purl.oclc.org/ooxml/officeDocument/relationships", name);
 }
