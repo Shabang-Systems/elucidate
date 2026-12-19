@@ -87,6 +87,33 @@ test("one self-crossing PDF contour can leave an even-odd hole without breaking 
   }
 });
 
+test("continuing a closed PDF path starts a fresh contour at the first point", () => {
+  const paths: Parameters<typeof appendPath>[0] = [];
+  const identity = { transformPoint: (point: DOMPointInit) => point } as DOMMatrix;
+  appendPath(paths, identity, [OPS.rectangle, OPS.lineTo], [20, 30, 40, 50, 20, 10]);
+  expect(paths[0]).toMatchObject({ rectangle: "aligned", closed: true });
+  expect(paths[0].nodes).toHaveLength(4);
+  expect(pathData(paths[1].nodes, false)).toBe("M20 30L20 10");
+  appendPath(paths, identity, [OPS.moveTo, OPS.lineTo, OPS.lineTo, OPS.curveTo, OPS.closePath],
+    [0,0, 5,0, 5,5, 4,5, 0,2, 0,0]);
+  appendPath(paths, identity, [OPS.curveTo2], [6, 9, 10, 13]);
+  expect(pathData(paths[2].nodes, true)).toBe("M0 0L5 0L5 5C4 5 0 2 0 0Z");
+  expect(pathData(paths[3].nodes, false)).toBe("M0 0C0 0 6 9 10 13");
+});
+
+test("crossing strokes in one transparent paint share opacity and stay open", async () => {
+  const state = { transform: {a:1,b:0,c:0,d:1}, stroke:"#445566", cap:0,
+    width:4, strokeAlpha:0.5 } as Graphics;
+  const lines = [[{x:0,y:5},{x:10,y:5}], [{x:5,y:0},{x:5,y:10}]];
+  const items: Artwork[] = [];
+  await paintPath(items, lines.map(nodes => ({ nodes, closed:false })), state, OPS.stroke);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({opacity:0.5,style:{strokeWidth:4,stroke:"#445566"}});
+  const { content } = items[0];
+  if (content.kind !== "path") throw new Error("expected an editable stroke");
+  expect(pathData(content.nodes, content.closed, 10, 10)).toBe("M0 5L10 5M5 0L5 10");
+});
+
 test("a closing cubic returns its incoming tangent to the first anchor", () => {
   const paths: Parameters<typeof appendPath>[0] = [];
   const identity = { transformPoint: (point: DOMPointInit) => point } as DOMMatrix;

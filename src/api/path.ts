@@ -150,9 +150,14 @@ function extent(nodes: Knot[], closed: boolean, axis: keyof Point) {
   return { start: min - (size - (max - min)) / 2, size };
 }
 
-export function fitPath(tool: DrawingTool, points: Knot[], closed: boolean): Box & { content: PathContent } {
+export function pathBounds(points: Knot[], closed: boolean): Box {
   const { start: x, size: width } = extent(points, closed, "x");
   const { start: y, size: height } = extent(points, closed, "y");
+  return { x, y, width, height };
+}
+
+export function fitPath(tool: DrawingTool, points: Knot[], closed: boolean): Box & { content: PathContent } {
+  const { x, y, width, height } = pathBounds(points, closed);
   const nodes = points.map(p => ({
     ...p,
     x: (p.x - x) / width, y: (p.y - y) / height,

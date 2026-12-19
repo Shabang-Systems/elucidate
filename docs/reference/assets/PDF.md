@@ -30,6 +30,8 @@ A filled path can have an open border. Elucidate keeps the interior and the open
 
 An even-odd fill can leave a hole where a single line crosses itself. For example, a five-pointed star can have a hollow center. Edit the points of its fill separately from the continuous line around the star.
 
+A line or curve drawn immediately after a closed shape starts at the first point of that shape. The closed outline stays intact. When a PDF paints several translucent strokes together, their crossings keep the same opacity. Edit the contours together as a compound path. Mixed open and closed contours or square caps can require an editable filled outline.
+
 PDF hairlines use a width of one layout unit on import, even when the source stretches a drawing. Once imported, they scale like other strokes.
 
 Open solid lines with uniform width keep their flat, round or square ends. Changing either end updates the preview and the exported PDF, even when the rest of the page stays unchanged. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.

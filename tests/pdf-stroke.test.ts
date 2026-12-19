@@ -14,7 +14,7 @@ const box = [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 20 }, { x: 0, y: 20 }]
 const mask = convexClip(box, true)!;
 const state = {
   transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() { return this; } },
-  width: 4, cap: 0, join: 0, clips: [mask],
+  width: 4, cap: 0, join: 0, miter: 10, clips: [mask],
 } as Graphics;
 
 test("a stroke keeps its centerline only when the whole width clears the clip", async () => {
@@ -68,6 +68,19 @@ test("only open strokes receive editable endpoint caps in a mixed PDF path", asy
   ], { ...state, clips: undefined, cap: 2 }, OPS.stroke);
   expect(items.map(item => item.style?.startCap)).toEqual(["square", undefined, undefined]);
   expect(items.map(item => item.style?.endCap)).toEqual(["square", undefined, undefined]);
+});
+
+test("mixed translucent contours preserve the open end and composite only once", async () => {
+  const items: Parameters<typeof paintPath>[0] = [];
+  await paintPath(items, [
+    { nodes: box, closed: true, rectangle: "aligned" },
+    { nodes: [{x:10,y:-8}, {x:10,y:10}], closed: false },
+  ], { ...state, clips: undefined, stroke: "#445566", strokeAlpha: .5, cap: 2 }, OPS.stroke, kit);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    x:-2, y:-10, width:24, height:32, opacity:.5,
+    style:{fill:"#445566", strokeWidth:0}, content:{kind:"path", closed:true},
+  });
 });
 
 test("unequal PDF axes expand solid strokes before transforming the ink", async () => {

@@ -4,7 +4,7 @@ import { renderTile } from "./pdf-tile";
 import { pdfPaint } from "./pdf-graphics";
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPolygon, convexClip, type PdfClip } from "./pdf-clip";
-import { pathData, fitPath, type Knot } from "../path";
+import { pathData, pathBounds, fitPath, type Knot } from "../path";
 import { defaultPath, strokeJoins } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
@@ -25,7 +25,14 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
     return { x: p.x, y: p.y };
   };
   for (const op of ops) {
-    const path = paths[paths.length - 1];
+    let path = paths[paths.length - 1];
+    // After h or re the current point is the contour's start. Continuing
+    // from it opens a new contour without inheriting the closing tangent.
+    if (path?.closed && op !== OPS.closePath && op !== OPS.moveTo && op !== OPS.rectangle) {
+      const { x, y } = path.nodes[0];
+      path = { nodes: [{ x, y }], closed: false };
+      paths.push(path);
+    }
     if (op === OPS.rectangle) {
       const { x, y } = read(),
         { x: w, y: h } = read();
@@ -72,6 +79,28 @@ export function boundsClip(transform: DOMMatrix, [x, y, right, top]: number[]): 
   return convexClip(bounds[0].nodes, true) ?? { contours: [], evenOdd: false };
 }
 
+// PDF composites all the contours of a stroke in a single pass.
+function needsSharedStroke(state: Graphics, paths: Subpath[]) {
+  if ((state.strokeAlpha ?? 1) === 1 && !state.mask && (state.blend ?? "normal") === "normal") return false;
+  // Independently editable strokes are safe if their painted bounds are
+  // disjoint. Accumulate a conservative envelope in one linear pass.
+  const { a, b, c, d } = state.transform;
+  const width = state.width * Math.sqrt(Math.abs(a*d - b*c)) || 1;
+  const miter = state.join === 0 && paths.some(p => p.nodes.length > 2) ? state.miter : 1;
+  const reach = width * Math.max(state.cap === 2 ? Math.SQRT2 : 1, miter);
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const { nodes, closed } of paths) {
+    const { x, y, width, height } = pathBounds(nodes, closed);
+    if (x < right + reach && y < bottom + reach && x + width > left - reach && y + height > top - reach)
+      return true;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x + width);
+    bottom = Math.max(bottom, y + height);
+  }
+  return false;
+}
+
 export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number, kit?: PathKit) {
   // A fully painted one-pixel stencil fills the transformed image square.
   if (op === OPS.paintSolidColorImageMask) {
@@ -93,7 +122,11 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
     const sign = Math.sign(determinant);
     const stretch = Math.hypot(t.a - sign * t.d, t.b + sign * t.c);
     const fill = op !== OPS.stroke && op !== OPS.closeStroke;
-    const outline = state.strokePattern || (state.fillPattern && fill) ||
+    // A native path has one closure flag. Square end markers apply only
+    // at the outermost endpoints, so expand those caps before compositing.
+    const mixed = paths.length > 1 && paths.some(p =>
+      p.closed !== paths[0].closed || (!p.closed && state.cap === 2)) && needsSharedStroke(state, paths);
+    const outline = mixed || state.strokePattern || (state.fillPattern && fill) ||
       state.dash?.[0].some(length => length > 0) ||
       (state.width > 0 && (stretch > scale * 1e-6 || state.width * scale > 100));
     const radius = (state.width || 1 / scale) * Math.hypot(t.a, t.b, t.c, t.d) / 2;
@@ -157,7 +190,7 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
   }
   // Nonzero fills compute winding across the entire paint operation. Splitting
   // the contours paints over counters in outlined type when a PDF is edited.
-  if (paths.length > 1 && (op === OPS.fill || op === OPS.fillStroke || op === OPS.closeFillStroke)) {
+  if (paths.length > 1 && ((fill && !evenOdd) || (stroke && needsSharedStroke(state, paths)))) {
     const nodes: Knot[] = [];
     for (const part of paths) {
       if (part.nodes.length < 2) continue;
@@ -165,7 +198,7 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
         nodes.push(nodes.length && point === part.nodes[0] ? { ...point, move: true } : point);
       }
     }
-    paths = [{ nodes, closed: true }];
+    paths = [{ nodes, closed: fill || paths[0].closed }];
   }
   for (const { nodes, closed, rectangle } of paths) {
     if (nodes.length < 2) continue;
