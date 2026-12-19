@@ -76,7 +76,7 @@ test("unwired decks play in outline order", () => {
 
 import { defaultText } from "../src/api/style";
 import { fadePose } from "../src/api/cels/fade";
-import { intervalMotion } from "../src/api/cels/timing";
+import { intervalMotion } from "../src/api/cels/interval-motion";
 import { playbackPose } from "../src/player/pose";
 import { emptyAnimation, entrance } from "../src/api/animation";
 import { emptyScene } from "../src/api/scene";

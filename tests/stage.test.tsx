@@ -70,4 +70,16 @@ test("a moving child finishes independently inside one fading frame", async () =
     expect(image).not.toContain("#123456");
     expect(image.split('opacity="' + (entering ? .75 : .25) + '"')).toHaveLength(2);
   }
+
+  // Both endpoints hide the frame. A previous build swapped the visible children.
+  animation.sequences.s.unshift({id:"swap",name:"",automatic:false,delay:0});
+  entrance(animation,"swap").changes = { moving:{show:false}, hidden:{show:true} };
+  step.changes.f.timing!.autoReverse = true;
+  const [reverse] = successors(deck,{owner:"s",index:1});
+  for (const t of [0,.25,.5,.75,1]) {
+    const image = await renderStage(deck,reverse,t);
+    expect(image.includes("#123456")).toBe(t > 0 && t < 1);
+    expect(image).not.toContain("#127654");
+    if (t === .25 || t === .75) expect(image.split('opacity="0.5"')).toHaveLength(2);
+  }
 });

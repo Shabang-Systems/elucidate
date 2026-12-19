@@ -30,6 +30,7 @@ export type SceneTransition = {
   duration: number;
   timings?: Map<string, Timing>;
   frameVisibility?: ReadonlyMap<string, string>;
+  turnVisibility?: ReadonlyMap<string, boolean>;
   emphasisGroups?: Map<string, { id: string }>;
   flights?: Map<string, Box & { id: string }>;
   morphs: Morph[];
@@ -142,7 +143,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       let from = before.get(morph?.from ?? id), to = after.get(id);
       // The frame owns the reveal. Sample each child's own motion and ink underneath.
       if (frameEffect && from && to && !morph) {
-        const show = (frameExits ? from : to).show !== false;
+        const show = transition.turnVisibility?.get(id) ?? ((frameExits ? from : to).show !== false);
         if (!show) return null;
         if (from.show === false) from = { ...from, show };
         if (to.show === false) to = { ...to, show };

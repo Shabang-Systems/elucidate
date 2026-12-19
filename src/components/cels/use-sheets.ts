@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from "../../api/store";
 import { restoreScene } from "../../api/slides";
 import { selectOwner, selectIndex, selectAnimation } from "../../api/cels/studio";
 import { sample } from "../../api/cels/preview";
-import { intervalMotion } from "../../api/cels/timing";
+import { intervalMotion } from "../../api/cels/interval-motion";
 import type { Scene } from "../../api/scene";
 import { slidePose, slideTransition } from "./slide-transition";
 import { sceneItems } from "../../views/Editor/layout";
@@ -90,8 +90,8 @@ export function useSheets() {
     if (link || !sheets || sheets.link || sheets.owner !== owner || sheets.index !== index) return {};
     const before = sheets.before && sceneItems(sheets.before, base);
     const current = sceneItems(sheets.current, base);
-    return { before, current, ...intervalMotion(base, { owner, index }, current) };
-  }, [sheets, owner, index, base, transition, link]);
+    return { before, current, ...intervalMotion(base, { owner, index }, current, positions) };
+  }, [sheets, owner, index, base, transition, link, positions]);
   const pair = useMemo(() => {
     if (!route || !sheets || sheets.link !== link || sheets.owner !== owner) return;
     const from = slidePose(sheets.current, route.from, route.to, base);
@@ -112,7 +112,8 @@ export function useSheets() {
   const pose = sampled?.index === index ? sampled : undefined;
   const motion = sampling && before && current ? {
     before, after: current, progress: pose?.fraction ?? 0, changes: changes ?? {}, morphs: morphs ?? [], timings: stack.timings, flights: stack.flights,
-    frameVisibility: stack.frameVisibility, emphasisGroups: stack.emphasisGroups, duration: stack.duration ?? 0,
+    frameVisibility: stack.frameVisibility, turnVisibility: stack.turnVisibility,
+    emphasisGroups: stack.emphasisGroups, duration: stack.duration ?? 0,
   } : undefined;
   // The destination can arrive before the first fractional IPC reply.
   // Hold the source pose until the renderer has a sample for this interval.

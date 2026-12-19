@@ -12,4 +12,4 @@ Hover over nested artwork. The breadcrumb lists its containers from outermost to
 
 In a bulleted list, use the control beside a bullet to toggle the whole item, including wrapped lines. Click the text itself to toggle the list.
 
-When a frame fades, its contents fade together. A child can finish moving or blinking while the frame continues to fade. Children hidden at both ends stay hidden.
+When a frame fades, its contents fade together. A child can finish moving or blinking while the frame continues to fade. A reversing entrance briefly shows the frame and its contents, then hides them again. Children you hid individually stay hidden.

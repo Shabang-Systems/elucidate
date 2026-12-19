@@ -13,7 +13,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:duration` | Seconds from 0 to 86400. Inherits the transition duration. |
 | `:offset` | Track start offset in seconds from 0 to 86400. Default 0. |
 | `:ramp` | Acceleration and deceleration fractions, both nonnegative with sum at most 1 |
-| `:auto-reverse` | Boolean. Returns to the initial value. |
+| `:auto-reverse` | Boolean. Returns to the initial value. On a frame with `:show t`, the entrance reveals children according to their own visibility at that keyframe, then returns the frame to its starting state. |
 | `:cycles` | Positive integer cycle count |
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
 | `:blinks` | Blink count from 0 to 1000 |

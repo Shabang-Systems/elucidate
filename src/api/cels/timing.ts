@@ -1,5 +1,4 @@
 import { equivalent } from "../equivalent";
-import { effectGroups, type FlightLayer } from "./flight";
 import type { SlideLink, Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
@@ -145,43 +144,4 @@ export function eased(t: Timing | undefined, progress: number) {
     else hi = mid;
   }
   return cubic(y1, y2, (lo + hi) / 2);
-}
-
-export function intervalMotion(base: Scene, cursor: Cursor, items: FlightLayer[]) {
-  const id = base.animation?.sequences[cursor.owner]?.[cursor.index - 1]?.id;
-  const transition = base.animation?.transitions[id ?? cursor.owner];
-  const timings = new Map(items.map(item => [item.id, linkTiming(transition, item.id)]));
-  const changes = { ...transition?.changes };
-  const morphs = [...(transition?.morphs ?? [])];
-  const steps = intervalSteps(base, cursor);
-  const duration = Math.max(0, ...steps.map(playbackDuration));
-  for (const step of steps) {
-    if (step === transition) continue;
-    for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
-      timings.set(id, linkTiming(step, id));
-    }
-    Object.assign(changes, step.changes);
-    morphs.push(...step.morphs);
-  }
-  const frameVisibility = new Map<string, string>();
-  // Frame membership is in parent-first order. Inherit only visibility and
-  // its clock, never the frame's position, paint or unrelated motion.
-  for (const { id } of items) {
-    const frame = base.objects[id]?.frame;
-    if (!frame) continue;
-    const source = frameVisibility.get(frame) ?? frame;
-    const parent = changes[source];
-    if (parent?.show === undefined) continue;
-    frameVisibility.set(source, source);
-    if (changes[id]?.show !== undefined) continue;
-    frameVisibility.set(id, source);
-    if (changes[id]) continue;
-    const { show, appear, disappear, unlinked } = parent;
-    const timing = timings.get(source);
-    if (!timing) continue;
-    changes[id] = { show, appear, disappear, timing, unlinked };
-    timings.set(id, timing);
-  }
-  return { changes, morphs, timings, duration, frameVisibility, flights: effectGroups(items, changes, "flight"),
-    emphasisGroups: effectGroups(items, changes, "emphasis") };
 }

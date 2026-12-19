@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { intervalMotion } from "../api/cels/timing";
+import { intervalMotion } from "../api/cels/interval-motion";
 import { playbackPose } from "./pose";
 import type { Scene as Deck } from "../api/scene";
 import { slideTransition } from "../components/cels/slide-transition";

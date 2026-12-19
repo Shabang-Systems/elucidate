@@ -10,6 +10,18 @@ import { changedFields, mergeFields, properties } from "./values";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
 
+// Playback and temporary reveals need only the active slide. An entered
+// group still needs the displayed pose of its enclosing slide.
+export function slideTracks(deck: Scene, cursor: Cursor, positions?: Record<string, string>) {
+  const { owner } = cursor;
+  if (!deck.slides[owner]) return poseTracks(deck, cursor, positions);
+  const slide = deck.slides[owner];
+  const objectOrder = deck.objectOrder.filter(key => deck.objects[key].parent === owner);
+  const objects = Object.fromEntries(objectOrder.map(id => [id, deck.objects[id]]));
+  const base = { ...deck, order: [owner], slides: { [owner]: slide }, objectOrder, objects };
+  return poseTracks(base, cursor, positions);
+}
+
 // Compile once for playback. An entered group edits the displayed parent pose.
 // Other group tracks contribute local changes on their enclosing slide's clock.
 export function poseTracks(base: Scene, cursor: Cursor, positions: Record<string, string> = {}) {
