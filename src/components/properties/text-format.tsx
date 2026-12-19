@@ -16,6 +16,7 @@ const s = STRINGS.properties;
 const formats = [
   ["bold", Bold, s.faces.bold], ["italic", Italic, s.faces.italic],
   ["underline", Underline, s.underline], ["strikethrough", Strikethrough, s.strikethrough],
+  ["kerning", null, s.kerning],
 ] as const;
 
 type Props = { types: Typography[]; update: (patch: StylePatch) => void };
@@ -33,7 +34,7 @@ export function TextFormatFields({ types, update }: Props) {
 
   const pressed = (format: TextFormat) => editing && inline ? hasFormat(inline, format) :
     types.every(type => hasFormat(type, format));
-  const apply = (command: keyof typeof keys) => {
+  const apply = (command: keyof typeof keys | TextFormat) => {
     if (command === "left" || command === "center" || command === "right") {
       update({ typography: { align: command } });
       return;
@@ -70,10 +71,10 @@ export function TextFormatFields({ types, update }: Props) {
     <div className="flex h-7 gap-0.5 rounded-md bg-control p-0.5">
       {formats.map(([key, Icon, label]) => <div key={key} className="flex flex-1 items-center">
         <button type="button" aria-label={label} disabled={blocked}
-          title={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", shortcutLabel(keys[key]))} aria-pressed={pressed(key)}
+          title={key === "kerning" ? label : STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", shortcutLabel(keys[key]))} aria-pressed={pressed(key)}
           onMouseDown={event => event.preventDefault()} onClick={() => apply(key)}
           className="grid h-full flex-1 cursor-pointer place-items-center rounded hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tray aria-pressed:text-tool-active aria-pressed:shadow-tray">
-          <Icon size={15} />
+          {Icon ? <Icon size={15} /> : <span className="text-xs font-semibold tracking-[-0.1em]">{s.kerningSample}</span>}
         </button>
       </div>)}
     </div>

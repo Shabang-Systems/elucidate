@@ -35,7 +35,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   const sameFont = run && (type.font === run.font || resolved === `pdf:${pdf}#${run.font}`);
   const embedded = sameFont && run.family;
   const glyphs = !editing && sameFont && type.face === run.face &&
-    !type.letterSpacing && !type.runs?.length && !type.underline && !type.strikethrough && type.casing === "normal" &&
+    type.kerning !== false && !type.letterSpacing && !type.runs?.length && !type.underline && !type.strikethrough && type.casing === "normal" &&
     type.align === "left" && type.vertical === "top" && (!type.bullet || type.bullet === "none") ? displayGlyphs(run, visible) : undefined;
   const field = useRef<HTMLDivElement>(null);
   const autoSize = useAppSelector(state => {

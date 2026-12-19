@@ -16,7 +16,7 @@ export function PinMenu({ id }: { id: string }) {
   if (effect === "glass") paths.push("style.depth");
   if (content.kind === "text") {
     paths.push("content.text", "style.background", ...["font", "size", "face", "lineHeight", "letterSpacing", "align", "vertical",
-      "casing", "bullet", "bulletGap", "bulletAlign", "bulletFont", "underline", "strikethrough"].map(k => "style.typography." + k));
+      "casing", "bullet", "bulletGap", "bulletAlign", "bulletFont", "underline", "strikethrough", "kerning"].map(k => "style.typography." + k));
   }
   if (content.kind === "circle") paths.push("content.arc.start", "content.arc.sweep", "content.arc.ratio");
   if (content.kind === "frame") paths.push(...["direction", "justify", "align", "wrap", "clip", "gapX", "gapY", "padding", "radius"]

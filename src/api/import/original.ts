@@ -70,10 +70,10 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     if (!scale) return false;
     const { fill, stroke, strokeWidth, typography: type } = style;
     if (content.kind === "text" && type && saved.typography) {
-      const { font, face, size, casing, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap, bulletFont, bulletAlign } = type;
-      const editable = { ...saved.typography, font, face, size, casing, underline, strikethrough, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap, bulletFont, bulletAlign };
+      const { font, face, size, casing, underline, strikethrough, kerning, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap, bulletFont, bulletAlign } = type;
+      const editable = { ...saved.typography, font, face, size, casing, underline, strikethrough, kerning, runs, align, vertical, lineHeight, letterSpacing, bullet, bulletGap, bulletFont, bulletAlign };
       if (!equivalent({ ...saved, fill, stroke, strokeWidth }, { ...style, typography: saved.typography }) ||
-          !equivalent(editable, { ...type, runs, underline, strikethrough, letterSpacing, bullet, bulletGap, bulletFont, bulletAlign })) return false;
+          !equivalent(editable, { ...type, runs, underline, strikethrough, kerning, letterSpacing, bullet, bulletGap, bulletFont, bulletAlign })) return false;
       change.text = content.text;
       change.lettering = { fill, type, scale, previous: saved.typography };
       if (stroke !== saved.stroke || strokeWidth !== saved.strokeWidth ||

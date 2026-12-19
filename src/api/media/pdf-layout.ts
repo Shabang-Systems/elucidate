@@ -60,7 +60,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
         !near(type.size, Math.max(1, Math.min(1024, original.size * scale))) ||
         type.runs?.length ||
         type.underline ||
-        type.strikethrough ||
+        type.strikethrough || type.kerning === false ||
         type.mirror?.some(Boolean) ||
         type.transpose ||
         type.align !== original.align ||

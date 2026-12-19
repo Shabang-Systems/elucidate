@@ -16,6 +16,7 @@ export function richText(text: string, type: Typography, paint: ObjectStyle, sta
     span.dataset.strokeWidth = String(part.strokeWidth ?? paint.strokeWidth);
     span.style.webkitTextStroke = span.dataset.strokeWidth + "px " + span.dataset.stroke;
     span.style.textTransform = face.casing === "small-caps" || face.casing === "normal" ? "none" : face.casing;
+    span.style.fontKerning = face.kerning === false ? "none" : "normal";
     span.style.fontVariantCaps = face.casing === "small-caps" ? "small-caps" : "normal";
     span.style.fontFamily = face.font;
     span.style.color = span.dataset.fill;
@@ -51,6 +52,7 @@ export function pastedRuns(html: string, text: string, offset: number) {
       ...(stroke && { stroke }), ...(strokeWidth !== undefined && { strokeWidth }),
       casing: style.fontVariantCaps === "small-caps" ? "small-caps" :
         style.textTransform === "uppercase" || style.textTransform === "lowercase" ? style.textTransform : "normal",
+      ...(style.fontKerning && { kerning: style.fontKerning !== "none" }),
       bold: style.fontWeight === "bold" || Number(style.fontWeight) >= 600,
       italic: style.fontStyle === "italic", underline: style.textDecorationLine.includes("underline"),
       strikethrough: style.textDecorationLine.includes("line-through") });

@@ -12,6 +12,7 @@ Size uses logical units. Line height is a percentage. Letter spacing and bullet 
 | `:transpose` | `t` or `nil` |
 | `:underline` | `t` or `nil` |
 | `:strikethrough` | `t` or `nil` |
+| `:kerning` | `t` or `nil` |
 | `:mirror` | `t` or `nil`, `t` or `nil` |
 | `:font` | `string` |
 | `:face` | `"regular"` or `"italic"` or `"bold"` or `"boldItalic"` |

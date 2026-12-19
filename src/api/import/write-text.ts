@@ -61,6 +61,7 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         props.setAttribute("i", (part.italic ?? hasFormat(type, "italic")) ? "1" : "0");
         props.setAttribute("u", (part.underline ?? type.underline) ? "sng" : "none");
         props.setAttribute("strike", (part.strikethrough ?? type.strikethrough) ? "sngStrike" : "noStrike");
+        props.setAttribute("kern", (part.kerning ?? type.kerning) === false ? "400000" : "0");
         props.setAttribute("sz", String(Math.round((part.size ?? type.size) / (127 * scale))));
         if (format.outline) {
           const line = property(props, "ln", []);

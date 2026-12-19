@@ -2312,11 +2312,13 @@ test("native lettering retains the requested families for substituted base text 
   run.before = piece => paragraph.insertBefore(piece as Element, run);
   run.remove = () => { paragraph.removeChild(run); };
   const type = { ...defaultType, font:"fallback:Heading", runs:[
-    {start:2,end:4,font:"fallback:Caption"}, {start:4,end:6,font:"system:Arial"},
+    {start:2,end:4,font:"fallback:Caption",kerning:false}, {start:4,end:6,font:"system:Arial"},
   ] };
   expect(writeLine(paragraph,"abcdef",0,{scale:2/12700,type,fill:"#000000"})).toBe(true);
   const families = Array.from(paragraph.getElementsByTagNameNS("*","latin"), face => face.getAttribute("typeface"));
   expect(families).toEqual(["Heading","Caption","Arial"]);
+  const thresholds = Array.from(paragraph.getElementsByTagNameNS("*","rPr"), run => run.getAttribute("kern"));
+  expect(thresholds).toEqual(["0", "400000", "0"]);
 });
 
 test("a scaled hollow label outlines each native run without outlining the box", () => {

@@ -16,5 +16,6 @@ Start is inclusive and end exclusive, in UTF-16 code units. Keep runs sorted and
 | `:italic` | `t` or `nil` |
 | `:underline` | `t` or `nil` |
 | `:strikethrough` | `t` or `nil` |
+| `:kerning` | `t` or `nil` |
 
 [Typography](../layout.lisp/Typography.md) · [Data types](../types.md)

@@ -24,7 +24,7 @@ export function assignField(root: Fields, path: string, value: unknown) {
 export function animationStyle(saved: ObjectStyle, content?: Content) {
   const style = { radius: 0, blur: 12, depth: 18, ...saved };
   if (saved.typography) {
-    style.typography = { underline: false, strikethrough: false, bullet: "none", bulletAlign: "auto", bulletFont: "", bulletGap: saved.typography.size / 2, ...saved.typography };
+    style.typography = { kerning: true, underline: false, strikethrough: false, bullet: "none", bulletAlign: "auto", bulletFont: "", bulletGap: saved.typography.size / 2, ...saved.typography };
     style.background ??= "#00000000";
   }
   if (content?.kind === "path" && !content.closed) {

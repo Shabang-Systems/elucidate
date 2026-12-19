@@ -1,15 +1,15 @@
 import type { Typography } from "./style";
 
-export type TextFormat = "bold" | "italic" | "underline" | "strikethrough";
+export type TextFormat = "bold" | "italic" | "underline" | "strikethrough" | "kerning";
 
 export function hasFormat(type: Typography, format: TextFormat) {
   if (format === "bold" || format === "italic") return type.face === format || type.face === "boldItalic";
-  return !!type[format];
+  return format === "kerning" ? type.kerning !== false : !!type[format];
 }
 
 // Face is a single picker value. Toggle either axis without losing the other.
 export function toggleFormat(type: Typography, format: TextFormat, on: boolean): Partial<Typography> {
-  if (format === "underline" || format === "strikethrough") return { [format]: on };
+  if (format !== "bold" && format !== "italic") return { [format]: on };
   const bold = format === "bold" ? on : hasFormat(type, "bold");
   const italic = format === "italic" ? on : hasFormat(type, "italic");
   return { face: bold ? (italic ? "boldItalic" : "bold") : (italic ? "italic" : "regular") };

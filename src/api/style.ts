@@ -15,6 +15,7 @@ export type TextRun = {
   italic?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  kerning?: boolean;
 };
 
 export type Typography = {
@@ -26,6 +27,7 @@ export type Typography = {
   transpose?: boolean;
   underline?: boolean;
   strikethrough?: boolean;
+  kerning?: boolean;
   mirror?: [boolean, boolean];
   font: string;
   face: "regular" | "italic" | "bold" | "boldItalic";

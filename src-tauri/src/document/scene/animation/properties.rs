@@ -22,9 +22,9 @@ impl Object {
         }
         if let Content::Text { .. } = self.content {
             let typography = &mut value["style"]["typography"];
-            for key in ["underline", "strikethrough"] {
+            for key in ["underline", "strikethrough", "kerning"] {
                 if typography[key].is_null() {
-                    typography[key] = json!(false);
+                    typography[key] = json!(key == "kerning");
                 }
             }
             if typography["runs"].is_null() {

@@ -115,6 +115,8 @@ pub(super) struct Typography {
     underline: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     strikethrough: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kerning: Option<bool>,
     font: String,
     face: String,
     pub(super) size: f64,
@@ -203,6 +205,8 @@ pub(crate) struct TextRun {
     underline: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     strikethrough: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kerning: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -348,6 +352,7 @@ impl From<&Content> for Style {
                 transpose: false,
                 underline: false,
                 strikethrough: false,
+                kerning: None,
                 font: "Arial".into(),
                 face: "regular".into(),
                 size: 48.,

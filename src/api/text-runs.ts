@@ -2,7 +2,7 @@ import { defaultType, type ObjectStyle, type TextRun, type Typography } from "./
 import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 
 export type Marks = Omit<TextRun, "start" | "end">;
-const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough"];
+const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough", "kerning"];
 
 const attributes = [...formats, "casing", "fill", "stroke", "strokeWidth", "size", "font"] as const;
 

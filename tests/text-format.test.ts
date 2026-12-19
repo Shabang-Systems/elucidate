@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { styleChanges } from "../src/api/selection-style";
 import { defaultText, defaultType } from "../src/api/style";
 import { clearOverrides, hasFormat, toggleFormat } from "../src/api/text-format";
-import { textDecorationLine } from "../src/components/text-metrics";
+import { runFont, textDecorationLine } from "../src/components/text-metrics";
 
 test("bold and italic preserve each other across every combination", () => {
   for (const face of ["regular", "italic", "bold", "boldItalic"] as const) {
@@ -16,6 +16,14 @@ test("bold and italic preserve each other across every combination", () => {
       expect(toggleFormat(next, format, !on).face).toBe(face);
     }
   }
+});
+
+test("kerning defaults on and a run can override either box setting", () => {
+  expect(hasFormat(defaultType, "kerning")).toBe(true);
+  const off = { ...defaultType, ...toggleFormat(defaultType, "kerning", false) };
+  expect(runFont(off, {}).fontKerning).toBe("none");
+  expect(runFont(off, { kerning: true }).fontKerning).toBe("normal");
+  expect(runFont(defaultType, { kerning: false }).fontKerning).toBe("none");
 });
 
 test("decoration toggles are independent and both render", () => {

@@ -8,11 +8,12 @@ import { textTracking, type ObjectStyle, type Typography } from "../api/style";
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLDivElement | undefined;
 
-export function fontFace(t: Pick<Typography, "font" | "face"> & Partial<Pick<Typography, "casing">>): CSSProperties {
+export function fontFace(t: Pick<Typography, "font" | "face" | "kerning"> & Partial<Pick<Typography, "casing">>): CSSProperties {
   return {
     textTransform: t.casing === "uppercase" || t.casing === "lowercase" ? t.casing : "none",
     fontVariantCaps: t.casing === "small-caps" ? "small-caps" : "normal",
     fontFamily: fontStack(t.font),
+    fontKerning: t.kerning === false ? "none" : "normal",
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
     fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
   };
@@ -24,6 +25,7 @@ export function measureMarkerWidth(type: Typography, marker: string) {
   measure ??= document.createElement("canvas").getContext("2d")!;
   const { size } = type;
   const face = fontFace(markerType(type));
+  measure.fontKerning = type.kerning === false ? "none" : "normal";
   measure.font = `${face.fontStyle} ${face.fontWeight} ${size}px ${face.fontFamily}`;
   return Math.max(0, measure.measureText(marker).width + textTracking(type) * marker.length);
 }
@@ -53,7 +55,6 @@ export function textLayout(t: Typography): CSSProperties {
   return {
     ...fontFace(t),
     textDecorationLine: textDecorationLine(t),
-    fontKerning: "normal",
     // Keep the same slight Arial tracking in the editor, markers and sizing probes.
     letterSpacing: t.letterSpacing == null && t.font !== "Arial" ? "normal" : textTracking(t) + "px",
     paddingLeft: gutter + "px",

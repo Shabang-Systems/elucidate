@@ -102,6 +102,10 @@ If a group doubles in size as it turns 90° and only the turn reverses, it retur
 
 A relative scale multiplies the current size. A target scale uses the original size. For example, a shape 100 units wide that grows to 150 units and then scales to a target of 80% ends up 80 units wide. A relative change of 80% would leave it 120 units wide.
 
+## Kerning
+
+PowerPoint can apply kerning only above a minimum font size. Import checks each run against that threshold, including the size reduction from AutoFit. The result is a [Kerning](../../usage/tools/text.md) setting on the box or the selected letters. It stays on or off when you resize the text.
+
 ## Effect timing
 
 For a scale, rotation, motion path, color change, temporary opacity change or visibility effect, the effect and action delays add together. Fly, Zoom, Peek, Spiral and Stretch can use several commands for position, size and masking. When those commands share the same timing, they count as one action. A separate instruction that shows or hides the object does not set the duration.

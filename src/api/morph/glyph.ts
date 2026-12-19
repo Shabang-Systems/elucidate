@@ -55,6 +55,7 @@ export function glyphContours(run: Run, body: Typography, resolution = 128) {
   const italic = type.face === "italic" || type.face === "boldItalic";
   const bold = type.face === "bold" || type.face === "boldItalic";
   ctx.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${type.size}px ${fontStack(type.font)}`;
+  ctx.fontKerning = type.kerning === false ? "none" : "normal";
   ctx.letterSpacing = textTracking(body) + "px";
   const text = type.casing === "uppercase" ? run.text.toUpperCase() : type.casing === "lowercase" ? run.text.toLowerCase() : run.text;
   const metrics = ctx.measureText(text);

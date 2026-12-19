@@ -24,6 +24,7 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   const fitted = fontScale === 1 ? points : Math.round(points * fontScale);
   return {
     casing,
+    kerning: fitted * 100 >= Number(attr(nodes, "kern") ?? 0),
     stroke: outlined ? palette.paint(outline, defaultText.stroke) : defaultText.stroke,
     strokeWidth: outlined ? Math.max(0, Math.min(100, num(outline, "w", 12700) * scale)) : 0,
     size: Math.max(1, Math.min(1024, fitted * 12700 * scale)),
@@ -73,7 +74,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const lineHeight = exact > 0 ? exact * 12700 * scale / size
     : 120 * (percentage(child(spacing, "spcPct"), "val", 1) - reduction);
   const type: Typography = { ...defaultType, size, face, font, casing: base.casing,
-    underline, strikethrough,
+    underline, strikethrough, ...(!base.kerning && { kerning: false }),
     letterSpacing: Number(attr(runs, "spc") ?? 0) * 127 * scale,
     align: align === "ctr" ? "center" : align === "r" ? "right" : "left",
     vertical: anchor === "ctr" ? "middle" : anchor === "b" ? "bottom" : "top",
