@@ -144,7 +144,7 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
-                    if k == "crop" || k == "tile" {
+                    if matches!(k.as_str(), "crop" | "tile" | "shear") {
                         result.insert(k.clone(), mix(old, v, t.clamp(0., 1.)));
                     } else if k == "nodes"
                         && start["kind"] == "path"
@@ -169,6 +169,8 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     } else {
                         result.insert(k.clone(), mix(old, v, t));
                     }
+                } else if k == "shear" {
+                    result.insert(k.clone(), mix(&json!(0.), v, t.clamp(0., 1.)));
                 } else if k == "crop" {
                     result.insert(k.clone(), mix(&json!([0., 0., 0., 0.]), v, t.clamp(0., 1.)));
                 } else if k == "letterSpacing" {

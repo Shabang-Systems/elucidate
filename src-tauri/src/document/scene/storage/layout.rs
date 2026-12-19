@@ -60,9 +60,10 @@ impl From<&Document> for Layout {
                         t.runs = runs;
                     }
                 }
-                Content::Image { crop, tile, mirror, transpose, .. } => {
+                Content::Image { crop, shear, tile, mirror, transpose, .. } => {
                     layer.tile = *tile;
                     layer.crop = *crop;
+                    layer.shear = *shear;
                     layer.mirror = *mirror;
                     layer.transpose = transpose.then_some(true);
                 }

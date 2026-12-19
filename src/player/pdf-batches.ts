@@ -76,7 +76,11 @@ export function layerMatrix(item: Item, pageHeight: number, sourceWidth = 1, sou
   const angle = -rotation * Math.PI / 180;
   const c = Math.cos(angle), s = Math.sin(angle);
   const w = mx ? -width : width, h = my ? -height : height;
-  const [a,b,d,e] = orientation?.transpose ? [s*h,-c*h,-c*w,-s*w] : [c*w,s*w,-s*h,c*h];
+  const [u,v,x,y] = orientation?.transpose ? [s*h,-c*h,-c*w,-s*w] : [c*w,s*w,-s*h,c*h];
+  // PDF source Y points up, reversing the signed top-to-bottom displacement.
+  const shear = item.content?.kind === "image" ? item.content.shear ?? 0 : 0;
+  const a = u * (1 - Math.abs(shear)), b = v * (1 - Math.abs(shear));
+  const d = x - shear * u, e = y - shear * v;
   return [a/sourceWidth,b/sourceWidth,d/sourceHeight,e/sourceHeight,
     item.x+(width-a-d)/2,pageHeight-item.y-(height+b+e)/2] as const;
 }

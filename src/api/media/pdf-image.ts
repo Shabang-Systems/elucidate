@@ -84,7 +84,12 @@ export async function paintImage(
       else raster.width = raster.height = 0;
     }
     const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
-    const w = Math.hypot(m.a, m.b) * (right - left), h = Math.hypot(m.c, m.d) * (top - bottom);
+    // Project the second image axis onto the first. The horizontal displacement
+    // belongs inside the rotated selection box and precedes any vertical flip.
+    const axis = Math.hypot(m.a, m.b);
+    const det = m.a * m.d - m.b * m.c;
+    const shift = -(m.a * m.c + m.b * m.d) / axis * (top - bottom);
+    const w = axis * (right - left) + Math.abs(shift), h = Math.abs(det) / axis * (top - bottom);
     if (!w || !h) continue;
     items.push({
       x: center.x - w / 2,
@@ -97,7 +102,8 @@ export async function paintImage(
       content: {
         kind: "image", src: sourceImage.src,
         crop: edges.some(Boolean) ? edges : undefined,
-        mirror: m.a * m.d > m.b * m.c ? [false, true] : undefined,
+        ...(Math.abs(shift) > w * 1e-9 && { shear: shift / w }),
+        mirror: det > 0 ? [false, true] : undefined,
       },
     });
   }

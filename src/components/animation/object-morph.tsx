@@ -55,14 +55,15 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   } else if (mode === "move" && from.content?.kind === "image" && to.content?.kind === "image" &&
       from.content.src === to.content.src && !!from.content.transpose === !!to.content.transpose &&
       !!from.content.mirror?.[0] === !!to.content.mirror?.[0] && !!from.content.mirror?.[1] === !!to.content.mirror?.[1] &&
-      (from.content.crop || to.content.crop || from.content.tile?.enabled || to.content.tile?.enabled) && samePaint(from, to)
+      (from.content.shear || to.content.shear || from.content.crop || to.content.crop || from.content.tile?.enabled || to.content.tile?.enabled) && samePaint(from, to)
       && !!from.content.tile?.enabled === !!to.content.tile?.enabled) {
     const width = mix(from.width, to.width, t), height = mix(from.height, to.height, t);
     const crop = mixCrop(from.content.tile?.enabled ? from.content.tile : from,
       to.content.tile?.enabled ? to.content.tile : to, t, from.content.crop, to.content.crop,
       !from.content.tile?.enabled && from.content.transpose);
     body = <SceneObject ghost item={{ ...from, x:x-width/2, y:y-height/2, width, height,
-      content: { ...from.content, ...mergeFields({tile:from.content.tile}, {tile:to.content.tile}, t), crop } }} />;
+      content: { ...from.content, shear: mix(from.content.shear ?? 0, to.content.shear ?? 0, Math.max(0, Math.min(1, t))),
+        ...mergeFields({tile:from.content.tile}, {tile:to.content.tile}, t), crop } }} />;
   } else if (mode === "move" && from.content?.kind === "path" && from.content.tool === "line" &&
       to.content?.kind === "path" && to.content.tool === "line") {
     // Stretching the bounding box also stretches the stroke and arrowheads.

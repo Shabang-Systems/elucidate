@@ -33,6 +33,8 @@ The example crops 10% from each side and flips the result horizontally. The two 
 
 Crop fractions run left, top, right, bottom. Negative fractions add space. Opposing edges must sum to less than one. Omitting crop uses the entire source. See [media](../storage.md#media-and-source-files) for formats and file names.
 
+`:shear` is the signed horizontal displacement of the bottom edge relative to the top edge, divided by the box width. Values must be greater than −1 and less than 1. The default is 0. For example, `:shear 0.25` offsets the bottom of a 400-unit picture by 100 units to the right. The projected image stays inside the box. Shear applies after crop and tiling, before transpose and mirror.
+
 For PDF imports, an aligned rectangular clip, including a PDF form boundary, contributes to the crop fractions. Other image clips use the PNG alpha channel at the image’s original resolution. The linked PDF retains its original clipping paths.
 
 ## Repeated images

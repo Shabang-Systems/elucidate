@@ -1177,6 +1177,9 @@ fn first_crop_and_tracking_keys_use_displayed_defaults() {
     let right = json!({"tile":{"width":40.,"x":8.}});
     assert_eq!(mix(&left, &right, 0.5)["tile"], json!({"width":60.,"x":2.}));
     assert_eq!(mix(&left, &right, 1.5)["tile"], right["tile"]);
+    let sheared = json!({"kind":"image","shear":0.6});
+    assert_eq!(mix(&image, &sheared, 0.5)["shear"], 0.3);
+    assert_eq!(mix(&image, &sheared, 2.)["shear"], 0.6);
     let cropped = json!({"kind":"image","crop":[0.8,-0.1,0.1,0.]});
     assert_eq!(mix(&image, &cropped, 0.5)["crop"], json!([0.4,-0.05,0.05,0.]));
     assert_eq!(mix(&image, &cropped, 1.2)["crop"], cropped["crop"]);
@@ -1297,4 +1300,19 @@ fn group_turn_keeps_its_radius_on_a_shared_bend() {
     let pose = scene.evaluate("s", 1, 0.5).unwrap();
     assert_eq!(pose.objects["a"].local.y, 60.);
     assert_eq!(pose.objects["b"].local.y, 140.);
+}
+
+#[test]
+fn image_shear_keys_leave_the_source_and_previous_build_unchanged() {
+    let (mut scene, [_, key, _]) = demo();
+    apply(&mut scene, json!({"type":"addObject","id":"photo","origin":{"x":160,"y":300},
+        "width":320,"height":180,"content":{"kind":"image","src":"assets/photo.png"}}));
+    apply(&mut scene, json!({"type":"pose","owner":"s","index":2,
+        "edit":{"type":"setImageShear","ids":["photo"],"value":-0.4}}));
+    let patch = &scene.animation.transitions[&key].changes["photo"];
+    assert_eq!(patch["content"], json!({"shear":-0.4}));
+    let before = scene.evaluate("s", 1, 1.).unwrap();
+    assert_eq!(before.objects["photo"].content, scene.objects["photo"].content);
+    let after = scene.evaluate("s", 3, 1.).unwrap();
+    assert_eq!(json!(after.objects["photo"].content)["shear"], -0.4);
 }

@@ -67,6 +67,19 @@ impl MathArtwork {
     }
 }
 
+// Signed displacement between the top and bottom edges, in box widths.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(try_from = "f64")]
+pub(crate) struct ImageShear(f64);
+
+impl TryFrom<f64> for ImageShear {
+    type Error = &'static str;
+
+    fn try_from(value: f64) -> Result<Self, Self::Error> {
+        (value.abs() < 1.).then_some(Self(value)).ok_or("invalid_image_shear")
+    }
+}
+
 // Insets are fractions of the original image size. Negative insets
 // add empty space. An empty source rectangle has no valid projection.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
@@ -97,6 +110,8 @@ pub(crate) enum Content {
         src: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crop: Option<ImageCrop>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shear: Option<ImageShear>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         tile: Option<tile::ImageTile>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -296,6 +311,10 @@ pub(crate) enum Edit {
     SetPath(path::Replacement),
     SetTiles {
         tiles: HashMap<String, tile::ImageTile>,
+    },
+    SetImageShear {
+        ids: Vec<String>,
+        value: ImageShear,
     },
     SetCrops {
         crops: HashMap<String, ImageCrop>,
@@ -521,6 +540,16 @@ impl Scene {
                     *tile = Some(value);
                 }
                 Ok(Change::EditTile)
+            }
+            Edit::SetImageShear { ids, value } if !ids.is_empty() => {
+                for id in ids {
+                    let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
+                    let Content::Image { shear, .. } = &mut Arc::make_mut(object).content else {
+                        return Err("not_image");
+                    };
+                    *shear = Some(value);
+                }
+                Ok(Change::EditImageShear)
             }
             Edit::SetCrops { crops } if !crops.is_empty() => {
                 for (id, value) in crops {
@@ -799,7 +828,7 @@ impl Scene {
         }?;
         if matches!(
             change,
-            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc | Change::EditCrop | Change::EditTile
+            Change::MoveSlide | Change::RenameSlide | Change::SetBackground | Change::EditArc | Change::EditCrop | Change::EditTile | Change::EditImageShear
         ) {
             return Ok(change);
         }

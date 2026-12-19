@@ -46,7 +46,7 @@ export function shapePlan(item: Layer, scale: number) {
       stops: style.gradient.stops?.map(stop => ({ ...stop, color: color(stop.color) })) };
   }
   if (content.kind === "image") {
-    if (!supportedPicture.test(content.src)) return;
+    if (content.shear || !supportedPicture.test(content.src)) return;
     if (content.transpose || content.mirror) Object.assign(change, picturePlacement(box, content));
     change.fill = color(item.style?.fill ?? transparent);
     return { change, preset: style.radius ? "roundRect" : "rect", label: STRINGS.media.image,

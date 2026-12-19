@@ -76,7 +76,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
       const image = item.content, source = ref.content;
       if (image.tile?.enabled) return;
       if (source.src ? source.src !== image.src : !ref.raster?.matches.has(image.src)) return;
-      if (!!image.transpose !== !!source.transpose ||
+      if ((image.shear ?? 0) !== (source.shear ?? 0) || !!image.transpose !== !!source.transpose ||
           !!image.mirror?.[0] !== !!source.mirror?.[0] || !!image.mirror?.[1] !== !!source.mirror?.[1] ||
           (image.crop ?? [0, 0, 0, 0]).some((value, side) => value !== (source.crop?.[side] ?? 0))) return;
       if (style && (style.strokeWidth || style.fill !== "#00000000")) return;

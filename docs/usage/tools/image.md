@@ -12,4 +12,10 @@ Press **I** or drop an image. Image content sits inside a rectangular box. Suppo
 
 The image is one selectable object. Drag its handles to change its box. Use [Resize](resize.md) on a group to scale the image and accompanying labels together.
 
+## Slant an image
+
+Select the picture and change **Shear** in **Crop**. A positive percentage moves the bottom edge right. A negative percentage moves it left. Set it to zero to straighten the picture. The selection box stays the same size.
+
+In Animate, change **Shear** on a later keyframe to animate the slant. Images from PDFs use the same control, including after you move or crop them.
+
 [All editor tools](../editor.md#design-tools) · [Playback](../playback.md) · [Shortcuts](../shortcuts.md)

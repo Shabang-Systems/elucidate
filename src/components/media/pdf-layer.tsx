@@ -17,6 +17,7 @@ export function usePdfLayers(
   const editing = useAppSelector((state) => state.slides.viewport.selection.editing);
   const preview = useAppSelector((state) => state.slides.viewport.stylePreview);
   const tiles = useAppSelector((state) => state.slides.viewport.tilePreview);
+  const shears = useAppSelector((state) => state.slides.viewport.shearPreview);
   const crops = useAppSelector((state) => state.slides.viewport.cropPreview);
   const resizing = useAppSelector((state) => state.slides.viewport.resize?.id);
   const scope = useAppSelector((state) => state.slides.viewport.scope);
@@ -64,7 +65,7 @@ export function usePdfLayers(
           excluded?.has(o.id) ||
           editing === o.id ||
           preview?.[o.id] ||
-          crops?.[o.id] || tiles?.[o.id] ||
+          shears?.[o.id] !== undefined || crops?.[o.id] || tiles?.[o.id] ||
           resizing === o.id ||
           moving?.has(o.id) !== moving?.has(first.id),
       )

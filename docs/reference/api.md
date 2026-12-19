@@ -24,7 +24,7 @@ A scene is the set of slides and artwork before any animation plays. The outline
 | `frame` | `:layout` |
 | `text` | `:text`, optional `:auto-size` |
 | `path` | `:tool` (`line`, `pen` or `sketch`), `:nodes`, `:closed` |
-| `image` | `:src`, optional `:crop`, `:mirror`, `:transpose` |
+| `image` | `:src`, optional `:crop`, `:tile`, `:shear`, `:mirror`, `:transpose` |
 | `html` | `:source` |
 | `math` | `:source`, optional `:artwork` |
 

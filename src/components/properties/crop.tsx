@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { FlipHorizontal, FlipVertical, RotateCcw } from "lucide-react";
 import type { ImageCrop, ImageTile } from "../../api/scene";
-import { editScene, previewCrops, previewTiles } from "../../api/slides";
+import { editScene, previewCrops, previewShear, previewTiles } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
@@ -13,10 +13,12 @@ export function CropFields({ ids }: { ids: string[] }) {
   const dispatch = useAppDispatch();
   const objects = useAppSelector(state => state.slides.objects);
   const preview = useAppSelector(state => state.slides.viewport.cropPreview);
+  const shearPreview = useAppSelector(state => state.slides.viewport.shearPreview);
   const tilePreview = useAppSelector(state => state.slides.viewport.tilePreview);
   useEffect(() => () => {
     dispatch(previewCrops(undefined));
     dispatch(previewTiles(undefined));
+    dispatch(previewShear(undefined));
   }, [dispatch]);
   const tiles = ids.map(id => {
     const { content, width, height } = objects[id];
@@ -30,6 +32,10 @@ export function CropFields({ ids }: { ids: string[] }) {
     if (!live) dispatch(editScene({ type: "setTiles", tiles: next }));
   };
   const enabled = tiles.every(tile => tile.enabled);
+  const shears = ids.map(id => {
+    const content = objects[id].content;
+    return shearPreview?.[id] ?? (content.kind === "image" ? content.shear ?? 0 : 0);
+  });
   const saved = ids.map(id => {
     const content = objects[id].content;
     return content.kind === "image" && content.crop || full;
@@ -59,6 +65,16 @@ export function CropFields({ ids }: { ids: string[] }) {
         value={values[0][i]*100} mixed={values.some(crop => crop[i] !== values[0][i])}
         onCancel={() => dispatch(previewCrops(undefined))} onChange={(n, live) => update(i, n, live)} />
     </div>)}
+    <div className="col-span-full grid grid-cols-2 items-center gap-2">
+      <span className="text-control-muted">{s.shear}</span>
+      <NumberField label={s.shear} unit={s.percent} min={-99.99} max={99.99}
+        value={shears[0]*100} mixed={shears.some(value => value !== shears[0])}
+        onCancel={() => dispatch(previewShear(undefined))} onChange={(n, live) => {
+          const value = n / 100;
+          dispatch(previewShear(live ? Object.fromEntries(ids.map(id => [id, value])) : undefined));
+          if (!live) dispatch(editScene({ type: "setImageShear", ids, value }));
+        }} />
+    </div>
     <div className="col-span-full flex items-center gap-2">
       <label className="flex flex-1 cursor-pointer items-center gap-2 font-semibold">
         <input type="checkbox" className="accent-tool-active" checked={enabled} onChange={() => updateTiles({enabled: !enabled})} />

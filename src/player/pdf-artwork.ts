@@ -34,8 +34,9 @@ export class PdfArtwork {
     }
     const [left,top,right,bottom] = crop ?? [0,0,0,0];
     const width = 1/(1-left-right), height = 1/(1-top-bottom);
-    target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...layerMatrix(layer,batch.height)),
-      rectangle(0,0,1,1), clip(), endPath());
+    target.pushOperators(pushGraphicsState(), concatTransformationMatrix(...layerMatrix(layer,batch.height)));
+    // Clipping an uncropped picture antialiases the same slanted edge twice.
+    if (crop?.some(edge => edge > 0)) target.pushOperators(rectangle(0,0,1,1), clip(), endPath());
     target.drawImage(this.images.get(src), { x:-left*width, y:-bottom*height, width, height, opacity:layer.opacity ?? 1 });
     target.pushOperators(popGraphicsState());
   }

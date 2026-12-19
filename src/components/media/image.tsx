@@ -53,7 +53,7 @@ type ImageProps = Omit<Extract<Content, {kind:"image"}>, "kind"> & {
   width: number; height: number; fallback?: ReactNode;
 };
 
-export function ImageObject({ src, width, height, crop, tile, mirror, transpose, fallback }: ImageProps) {
+export function ImageObject({ src, width, height, crop, shear = 0, tile, mirror, transpose, fallback }: ImageProps) {
   const pattern = useId().replace(/:/g, "");
   const { url, setLoaded } = useImageSource(src);
   if (url === null) return fallback ?? <ImageOff data-asset-failed="" x={width/2-12} y={height/2-12} className="text-control-muted" />;
@@ -82,5 +82,9 @@ export function ImageObject({ src, width, height, crop, tile, mirror, transpose,
     </pattern></defs>
     <rect width={width} height={height} fill={`url(#${pattern})`} />
   </>;
-  return transform ? <g transform={transform}>{visible}</g> : visible;
+  const offset = shear * width;
+  const projected = shear && height ? <g transform={`matrix(${1-Math.abs(shear)} 0 ${offset/height} 1 ${Math.max(0,-offset)} 0)`}>
+    {visible}
+  </g> : visible;
+  return transform ? <g transform={transform}>{projected}</g> : projected;
 }

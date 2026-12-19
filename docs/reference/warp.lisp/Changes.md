@@ -18,6 +18,8 @@ Each `:changes` pair contains a target UUID and sparse destination fields. Suppl
 
 `:show` is boolean. `:opacity` is in 0–1, `:paragraphs` holds per-paragraph visibility fractions, and `:stretch` is a pair of scale factors. See [visibility effects](Effects.md). A change to a label uses `(:content (:text "New label"))`. A knot edit can use `(:content (:nodes (:0 (:x 0.25))))`. Preserve the content kind and structural references. Use `null` to clear optional fields, `()` for an empty list and `empty-map` for an empty object.
 
+An [image](../slides.org/Image.md) change such as `(:content (:shear -0.25))` moves the bottom edge to the left by a quarter of the box width. The first change interpolates from zero when the base image omits shear. Overshooting curves stop at the endpoint values for this property.
+
 For example, `(:frame-offset (40 -12))` moves a child 40 units right and 12 up from its computed slot. The default is `(0 0)`. The slot stays reserved, so siblings keep their positions. Moving the parent carries the child with it.
 
 The evaluated object must satisfy the same geometry and style rules as the [base layer](../layout.lisp/Entries.md). `:unlinked t` disables interpolation for that destination. A [motion path](Motion.md) changes the route between positions.

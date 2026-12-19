@@ -344,3 +344,18 @@ test("a reopened PDF can only substitute its original page for verified image as
     else Reflect.deleteProperty(globalThis, "DOMMatrix");
   }
 });
+
+test("PDF shear keeps the cropped source inside its oriented selection box", () => {
+  for (const shear of [-.25, .25]) for (const transpose of [true,false])
+    for (const mx of [true,false]) for (const my of [true,false]) {
+      const layer: Item = {id:"photo",kind:"object",x:20,y:15,width:80,height:40,
+        content:{kind:"image",src:"assets/photo.jpg",mirror:[mx,my],transpose,shear}};
+      const [a,b,c,d,e,f] = layerMatrix(layer,100);
+      for (const x of [0,1]) for (const y of [0,1]) {
+        const projected = .75*x + (shear > 0 ? y : 1-y)*.25;
+        const [u,v] = transpose ? [y,projected] : [projected,y];
+        expect(a*x+c*(1-y)+e).toBe(20+80*(mx ? 1-u : u));
+        expect(b*x+d*(1-y)+f).toBe(85-40*(my ? 1-v : v));
+      }
+    }
+});

@@ -101,6 +101,7 @@ impl Scene {
             | Edit::SetBackground { .. }
             | Edit::SetArcs { .. }
             | Edit::SetCrops { .. }
+            | Edit::SetImageShear { .. }
             | Edit::SetTiles { .. }
             | Edit::SetPath(_)
             | Edit::SetPlacement { .. }

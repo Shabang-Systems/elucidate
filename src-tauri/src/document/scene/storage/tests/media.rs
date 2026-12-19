@@ -273,6 +273,10 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
     let id = Uuid::new_v4().to_string();
     f.edit(json!({"type":"addObject","id":id,"origin":{"x":40,"y":80},"width":640,"height":240,
         "content":{"kind":"image","src":"assets/bands.png"}}));
+    f.edit(json!({"type":"setImageShear","ids":[id],"value":-0.25}));
+    assert!(Files::read(&f.0.root).unwrap().lisp.contains(":shear -0.25"));
+    assert!(serde_json::from_value::<Content>(json!({"kind":"image",
+        "src":"assets/bands.png","shear":1.})).is_err());
     f.edit(json!({"type":"setCrops","crops":{(id.clone()):[0.125,-0.05,0.125,0]}}));
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("[[file:assets/bands.png]]"));
@@ -291,6 +295,7 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
     let content = json!(f.0.history.current().scene.objects[&id].content);
     assert_eq!(content["transpose"], true);
     assert_eq!(content["mirror"], json!([true, true]));
+    assert_eq!(content["shear"], -0.25);
     assert_eq!(content["crop"], json!([0.125, -0.05, 0.125, 0.]));
     assert_eq!(content["tile"], tile);
     assert_eq!(Files::read(&f.0.root).unwrap().org, files.org);
