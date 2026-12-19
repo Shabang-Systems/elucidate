@@ -1,3 +1,4 @@
+import { shadingPaint } from "./pdf-gradient";
 import { contours, transformKnot, type Knot } from "../path";
 import { pdfPaint } from "./pdf-graphics";
 import { glyphProgram, type GlyphProgram } from "./pdf-glyph-program";
@@ -180,7 +181,22 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         .scale((state.scale * state.size) / size, state.size / size);
       const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${left / size} ${vertical ? 0 : pdfBaseline})`;
       positions?.push(advance / state.size);
+      // Keep the ramp in local em units with a margin for overhanging glyphs.
+      // The PDF controls the ink, independently of the text box background.
+      const pattern = state.fillPattern;
+      let ink;
+      if (mode !== 1 && pattern && "shading" in pattern && complete && paths.length) {
+        const local = new DOMMatrix().translate(left, top).rotate(-angle * 180 / Math.PI)
+          .translate(-matrix.e, -matrix.f).multiply(pattern.transform);
+        const box = { x: -size, y: -size, width: width + 2 * size, height: height + 2 * size };
+        const ramp = shadingPaint(pattern.shading, box, local);
+        if (ramp) {
+          ink = { ...ramp, advanceScale: vertical ? m.d : m.a, width: box.width / size, height: box.height / size };
+          style.fill = ramp.fill;
+        }
+      }
       pageGlyphs(page).set(items.length, {
+        ink,
         vertical,
         positions,
         transform,

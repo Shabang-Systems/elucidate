@@ -69,6 +69,17 @@ test("edited PDF labels keep adjusted advances and gaps inferred from positionin
   expect(displayGlyphs(source, "AB\u00a0 C")?.paths.map(p => p.x)).toEqual([.125, .5, 2]);
 });
 
+test("PDF gradient ink grows with edited labels without changing the source ramp", () => {
+  const alphabet = new Map([["A", { d: "A", width: .5 }]]);
+  const ink = { fill: "#ff0000", gradient: { kind: "linear" as const, color: "#0000ff" },
+    width: 4, height: 3, advanceScale: 2 };
+  const source = { ...run, text: "AA", ink, alphabet };
+  expect(displayGlyphs(source, "A")?.ink).toBe(ink);
+  expect(displayGlyphs(source, "AAAA")?.ink).toEqual({ ...ink, width: 6 });
+  expect(displayGlyphs({ ...source, vertical: true }, "AAAA")?.ink).toEqual({ ...ink, height: 6 });
+  expect(ink.width).toBe(4);
+});
+
 test("edits to a vertical PDF column keep glyph origins and adjusted advances", () => {
   const alphabet = new Map([
     ["日", { d: "day", width: -1, origin: { x: -.5, y: -.875 } }],

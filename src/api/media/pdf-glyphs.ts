@@ -1,6 +1,6 @@
 import type { Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import type { Point } from "../scene";
-import type { Typography } from "../style";
+import type { Gradient, Typography } from "../style";
 
 // Distance from the top of an imported text box to its first baseline, in em.
 export const pdfBaseline = .9;
@@ -8,6 +8,7 @@ export const pdfBaseline = .9;
 export type GlyphPath = { d: string; x: number; y: number };
 export type GlyphAlphabet = Map<string, { d: string; width: number; origin?: Point }>;
 export type GlyphRun = {
+  ink?: { fill: string; gradient: Gradient; width: number; height: number; advanceScale: number };
   vertical?: boolean;
   alphabet?: GlyphAlphabet;
   positions?: number[];
@@ -70,6 +71,14 @@ export function displayGlyphs(run: GlyphRun, text: string) {
       advance += glyph.width + (run.spacing ?? 0);
       if (char === " ") advance += run.wordSpacing ?? 0;
     }
+  }
+  // Let an extended label cover its new letters without moving the ramp
+  // for replacements that fit the original extent.
+  if (run.ink) {
+    const axis = run.vertical ? "height" : "width";
+    const extent = 2 + Math.abs(advance * run.ink.advanceScale);
+    const ink = extent > run.ink[axis] ? { ...run.ink, [axis]: extent } : run.ink;
+    return { paths, transform: run.transform, ink };
   }
   return { paths, transform: run.transform };
 }

@@ -16,6 +16,8 @@ Font changes in a PDF graphics state apply to the enclosed text. Restoring the p
 
 When you edit a single line of basic Latin text, Elucidate keeps the PDF’s custom spacing in unchanged portions of the label. Replacing a digit with another of the same width keeps the following characters in place. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
 
+Text with PDF glyph outlines can keep a linear or radial gradient across the whole label. The gradient follows the label when you move or rotate it. A longer replacement can stretch the gradient to cover new letters. Choosing a different text colour replaces the gradient with solid ink. While typing or when the PDF lacks outlines for an edit, the text uses a single colour.
+
 A PDF font with vertical writing places characters down a column. Consecutive text objects can continue in the same column. Each remains separately editable. Replacing a character with one available in the same vertical font keeps its own horizontal offset and vertical advance. While typing, the editor uses upright browser text, so spacing can differ from the finished column.
 
 Visible annotation artwork, including highlights, shapes and free text, imports above the page content. You can move or edit it independently. Hidden annotations stay out of the scene. Only the visible artwork is editable. Comment threads, links and form actions do not become interactive slide controls.
