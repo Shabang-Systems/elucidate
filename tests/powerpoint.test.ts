@@ -1021,6 +1021,26 @@ test("hyperlinks use the master link color without recoloring adjacent text", ()
   expect(new Palette(theme, node("master")).paint(node("rPr", {}, ink, link), "#000000")).toBe("#102030");
 });
 
+test("Office accents and bars keep their operands when equations are edited", () => {
+  const token = (textContent: string) => Object.assign(node("mi"), { textContent });
+  const mark = (textContent: string) => Object.assign(node("mo"), { textContent });
+  const root = node("math", {},
+    node("mover", {}, token("v"), mark("→")),
+    node("mover", {}, node("msub", {}, token("x"), token("i")), mark("¨")),
+    node("munder", {}, node("mover", {}, token("a"), mark("^")), mark("―")),
+    node("mover", {}, token("z"), mark("―")));
+  const body = node("txBody");
+  writeEquation(body, {root, fill:"#0D1821", size:2400});
+  expect(body.getElementsByTagNameNS("*","acc")).toHaveLength(3);
+  expect(body.getElementsByTagNameNS("*","bar")).toHaveLength(2);
+  expect(latex(body.getElementsByTagNameNS("*","oMath")[0]))
+    .toBe("\\vec{v}\\ddot{{x}_{i}}\\underline{\\hat{a}}\\overline{z}");
+  const term = node("e", {}, Object.assign(node("t"), {textContent:"x"}));
+  expect(latex(node("acc", {}, term))).toBe("\\hat{x}");
+  expect(latex(node("bar", {}, term))).toBe("\\underline{x}");
+  expect(latex(node("acc", {}, node("accPr", {}, node("chr", {"m:val":"\u0307"})), term))).toBe("\\dot{x}");
+});
+
 test("editable fractions, scripts and colored terms round-trip through native Office Math", () => {
   const token = (textContent: string) => Object.assign(node("mi"), { textContent });
   const body = node("txBody");

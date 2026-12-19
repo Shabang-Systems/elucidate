@@ -1,4 +1,4 @@
-import { operators } from "./equation";
+import { accents, operators } from "./equation";
 import { equationLabel, equationLines } from "./equation-lines";
 import { mathML } from "../../../vendor/mathjax/tex.js";
 import { equation } from "../media/math";
@@ -120,9 +120,16 @@ function expression(parent: Element, element: Element, format: Format) {
     expression(mathNode(upper, "lim"), children[2], format);
     return;
   } else if (args[name]) {
-    const [tag, ...slots] = args[name];
+    const mark = children[1];
+    const symbol = mark?.localName === "mo" && mark.getAttribute("accent") !== "false" ? mark.textContent : null;
+    const bar = (name === "mover" || name === "munder") && symbol === "―";
+    const accent = name === "mover" && accents.find(([spacing]) => spacing === symbol);
+    const [tag, ...slots] = bar ? ["bar", "e"] : accent ? ["acc", "e"] : args[name];
     const node = mathNode(parent, tag);
-    lettering(mathNode(mathNode(node, tag + "Pr"), "ctrlPr"), format);
+    const props = mathNode(node, tag + "Pr");
+    if (accent) mathNode(props, "chr", accent[1]);
+    if (bar) mathNode(props, "pos", name === "mover" ? "top" : "bot");
+    lettering(mathNode(props, "ctrlPr"), format);
     slots.forEach((slot, i) => expression(mathNode(node, slot), children[i], format));
     return;
   } else if (name === "mrow" && element.getAttribute("data-mjx-texclass") === "INNER") {

@@ -128,6 +128,10 @@ For a single-line Calibri or Carlito label, smaller text in the same font shares
 
 For top-aligned wrapped text in one size of Calibri or Carlito, Elucidate can adjust percentage line spacing to match PowerPoint’s rounded baselines. A two-line title uses the distance between those baselines. For example, 28 pt text at 95% spacing can have baselines at 25 and 56 pt. The imported **Line height** is then 31 ÷ 28, or about 110.7%. Longer paragraphs also take the middle rows into account. Fixed point spacing stays unchanged.
 
+## Editable equations
+
+Office Math accents stay attached to the expression beneath them. For example, a vector arrow becomes `\vec{v}` and a double dot over a subscripted variable becomes `\ddot{{x}_{i}}`. Editing the variable keeps the accent. Hats, tildes, checks, breves, acute and grave accents, single through quadruple dots, and bars above or below an expression also convert to editable LaTeX.
+
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
 
 A single line can also end with ordinary text after a parenthesized equation. When the text font is missing, Elucidate can redraw the trailing label if the picture has a matching pair of parentheses and a clear gap before the label. The formula keeps its original appearance. If the boundary is ambiguous, Elucidate keeps the complete picture. Editing the math source typesets the entire expression again.

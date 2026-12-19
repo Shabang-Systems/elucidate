@@ -10,6 +10,14 @@ export const operators = new Map([
   ["⨁", "\\bigoplus"], ["⨂", "\\bigotimes"], ["⨀", "\\bigodot"], ["⨄", "\\biguplus"],
 ]);
 
+// MathML uses spacing marks where Office Math uses combining characters.
+export const accents = [
+  ["^", "\u0302", "hat"], ["~", "\u0303", "tilde"], ["→", "\u20d7", "vec"],
+  ["˙", "\u0307", "dot"], ["¨", "\u0308", "ddot"], ["\u20db", "\u20db", "dddot"],
+  ["\u20dc", "\u20dc", "ddddot"], ["¯", "\u0305", "bar"], ["ˇ", "\u030c", "check"],
+  ["˘", "\u0306", "breve"], ["´", "\u0301", "acute"], ["`", "\u0300", "grave"],
+] as const;
+
 const escaped: Record<string, string> = {
   "\\": "\\backslash{}", "^": "\\hat{}", "~": "\\sim{}", "−": "-",
 };
@@ -28,6 +36,10 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
   const read = (part: Element | undefined) => latex(part, paint);
   const arg = (name: string) => read(child(node, name));
   const props = child(node, node.localName + "Pr");
+  const colored = (text: string, style = child(child(props, "ctrlPr"), "rPr")) => {
+    const color = paint?.palette.paint(style, paint.fill);
+    return color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + text + "}" : text;
+  };
   switch (node.localName) {
     case "t": return literal(node.textContent ?? "");
     case "r": {
@@ -44,8 +56,19 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
         else if (style === "p" && /[a-zA-Z]/.test(text)) text = "\\mathrm{" + text + "}";
         else if (style === "b" || style === "bi") text = (style === "b" ? "\\mathbf{" : "\\mathbfit{") + text + "}";
       }
-      const color = paint?.palette.paint(drawing, paint.fill);
-      return color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + text + "}" : text;
+      return colored(text, drawing);
+    }
+    case "bar":
+    case "acc": {
+      const mark = value(child(props, "chr"), "^");
+      const base = arg("e");
+      const command = node.localName === "bar" ? (value(child(props, "pos")) === "top" ? "overline" : "underline")
+        : accents.find(([spacing, combining]) => mark === spacing || mark === combining)?.[2];
+      if (!command) return "\\overset{" + literal(mark) + "}{" + base + "}";
+      const ink = child(node, "e")?.textContent?.trim() || base;
+      const wide = (command === "hat" || command === "tilde") && Array.from(ink).length > 1;
+      const term = "\\" + (wide ? "wide" : "") + command + "{" + base + "}";
+      return colored(term);
     }
     case "nary": {
       const symbol = value(child(props, "chr"), "∫");
@@ -54,10 +77,8 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       const limit = (name: string) => ["1","true","on"].includes(value(child(props, name + "Hide"))) ? "" : arg(name);
       const lower = limit("sub"), upper = limit("sup");
       const op = operators.get(symbol) ?? "\\mathop{" + literal(symbol) + "}";
-      const color = paint?.palette.paint(child(child(props, "ctrlPr"), "rPr"), paint.fill);
       const head = op + limits + (lower ? "_{" + lower + "}" : "") + (upper ? "^{" + upper + "}" : "");
-      const styled = color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + head + "}" : head;
-      return styled + " " + arg("e");
+      return colored(head) + " " + arg("e");
     }
     case "limLow": return "\\underset{" + arg("lim") + "}{" + arg("e") + "}";
     case "limUpp": return "\\overset{" + arg("lim") + "}{" + arg("e") + "}";
