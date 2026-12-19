@@ -72,6 +72,8 @@ node tests/visual/capture.mjs webkit talk.pptx reference.mov samples.json reopen
 python3 tests/visual/compare.py reference.mov reopened > reopened.csv
 ```
 
+The capture waits for the same assets as an export. While images load, the test keeps the stage out of view so Chromium paints the finished SVG in one pass. Incremental paints can change antialiasing along nearby paths. This check measures settled frames. Use the live player check for loading and playback timing.
+
 The first pass renders the imported scene in memory. The Rust fixture copies the referenced assets into a temporary deck, applies the same import and reads the saved Org and Lisp files. The second pass reloads the browser page and retrieves the saved media through the desktop asset reader. This clears cached images, fonts and PDF pages between passes. The check compares the route and timing, then compares PNG bytes at the same slide, build and progress for every sample. A difference fails the run and leaves both `before-90.png` and `90.png` for a changed frame 90.
 
 For a PDF, use one sample per page with build 0 and progress 1. Use a reference movie with matching page order and dimensions for visual comparisons. This tests the saved scene and assets on the same machine. It does not simulate different installed system fonts or detect differences from the original presentation that already existed at import.

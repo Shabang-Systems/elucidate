@@ -74,10 +74,7 @@ try {
     }
     for (const sample of frames) {
       await page.evaluate(windowSample => window.renderFrame(windowSample), sample);
-      await page.waitForFunction(() => !document.querySelector("[data-asset-pending]"));
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       if (errors.length) throw errors[0];
-      if (await page.locator("[data-asset-failed]").count()) throw new Error("Missing asset at frame " + sample[0]);
       const file = sample[0] + ".png";
       const target = compare && pass === "import" ? outDir : output;
       const capture = await page.screenshot({ path: join(target, file) });

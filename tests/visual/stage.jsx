@@ -8,6 +8,7 @@ import { loadAssetFonts } from "../../src/api/media/document-fonts";
 import { decodeDeck } from "../../src/api/import/deck";
 import { editScene, emptyScene } from "../../src/api/scene";
 import { beginning, successors } from "../../src/player/sequence";
+import { waitForExportAssets } from "../../src/player/export-assets";
 import { Stage } from "../../src/player/stage";
 import "../../src/App.css";
 
@@ -58,12 +59,23 @@ window.loadDeck = async ({ payload, scene, compare }) => {
   return route;
 };
 
-window.renderFrame = ([, slide, build, progress]) => {
+window.renderFrame = async ([frame, slide, build, progress]) => {
   const cue = cues.get(slide + "/" + build);
   if (!cue) throw new Error("Unknown slide/build " + slide + "/" + build);
   flushSync(() => root.render(<Provider store={store}>
     <Stage deck={deck} cue={cue} progress={progress} />
   </Provider>));
+  // Avoid rasterizing a partial SVG. Repainting just the tiles touched by
+  // each arriving image can change antialiasing on adjacent vector paths.
+  if (host.querySelector("[data-asset-pending]")) host.style.visibility = "hidden";
+  try {
+    await waitForExportAssets(host);
+    await document.fonts.ready;
+  } catch (error) {
+    throw new Error(`Frame ${frame} on slide ${slide}, build ${build} failed (${error.message})`, { cause: error });
+  } finally {
+    host.style.visibility = "";
+  }
   const stage = host.querySelector("[data-stage]");
   if (!stage?.clientWidth || !stage.clientHeight) throw new Error("Empty stage at " + slide + "/" + build);
 };
