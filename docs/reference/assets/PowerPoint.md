@@ -14,6 +14,8 @@ Import into an existing deck keeps its pinned markers. If every source slide is 
 
 A custom shape can use named measurements to place its points and size its arcs. Import evaluates those measurements at the original shape size. You can edit the resulting Bézier anchors and tangents. Resizing scales the path without recalculating the original formulas.
 
+Labels use the text area defined by the shape. For example, a triangle centers its label in the lower half. The shape’s adjustments and flips move that area, while the letters stay readable. An explicit text box takes precedence. After import you can edit or move the label separately from its shape.
+
 ## Shadows, glows and blur
 
 An outer shadow becomes an editable **Shadow** with a color, blur and horizontal and vertical offsets. Import keeps the scale, skew, alignment point and **Rotate with object** setting. Edit them in **Blend and effects**. Glow color includes the original transparency.

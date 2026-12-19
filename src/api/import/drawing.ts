@@ -14,6 +14,7 @@ import { pictureLayer, type Pictures } from "./picture";
 import { child, first, num, relationship, type Parts } from "./xml";
 import { shapeLayers } from "./shapes";
 import { paragraphOffsets } from "./paragraphs";
+import { shapeTextBox } from "./presets";
 import { typeLayer } from "./text";
 
 function drawingBox(matrix: DOMMatrix, x: number, y: number, w: number, h: number, rotation: number) {
@@ -167,7 +168,14 @@ export class Drawing {
           image.y = shape.center.y + offset.y - image.height / 2;
         }
         const shapes = vectors ?? shapeLayers(node,image ?? box,this.palette,scale,image);
-        const text = typeLayer(chain,caption.box,this.palette,this.theme,scale,this.slide);
+        const outline = geometry ?? child(properties, "custGeom");
+        const area = caption === shape && outline && child(node, "txBody")
+          ? shapeTextBox(outline, w, h, mirror) : undefined;
+        const textBox = area ? {
+          x: box.x + area.x * box.width, y: box.y + area.y * box.height,
+          width: area.width * box.width, height: area.height * box.height,
+        } : caption.box;
+        const text = typeLayer(chain,textBox,this.palette,this.theme,scale,this.slide);
         const effect = this.palette.effect(properties, scale, child(child(node, "style"), "effectRef"));
         // A filled backing casts the shadow for its label. An unbacked
         // textbox casts it from the letters themselves.

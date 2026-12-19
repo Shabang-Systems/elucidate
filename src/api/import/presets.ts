@@ -4,6 +4,7 @@ import { child } from "./xml";
 
 const radians = Math.PI / 10_800_000;
 const presets = new Map<string, {
+  rect?: string[];
   avLst: string[]; gdLst: string[]; paths: { w?: number; h?: number; commands: string[][]; fill: string; stroke: boolean }[];
 }>(Object.entries(definitions));
 
@@ -68,6 +69,22 @@ export function geometryGuides(geometry: Element, w: number, h: number) {
     }
   }
   return { preset, resolve, w, h };
+}
+
+// Text insets are relative to the inscribed rectangle. Resolve guides in
+// the unscaled shape, then reflect the box without reversing the glyphs.
+export function shapeTextBox(geometry: Element, w: number, h: number, mirror: [boolean, boolean]) {
+  const guides = geometryGuides(geometry, w, h);
+  if (!guides || w <= 0 || h <= 0) return;
+  const custom = child(geometry, "rect");
+  const edges = custom ? ["l", "t", "r", "b"].map(key => custom.getAttribute(key) ?? key) : guides.preset?.rect;
+  if (!edges) return;
+  const [l, t, r, b] = edges.map(guides.resolve);
+  if (![l, t, r, b].every(Number.isFinite) || r <= l || b <= t) return;
+  return {
+    x: mirror[0] ? 1 - r / w : l / w, y: mirror[1] ? 1 - b / h : t / h,
+    width: (r - l) / w, height: (b - t) / h,
+  };
 }
 
 export function presetCurves(geometry: Element, w: number, h: number, flipH = false, flipV = false) {

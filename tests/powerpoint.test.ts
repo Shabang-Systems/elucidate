@@ -2010,7 +2010,18 @@ test("simultaneous Spin and Grow preserve separate clocks in either source order
 });
 
 import presets from "../vendor/drawingml/presets.json";
-import { presetCurves } from "../src/api/import/presets";
+import { presetCurves, shapeTextBox } from "../src/api/import/presets";
+
+test("shape labels use adjustable inscribed rectangles before insets and rotation", () => {
+  const triangle = node("prstGeom", {prst:"triangle"}, node("avLst", {},
+    node("gd", {name:"adj", fmla:"val 20000"})));
+  expect(shapeTextBox(triangle, 200, 100, [false,false])).toEqual({x:.1, y:.5, width:.5, height:.5});
+  expect(shapeTextBox(triangle, 200, 100, [true,true])).toEqual({x:.4, y:0, width:.5, height:.5});
+  const custom = node("custGeom", {}, node("gdLst", {}, node("gd", {name:"top", fmla:"*/ h 1 4"})),
+    node("rect", {l:"wd4", t:"top", r:"r", b:"b"}));
+  expect(shapeTextBox(custom, 300, 120, [false,false])).toEqual({x:.25, y:.25, width:.75, height:.75});
+  expect(shapeTextBox(node("prstGeom",{prst:"rect"}), 300, 120, [false,false])).toBeUndefined();
+});
 
 test("PowerPoint shapes stay editable across aspect ratios", () => {
   const palette = new Palette(node("theme"), node("master"));
@@ -2019,7 +2030,14 @@ test("PowerPoint shapes stay editable across aspect ratios", () => {
       node("solidFill", {}, node("srgbClr", {val:"3E7CB1"}))));
     for (const width of [60,116,260]) {
       const layers = shapeLayers(shape, {x:5,y:10,width,height:116}, palette, 1);
-      const expected = presets[prst as keyof typeof presets].paths.filter(p => p.stroke || p.fill !== "none");
+      const preset = presets[prst as keyof typeof presets];
+      if ("rect" in preset) {
+        const box = shapeTextBox(node("prstGeom", {prst}), width, 116, [false, false]);
+        expect(box, prst).toBeDefined();
+        expect(box!.x >= 0 && box!.x + box!.width <= 1.000001, prst).toBe(true);
+        expect(box!.y >= 0 && box!.y + box!.height <= 1.000001, prst).toBe(true);
+      }
+      const expected = preset.paths.filter(p => p.stroke || p.fill !== "none");
       expect(layers.length,prst).toBe(expected.length);
       for (const layer of layers) {
         expect(layer.x + layer.width/2).toBeCloseTo(5 + width/2);

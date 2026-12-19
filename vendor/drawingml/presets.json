@@ -3615,6 +3615,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "bentArrow": {
@@ -3960,6 +3966,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "y2",
+   "x4",
+   "b"
   ]
  },
  "bevel": {
@@ -4210,6 +4222,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "x1",
+   "x2",
+   "y2"
   ]
  },
  "blockArc": {
@@ -4325,6 +4343,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "borderCallout1": {
@@ -4743,6 +4767,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "bracketPair": {
@@ -4870,6 +4900,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "callout1": {
@@ -5197,6 +5233,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "y2",
+   "r",
+   "y3"
   ]
  },
  "chartPlus": {
@@ -5458,6 +5500,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "t",
+   "ir",
+   "b"
   ]
  },
  "chord": {
@@ -5516,6 +5564,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "circularArrow": {
@@ -5769,6 +5823,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "cloud": {
@@ -6017,6 +6077,12 @@
     "w": 43200,
     "h": 43200
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "cloudCallout": {
@@ -6366,6 +6432,12 @@
     "w": 43200,
     "h": 43200
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "corner": {
@@ -6427,6 +6499,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "it",
+   "ir",
+   "b"
   ]
  },
  "cornerTabs": {
@@ -6534,6 +6612,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "dx",
+   "dx",
+   "x1",
+   "y1"
   ]
  },
  "cube": {
@@ -6702,6 +6786,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "y1",
+   "x4",
+   "b"
   ]
  },
  "curvedConnector2": {
@@ -7774,6 +7864,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y2",
+   "x4",
+   "y3"
   ]
  },
  "diagStripe": {
@@ -7819,6 +7915,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "x3",
+   "y3"
   ]
  },
  "diamond": {
@@ -7857,6 +7959,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "wd4",
+   "hd4",
+   "ir",
+   "ib"
   ]
  },
  "dodecagon": {
@@ -7941,6 +8049,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x4",
+   "y4"
   ]
  },
  "donut": {
@@ -8038,6 +8152,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "doubleWave": {
@@ -8139,6 +8259,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "downArrow": {
@@ -8203,6 +8329,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "t",
+   "x2",
+   "y2"
   ]
  },
  "downArrowCallout": {
@@ -8298,6 +8430,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "r",
+   "y2"
   ]
  },
  "ellipse": {
@@ -8353,6 +8491,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "ellipseRibbon": {
@@ -8677,6 +8821,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "q1",
+   "x5",
+   "y6"
   ]
  },
  "ellipseRibbon2": {
@@ -9016,6 +9166,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "y6",
+   "x5",
+   "rh"
   ]
  },
  "flowChartAlternateProcess": {
@@ -9085,6 +9241,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "flowChartCollate": {
@@ -9135,6 +9297,12 @@
     "w": 2,
     "h": 2
    }
+  ],
+  "rect": [
+   "wd4",
+   "hd4",
+   "ir",
+   "ib"
   ]
  },
  "flowChartConnector": {
@@ -9190,6 +9358,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "flowChartDecision": {
@@ -9230,6 +9404,12 @@
     "w": 2,
     "h": 2
    }
+  ],
+  "rect": [
+   "wd4",
+   "hd4",
+   "ir",
+   "ib"
   ]
  },
  "flowChartDelay": {
@@ -9273,6 +9453,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "flowChartDisplay": {
@@ -9319,6 +9505,12 @@
     "w": 6,
     "h": 6
    }
+  ],
+  "rect": [
+   "wd6",
+   "t",
+   "x2",
+   "b"
   ]
  },
  "flowChartDocument": {
@@ -9363,6 +9555,12 @@
     "w": 21600,
     "h": 21600
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "r",
+   "y1"
   ]
  },
  "flowChartExtract": {
@@ -9397,6 +9595,12 @@
     "w": 2,
     "h": 2
    }
+  ],
+  "rect": [
+   "wd4",
+   "vc",
+   "x2",
+   "b"
   ]
  },
  "flowChartInputOutput": {
@@ -9439,6 +9643,12 @@
     "w": 5,
     "h": 5
    }
+  ],
+  "rect": [
+   "wd5",
+   "t",
+   "x5",
+   "b"
   ]
  },
  "flowChartInternalStorage": {
@@ -9535,6 +9745,12 @@
     "w": 1,
     "h": 1
    }
+  ],
+  "rect": [
+   "wd8",
+   "hd8",
+   "r",
+   "b"
   ]
  },
  "flowChartMagneticDisk": {
@@ -9633,6 +9849,12 @@
     "w": 6,
     "h": 6
    }
+  ],
+  "rect": [
+   "l",
+   "hd3",
+   "r",
+   "y3"
   ]
  },
  "flowChartMagneticDrum": {
@@ -9741,6 +9963,12 @@
     "w": 6,
     "h": 6
    }
+  ],
+  "rect": [
+   "wd6",
+   "t",
+   "x2",
+   "b"
   ]
  },
  "flowChartMagneticTape": {
@@ -9807,6 +10035,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "flowChartManualInput": {
@@ -9844,6 +10078,12 @@
     "w": 5,
     "h": 5
    }
+  ],
+  "rect": [
+   "l",
+   "hd5",
+   "r",
+   "b"
   ]
  },
  "flowChartManualOperation": {
@@ -9884,6 +10124,12 @@
     "w": 5,
     "h": 5
    }
+  ],
+  "rect": [
+   "wd5",
+   "t",
+   "x3",
+   "b"
   ]
  },
  "flowChartMerge": {
@@ -9918,6 +10164,12 @@
     "w": 2,
     "h": 2
    }
+  ],
+  "rect": [
+   "wd4",
+   "t",
+   "x2",
+   "vc"
   ]
  },
  "flowChartMultidocument": {
@@ -10215,6 +10467,12 @@
     "w": 21600,
     "h": 21600
    }
+  ],
+  "rect": [
+   "l",
+   "y2",
+   "x5",
+   "y8"
   ]
  },
  "flowChartOfflineStorage": {
@@ -10293,6 +10551,12 @@
     "w": 2,
     "h": 2
    }
+  ],
+  "rect": [
+   "wd4",
+   "t",
+   "x4",
+   "vc"
   ]
  },
  "flowChartOffpageConnector": {
@@ -10337,6 +10601,12 @@
     "w": 10,
     "h": 10
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "r",
+   "y1"
   ]
  },
  "flowChartOnlineStorage": {
@@ -10385,6 +10655,12 @@
     "w": 6,
     "h": 6
    }
+  ],
+  "rect": [
+   "wd6",
+   "t",
+   "x2",
+   "b"
   ]
  },
  "flowChartOr": {
@@ -10508,6 +10784,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "flowChartPredefinedProcess": {
@@ -10606,6 +10888,12 @@
     "w": 1,
     "h": 1
    }
+  ],
+  "rect": [
+   "wd8",
+   "t",
+   "x2",
+   "b"
   ]
  },
  "flowChartPreparation": {
@@ -10655,6 +10943,12 @@
     "w": 10,
     "h": 10
    }
+  ],
+  "rect": [
+   "wd5",
+   "t",
+   "x2",
+   "b"
   ]
  },
  "flowChartProcess": {
@@ -10734,6 +11028,12 @@
     "w": 5,
     "h": 5
    }
+  ],
+  "rect": [
+   "l",
+   "hd5",
+   "r",
+   "b"
   ]
  },
  "flowChartPunchedTape": {
@@ -10792,6 +11092,12 @@
     "w": 20,
     "h": 20
    }
+  ],
+  "rect": [
+   "l",
+   "hd5",
+   "r",
+   "ib"
   ]
  },
  "flowChartSort": {
@@ -10881,6 +11187,12 @@
     "w": 2,
     "h": 2
    }
+  ],
+  "rect": [
+   "wd4",
+   "hd4",
+   "ir",
+   "ib"
   ]
  },
  "flowChartSummingJunction": {
@@ -11004,6 +11316,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "flowChartTerminator": {
@@ -11055,6 +11373,12 @@
     "w": 21600,
     "h": 21600
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "foldedCorner": {
@@ -11175,6 +11499,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "r",
+   "y2"
   ]
  },
  "frame": {
@@ -11240,6 +11570,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "x1",
+   "x4",
+   "y4"
   ]
  },
  "funnel": {
@@ -11589,6 +11925,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "xD5",
+   "yA1",
+   "xA1",
+   "yD2"
   ]
  },
  "gear9": {
@@ -12053,6 +12395,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "xA8",
+   "yD1",
+   "xD1",
+   "yD3"
   ]
  },
  "halfFrame": {
@@ -12167,6 +12515,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "hd4",
+   "ir",
+   "ib"
   ]
  },
  "heptagon": {
@@ -12240,6 +12594,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "y1",
+   "x5",
+   "ib"
   ]
  },
  "hexagon": {
@@ -12309,6 +12669,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "homePlate": {
@@ -12358,6 +12724,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "ir",
+   "b"
   ]
  },
  "horizontalScroll": {
@@ -12664,6 +13036,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "ch",
+   "ch",
+   "x4",
+   "y6"
   ]
  },
  "irregularSeal1": {
@@ -12810,6 +13188,12 @@
     "w": 21600,
     "h": 21600
    }
+  ],
+  "rect": [
+   "x5",
+   "y3",
+   "x21",
+   "y9"
   ]
  },
  "irregularSeal2": {
@@ -12979,6 +13363,12 @@
     "w": 21600,
     "h": 21600
    }
+  ],
+  "rect": [
+   "x5",
+   "y3",
+   "x19",
+   "y17"
   ]
  },
  "leftArrow": {
@@ -13043,6 +13433,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "r",
+   "y2"
   ]
  },
  "leftArrowCallout": {
@@ -13138,6 +13534,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "t",
+   "r",
+   "b"
   ]
  },
  "leftBrace": {
@@ -13263,6 +13665,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "r",
+   "ib"
   ]
  },
  "leftBracket": {
@@ -13344,6 +13752,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "r",
+   "ib"
   ]
  },
  "leftCircularArrow": {
@@ -13615,6 +14029,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "leftRightArrow": {
@@ -13695,6 +14115,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x4",
+   "y2"
   ]
  },
  "leftRightArrowCallout": {
@@ -13826,6 +14252,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "t",
+   "x3",
+   "b"
   ]
  },
  "leftRightCircularArrow": {
@@ -14132,6 +14564,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "leftRightRibbon": {
@@ -14409,6 +14847,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "ly1",
+   "x4",
+   "ry4"
   ]
  },
  "leftRightUpArrow": {
@@ -14535,6 +14979,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "y3",
+   "ir",
+   "y5"
   ]
  },
  "leftUpArrow": {
@@ -14635,6 +15085,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "y3",
+   "x4",
+   "y5"
   ]
  },
  "lightningBolt": {
@@ -14722,6 +15178,12 @@
     "w": 21600,
     "h": 21600
    }
+  ],
+  "rect": [
+   "x4",
+   "y4",
+   "x9",
+   "y10"
   ]
  },
  "line": {
@@ -14858,6 +15320,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y3",
+   "x3",
+   "y4"
   ]
  },
  "mathEqual": {
@@ -14935,6 +15403,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x2",
+   "y4"
   ]
  },
  "mathMinus": {
@@ -14980,6 +15454,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x2",
+   "y2"
   ]
  },
  "mathMultiply": {
@@ -15089,6 +15569,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "xA",
+   "yB",
+   "xE",
+   "yH"
   ]
  },
  "mathNotEqual": {
@@ -15264,6 +15750,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x8",
+   "y4"
   ]
  },
  "mathPlus": {
@@ -15354,6 +15846,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y2",
+   "x4",
+   "y3"
   ]
  },
  "moon": {
@@ -15425,6 +15923,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "g12w",
+   "g15h",
+   "g0w",
+   "g16h"
   ]
  },
  "nonIsoscelesTrapezoid": {
@@ -15477,6 +15981,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "b"
   ]
  },
  "noSmoking": {
@@ -15590,6 +16100,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "notchedRightArrow": {
@@ -15659,6 +16175,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x3",
+   "y2"
   ]
  },
  "octagon": {
@@ -15724,6 +16246,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "parallelogram": {
@@ -15780,6 +16308,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "pentagon": {
@@ -15838,6 +16372,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "it",
+   "x3",
+   "y2"
   ]
  },
  "pie": {
@@ -15897,6 +16437,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "pieWedge": {
@@ -15934,6 +16480,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "r",
+   "b"
   ]
  },
  "plaque": {
@@ -16007,6 +16559,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "plaqueTabs": {
@@ -16122,6 +16680,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "dx",
+   "dx",
+   "x1",
+   "y1"
   ]
  },
  "plus": {
@@ -16209,6 +16773,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "quadArrow": {
@@ -16370,6 +16940,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "y3",
+   "ir",
+   "y4"
   ]
  },
  "quadArrowCallout": {
@@ -16578,6 +17154,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "y2",
+   "x7",
+   "y7"
   ]
  },
  "rect": {
@@ -16994,6 +17576,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "y2",
+   "x9",
+   "b"
   ]
  },
  "ribbon2": {
@@ -17382,6 +17970,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x2",
+   "t",
+   "x9",
+   "y2"
   ]
  },
  "rightArrow": {
@@ -17446,6 +18040,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "y1",
+   "x2",
+   "y2"
   ]
  },
  "rightArrowCallout": {
@@ -17541,6 +18141,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "x2",
+   "b"
   ]
  },
  "rightBrace": {
@@ -17667,6 +18273,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "rightBracket": {
@@ -17748,6 +18360,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "round1Rect": {
@@ -17798,6 +18416,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "t",
+   "ir",
+   "b"
   ]
  },
  "round2DiagRect": {
@@ -17883,6 +18507,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "dx",
+   "dx",
+   "ir",
+   "ib"
   ]
  },
  "round2SameRect": {
@@ -17968,6 +18598,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "tdx",
+   "ir",
+   "ib"
   ]
  },
  "roundRect": {
@@ -18041,6 +18677,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "rtTriangle": {
@@ -18075,6 +18717,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "wd12",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "smileyFace": {
@@ -18194,6 +18842,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "snip1Rect": {
@@ -18242,6 +18896,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "it",
+   "ir",
+   "b"
   ]
  },
  "snip2DiagRect": {
@@ -18314,6 +18974,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  },
  "snip2SameRect": {
@@ -18386,6 +19052,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "snipRoundRect": {
@@ -18449,6 +19121,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "b"
   ]
  },
  "squareTabs": {
@@ -18576,6 +19254,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "dx",
+   "dx",
+   "x1",
+   "y1"
   ]
  },
  "star10": {
@@ -18726,6 +19410,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx2",
+   "sy2",
+   "sx5",
+   "sy3"
   ]
  },
  "star12": {
@@ -18894,6 +19584,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx2",
+   "sy2",
+   "sx5",
+   "sy5"
   ]
  },
  "star16": {
@@ -19124,6 +19820,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "star24": {
@@ -19458,6 +20160,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "star32": {
@@ -19896,6 +20604,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "star4": {
@@ -19964,6 +20678,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx1",
+   "sy1",
+   "sx2",
+   "sy2"
   ]
  },
  "star5": {
@@ -20062,6 +20782,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx1",
+   "sy1",
+   "sx4",
+   "sy3"
   ]
  },
  "star6": {
@@ -20158,6 +20884,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx1",
+   "sy1",
+   "sx4",
+   "sy2"
   ]
  },
  "star7": {
@@ -20286,6 +21018,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx2",
+   "sy1",
+   "sx5",
+   "sy3"
   ]
  },
  "star8": {
@@ -20406,6 +21144,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "sx1",
+   "sy1",
+   "sx4",
+   "sy4"
   ]
  },
  "straightConnector1": {
@@ -20539,6 +21283,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x4",
+   "y1",
+   "x6",
+   "y2"
   ]
  },
  "sun": {
@@ -20760,6 +21510,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x9",
+   "y9",
+   "x8",
+   "y8"
   ]
  },
  "swooshArrow": {
@@ -20919,6 +21675,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "trapezoid": {
@@ -20966,6 +21728,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "b"
   ]
  },
  "triangle": {
@@ -21003,6 +21771,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "vc",
+   "x3",
+   "b"
   ]
  },
  "upArrowCallout": {
@@ -21098,6 +21872,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "y2",
+   "r",
+   "b"
   ]
  },
  "upDownArrow": {
@@ -21178,6 +21958,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x2",
+   "y4"
   ]
  },
  "upArrow": {
@@ -21242,6 +22028,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "x1",
+   "y1",
+   "x2",
+   "b"
   ]
  },
  "upDownArrowCallout": {
@@ -21373,6 +22165,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "l",
+   "y2",
+   "r",
+   "y3"
   ]
  },
  "uturnArrow": {
@@ -21816,6 +22614,12 @@
     "fill": "none",
     "stroke": true
    }
+  ],
+  "rect": [
+   "ch",
+   "ch",
+   "x6",
+   "y4"
   ]
  },
  "wave": {
@@ -21893,6 +22697,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "wedgeEllipseCallout": {
@@ -21957,6 +22767,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "it",
+   "ir",
+   "ib"
   ]
  },
  "wedgeRectCallout": {
@@ -22256,6 +23072,12 @@
     "fill": "norm",
     "stroke": true
    }
+  ],
+  "rect": [
+   "il",
+   "il",
+   "ir",
+   "ib"
   ]
  }
 }
