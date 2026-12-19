@@ -491,3 +491,23 @@ test("editing text and a crop inside a shared form changes only the selected ins
     }
   }
 });
+
+import { editScene, emptyScene } from "../src/api/scene";
+import { emptyAnimation } from "../src/api/animation";
+
+test("editing an imported or dropped PDF leaves the reference page available for comparison", () => {
+  for (const drop of [false, true]) {
+    const scene = structuredClone(emptyScene);
+    const src = "assets/chart.pdf";
+    const box = { x: 0, y: 0, width: 100, height: 100 };
+    const label = { ...box, id: "label", content: { kind: "text" as const, text: "Before" } };
+    const page = { id: "page", items: [label] };
+    editScene(scene, { type: "edit", payload: drop
+      ? { type: "importPdf", src, pages: [{ ...page, pointer: { x: 50, y: 50 } }] }
+      : { type: "importSlides", animation: structuredClone(emptyAnimation),
+          pages: [{ ...box, ...page, pdf: src, name: null }] } });
+    editScene(scene, { type: "edit", payload: { type: "setText", id: label.id, text: "After" } });
+    expect(scene.objects.label.content).toEqual({ kind: "text", text: "After" });
+    expect(label.content.text).toBe("Before");
+  }
+});

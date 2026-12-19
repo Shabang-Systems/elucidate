@@ -74,7 +74,10 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     for (const [page, { id, items, pdf, ...slide }] of payload.pages.entries()) {
       state.order.push(id);
       state.slides[id] = { ...slide, children: items.map(item => item.id) };
-      for (const [index, { id: key, ...item }] of items.entries()) {
+      // PDF content and styles also belong to the original page used for
+      // paint and export comparisons. Only the scene copy may be edited.
+      const artwork = pdf ? structuredClone(items) : items;
+      for (const [index, { id: key, ...item }] of artwork.entries()) {
         state.objectOrder.push(key);
         state.objects[key] = { ...item, parent: id, ...(pdf && { pdf, pdfPage: page + 1, pdfIndex: index }) };
       }
@@ -92,7 +95,8 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
   }
   if (payload.type === "importPdf") {
     for (const [pageNumber, page] of payload.pages.entries()) {
-      for (const [pdfIndex, {id, ...item}] of page.items.entries()) {
+      const artwork = structuredClone(page.items);
+      for (const [pdfIndex, {id, ...item}] of artwork.entries()) {
         state.objectOrder.push(id);
         state.objects[id] = { ...item, parent: null, pdf: payload.src, pdfPage: pageNumber + 1, pdfIndex, groups: page.items.length > 1 ? [page.id] : [] };
         placeObject(state, id, item, page.pointer);

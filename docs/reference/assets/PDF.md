@@ -10,7 +10,7 @@ A PDF import can yield many ordinary objects on one page. The source keeps its o
 Revenue
 ```
 
-The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
+The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Importing or dropping a PDF creates an independent set of editable objects. Changing a label leaves the source PDF unchanged. Restoring the original text allows the page to use its original appearance again if all other properties still match. Complex transparencies or clipping can then render differently.
 
 Font changes in a PDF graphics state apply to the enclosed text. Restoring the previous graphics state restores its font and size, even after you edit other objects on the page.
 
