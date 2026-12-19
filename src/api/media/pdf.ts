@@ -21,9 +21,6 @@ export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
   clips?: PdfClip[];
   blend?: ObjectStyle["blend"];
-  groupMasks: SoftMask[];
-  groupBlend?: ObjectStyle["blend"];
-  groupAlpha: number;
   isolation?: MaskLayer["isolation"];
   mask?: SoftMask;
   cap: number;
@@ -51,8 +48,6 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
   let state: Graphics = {
     ...textDefaults,
     transform: new DOMMatrix(transform),
-    groupMasks: [],
-    groupAlpha: 1,
     cap: 0,
     join: 0,
     miter: 10,

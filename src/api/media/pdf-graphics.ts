@@ -19,30 +19,27 @@ export function applyGraphics(state: Graphics, key: string, value: unknown) {
 // A group starts with normal paint. Resetting its inner graphics state must
 // leave the enclosing transparency mask and blend in effect.
 export function groupGraphics(state: Graphics, isolated = false, knockout = false): Graphics {
-  const blend = state.blend ?? state.groupBlend;
-  const opacity = state.groupAlpha * state.alpha;
+  const { blend, alpha: opacity, mask } = state;
   // A nested form inside a knockout group replaces earlier siblings as one shape.
-  const composite = isolated || knockout || !!state.isolation?.[state.isolation.length - 1]?.knockout;
+  const composite = isolated || knockout || mask || blend || opacity !== 1 || !!state.isolation?.[state.isolation.length - 1]?.knockout;
   const group: Isolation = { blend, opacity };
+  if (mask) group.mask = mask;
   if (knockout) group.knockout = isolated ? "isolated" : "backdrop";
   return {
     ...state,
-    groupMasks: state.mask ? [...state.groupMasks, state.mask] : state.groupMasks,
-    // An isolated group blends with its backdrop once, after its children.
+    // Group effects apply once to the assembled paint, including overlaps.
     isolation: composite ? [...(state.isolation ?? []), group] : state.isolation,
-    groupBlend: composite ? undefined : blend,
-    groupAlpha: composite ? 1 : opacity,
     mask: undefined, blend: undefined, alpha: 1, strokeAlpha: 1,
   };
 }
 
 export function paintComposite(state: Graphics, item: Artwork, masks: Map<number, MaskLayer>, index: number, stencil?: SoftMask) {
-  const blend = state.blend ?? state.groupBlend;
+  const { blend, mask } = state;
   if (blend) item.style = { ...(item.style ?? { ...defaultFrame, fill: transparent }), blend };
-  if (state.groupAlpha !== 1) item.opacity = (item.opacity ?? 1) * state.groupAlpha;
-  if (stencil || state.mask || state.groupMasks.length || state.isolation) {
-    const active = state.mask ? [...state.groupMasks, state.mask] : state.groupMasks;
-    masks.set(index, { original: item, isolation: state.isolation, masks: stencil ? [...active, stencil] : active });
+  if (stencil || mask || state.isolation) {
+    const active = mask ? [mask] : [];
+    if (stencil) active.push(stencil);
+    masks.set(index, { original: item, isolation: state.isolation, masks: active });
   }
 }
 

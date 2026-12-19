@@ -24,7 +24,7 @@ test("PDF luminosity and transfer tables change alpha without changing the sourc
 test("PDF group masks and blend modes survive an inner reset and stay scoped to their source page", () => {
   const box = { x: 0, y: 0, width: 40, height: 20 };
   const mask = { ...box, url: "alpha" };
-  const outer = { mask, alpha: .6, groupAlpha: 1, groupMasks: [] } as unknown as Graphics;
+  const outer = { mask, alpha: .6 } as unknown as Graphics;
   const masks = new Map<number, MaskLayer>();
   for (const blend of blends.slice(1)) {
     applyGraphics(outer, "BM", blend);
@@ -33,10 +33,11 @@ test("PDF group masks and blend modes survive an inner reset and stay scoped to 
     inner.mask = { ...mask, url: "luminosity" };
     const shape: Artwork = { ...box, opacity: .5, content: { kind: "rectangle" } };
     paintComposite(inner, shape, masks, 0);
-    expect(shape.style?.blend).toBe(blend);
-    expect(shape.opacity).toBeCloseTo(.3);
-    expect(outer.groupMasks).toHaveLength(0);
-    expect(masks.get(0)?.masks.map(m => m.url)).toEqual(["alpha", "luminosity"]);
+    expect(shape.style?.blend).toBeUndefined();
+    expect(shape.opacity).toBe(.5);
+    expect(outer.mask).toBe(mask);
+    expect(masks.get(0)?.isolation).toEqual([{ blend, opacity: .6, mask }]);
+    expect(masks.get(0)?.masks.map(m => m.url)).toEqual(["luminosity"]);
   }
   const pdf = "assets/group.pdf";
   const layer = { pdf, pdfPage: 2, pdfIndex: 0 };
@@ -57,7 +58,7 @@ test("isolated PDF groups composite inside out, separating copies and intervenin
   const pdf = "assets/isolated.pdf";
   const masks = new Map<number, MaskLayer>();
   const outer = groupGraphics({
-    alpha: .5, groupAlpha: 1, groupMasks: [], blend: "multiply",
+    alpha: .5, blend: "multiply",
   } as unknown as Graphics, true);
   const inner = groupGraphics({ ...outer, blend: "darken" }, true);
   const layers = [outer, inner, inner, outer].map((state, pdfIndex) => {
@@ -85,7 +86,7 @@ test("isolated PDF groups composite inside out, separating copies and intervenin
 test("knockout forms keep one replacement boundary across nested fills and strokes", () => {
   const pdf = "assets/knockout.pdf";
   const masks = new Map<number, MaskLayer>();
-  const base = { alpha: 1, groupAlpha: 1, groupMasks: [] } as unknown as Graphics;
+  const base = { alpha: 1 } as unknown as Graphics;
   for (const isolated of [false, true]) {
     const outer = groupGraphics(base, isolated, true);
     const form = groupGraphics({ ...outer, alpha: 0, blend: "multiply" });
@@ -104,5 +105,26 @@ test("knockout forms keep one replacement boundary across nested fills and strok
     } finally {
       documentMasks.delete(pdf);
     }
+  }
+});
+
+test("an overlapping form shares one compositing pass and leaves ordinary forms unwrapped", () => {
+  const base = { alpha: 1 } as Graphics;
+  const box = { x: 0, y: 0, width: 40, height: 20 };
+  const mask = { ...box, url: "alpha" };
+  expect(groupGraphics(base).isolation).toBeUndefined();
+  for (const effect of [{ alpha: .5 }, { blend: "multiply" as const }, { mask }]) {
+    const state = groupGraphics({ ...base, ...effect });
+    const masks = new Map<number, MaskLayer>();
+    for (const x of [0, 20]) {
+      const item: Artwork = { ...box, x, content: { kind: "rectangle" } };
+      paintComposite(state, item, masks, masks.size);
+      expect(item.style?.blend).toBeUndefined();
+      expect(item.opacity).toBeUndefined();
+    }
+    const first = masks.get(0)?.isolation?.[0];
+    expect(first).toBeDefined();
+    expect(masks.get(1)?.isolation?.[0]).toBe(first);
+    expect(masks.get(1)?.masks).toHaveLength(0);
   }
 });
