@@ -102,10 +102,11 @@ export default function Editor() {
   }, options);
   useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
   const openTemplates = (event: Event) => {
-    if (templateTarget || document.querySelector("dialog[open]")) return;
+    const repeat = event instanceof KeyboardEvent && event.repeat;
+    if (document.querySelector("dialog[open]") && !(templateTarget && repeat)) return;
     // Tab belongs to the canvas even when there is no template target.
     event.preventDefault();
-    if (gesture || selection.ids.length > 1 || document.querySelector(":popover-open")) return;
+    if (repeat || templateTarget || gesture || selection.ids.length > 1 || document.querySelector(":popover-open")) return;
     const target = selection.ids[0] ?? slideUnderPointer(true);
     if (target) dispatch(showTemplates(target));
   };
@@ -117,13 +118,20 @@ export default function Editor() {
       else if (action === "present") void runPresentation(action);
       else if (!enabled) media.choose(action);
     };
+    // Reserve plain Tab before a focused control can swallow the shortcut
+    // and leave the browser's default focus traversal in effect.
+    const tab = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== SHORTCUTS.views.editor.templates || options.ignoreEventWhen(event)
+        || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+      openTemplates(event);
+    };
+    window.addEventListener("keydown", tab, true);
     window.addEventListener(editorCommand, run);
-    return () => window.removeEventListener(editorCommand, run);
+    return () => {
+      window.removeEventListener("keydown", tab, true);
+      window.removeEventListener(editorCommand, run);
+    };
   }, [media, toggle, enabled, openTemplates]);
-  useHotkeys(SHORTCUTS.views.editor.templates, openTemplates, {
-    ...options, preventDefault: false, enableOnContentEditable: true, enableOnFormTags: true,
-    ignoreEventWhen: e => options.ignoreEventWhen(e) || e.shiftKey,
-  }, [openTemplates]);
   useHotkeys(SHORTCUTS.views.editor.toggleMinimap, () => dispatch(showMinimap(!minimapOpen)), { ...options, enabled: !enabled });
   useHotkeys(SHORTCUTS.views.editor.toggleTree, () => dispatch(showTree(!treeOpen)), { ...options, enabled: isTauri() });
   useHotkeys(SHORTCUTS.views.editor.nudge, event => {
