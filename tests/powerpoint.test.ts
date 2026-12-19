@@ -2522,3 +2522,45 @@ test("theme shade, tint and opacity modifiers apply in source order", () => {
   const red = node("srgbClr", {val:"FF0000"}, node("satMod", {val:"0"}), node("lumMod", {val:"50%"}));
   expect(palette.paint(node("solidFill", {}, red), "")).toBe("#404040");
 });
+
+import { readDiagrams } from "../src/api/import/diagram";
+
+test("diagram shapes share a slide target but own their picture relationships and model identities", async () => {
+  const links = new Map([["data","data.xml"],["cache","drawing.xml"],["image","slide.png"]]);
+  const model = node("dataModel", {}, node("dataModelExt", {relId:"cache"}),
+    node("pt", {modelId:"photo"}, node("prSet", {presAssocID:"subject"})),
+    node("bg", {}, node("solidFill", {}, node("srgbClr", {val:"339933"}))));
+  const frame = node("graphicFrame", {}, node("cNvPr", {id:"4"}), node("relIds", {"r:dm":"data"}),
+    node("xfrm", {}, node("off", {x:"0",y:"0"}), node("ext", {cx:"800",cy:"400"})));
+  const image = node("sp", {modelId:"photo"}, node("cNvPr", {id:"0"}),
+    node("spPr", {}, node("blipFill", {}, node("blip", {"r:embed":"image"}))));
+  const tree = node("spTree", {}, frame);
+  const original = node("spTree", {}, image);
+  const diagrams = await readDiagrams(tree,links,{
+    xml:async path => path === "data.xml" ? model : node("drawing", {}, original),
+    relations:async path => new Map([["image",path+"/photo.png"]]),
+  });
+  expect(original.children.length).toBe(1);
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme, master, node("layout"), new Palette(theme,master),
+    {save:async path => ({src:path})}, links, 1, undefined, false, undefined, diagrams);
+  const matrix = {a:1,b:0,c:0,d:1,transformPoint:(p:DOMPoint) => p,
+    translate(){return this;}, rotate(){return this;}, scale(){return this;}} as DOMMatrix;
+  const layers = await drawing.layers(tree,matrix);
+  expect(layers).toMatchObject([
+    {width:800,height:400,style:{fill:"#339933"},content:{kind:"rectangle"}},
+    {content:{kind:"image",src:"drawing.xml/photo.png"}},
+  ]);
+  expect(layers[0].groups).toHaveLength(1);
+  expect(layers[1].groups).toEqual(layers[0].groups);
+  expect(drawing.identities.get(layers[1].id)).toBe("image:photo");
+  expect([...drawing.targets.keys()]).toEqual(["4"]);
+  for (const id of ["photo","subject"]) {
+    const data = structuredClone(emptyAnimation);
+    const click = node("cTn", {id:"1",presetClass:"entr",presetID:"1",nodeType:"clickEffect"},
+      node("spTgt",{spid:"4"},node("graphicEl",{},node("dgm",{id}))));
+    const effects = builds(data,{sheet:{...page("s",[]).sheet,items:layers},drawing},node("timing",{},click));
+    expect(effects[data.sequences.s[0].id]).toEqual([{node:"1",targets:[layers[1].id]}]);
+  }
+  expect(drawing.targets.get("4")).toEqual(layers);
+});

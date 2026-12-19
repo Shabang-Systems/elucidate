@@ -52,7 +52,9 @@ export function builds(data: Animation, page: Page, root: Element) {
   let earliest = 0;
   for (const [index, {node, type, wait}] of tracks.entries()) {
     const target = first(node,"spTgt");
-    const targets = page.drawing.targets.get(target?.getAttribute("spid") ?? "");
+    const shape = target?.getAttribute("spid") ?? "";
+    const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
+    const targets = (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
     const range = first(target,"pRg");
     const background = child(target,"bg");
     const kind = node.getAttribute("presetClass");

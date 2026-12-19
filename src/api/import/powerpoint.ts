@@ -5,6 +5,7 @@ import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import type { Animation } from "../animation";
 import { Parts, child, first, num, relationship } from "./xml";
+import { readDiagrams } from "./diagram";
 import { Drawing } from "./drawing";
 import { Palette } from "./paint";
 import { pictureLayer, Pictures } from "./picture";
@@ -38,7 +39,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
     const palette = new Palette(themeRoot, masterRoot, fonts, layoutRoot, root);
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,
-      tableStyles || undefined, false, child(presentation, "defaultTextStyle"));
+      tableStyles || undefined, false, child(presentation, "defaultTextStyle"), await readDiagrams(root, links, parts));
     const matrix = new DOMMatrix().scale(scale);
     const items: Page["sheet"]["items"] = [];
     // Hiding master shapes leaves the background fill visible.
@@ -55,8 +56,8 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     if (image) items.push({...image, id:crypto.randomUUID()});
     const showArtwork = (part: Element) => !["0", "false"].includes(part.getAttribute("showMasterSp") ?? "");
     if (showArtwork(root)) {
-      if (showArtwork(layoutRoot)) items.push(...await drawing.inherit(master, masterRoot, masterLinks, matrix));
-      items.push(...await drawing.inherit(layout, layoutRoot, layoutLinks, matrix));
+      if (showArtwork(layoutRoot)) items.push(...await drawing.inherit(master, masterRoot, masterLinks, matrix, parts));
+      items.push(...await drawing.inherit(layout, layoutRoot, layoutLinks, matrix, parts));
     }
     for (const [i, layer] of items.entries()) {
       addresses[layer.id] = {part:key, shape:"", inherited:image && i === 0 ? "background" : true};

@@ -8,6 +8,12 @@ Import keeps every slide in outline order. In a new deck with at least one visib
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## SmartArt
+
+When the presentation includes a saved drawing of a diagram, import uses its shapes, pictures and text as an editable group. Each label can have its own position and rotation. A build aimed at the whole diagram applies to the group’s members. A build that identifies a saved shape or its associated data point can target just those layers.
+
+Editing the group does not run a SmartArt layout algorithm. If a file contains only the diagram model or an empty saved drawing, the diagram can be missing. Check these slides in Practice before exporting.
+
 ## Theme colors
 
 Import resolves theme colors for each slide. A slide can override its layout’s color map or return to the master’s map. A shape or slide background with its own fill keeps it. Otherwise a reference to a solid or gradient theme fill supplies the colors, including adjustments to lightness, saturation, tint, shade and opacity.

@@ -1,4 +1,5 @@
 import { reflectedContent } from "../selection";
+import { readDiagrams, type Diagram } from "./diagram";
 import { Table } from "./table";
 import type { CellAddress } from "./table-grid";
 import { placeholderChain } from "./placeholder";
@@ -7,15 +8,26 @@ import { rotatedOffset, type Space } from "./placement";
 import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
-import { child, first, num, relationship } from "./xml";
+import { child, first, num, relationship, type Parts } from "./xml";
 import { shapeLayers } from "./shapes";
 import { paragraphOffsets } from "./paragraphs";
 import { typeLayer } from "./text";
+
+function drawingBox(matrix: DOMMatrix, x: number, y: number, w: number, h: number, rotation: number) {
+  const center = matrix.transformPoint({x:x+w/2,y:y+h/2});
+  const scale = Math.hypot(matrix.a,matrix.b);
+  const width = Math.max(.001,w*scale), height = Math.max(.001,h*Math.hypot(matrix.c,matrix.d));
+  const box = {x:center.x-width/2,y:center.y-height/2,width,height};
+  const reflected = matrix.a * matrix.d < matrix.b * matrix.c;
+  const angle = (reflected ? -rotation : rotation) + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+  return { box, center, angle, scale, reflected };
+}
 
 export class Drawing {
   readonly cells = new Map<string, CellAddress>();
   readonly spaces = new Map<string, Space>();
   readonly paragraphOffsets = new Map<string, number[]>();
+  readonly diagramTargets = new Map<string, Map<string, Layer[]>>();
   readonly targets = new Map<string,Layer[]>();
   // Preserve the association for Morph even though the backing and label
   // can be edited separately once imported.
@@ -23,15 +35,16 @@ export class Drawing {
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
     private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element,
-    private inherited = false, private defaultTextStyle?: Element) {}
+    private inherited = false, private defaultTextStyle?: Element,
+    private diagrams?: Map<Element, Diagram>) {}
 
   // IDs and relationships belong to one XML part. Shared artwork can
   // match across slides but cannot claim a slide animation target.
-  async inherit(part: string, source: Element, links: Map<string, string>, matrix: DOMMatrix) {
+  async inherit(part: string, source: Element, links: Map<string, string>, matrix: DOMMatrix, parts?: Parts) {
     const tree = first(source, "spTree");
     if (!tree) return [];
     const background = new Drawing(this.theme, this.master, this.layout, this.palette,
-      this.pictures, links, this.slide, this.tableStyles, true, this.defaultTextStyle);
+      this.pictures, links, this.slide, this.tableStyles, true, this.defaultTextStyle, parts && await readDiagrams(source, links, parts));
     const layers = await background.layers(tree, matrix);
     for (const [i, layer] of layers.entries()) this.identities.set(layer.id, part + ":" + i);
     return layers;
@@ -46,7 +59,8 @@ export class Drawing {
         continue;
       }
       const grid = node.localName === "graphicFrame" ? first(node, "tbl") : undefined;
-      if (!grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
+      const diagram = this.diagrams?.get(node);
+      if (!diagram && !grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
       const meta = first(node,"cNvPr")!;
       if (["1","true"].includes(meta.getAttribute("hidden") ?? "")) {
         // A hidden group can still own click triggers for any of its children.
@@ -65,7 +79,7 @@ export class Drawing {
         if (other) chain.push(other);
       }
       if (this.defaultTextStyle) chain.push(this.defaultTextStyle);
-      const xfrm = grid ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
+      const xfrm = grid || diagram ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
       const off = child(xfrm,"off"), ext = child(xfrm,"ext");
       const x = num(off,"x"), y = num(off,"y"), w = num(ext,"cx"), h = num(ext,"cy");
       const rotation = num(xfrm,"rot")/60000;
@@ -85,27 +99,42 @@ export class Drawing {
           const identity = first(meta,"creationId")?.getAttribute("id") ?? meta.getAttribute("name");
           if (identity) this.identities.set(layer.id, [identity,cell.row,cell.column,cell.part].join(":"));
         }
-      } else if (node.localName === "grpSp") {
+      } else if (diagram || node.localName === "grpSp") {
         const base = child(xfrm,"chOff"), size = child(xfrm,"chExt");
         const group = crypto.randomUUID();
         const local = matrix.translate(x+w/2,y+h/2).rotate(rotation)
           .scale(flipped("flipH") ? -1 : 1,flipped("flipV") ? -1 : 1).translate(-w/2,-h/2)
           .scale(w/(num(size,"cx") || w || 1),h/(num(size,"cy") || h || 1)).translate(-num(base,"x"),-num(base,"y"));
-        layers = await this.layers(node,local,[...groups,group]);
+        if (diagram) {
+          // Cached shapes often all use ID 0. Keep their target map local
+          // and let the enclosing frame own the slide animation.
+          // Diagram text carries its own styles, independent of slide placeholders.
+          const nested = new Drawing(this.theme, diagram.tree, diagram.tree, this.palette,
+            this.pictures, diagram.links, this.slide);
+          layers = await nested.layers(diagram.tree, local, [...groups,group]);
+          for (const [source, ids] of diagram.aliases) {
+            const members = ids.flatMap(key => nested.targets.get(key) ?? []);
+            if (members.length) nested.targets.set(source, members);
+          }
+          this.diagramTargets.set(id, nested.targets);
+          for (const [key, value] of nested.identities) this.identities.set(key, value);
+          for (const [key, value] of nested.labels) this.labels.set(key, value);
+        } else layers = await this.layers(node,local,[...groups,group]);
       } else {
-        const center = matrix.transformPoint({x:x+w/2,y:y+h/2});
-        const scale = Math.hypot(matrix.a,matrix.b);
-        const width = Math.max(.001,w*scale), height = Math.max(.001,h*Math.hypot(matrix.c,matrix.d));
-        const box = {x:center.x-width/2,y:center.y-height/2,width,height};
-        const reflected = matrix.a * matrix.d < matrix.b * matrix.c;
-        const angle = (reflected ? -rotation : rotation) + Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+        const shape = drawingBox(matrix, x, y, w, h, rotation);
+        const {box, angle, scale, reflected} = shape;
+        const textTransform = child(node,"txXfrm");
+        const origin = child(textTransform,"off"), size = child(textTransform,"ext");
+        const caption = origin && size ? drawingBox(matrix, num(origin,"x"), num(origin,"y"),
+          num(size,"cx"), num(size,"cy"), num(textTransform,"rot")/60000) : shape;
+        const {center} = caption;
         const fill = first(node,"blipFill");
         // The group's first axis is already represented by angle. A negative
         // determinant reverses its second axis and the child's local turn.
         const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
         const image = fill && await pictureLayer(fill, box, this.links, this.pictures, mirror, scale);
         const shapes = shapeLayers(node,image ?? box,this.palette,scale,image);
-        const text = typeLayer(chain,box,this.palette,this.theme,scale,this.slide);
+        const text = typeLayer(chain,caption.box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
         if (label) delete text.label;
         if (text?.content.kind === "math" && text.style && node.parentElement?.localName === "Choice") {
@@ -131,8 +160,8 @@ export class Drawing {
           x: text.x + text.width / 2 - center.x,
           y: text.y + text.height / 2 - center.y,
         };
-        if (text && labelOffset && angle) {
-          const offset = rotatedOffset(labelOffset, angle);
+        if (text && labelOffset && caption.angle) {
+          const offset = rotatedOffset(labelOffset, caption.angle);
           text.x = center.x + offset.x - text.width / 2;
           text.y = center.y + offset.y - text.height / 2;
         }
@@ -152,16 +181,16 @@ export class Drawing {
           });
           const content = reflected && (art.content.kind === "path" || art.content.kind === "circle")
             ? reflectedContent(art.content, [false, true]) : art.content;
-          layers.push({...art,content,id:key,groups:membership,rotation:angle});
+          layers.push({...art,content,id:key,groups:membership,rotation:art === text ? caption.angle : angle});
           const name = meta.getAttribute("name") ?? "";
-          const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;
+          const identity = name.startsWith("!!") ? name : node.getAttribute("modelId") ?? first(meta,"creationId")?.getAttribute("id") ?? name;
           // Explicit Morph names span shape types. A separate label on
           // the same shape still needs a distinct identity from its backing.
           const role = identity.startsWith("!!") ? (shapes.length && art === text ? "label" : "") : art.content.kind;
           if (identity) this.identities.set(key, role + ":" + identity + (shapes.length > 1 && art !== text ? ":" + index : ""));
         }
       }
-      this.targets.set(id,layers);
+      this.targets.set(node.getAttribute("modelId") ?? id,layers);
       items.push(...layers);
     }
     return items;
