@@ -2875,7 +2875,7 @@ test("SVG pictures preserve inherited fills and cubic handles and reject partial
   if (layers[1].content.kind === "path") {
     expect(layers[1].content.nodes[0].handle).toEqual({ x: .25, y: 0 });
   }
-  for (const extra of [node("defs"), node("image"), node("path", { style: "fill:red" })]) {
+  for (const extra of [node("defs", {}, node("style")), node("image"), node("path", { style: "fill:red" })]) {
     expect(await svgPaths(node("svg", {}, paths, extra), box, identity, [])).toBe(false);
   }
 });
@@ -3074,5 +3074,29 @@ test("editing fitted text keeps the reduced spacing after removing AutoFit", () 
     expect(settings.children[0].localName).toBe("noAutofit");
     expect(spacing.getAttribute("val")).toBe("80000");
     expect(paragraph.getElementsByTagNameNS("*","rPr")[0].getAttribute("sz")).toBe("2300");
+  }
+});
+
+test("local SVG instances keep their own paint and translated geometry without drawing definitions", async () => {
+  const box = { x:0, y:0, width:200, height:200 };
+  const matrix = {translate: (x:number,y:number) => ({
+    transformPoint: (p:DOMPoint) => ({x:(p.x+x)/100, y:(p.y+y)/100}),
+  })} as DOMMatrix;
+  const layers: Artwork[] = [];
+  const triangle = node("g", {id:"tick"}, node("path", {d:"M0 0H10V10Z"}));
+  const left = node("use", {href:"#tick", x:"10", y:"25", fill:"#123"});
+  const right = node("use", {"xlink:href":"#tick", x:"70", y:"25", fill:"#456"});
+  const root = node("svg", {}, node("defs", {}, triangle), left, right);
+  for (const instance of [left,right]) {
+    instance.ownerDocument.getElementById = id => id === "tick" ? triangle as HTMLElement : null;
+  }
+  expect(await svgPaths(root,box,matrix,layers)).toBe(true);
+  expect(layers.map(l => l.style?.fill)).toEqual(["#112233","#445566"]);
+  expect(layers[0].content).toMatchObject({nodes:[{x:.1,y:.25},{x:.2,y:.25},{x:.2,y:.35}]});
+  expect(layers[1].content).toMatchObject({nodes:[{x:.7,y:.25},{x:.8,y:.25},{x:.8,y:.35}]});
+  for (const href of ["#missing","external.svg#tick","#tick"]) {
+    left.setAttribute("href",href);
+    if (href === "#tick") triangle.append(left);
+    expect(await svgPaths(root,box,matrix,[])).toBe(false);
   }
 });

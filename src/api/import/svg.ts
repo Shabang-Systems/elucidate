@@ -32,13 +32,19 @@ function roundedBox(x: number, y: number, w: number, h: number, rx: number, ry: 
 
 // Read only geometry. Never attach package markup to the editor DOM.
 // Unsupported paint or clipping sends the entire picture to the image decoder.
-export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layers: Artwork[], inherited = defaults): Promise<boolean> {
+export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layers: Artwork[],
+  inherited = defaults, instances = { active: new Set<Element>(), remaining: 16384, characters: 4 * 1024 * 1024 }): Promise<boolean> {
+  // Count expanded nodes too. A short chain of reused groups can multiply the work.
+  if (instances.active.size && --instances.remaining < 0) return false;
+  if (node.localName === "defs") return !node.getElementsByTagNameNS("*", "style").length;
   if (["title", "desc", "metadata"].includes(node.localName)) return true;
-  if (!["svg", "g", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
+  if (!["svg", "g", "use", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
   const paint = { ...inherited };
   for (const attr of node.attributes) {
+    if (instances.active.size && (instances.characters -= attr.value.length) < 0) return false;
     if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
       "id","style","d","transform","focusable","role"].includes(attr.name)) continue;
+    if (node.localName === "use" && ["href","xlink:href","x","y"].includes(attr.name)) continue;
     if (node.localName === "rect" && ["x","y","rx","ry"].includes(attr.name)) continue;
     if (["circle","ellipse"].includes(node.localName) && ["cx","cy","r","rx","ry"].includes(attr.name)) continue;
     if (["polygon","polyline"].includes(node.localName) && attr.name === "points") continue;
@@ -57,9 +63,21 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     if (!list?.numberOfItems) return false;
     for (let i = 0; i < list.numberOfItems; i++) matrix = matrix.multiply(list.getItem(i).matrix);
   }
+  if (node.localName === "use") {
+    const href = node.getAttribute("href") ?? node.getAttribute("xlink:href");
+    if (!href?.startsWith("#") || href.length < 2 || instances.active.size >= 32) return false;
+    const target = node.ownerDocument.getElementById(href.slice(1));
+    if (!target || ["svg","defs"].includes(target.localName) || instances.active.has(target)) return false;
+    const x = svgLength(node, "x"), y = svgLength(node, "y");
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    instances.active.add(target);
+    const painted = await svgPaths(target, box, matrix.translate(x, y), layers, paint, instances);
+    instances.active.delete(target);
+    return painted;
+  }
   if (node.localName === "svg" || node.localName === "g") {
     for (const part of node.children) {
-      if (part.localName === "svg" || !await svgPaths(part, box, matrix, layers, paint)) return false;
+      if (part.localName === "svg" || !await svgPaths(part, box, matrix, layers, paint, instances)) return false;
     }
     return true;
   }
