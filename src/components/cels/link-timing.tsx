@@ -212,8 +212,8 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
     {timing.ease !== "cut" && (!routeId || !!timing.cycles || timing.autoReverse) && <>
       <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.cycles}</span>
-        <NumberField label={s.cycles} wholeSteps min={1} max={1000} value={timing.cycles ?? 1}
-          onChange={(value, preview) => { if (!preview) update({ ...timing, cycles: Math.max(1, Math.round(value)) }); }} />
+        <NumberField label={s.cycles} min={0.01} max={1000} value={timing.cycles ?? 1}
+          onChange={(value, preview) => { if (!preview) update({ ...timing, cycles: value }); }} />
       </div>
       <label className="flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="accent-tool-active" checked={!!timing.autoReverse}

@@ -1,3 +1,4 @@
+import { linkProgress } from "../cels/timing";
 import { clockSpeed, effectClocks } from "./powerpoint-motion";
 import { emphasisActions, writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
@@ -146,7 +147,7 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
           if (timing.hue !== prior.hue) patch.hue = timing.hue;
           if (timing.temporaryOpacity !== prior.temporaryOpacity) patch.opacity = timing.temporaryOpacity;
           // A different resting pose can change later relative transforms.
-          if (!!timing.autoReverse !== !!prior.autoReverse && frames.slice(index+1).some(
+          if (linkProgress(timing, 1, 1) !== linkProgress(prior, 1, 1) && frames.slice(index+1).some(
             later => targets.some(key => projected.transitions[later.id]?.changes[key]))) return;
           for (const key of targets) {
             if (!step.changes[key]?.[field] || !equivalent(target.changes[key]?.[field], timing)) return;

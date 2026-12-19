@@ -4,15 +4,14 @@ import { paintChannels, writeHue, writeOpacity } from "../api/import/emphasis";
 import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
 import { legDuration, writeCycles } from "../api/import/write-clock";
-import { motionOffset } from "../api/cels/motion";
 import { transformTargets } from "./powerpoint-transforms";
 import type { Growth } from "../api/cels/growth";
 import { effectGroups, type FlightLayer } from "../api/cels/flight";
 import { appearanceFilters } from "../api/import/filters";
-import { writeMotionPath } from "../api/import/motion";
+import { motionRest, writeMotionPath } from "../api/import/motion";
 import type { Point } from "../api/scene";
 import { entrance, type Animation, type Change, type Timing } from "../api/animation";
-import { linkTiming } from "../api/cels/timing";
+import { linkProgress, linkTiming } from "../api/cels/timing";
 import { presentationNode as add } from "../api/import/insert-shape";
 import { child } from "../api/import/xml";
 
@@ -131,7 +130,8 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
         if (!base || (!ramp && timing.ease !== "linear") || Object.keys(change).some(k => k !== "timing" && k !== "rotation")) return;
         const spin = Math.round(60000 * (change.rotation - (base.rotation ?? 0)));
         effects.push({ ...track, spin });
-        if (!timing.autoReverse) bases.set(target, { ...base, rotation: change.rotation });
+        const rest = linkProgress(timing, 1, 1);
+        if (rest) bases.set(target, { ...base, rotation: (base.rotation ?? 0) + rest * spin / 60000 });
         continue;
       }
       if (change.motion || change.x !== undefined || change.y !== undefined) {
@@ -145,10 +145,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
         };
         const path = writeMotionPath(start, end, slide, change.motion);
         effects.push({ ...track, path });
-        offsets.set(target, timing.autoReverse ? {
-          x: start.x + (change.motion ? motionOffset(change.motion, 0, "x") : 0),
-          y: start.y + (change.motion ? motionOffset(change.motion, 0, "y") : 0),
-        } : end);
+        offsets.set(target, motionRest(start, end, change.motion, linkProgress(timing, 1, 1)));
         continue;
       }
       if (Object.keys(change).some(key => !["show", "appear", "disappear", "timing", "paragraphs"].includes(key))) return;

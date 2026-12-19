@@ -64,26 +64,30 @@ impl Transition {
         let timing = &patch[field];
         let reverse = timing["autoReverse"] == true;
         let end = if reverse { 0. } else { 1. };
-        if t >= 1. {
-            return end;
-        }
         if t <= 0. {
             return 0.;
         }
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);
         let local = t * span - self.link_offset(id, field);
-        if local < 0. {
+        if t < 1. && local < 0. {
             return 0.;
         }
         let duration = self.link_duration(id, field);
         if duration == 0. {
-            return if span > 0. { end } else { 0. };
+            return if t >= 1. || span > 0. { end } else { 0. };
         }
-        let elapsed = local / duration;
-        if elapsed >= 1. {
+        let elapsed = if t >= 1. { 1. } else { (local / duration).min(1.) };
+        let cycles = timing["cycles"].as_f64().unwrap_or(1.);
+        if elapsed == 1. && cycles.fract() == 0. {
             return end;
         }
-        let phase = (elapsed * timing["cycles"].as_f64().unwrap_or(1.)).fract();
+        let phase = (elapsed * cycles).fract();
+        if phase.min(1. - phase) < 1e-12 {
+            return 0.;
+        }
+        if reverse && (phase - 0.5).abs() < 1e-12 {
+            return 1.;
+        }
         let t = if reverse {
             2. * phase.min(1. - phase)
         } else {

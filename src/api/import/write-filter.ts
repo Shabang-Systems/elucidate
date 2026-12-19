@@ -42,10 +42,10 @@ export function writeFilter(clock: Element, effect: VisibilityFilter, next: numb
   const visibility = child(behavior, "cTn");
   const start = child(child(visibility, "stCondLst"), "cond");
   const existing = child(commands, "animEffect");
-  // Only whole, finite cycles can be represented by the editor clock.
+  // An unbounded repeat has no finite editor duration.
   if (clock.hasAttribute("repeatCount")) {
     const cycles = Number(clock.getAttribute("repeatCount")) / 1000;
-    if (!Number.isInteger(cycles) || cycles < 1) return false;
+    if (!Number.isFinite(cycles) || cycles <= 0) return false;
   }
   if (!commands || !target || !visibility || !start || commands.children.length !== (existing ? 2 : 1) ||
       clock.hasAttribute("dur") ||

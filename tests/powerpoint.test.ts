@@ -911,6 +911,25 @@ test("PowerPoint paths retain absolute offsets across clicks without hiding thei
   expect(again.sequences.slide.map(f => again.transitions[f.id].changes.a)).toEqual([a,b,c]);
 });
 
+test("a partial curved path holds its bend before a second path and survives rebuild", () => {
+  const slide = page("s", ["9"]);
+  Object.assign(slide.sheet, { width:1000, height:500 });
+  const ids = new Map([["9",9]]);
+  const root = node("sld");
+  const steps = [
+    {path:"M 0 0 C 0 1 1 1 1 0 E",cycles:1.5},
+    {path:"M 0.5 0.75 L 1 1 E"},
+  ].map(effect => ({automatic:false,delay:0,effects:[{target:"9",period:1000,...effect}]}));
+  writeBuilds(root,steps,ids);
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const next = data.transitions[data.sequences.s[1].id].changes["9"];
+  expect(motionOffset(next.motion!,0,"x")).toBeCloseTo(0);
+  expect(motionOffset(next.motion!,0,"y")).toBeCloseTo(0);
+  const saved = nativeBuilds(data,"s",[{ ...slide.sheet,x:0,y:0 },...slide.sheet.items])!;
+  expect(saved).toEqual(steps);
+});
+
 test("relative path segments close in slide space and reject incomplete commands", () => {
   const size = { width: 800, height: 400 };
   const nodes = readMotionPath("m 0 0 l 1e-1 0 l 0 .3 Z E", size)!;
@@ -3846,6 +3865,42 @@ test("a shorter emphasis keeps its own offset and duration during a move", () =>
       expect(copy.transitions[copy.sequences.s[0].id].changes["9"]).toEqual(patch);
     }
   }
+});
+
+test("fractional repeat limits hold a partial spin and growth before the next click", () => {
+  const slide = page("s", ["9","8"]);
+  const initial = [{id:"s",x:0,y:0,width:1920,height:1080}, ...slide.sheet.items];
+  const ids = new Map([["9",9],["8",8]]);
+  const root = node("sld");
+  const effects = [{target:"9",period:400,spin:5400000}, {target:"8",period:400,grow:[2,2] as [number,number]}];
+  writeBuilds(root, [
+    {automatic:false,delay:0,effects:effects.map(e => ({ ...e, autoReverse:true }))},
+    {automatic:false,delay:0,effects},
+  ], ids);
+  const owners = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(n => n.hasAttribute("presetID"));
+  owners[0].setAttribute("repeatDur","1400");
+  owners[1].setAttribute("repeatCount","1750");
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const [first,next] = data.sequences.s.map(f => data.transitions[f.id]);
+  const spin = first.changes["9"].timing!;
+  expect(spin).toMatchObject({cycles:1.75,duration:1.4,autoReverse:true});
+  expect(first.changes["8"].timing).toMatchObject({cycles:1.75,duration:1.4,autoReverse:true});
+  for (let i = 0; i <= 120; i++) {
+    const phase = Math.min(84,i) % 48 / 48;
+    expect(linkProgress(spin,i/120,2)).toBeCloseTo(2*Math.min(phase,1-phase));
+  }
+  expect(linkProgress(spin, .8 / 1.4, 1.4)).toBe(0);
+  expect(linkProgress(spin, .4 / 1.4, 1.4)).toBe(1);
+  expect(next.changes["9"].rotation).toBe(135);
+  expect(next.changes["8"].width).toBe(300);
+  const saved = nativeBuilds(data,"s",initial)!;
+  for (const effect of effects) expect(saved[1].effects.find(e => e.target === effect.target)).toMatchObject(effect);
+  const rebuilt = node("sld");
+  writeBuilds(rebuilt,saved,ids);
+  const copy = structuredClone(emptyAnimation);
+  builds(copy,slide,rebuilt);
+  expect(copy.sequences.s.map(f => copy.transitions[f.id])).toEqual([first,next]);
 });
 
 test("repeat-duration limits on actions and effects survive retiming and another import", () => {

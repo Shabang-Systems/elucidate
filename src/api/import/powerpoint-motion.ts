@@ -35,7 +35,7 @@ export function clockReverses(clock: Element | undefined) {
   return ["true","1"].includes(clock?.getAttribute("autoRev") ?? "");
 }
 
-// A repeat duration limits the number of complete cycles on this clock,
+// A repeat duration limits the number of cycles on this clock,
 // before its own speed is applied. A finite count can stop playback sooner.
 export function clockRepeats(clock: Element | undefined, cycle = num(clock, "dur") * (clockReverses(clock) ? 2 : 1)) {
   const count = num(clock, "repeatCount", Infinity) / 1000;
@@ -43,7 +43,7 @@ export function clockRepeats(clock: Element | undefined, cycle = num(clock, "dur
   if (cycle > 0 && duration > 0) {
     const passes = duration / cycle;
     const whole = Math.round(passes);
-    if (whole > 0 && Math.abs(passes - whole) < 1e-9) return Math.min(whole, count);
+    return Math.min(whole > 0 && Math.abs(passes - whole) < 1e-9 ? whole : passes, count);
   }
   return Number.isFinite(count) ? count : 1;
 }

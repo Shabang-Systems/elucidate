@@ -1,4 +1,5 @@
 import { equivalent } from "../api/equivalent";
+import { linkProgress } from "../api/cels/timing";
 import { spinPoses } from "../api/cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../api/cels/growth";
 import type { Change } from "../api/animation";
@@ -29,24 +30,27 @@ export function transformTargets(bases: Map<string, Layer>, changes: Record<stri
     if (!grow && turn === undefined) continue;
     for (const group of [...item.groups ?? [], undefined]) {
       const members = group ? groups.get(group)! : [item];
-      let poses, effect;
+      let transform, effect;
       if (grow) {
         const pivot = scalePivot(members);
-        poses = members.map(member => scaledBox(member, pivot, grow));
+        transform = (progress: number) => members.map(member => scaledBox(member, pivot, grow, progress));
         effect = { grow, group };
       } else if (turn !== undefined && group) {
-        poses = spinPoses(members, turn);
+        transform = (progress: number) => spinPoses(members, turn * progress);
         effect = { spin: Math.round(turn * 60000), group };
       } else continue;
+      const poses = transform(1);
       if (!members.every((member, i) => {
         const delta = offsets.get(member.id), pose = poses[i];
         return !result.has(member.id) && equivalent(changes[member.id], {
           ...pose, x: pose.x + (delta?.x ?? 0), y: pose.y + (delta?.y ?? 0), timing: patch.timing,
         });
       })) continue;
+      const rest = linkProgress(patch.timing, 1, 1);
+      const settled = rest === 1 || !rest ? poses : transform(rest);
       for (const [i, member] of members.entries()) {
         result.set(member.id, effect);
-        if (!patch.timing?.autoReverse) bases.set(member.id, { ...member, ...poses[i] });
+        if (rest) bases.set(member.id, { ...member, ...settled[i] });
       }
       break;
     }

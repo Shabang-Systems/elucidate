@@ -99,13 +99,16 @@ export function activeOpacity(timing: Timing | undefined, fraction: number, span
 export function linkProgress(timing: Timing | undefined, fraction: number, span: number) {
   if (fraction <= 0) return 0;
   const end = timing?.autoReverse ? 0 : 1;
-  if (fraction >= 1) return end;
   const local = fraction * span - (timing?.offset ?? 0);
-  if (local < 0) return 0;
-  if (!timing || timing.ease === "cut" || timing.duration === 0) return span > 0 ? end : 0;
-  const elapsed = local / (timing.duration ?? 0.6);
-  if (elapsed >= 1) return end;
-  const phase = elapsed * (timing.cycles ?? 1) % 1;
+  if (fraction < 1 && local < 0) return 0;
+  if (!timing || timing.ease === "cut" || timing.duration === 0) return fraction >= 1 || span > 0 ? end : 0;
+  const elapsed = fraction >= 1 ? 1 : Math.min(1, local / (timing.duration ?? 0.6));
+  const cycles = timing.cycles ?? 1;
+  if (elapsed === 1 && Number.isInteger(cycles)) return end;
+  // An exact cycle boundary can drift by a few ulps when converting seconds.
+  const phase = elapsed * cycles % 1;
+  if (Math.min(phase, 1-phase) < 1e-12) return 0;
+  if (timing.autoReverse && Math.abs(phase - .5) < 1e-12) return 1;
   return eased(timing, timing.autoReverse ? 2 * Math.min(phase, 1-phase) : phase);
 }
 

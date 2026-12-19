@@ -6,7 +6,7 @@ import { applyTextVisibility, type TextBuild } from "./text-visibility";
 import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
-import { setLinkTiming } from "../cels/timing";
+import { linkProgress, setLinkTiming } from "../cels/timing";
 import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels, formatTextRange, textEmphasis, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
@@ -15,7 +15,7 @@ import { entrance, slideEffects, type Animation, type Change, type Keyframe, typ
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
-import { motionLine, motionPoint, motionTravel, readMotionPath } from "./motion";
+import { motionLine, motionPoint, motionRest, motionTravel, readMotionPath } from "./motion";
 import { child, first, num, percentage, timingNamespace } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
@@ -59,15 +59,15 @@ type TransformPose = Scalable & { id: string };
 // Only the settled geometry is inherited by the next click.
 function composeTransform<T extends Partial<Scalable>>(
   items: TransformPose[], settled: Map<string, TransformPose>, peaks: Map<string, TransformPose>,
-  reverse: boolean, transform: (group: TransformPose[]) => T[],
+  progress: number, transform: (group: TransformPose[], phase: number) => T[],
 ) {
   const group = items.some(item => peaks.has(item.id)) ? items.map(item => peaks.get(item.id) ?? item) : items;
-  const changes = transform(group);
-  if (reverse || group !== items) {
+  const changes = transform(group, 1);
+  if (progress !== 1 || group !== items) {
     group.forEach((item, i) => peaks.set(item.id, { ...item, ...changes[i] }));
   }
-  if (!reverse) {
-    const resting = group === items ? changes : transform(items);
+  if (progress !== 0) {
+    const resting = group === items && progress === 1 ? changes : transform(items, progress);
     items.forEach((item, i) => settled.set(item.id, { ...item, ...resting[i] }));
   }
   return changes;
@@ -202,8 +202,9 @@ export function builds(data: Animation, page: Page, root: Element) {
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
-    if (repeatable && repeat > 1 && Number.isInteger(repeat)) travel.cycles = repeat;
+    if (repeatable && repeat > 0 && repeat !== 1) travel.cycles = repeat;
     if (reverse) travel.autoReverse = true;
+    const rest = linkProgress(travel, 1, duration);
     if (hsl) {
       const hue = num(hsl, "h") / 60000;
       for (const {id} of layers) {
@@ -290,11 +291,11 @@ export function builds(data: Animation, page: Page, root: Element) {
       const factor: Growth = [percentage(size, "x", 1), percentage(size, "y", 1)];
       if (factor.some(n => !Number.isFinite(n) || n <= 0)) throw new Error("invalid_animation_scale");
       const items = layers.map(layer => poses.get(layer.id) ?? layer);
-      const boxes = composeTransform(items, poses, peaks, reverse, group => {
+      const boxes = composeTransform(items, poses, peaks, rest, (group, phase) => {
         const pivot = scalePivot(group);
         return group.map(item => {
           const [sx, sy] = item.stretch ?? [1,1];
-          return scaledBox(item, pivot, targetSize ? [factor[0]/sx, factor[1]/sy] : factor);
+          return scaledBox(item, pivot, targetSize ? [factor[0]/sx, factor[1]/sy] : factor, phase);
         });
       });
       for (const [i, {id}] of layers.entries()) {
@@ -310,10 +311,10 @@ export function builds(data: Animation, page: Page, root: Element) {
       // Absolute angles belong to the whole target. Its children can have
       // different local rotations, including a caption on a rotated shape.
       const angle = items.length === 1 ? items[0].rotation ?? 0 : angles.get(shape) ?? 0;
-      const turn = spin.hasAttribute("by") ? (repeat / (travel.cycles ?? 1)) * num(spin, "by") / 60000
+      const turn = spin.hasAttribute("by") ? num(spin, "by") / 60000
         : num(spin, "to") / 60000 - angle;
-      if (!reverse && items.length > 1) angles.set(shape, angle + turn);
-      const turns = composeTransform(items, poses, peaks, reverse, group => spinPoses(group, turn));
+      if (items.length > 1) angles.set(shape, angle + turn * rest);
+      const turns = composeTransform(items, poses, peaks, rest, (group, phase) => spinPoses(group, turn * phase));
       for (const [i, item] of items.entries()) {
         const { id } = item;
         const pose = turns[i];
@@ -355,7 +356,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           y: (typeof prior?.y === "number" ? prior.y - previous.y : pose?.y ?? y) + end.y,
           motion, timing: travel,
         });
-        offsets.set(id, reverse ? nodes[0] : end);
+        offsets.set(id, motionRest(previous, end, motion, rest));
       }
       continue;
     }

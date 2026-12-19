@@ -1,5 +1,5 @@
 import { percentage } from "./xml";
-import { motionPath, saveMotion, type Motion, type MotionKnot } from "../cels/motion";
+import { motionOffset, motionProgress, motionPath, saveMotion, type Motion, type MotionKnot } from "../cels/motion";
 import type { Box, Point } from "../scene";
 
 const difference = (a: Point, b: Point, factor = 1) => ({ x: (a.x-b.x)*factor, y: (a.y-b.y)*factor });
@@ -77,6 +77,17 @@ export function motionTravel(nodes: MotionKnot[], size: Pick<Box, "width" | "hei
   const motion = saveMotion(nodes, times, previous);
   samples.forEach((pace, i) => { if (pace.length > 2) motion.nodes[i].pace = pace; });
   return motion;
+}
+
+// Carry the sampled offset into the next command, even when a repeat
+// ends on a bend or the path starts away from the previous position.
+export function motionRest(start: Point, end: Point, motion: Motion | undefined, progress: number) {
+  if (progress === 1) return end;
+  const p = motionProgress(motion, progress);
+  return {
+    x: start.x + (end.x - start.x) * p + (motion ? motionOffset(motion, p, "x") : 0),
+    y: start.y + (end.y - start.y) * p + (motion ? motionOffset(motion, p, "y") : 0),
+  };
 }
 
 // PPTX retains the original shape origin through successive click effects.

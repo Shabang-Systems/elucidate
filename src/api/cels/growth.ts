@@ -7,7 +7,11 @@ export type Scalable = Member & Pick<Pose, "stretch">;
 
 // Keep the box editable while the artwork retains its original layout.
 // A group scales around one pivot, including the spaces between members.
-export function scaledBox(item: Scalable, pivot: Box, [sx, sy]: Growth) {
+export function scaledBox(item: Scalable, pivot: Box, [sx, sy]: Growth, progress = 1) {
+  if (progress !== 1) {
+    sx = 1 + (sx - 1) * progress;
+    sy = 1 + (sy - 1) * progress;
+  }
   const cx = pivot.x + pivot.width/2, cy = pivot.y + pivot.height/2;
   const [x, y] = item.stretch ?? [1,1];
   const stretch: Growth = [x*sx,y*sy];

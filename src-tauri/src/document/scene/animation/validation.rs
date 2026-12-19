@@ -314,7 +314,7 @@ impl Scene {
                             !v.as_f64().is_some_and(|n| (0.0..=86400.).contains(&n))
                         })
                         || timing.get("cycles").is_some_and(|v| {
-                            !v.as_f64().is_some_and(|n| n >= 1. && n.fract() == 0.)
+                            !v.as_f64().is_some_and(|n| n > 0.)
                         })
                         || timing.get("ramp").is_some_and(|r| {
                             !matches!(serde_json::from_value::<[f64; 2]>(r.clone()),

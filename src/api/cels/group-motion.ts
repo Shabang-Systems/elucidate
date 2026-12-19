@@ -35,7 +35,8 @@ export function spinPoses(items: (Member & { id: string })[], turn: number) {
 export function groupCenters(start: Scene["objects"], step: Transition, raw: number, span: number) {
   const result = new Map<string, Point>();
   if (raw === 0 || !Object.values(step.changes).some(c => c.rotation !== undefined &&
-      (raw !== 1 || (c.rotationTiming && (c.rotationTiming.autoReverse || c.timing?.autoReverse))))) return result;
+      (raw !== 1 || !Number.isInteger(c.timing?.cycles ?? 1) || !Number.isInteger(c.rotationTiming?.cycles ?? 1) ||
+        (c.rotationTiming && (c.rotationTiming.autoReverse || c.timing?.autoReverse))))) return result;
   const groups = new Map<string, string[]>();
   for (const [id, item] of Object.entries(start)) {
     for (const group of item.groups ?? []) {

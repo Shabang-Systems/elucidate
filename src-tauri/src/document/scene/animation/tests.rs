@@ -800,6 +800,28 @@ fn stretch_samples_from_identity_then_inherits_the_last_scale() {
 }
 
 #[test]
+fn partial_cycles_hold_the_sampled_pose_across_clicks() {
+    let (mut scene, [first, second, _]) = demo();
+    let step = scene.animation.transitions.entry(first).or_default();
+    step.changes.insert("a".into(), json!({"rotation":360,"timing":{"ease":"linear","duration":1,"cycles":1.75,"autoReverse":true,"spin":true}}));
+    step.changes.insert("b".into(), json!({"x":600,"timing":{"ease":"linear","duration":2,"cycles":0.25}}));
+    scene.animation.transitions.entry(second).or_default().changes.insert(
+        "a".into(), json!({"rotation":240,"timing":{"ease":"linear","duration":1}}),
+    );
+    for (index, t, angle, x) in [
+        (1, 0.5, 180., 425.),
+        (1, 1., 180., 450.),
+        (2, 0., 180., 450.),
+        (2, 0.5, 210., 450.),
+        (2, 1., 240., 450.),
+    ] {
+        let pose = scene.evaluate("s", index, t).unwrap();
+        assert_eq!(pose.objects["a"].playback.rotation, angle);
+        assert_eq!(pose.objects["b"].local.x, x);
+    }
+}
+
+#[test]
 fn repeated_turns_reverse_to_the_resting_pose_before_later_clicks() {
     let (mut scene, [first, second, _]) = demo();
     let step = scene.animation.transitions.entry(first).or_default();

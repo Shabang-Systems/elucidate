@@ -250,18 +250,20 @@ impl Animation {
             let key = self.key(owner, n)?;
             let transition = self.transitions.get(key);
             let t = if n == index { t } else { 1. };
-            // A reversing group orbit can finish at a different center from
-            // its authored endpoint while another track holds its own result.
-            let orbit = t == 1.
+            // Partial cycles and independently reversing group orbits need
+            // both poses even at rest. Later clicks inherit that sampled pose.
+            let sample_end = t == 1.
                 && transition.is_some_and(|step| {
                     step.changes.iter().any(|(id, patch)| {
-                        patch.get("rotationTiming").is_some()
+                        ["timing", "rotationTiming", "emphasisTiming"].iter().any(|field| {
+                            patch[*field]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.)
+                        }) || patch.get("rotationTiming").is_some()
                             && (patch["rotationTiming"]["autoReverse"] == true
                                 || patch["timing"]["autoReverse"] == true)
                             && values.get(id).is_some_and(|v| v["groups"].get(0).is_some())
                     })
                 });
-            let prev = (n > 0 && (t != 1. || orbit)).then(|| values.clone());
+            let prev = (n > 0 && (t != 1. || sample_end)).then(|| values.clone());
             for id in births.get(key).into_iter().flatten() {
                 values.get_mut(*id).unwrap()["show"] = json!(true);
             }

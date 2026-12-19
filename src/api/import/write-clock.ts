@@ -8,7 +8,7 @@ export function legDuration(timing: Timing) {
 }
 
 export function writeCycles(clock: Element, timing: Pick<Timing, "cycles" | "autoReverse">) {
-  if (timing.cycles) clock.setAttribute("repeatCount", String(timing.cycles * 1000));
+  if (timing.cycles) clock.setAttribute("repeatCount", String(Math.max(1, Math.round(timing.cycles * 1000))));
   else if (clock.hasAttribute("repeatCount")) clock.removeAttribute("repeatCount");
   if (timing.autoReverse) clock.setAttribute("autoRev", "1");
   else if (clock.hasAttribute("autoRev")) clock.removeAttribute("autoRev");
