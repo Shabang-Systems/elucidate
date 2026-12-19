@@ -10,6 +10,8 @@ A pen curve can be open or closed. Open paths need at least two knots and closed
 :END:
 ```
 
+A closed path with four anchors at the ends of the horizontal and vertical radii and standard quarter-ellipse handles displays as a smooth ellipse. It stays a path. Move an anchor or bend a handle to reshape it.
+
 ## Fields
 
 | Field | Value |

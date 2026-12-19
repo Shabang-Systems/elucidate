@@ -2,7 +2,7 @@ import { BendStroke } from "./bend-stroke";
 import { PathStroke } from "./path-stroke";
 import { useEffect, useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
-import { fitPath, pathData, worldKnots, type Knot, type PathContent } from "../api/path";
+import { fitPath, pathData, pathEllipse, worldKnots, type Knot, type PathContent } from "../api/path";
 import type { Box } from "../api/scene";
 import { beforeHistory } from "../api/history";
 import { editPath, editScene } from "../api/slides";
@@ -48,6 +48,7 @@ export function PathEditor({ id, content, box, zoom, style }: Props) {
   const path = pathData(visible, content.closed);
   return <g ref={editor} data-path-editor={id} pointerEvents="none">
     <PathStroke d={path} paint={style} closed={content.closed}
+      ellipse={content.closed ? pathEllipse(visible) : undefined}
       fill={content.closed ? style.fill : "none"} />
     {content.tool !== "line" && <BendStroke path={path} nodes={nodes} closed={content.closed} zoom={zoom}
       update={update} cancel={() => setDraft(null)} />}

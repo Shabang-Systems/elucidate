@@ -78,6 +78,31 @@ export function nextKnot(nodes: Knot[], index: number, closed: boolean) {
   return index;
 }
 
+// Four cubic quarters are the usual editable representation of an ellipse.
+// Only use the native primitive while every anchor and tangent agrees.
+export function pathEllipse(nodes: Knot[], width = 1, height = 1) {
+  if (nodes.length !== 4) return;
+  const cx = (nodes[0].x + nodes[2].x) / 2, cy = (nodes[0].y + nodes[2].y) / 2;
+  const rx = Math.max(Math.abs(nodes[0].x - cx), Math.abs(nodes[1].x - cx));
+  const ry = Math.max(Math.abs(nodes[0].y - cy), Math.abs(nodes[1].y - cy));
+  if (!(rx > 0 && ry > 0)) return;
+  const quarter = 4 * (Math.SQRT2 - 1) / 3;
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  const points = nodes.map(n => ({ x: (n.x - cx) / rx, y: (n.y - cy) / ry }));
+  for (const [i, node] of nodes.entries()) {
+    const back = incoming(node);
+    if (node.move || node.straight || !node.handle || !back) return;
+    const { x, y } = points[i], next = points[(i + 1) % 4], opposite = points[(i + 2) % 4];
+    // Adjacent radii must be perpendicular, opposite radii must cancel.
+    const onAxis = near(Math.abs(x), 1) && near(y, 0) || near(x, 0) && near(Math.abs(y), 1);
+    if (!onAxis || !near(opposite.x, -x) || !near(opposite.y, -y) || !near(x * next.x + y * next.y, 0)) return;
+    const dx = quarter * next.x, dy = quarter * next.y;
+    if (!near(node.handle.x / rx, dx) || !near(node.handle.y / ry, dy) ||
+        !near(back.x / rx, -dx) || !near(back.y / ry, -dy)) return;
+  }
+  return { cx: cx * width, cy: cy * height, rx: rx * width, ry: ry * height };
+}
+
 export function pathData(nodes: Knot[], closed: boolean, width = 1, height = 1) {
   if (!nodes.length) return "";
   const point = (node: Knot, offset?: Point) =>

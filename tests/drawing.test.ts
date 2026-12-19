@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fitPath, pathData, reverseKnots, smoothSketch } from "../src/api/path";
+import { fitPath, pathData, pathEllipse, reverseKnots, smoothSketch } from "../src/api/path";
 import { arcData, dragArc, fullCircle } from "../src/api/arc";
 import { joinPaths } from "../src/api/join";
 import { editScene, emptyScene } from "../src/api/scene";
@@ -66,4 +66,21 @@ test("bending a segment leaves its neighbors straight through reversal", () => {
   expect(pathData(bent, false)).toBe("M0 0L100 0C100 80 200 80 200 0L300 0");
   expect(pathData(reverseKnots(reverseKnots(bent)), false)).toBe(pathData(bent, false));
   expect(fitPath("pen", bent, false).height).toBeCloseTo(60);
+});
+
+test("ellipse paint follows rotated start knots and winding, then releases edited tangents", () => {
+  const nodes = [
+    { x: .75, y: .5, handle: { x: 0, y: .276142 } },
+    { x: .5, y: 1, handle: { x: -.138071, y: 0 } },
+    { x: .25, y: .5, handle: { x: 0, y: -.276142 } },
+    { x: .5, y: 0, handle: { x: .138071, y: 0 } },
+  ];
+  for (const path of [nodes, reverseKnots(nodes), [...nodes.slice(1), nodes[0]]]) {
+    expect(pathEllipse(path, 240, 80)).toEqual({ cx: 120, cy: 40, rx: 60, ry: 40 });
+  }
+  for (const edit of [{ move:true }, { straight:true }, { x:.751 },
+    { incoming:{ x:0, y:-.276 } }, { handle:{ x:0, y:-.276142 } }]) {
+    expect(pathEllipse([{ ...nodes[0], ...edit }, ...nodes.slice(1)])).toBeUndefined();
+  }
+  expect(pathEllipse([nodes[0], nodes[1], nodes[2], nodes[1]])).toBeUndefined();
 });
