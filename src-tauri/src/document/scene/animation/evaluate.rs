@@ -381,6 +381,20 @@ impl Animation {
                                 sample["opacity"] = json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
                             }
                         }
+                        // Partial fades persist as ordinary opacity on later clicks.
+                        if let Some(show) = patch["show"].as_bool()
+                            && old["show"] != show
+                            && patch["unlinked"] != true
+                            && patch["timing"]["textSteps"].is_null()
+                            && patch["timing"]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.)
+                            && patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade") == "fade"
+                        {
+                            let visible = (if show { t } else { 1. - t }).clamp(0., 1.);
+                            sample["show"] = json!(visible > 0.);
+                            if visible > 0. {
+                                sample["opacity"] = json!(sample["opacity"].as_f64().unwrap_or(1.) * visible);
+                            }
+                        }
                     }
                     if !waiting && fraction > 0. && t < 1.
                         && let Some(holds) = change.and_then(|p| p["timing"]["runHolds"].as_array())

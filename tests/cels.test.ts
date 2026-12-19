@@ -996,3 +996,20 @@ test("inline springs overshoot without negative stroke widths or font sizes", ()
   const to = { ...defaultText, typography: { ...defaultType, size:1, letterSpacing:0 } };
   expect(interpolateRunMetrics(from,to,1.25)).toEqual([{start:0,end:2,size:1,letterSpacing:-1.5,strokeWidth:0}]);
 });
+
+test("partial fades inherit authored opacity and hold it through the next move", () => {
+  for (const show of [true, false]) {
+    const animation = structuredClone(emptyAnimation);
+    const deck = { ...document(), animation };
+    Object.assign(deck.objects.a, { show: !show, opacity: .8 });
+    insertCel(animation, "s", 0).changes.a = {
+      show, appear: "fade", disappear: "fade", timing: { ease: "linear", duration: 1, cycles: 1.25 },
+    };
+    insertCel(animation, "s", 1).changes.a = { x: 240 };
+    for (const [index, progress] of [[1,.2], [1,1], [2,0], [2,.5], [2,1]]) {
+      const item = previewScene(deck, { owner: "s", index }, progress).objects.a;
+      expect(item.show).toBe(true);
+      expect(item.opacity).toBeCloseTo(show ? .2 : .6);
+    }
+  }
+});

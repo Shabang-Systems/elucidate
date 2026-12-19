@@ -2,7 +2,7 @@ import { interpolateRunMetrics } from "./run-metrics";
 import { steppedRuns } from "./text-steps";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
-import { activeOpacity, intervalSteps, linkProgress, linkTiming, playbackDuration } from "./timing";
+import { activeOpacity, intervalSteps, linkProgress, linkTiming, partialFade, playbackDuration } from "./timing";
 import { groupCenters } from "./group-motion";
 import { motionOffset, motionProgress } from "./motion";
 import { interpolateLine } from "./line";
@@ -158,6 +158,11 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
             ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
       if (alpha !== undefined) item.opacity = (start.opacity ?? 1) * alpha;
+      if (partialFade(t.changes[id], initial.show)) {
+        const visible = Math.max(0, Math.min(1, change.show ? p : 1 - p));
+        item.show = visible > 0;
+        if (item.show) item.opacity = (item.opacity ?? 1) * visible;
+      }
       if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
         const end = { ...start, ...mergeFields(properties(start), change) };
         Object.assign(item, interpolateLine(start, end, p));

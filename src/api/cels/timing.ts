@@ -1,7 +1,16 @@
 import { equivalent } from "../equivalent";
-import type { SlideLink, Timing, Transition } from "../animation";
+import type { Change, SlideLink, Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
+
+// A fractional fade can end between visible and hidden. Its sampled
+// opacity belongs to the pose so the next click can inherit it.
+export function partialFade(change: Change | undefined, shown = true) {
+  if (change?.show === undefined || change.show === shown || change.unlinked || change.timing?.textSteps ||
+      Number.isInteger(change.timing?.cycles ?? 1)) return false;
+  const effect = change.show ? change.appear : change.disappear;
+  return !effect || effect === "fade";
+}
 
 export function linkTiming(step: Transition | undefined, id: string): Timing {
   const patch = step?.changes[id];

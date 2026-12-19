@@ -4,7 +4,7 @@ import { Appearance } from "./animation/appearance";
 import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
 import { collectReveal, type RevealRun } from "./animation/reveal-runs";
-import { activeOpacity } from "../api/cels/timing";
+import { activeOpacity, partialFade } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { isolationRuns } from "../api/media/pdf-mask-layout";
@@ -135,7 +135,11 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       const frameId = transition?.frameVisibility?.get(id);
       const frame = frameId && byFrame.get(frameId);
       const frameExits = frame && before.get(frame.id)?.show !== false;
-      const frameEffect = frame && transition && frameExits !== transition.changes[frame.id].show &&
+      // A fractional fade already contributes opacity to the sampled object
+      // and its descendants. Applying the reveal again would square it.
+      const fadeId = frameId ?? id;
+      const sampledFade = transition && !morphs.has(id) && partialFade(transition.changes[fadeId], before.get(fadeId)?.show);
+      const frameEffect = !sampledFade && frame && transition && frameExits !== transition.changes[frame.id].show &&
         collectReveal(reveals, index, frame, frame.id, transition, !!frameExits, after.get(item.parent ?? ""));
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
@@ -149,7 +153,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
         if (to.show === false) to = { ...to, show };
         if (item.show === false) item = { ...item, show };
       }
-      const fade = transition && from && to && fadePose(from, to, transition, morph);
+      const fade = !sampledFade && transition && from && to && fadePose(from, to, transition, morph);
       if (fade) item = fade;
       const group = transition?.emphasisGroups?.get(id)?.id;
       const timing = transition?.timings?.get(id);
@@ -175,7 +179,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
       const artId = prefix+"-art-"+id;
       const pose = { item, flightBox: bounds, groupMasked, page: after.get(item.parent ?? ""), from, to,
-        zoom: zoom && item.content?.kind !== "path" ? 1 : zoom, morph, transition: fade ? undefined : transition };
+        zoom: zoom && item.content?.kind !== "path" ? 1 : zoom, morph, transition: fade || sampledFade ? undefined : transition };
       const filter = style?.effect === "blur" ? `blur(${style.blur ?? 12}px)` : undefined;
       const glass = style?.effect === "glass" && item.show !== false;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.

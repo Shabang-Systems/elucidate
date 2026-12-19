@@ -1540,3 +1540,23 @@ fn inline_springs_can_overshoot_without_invalid_sizes() {
     let result = super::run_metrics::interpolate(&from, &to, 1.25);
     assert_eq!(result, Some(json!([{"start":0,"end":2,"size":1.,"letterSpacing":-1.5,"strokeWidth":0.}])));
 }
+
+#[test]
+fn partial_fades_hold_opacity_through_the_next_click() {
+    let (mut scene, [first, second, _]) = demo();
+    scene.animation.transitions.entry("s".into()).or_default().changes.insert(
+        "b".into(), json!({"show":false,"opacity":0.5}),
+    );
+    let step = scene.animation.transitions.entry(first).or_default();
+    step.changes.insert("a".into(), json!({"show":false,"disappear":"fade","timing":{"ease":"linear","duration":1,"cycles":1.25}}));
+    step.changes.insert("b".into(), json!({"show":true,"appear":"fade","timing":{"ease":"linear","duration":1,"cycles":1.75,"autoReverse":true}}));
+    scene.animation.transitions.entry(second).or_default().changes.insert(
+        "a".into(), json!({"x":240,"timing":{"ease":"linear","duration":1}}),
+    );
+    for (index, t) in [(1, 1.), (2, 0.), (2, 0.5), (2, 1.)] {
+        let pose = scene.evaluate("s", index, t).unwrap();
+        assert!(pose.objects["a"].playback.show && pose.objects["b"].playback.show);
+        assert_eq!(pose.objects["a"].playback.opacity, 0.75);
+        assert_eq!(pose.objects["b"].playback.opacity, 0.25);
+    }
+}
