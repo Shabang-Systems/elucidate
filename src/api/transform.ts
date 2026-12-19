@@ -15,7 +15,7 @@ function insets([t, r, b, l]: Insets, action: Transform): Insets {
   }
 }
 
-export function mirrorText(object: Scene["objects"][string], [x, y]: [boolean, boolean], rotate = false) {
+export function mirrorText(object: Pick<Scene["objects"][string], "style">, [x, y]: [boolean, boolean], rotate = false) {
   const style = object.style ?? defaultText;
   const type = style.typography!;
   const [a, b] = type.mirror ?? [false, false];

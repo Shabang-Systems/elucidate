@@ -2,25 +2,91 @@ import { naturalTextSize } from "../../components/text-metrics";
 import { portableFont } from "../media/font-family";
 import type { Artwork } from "../media/pdf";
 import type { Box, Point } from "../scene";
-import { defaultText, defaultType, type Typography } from "../style";
+import { defaultText, defaultType, type TextRun, type Typography } from "../style";
 import { rotatedOffset } from "./placement";
-import { svgColor, type defaults } from "./svg-style";
+import { lengthValue, svgColor, svgPaint, type defaults } from "./svg-style";
+
+type Span = { start: number; end: number; paint: typeof defaults };
+export type SvgLine = { text: string; runs: Span[]; point: Point; paint: typeof defaults };
+
+function coordinate(node: Element, key: string, em: number, fallback = 0) {
+  const value = node.getAttribute(key)?.trim();
+  if (value == null) return fallback;
+  if (value.endsWith("em")) return Number(value.slice(0, -2)) * em;
+  return lengthValue(value);
+}
+
+// Collapse ordinary SVG whitespace across span boundaries, preserving nonbreaking spaces.
+// Positioned spans start independent drawing chunks and cannot share this line box.
+export function readSvgRuns(node: Element, paint: typeof defaults, lines: SvgLine[],
+  budget: { active: Set<Element>; characters: number; remaining: number }, depth = 0): boolean {
+  const previous = lines[lines.length - 1];
+  if (!depth || node.hasAttribute("x") || node.hasAttribute("y")) {
+    // A y-only reset after text depends on the previous glyph advance.
+    if (previous?.text && !node.hasAttribute("x")) return false;
+    const x = coordinate(node, "x", paint.fontSize, previous?.point.x) + coordinate(node, "dx", paint.fontSize);
+    const y = coordinate(node, "y", paint.fontSize, previous?.point.y) + coordinate(node, "dy", paint.fontSize);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    lines.push({ point: {x,y}, paint, text:"", runs:[] });
+  } else if (node.hasAttribute("dx") || node.hasAttribute("dy")) return false;
+  for (const child of node.childNodes) {
+    if (child.nodeType === 8) continue;
+    if (child.nodeType === 3 || child.nodeType === 4) {
+      const source = child.nodeValue ?? "";
+      if ((budget.characters -= source.length) < 0) return false;
+      const line = lines[lines.length - 1];
+      const start = line.text.length;
+      const part = source.replace(/[ \t\r\n]+/g, " ");
+      line.text += !start || line.text.endsWith(" ") ? part.replace(/^ /, "") : part;
+      if (line.paint !== paint && line.text.length > start) {
+        line.runs.push({ start, end: line.text.length, paint });
+      }
+      continue;
+    }
+    const span = child as Element;
+    if (span.localName !== "tspan" || depth >= 32 || --budget.remaining < 0) return false;
+    const style = svgPaint(span, paint, budget);
+    if (!style || style.stroke !== "none" || style.opacity !== 1 ||
+        !readSvgRuns(span, style, lines, budget, depth + 1)) return false;
+  }
+  return true;
+}
 
 // SVG positions a baseline anchor. The editor rotates a line box about its center.
 export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box, paint: typeof defaults,
-  measure = naturalTextSize): Artwork | undefined {
+  spans: Span[], measure = naturalTextSize): Artwork | undefined {
   const a = matrix.a * box.width, b = matrix.b * box.height;
   const c = matrix.c * box.width, d = matrix.d * box.height;
   const scale = Math.hypot(a,b), size = paint.fontSize * scale;
-  if (!(size >= 1 && size <= 1024) || Math.hypot(a-d,b+c) > scale * 1e-5) return;
+  const reflected = a*d < b*c;
+  if (!(size >= 1 && size <= 1024) || Math.hypot(a - (reflected ? -d : d), b + (reflected ? -c : c)) > scale * 1e-5) return;
   const fill = svgColor(paint.fill, paint.fillAlpha, paint.color);
   if (!fill || paint.stroke !== "none") return;
   const typography: Typography = {
     ...defaultType, font: portableFont(paint.family), size, vertical: "top",
     face: paint.bold ? paint.italic ? "boldItalic" : "bold" : paint.italic ? "italic" : "regular",
     align: paint.anchor === "middle" ? "center" : paint.anchor === "end" ? "right" : "left",
-    letterSpacing: paint.spacing * scale,
+    underline: paint.underline, strikethrough: paint.strikethrough, letterSpacing: paint.spacing * scale,
   };
+  if (reflected) typography.mirror = [false, true];
+  const runs: TextRun[] = [];
+  for (const { start, end, paint: span } of spans) {
+    if (start >= text.length) continue;
+    if (span.spacing !== paint.spacing || span.anchor !== paint.anchor) return;
+    const ink = svgColor(span.fill, span.fillAlpha, span.color);
+    const em = span.fontSize * scale;
+    if (!ink || !(em >= 1 && em <= 1024)) return;
+    const run: TextRun = { start, end: Math.min(end, text.length) };
+    if (ink !== fill) run.fill = ink;
+    if (em !== size) run.size = em;
+    if (span.family !== paint.family) run.font = portableFont(span.family);
+    if (span.bold !== paint.bold) run.bold = span.bold;
+    if (span.italic !== paint.italic) run.italic = span.italic;
+    if (span.underline !== paint.underline) run.underline = span.underline;
+    if (span.strikethrough !== paint.strikethrough) run.strikethrough = span.strikethrough;
+    if (Object.keys(run).length > 2) runs.push(run);
+  }
+  if (runs.length) typography.runs = runs;
   const metrics = measure(text, typography, true);
   if (!metrics.width || metrics.baseline === undefined) return;
   const width = Math.ceil(metrics.width) + 2, height = Math.ceil(metrics.height);
@@ -28,7 +94,7 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const anchor = paint.anchor === "middle" ? .5 : paint.anchor === "end" ? 1 : 0;
   // Unrotated HTML line boxes snap their baseline to a whole pixel.
   const baseline = rotation ? metrics.baseline : Math.round(metrics.baseline);
-  const offset = rotatedOffset({ x: width * (.5 - anchor), y: height/2 - baseline }, rotation);
+  const offset = rotatedOffset({ x: width * (.5 - anchor), y: (height/2 - baseline) * (reflected ? -1 : 1) }, rotation);
   const origin = matrix.transformPoint(point);
   const x = box.width * origin.x + offset.x, y = box.height * origin.y + offset.y;
   const dx = (width * Math.abs(a) + height * Math.abs(b)) / (2 * scale);

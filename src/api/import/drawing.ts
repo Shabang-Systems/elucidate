@@ -1,3 +1,4 @@
+import { mirrorText } from "../transform";
 import { Chart } from "./chart";
 import { reflectedContent } from "../selection";
 import { readGraphics, type Graphic } from "./graphics";
@@ -150,12 +151,9 @@ export class Drawing {
         const properties = child(node, "spPr");
         const line = child(properties, "ln");
         const geometry = child(properties, "prstGeom");
-        let vectors = fill && (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
+        const vectors = fill && (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
           (!geometry || geometry.getAttribute("prst") === "rect")
           ? await this.pictures.vectors?.(fill, box, this.links) : undefined;
-        // Mirrored lettering needs the original picture. Ordinary turns rotate
-        // each label around the picture center as well as its own baseline.
-        if (vectors && mirror.some(Boolean) && vectors.some(v => v.content.kind === "text")) vectors = undefined;
         const image = fill && !vectors ? await pictureLayer(fill, box, this.links, this.pictures, mirror, scale) : undefined;
         const frame = image && (image.width !== box.width || image.height !== box.height) ? {
           x: (image.x + image.width / 2 - shape.center.x) / image.width,
@@ -206,7 +204,13 @@ export class Drawing {
             x: art.x + art.width / 2 - center.x,
             y: art.y + art.height / 2 - center.y,
           };
-          if (labelOffset && turn) {
+          if (labelOffset && vectorLabel && mirror.some(Boolean)) {
+            mirrorText(art, mirror);
+            if (mirror[0]) labelOffset.x *= -1;
+            if (mirror[1]) labelOffset.y *= -1;
+            if (mirror[0] !== mirror[1] && art.rotation) art.rotation *= -1;
+          }
+          if (labelOffset && (turn || vectorLabel)) {
             const offset = rotatedOffset(labelOffset, turn);
             art.x = center.x + offset.x - art.width / 2;
             art.y = center.y + offset.y - art.height / 2;

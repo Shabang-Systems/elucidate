@@ -36,9 +36,11 @@ Inline paint declarations take precedence over presentation attributes. Fill and
 
 Linear and concentric radial SVG fills become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or given as explicit numbers in SVG user space. Repeating gradients, offset focal points, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
 
-A single line of plain SVG text can become an editable text box alongside the paths. The box follows the baseline and rotation of the label. Start, middle and end anchors become left, center and right alignment. The importer reads the first font family, size in pixels or user units, regular or bold weight, italic, letter spacing and solid fill. Font substitution can change the width.
+SVG labels become editable text boxes alongside the paths. The box follows the baseline, rotation and reflection of the label. Start, middle and end anchors become left, center and right alignment. The importer reads the first font family, size, regular or bold weight, italic, underline, strikethrough, letter spacing and solid fill. Font sizes accept user units, pixels, points, ems and percentages. Font substitution can change the width.
 
-Mirrored or stretched lettering, text with a stroke, nested spans and labels extending outside the picture use the picture fallback. For SVGs with clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+A nested `<tspan>` can change the color, family, size or formatting of individual words within one box. A span with its own `x` position starts a separate box. For example, two rows sharing an `x` position can use `dy="1.2em"` on the second row to place its baseline 1.2 times its font size below the first.
+
+Stretched lettering, text with a stroke, per-character positioning, and labels extending outside the picture use the picture fallback. For SVGs with clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

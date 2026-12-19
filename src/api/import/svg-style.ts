@@ -1,5 +1,6 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
 export const defaults = {
+  underline: false, strikethrough: false,
   family: "Times New Roman", fontSize: 16, bold: false, italic: false, anchor: "start", spacing: 0,
   color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
@@ -17,7 +18,7 @@ export function opacity(value: string) {
 
 // Presentation attributes and inline declarations share the same allowlist.
 // Never insert a stylesheet from an imported picture into the document.
-export function applyPaint(paint: typeof defaults, key: string, value: string) {
+export function applyPaint(paint: typeof defaults, key: string, value: string, parentSize = paint.fontSize) {
   value = value.trim();
   if (key === "font-family") {
     const family = value.split(",")[0].trim().replace(/^(['"])(.+)\1$/, "$2");
@@ -30,7 +31,9 @@ export function applyPaint(paint: typeof defaults, key: string, value: string) {
   if (!value) return false;
   switch (key) {
     case "font-size":
-      paint.fontSize = lengthValue(value);
+      paint.fontSize = value.endsWith("em") ? Number(value.slice(0,-2)) * parentSize
+        : value.endsWith("%") ? Number(value.slice(0,-1)) * parentSize / 100
+        : value.endsWith("pt") ? Number(value.slice(0,-2)) * 4 / 3 : lengthValue(value);
       return Number.isFinite(paint.fontSize) && paint.fontSize > 0;
     case "font-weight":
       paint.bold = value === "bold" || value === "700";
@@ -41,6 +44,13 @@ export function applyPaint(paint: typeof defaults, key: string, value: string) {
     case "letter-spacing":
       paint.spacing = value === "normal" ? 0 : lengthValue(value);
       return Number.isFinite(paint.spacing);
+    case "text-decoration":
+    case "text-decoration-line": {
+      const lines = value.split(/\s+/);
+      paint.underline = lines.includes("underline");
+      paint.strikethrough = lines.includes("line-through");
+      return value === "none" || lines.every(line => line === "underline" || line === "line-through");
+    }
     case "text-anchor":
       paint.anchor = value;
       return ["start", "middle", "end"].includes(value);
@@ -97,4 +107,29 @@ export function svgColor(value: string, opacity: number, current: string, stop =
   // Transparent gradient stops still contribute RGB to the interpolation.
   if (!alpha && !stop) return "#00000000";
   return color.slice(0, 7) + (alpha === 255 ? "" : alpha.toString(16).padStart(2, "0").toUpperCase());
+}
+
+// Resolve the same inheritance and inline precedence on shapes and text spans.
+export function svgPaint(node: Element, inherited: typeof defaults, instances: { active: Set<Element>; characters: number }) {
+  const paint = { ...inherited, opacity: 1 };
+  for (const attr of node.attributes) {
+    if (instances.active.size && (instances.characters -= attr.value.length) < 0) return;
+    if (node.localName === "tspan" && attr.name === "transform") return;
+    if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
+      "id","style","d","transform","focusable","role"].includes(attr.name)) continue;
+    if (node.localName === "use" && ["href","xlink:href","x","y"].includes(attr.name)) continue;
+    if ((node.localName === "text" || node.localName === "tspan") && ["x","y","dx","dy"].includes(attr.name)) continue;
+    if (node.localName === "rect" && ["x","y","rx","ry"].includes(attr.name)) continue;
+    if (["circle","ellipse"].includes(node.localName) && ["cx","cy","r","rx","ry"].includes(attr.name)) continue;
+    if (["polygon","polyline"].includes(node.localName) && attr.name === "points") continue;
+    if (node.localName === "line" && ["x1","x2","y1","y2"].includes(attr.name)) continue;
+    if (!applyPaint(paint, attr.name, attr.value, inherited.fontSize)) return;
+  }
+  // Inline rules take precedence regardless of XML attribute order.
+  for (const rule of node.getAttribute("style")?.split(";") ?? []) {
+    if (!rule.trim()) continue;
+    const colon = rule.indexOf(":");
+    if (colon < 1 || !applyPaint(paint, rule.slice(0, colon).trim().toLowerCase(), rule.slice(colon + 1), inherited.fontSize)) return;
+  }
+  return paint;
 }

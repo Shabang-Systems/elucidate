@@ -1,4 +1,4 @@
-import { svgText } from "../src/api/import/svg-text";
+import { svgText, readSvgRuns } from "../src/api/import/svg-text";
 import { steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
@@ -3606,13 +3606,40 @@ test("SVG labels keep their baseline, anchor and local rotation as editable text
   const matrix = {a:.01,b:0,c:0,d:.01,transformPoint:() => ({x:.5,y:.5})} as unknown as DOMMatrix;
   const measure = () => ({width:60,height:30,baseline:22});
   const origin = {x:50,y:50};
-  expect(svgText("Test",origin,matrix,box,paint,measure)).toMatchObject({
+  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toMatchObject({
     x:89,y:128,width:62,height:30,rotation:0,content:{kind:"text",text:"Test"},
     style:{typography:{size:24,align:"center",face:"boldItalic",letterSpacing:2}},
   });
   Object.assign(matrix,{a:0,b:.01,c:-.01,d:0});
-  expect(svgText("Test",origin,matrix,box,paint,measure)).toMatchObject({x:96,y:135,rotation:90});
+  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toMatchObject({x:96,y:135,rotation:90});
   Object.assign(matrix,{c:.01});
-  expect(svgText("Test",origin,matrix,box,paint,measure)).toBeUndefined();
-  expect(applyPaint(paint, "font-size", "2em")).toBe(false);
+  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toMatchObject({x:82, y:135, rotation:90, style:{typography:{mirror:[false,true]}}});
+  Object.assign(matrix,{c:.02});
+  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toBeUndefined();
+  expect(applyPaint(paint, "font-size", "2em")).toBe(true);
+  expect(paint.fontSize).toBe(24);
+  expect(applyPaint(paint, "font-size", "2ex")).toBe(false);
+});
+
+test("SVG lines resolve nested styles, whitespace, and successive baseline shifts", () => {
+  const text = (nodeValue: string) => ({nodeType:3, nodeValue});
+  const span = (attrs: Record<string,string>, ...childNodes: unknown[]) =>
+    Object.assign(node("tspan",attrs), { childNodes });
+  const budget = {active:new Set<Element>(),remaining:100,characters:1000};
+  const lines: Parameters<typeof readSvgRuns>[2] = [];
+  const label = Object.assign(node("text",{x:"7",y:"11"}),{childNodes:[
+    text("  A  "),span({fill:"#F00",style:"fill:#123456"},text(" B"),span({"font-weight":"bold","font-size":"9pt",style:"font-size:125%;text-decoration:underline"},text("🐈"))),
+    span({x:"9",dy:"1.5em","font-size":"10"},text("Next")), text(" line"),
+  ]});
+  expect(readSvgRuns(label,svgDefaults,lines,budget)).toBe(true);
+  expect(lines.map(l=>[l.point,l.text])).toEqual([[{x:7,y:11},"A B🐈"],[{x:9,y:26},"Next line"]]);
+  expect(lines[0].runs).toMatchObject([
+    {start:2,end:3,paint:{fill:"#123456",bold:false}},
+    {start:3,end:5,paint:{fill:"#123456",bold:true,fontSize:20,underline:true}},
+  ]);
+  expect(lines[1].runs).toMatchObject([{start:4,end:9,paint:{fontSize:16}}]);
+  for (const attrs of [{x:"4 5"}, {transform:"skewX(20)"}, {dx:"4"}, {y:"15"}]) {
+    const unsupported = Object.assign(node("text"),{childNodes:[text("A"),span(attrs,text("B"))]});
+    expect(readSvgRuns(unsupported,svgDefaults,[],budget)).toBe(false);
+  }
 });

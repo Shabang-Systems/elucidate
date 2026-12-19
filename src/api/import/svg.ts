@@ -1,5 +1,5 @@
-import { svgText } from "./svg-text";
-import { applyPaint, defaults, lengthValue } from "./svg-style";
+import { svgText, readSvgRuns, type SvgLine } from "./svg-text";
+import { svgPaint, defaults, lengthValue } from "./svg-style";
 import { applySvgOpacity, paintPath } from "./svg-paint";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
@@ -41,25 +41,8 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   if (["title", "desc", "metadata", "linearGradient", "radialGradient"].includes(node.localName)) return true;
   if (!["svg", "g", "use", "text", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
   const start = layers.length;
-  const paint = { ...inherited, opacity: 1 };
-  for (const attr of node.attributes) {
-    if (instances.active.size && (instances.characters -= attr.value.length) < 0) return false;
-    if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
-      "id","style","d","transform","focusable","role"].includes(attr.name)) continue;
-    if (node.localName === "use" && ["href","xlink:href","x","y"].includes(attr.name)) continue;
-    if (node.localName === "text" && ["x","y","dx","dy"].includes(attr.name)) continue;
-    if (node.localName === "rect" && ["x","y","rx","ry"].includes(attr.name)) continue;
-    if (["circle","ellipse"].includes(node.localName) && ["cx","cy","r","rx","ry"].includes(attr.name)) continue;
-    if (["polygon","polyline"].includes(node.localName) && attr.name === "points") continue;
-    if (node.localName === "line" && ["x1","x2","y1","y2"].includes(attr.name)) continue;
-    if (!applyPaint(paint, attr.name, attr.value)) return false;
-  }
-  // Inline rules take precedence regardless of XML attribute order.
-  for (const rule of node.getAttribute("style")?.split(";") ?? []) {
-    if (!rule.trim()) continue;
-    const colon = rule.indexOf(":");
-    if (colon < 1 || !applyPaint(paint, rule.slice(0, colon).trim().toLowerCase(), rule.slice(colon + 1))) return false;
-  }
+  const paint = svgPaint(node, inherited, instances);
+  if (!paint) return false;
   let matrix = parent;
   if (node.hasAttribute("transform")) {
     const list = (node as SVGGraphicsElement).transform?.baseVal;
@@ -84,17 +67,19 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     }
     return applySvgOpacity(layers, start, paint.opacity);
   }
-  if (node.children.length) return false;
   if (node.localName === "text") {
-    const text = node.textContent?.replace(/[ \t\r\n]+/g, " ").trim();
-    if (!text) return true;
-    if ((instances.characters -= text.length) < 0) return false;
-    const point = { x: svgLength(node, "x") + svgLength(node, "dx"), y: svgLength(node, "y") + svgLength(node, "dy") };
-    const label = svgText(text, point, matrix, box, paint);
-    if (!label) return false;
-    layers.push(label);
+    const lines: SvgLine[] = [];
+    if (!readSvgRuns(node, paint, lines, instances)) return false;
+    for (const line of lines) {
+      const text = line.text.replace(/ $/, "");
+      if (!text) continue;
+      const label = svgText(text, line.point, matrix, box, line.paint, line.runs);
+      if (!label) return false;
+      layers.push(label);
+    }
     return applySvgOpacity(layers, start, paint.opacity);
   }
+  if (node.children.length) return false;
   if (node.localName === "line") paint.fill = "none";
   const ref = /^url\(\s*(['"]?)#([^'"\s)]+)\1\s*\)$/i.exec(paint.fill);
   const definition = ref ? node.ownerDocument.getElementById(ref[2]) : null;
