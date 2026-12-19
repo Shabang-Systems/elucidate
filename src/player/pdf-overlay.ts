@@ -1,4 +1,5 @@
 import { PDFOperator, asPDFNumber, concatTransformationMatrix, popGraphicsState, pushGraphicsState, setLineJoin, rgb, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
+import { blendsWithBackdrop, sourceMask } from "../api/media/pdf-mask-layout";
 import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Page } from "../../vendor/pdfjs/pdf.min.mjs";
 import type { Item } from "../components/scene";
@@ -31,7 +32,7 @@ export function sourcePage([surface, ...layers]: Item[], sources: { layout: Layo
   const source = { pdf, pdfPage, pageCount: sources.length };
   const extra = layers.slice(members.length).filter(o => o.show !== false && o.opacity !== 0);
   if (!extra.length) return source;
-  if (extra.some(o => (o.style?.blend && o.style.blend !== "normal") || (o.style?.effect && o.style.effect !== "none"))) return;
+  if (extra.some(o => blendsWithBackdrop(o.style, sourceMask(o)) || (o.style?.effect && o.style.effect !== "none"))) return;
   const transform = new DOMMatrix(page.getViewport({ scale: 1 }).transform).inverse().translate(0, height).scale(1, -1);
   const { a, b, c, d, e, f } = transform;
   const batches = pdfBatches([surface, ...extra]) ?? [{

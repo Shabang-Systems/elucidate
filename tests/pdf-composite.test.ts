@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { maskPixels } from "../vendor/pdfjs/soft-mask.mjs";
 import { applyGraphics, groupGraphics, paintComposite } from "../src/api/media/pdf-graphics";
 import type { Artwork, Graphics } from "../src/api/media/pdf";
-import { documentMasks, isolationRuns, sourceMask, type MaskLayer } from "../src/api/media/pdf-mask-layout";
-import { blends } from "../src/api/style";
+import { blendsWithBackdrop, documentMasks, isolationRuns, sourceMask, type MaskLayer } from "../src/api/media/pdf-mask-layout";
+import { blends, defaultFrame } from "../src/api/style";
 import { pdfBatches } from "../src/player/pdf-batches";
 
 test("PDF luminosity and transfer tables change alpha without changing the source", () => {
@@ -34,6 +34,10 @@ test("PDF group masks and blend modes survive an inner reset and stay scoped to 
     const shape: Artwork = { ...box, opacity: .5, content: { kind: "rectangle" } };
     paintComposite(inner, shape, masks, 0);
     expect(shape.style?.blend).toBeUndefined();
+    expect(blendsWithBackdrop(shape.style, masks.get(0))).toBe(true);
+    const styled = { ...defaultFrame, blend };
+    expect(blendsWithBackdrop(styled)).toBe(true);
+    expect(blendsWithBackdrop(styled, { original: box, masks: [], isolation: [{ opacity: 1 }] })).toBe(false);
     expect(shape.opacity).toBe(.5);
     expect(outer.mask).toBe(mask);
     expect(masks.get(0)?.isolation).toEqual([{ blend, opacity: .6, mask }]);

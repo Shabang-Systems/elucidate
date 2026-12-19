@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { blendsWithBackdrop } from "../../api/media/pdf-mask-layout";
 import { verifyRasters } from "../../api/media/pdf-raster";
 import type { Layout } from "../../api/media/pdf-layout";
 
@@ -31,6 +32,9 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
       if (!entry) {
         const ready = import("../../api/media/pdf").then(async ({ pdfSource }) => {
           const { page, layout } = await pdfSource(src, number);
+          // A flattened bitmap cannot blend individual marks with the slide.
+          if (layout.items.some((item, index) => blendsWithBackdrop(item.style, layout.masks.get(index))))
+            return { layout, url: undefined };
           // Keep sharp stencil edges and knockout groups identical before and after edits.
           for (const layer of layout.masks.values())
             if (layer.isolation?.some(group => group.knockout) || layer.masks.some(mask => "path" in mask))
@@ -49,7 +53,8 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
           const transform = [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0];
           let url: string | undefined;
           try {
-            await page.render({ canvasContext: canvas.getContext("2d")!, viewport, transform, background: "white" }).promise;
+            // The slide supplies the backdrop, just as it does for the editable layers.
+            await page.render({ canvasContext: canvas.getContext("2d")!, viewport, transform, background: "transparent" }).promise;
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
             if (!blob) throw new Error("pdf_paint");
             url = URL.createObjectURL(blob);

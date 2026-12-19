@@ -12,6 +12,8 @@ Revenue
 
 The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
 
+Unpainted areas show the slide background and any objects behind the PDF. White shapes are opaque unless their paint specifies transparency. A blend such as Multiply interacts with the artwork behind the page. Inside an isolated group, the blend uses the group’s own backdrop. To give a transparent page a paper background, place a white rectangle behind the page group.
+
 Text with a supported embedded font can retain a selectable text layer with separate fill and stroke colors, widths and opacities. A PDF can split differently styled words into separate text objects. A stroke-only text object imports with a transparent fill.
 
 When a PDF uses letters to clip a filled shape, the importer uses available glyph outlines to cut the shape into an editable path. The openings inside letters such as O remain open. If the PDF also paints the text, editing that text leaves the cutout unchanged.

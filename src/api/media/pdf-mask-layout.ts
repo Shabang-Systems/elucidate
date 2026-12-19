@@ -12,6 +12,12 @@ export function sourceMask({ pdf, pdfPage = 1, pdfIndex }: Source) {
   return pdf && pdfIndex !== undefined ? documentMasks.get(pdf)?.[pdfPage - 1]?.get(pdfIndex) : undefined;
 }
 
+// Only the outermost isolated group can sample paint outside the page.
+export function blendsWithBackdrop(style?: ObjectStyle, layer?: MaskLayer) {
+  const group = layer?.isolation?.[0];
+  return ((group ? group.blend : style?.blend) ?? "normal") !== "normal";
+}
+
 // Map the source page into the original unrotated local box. Applying the
 // current box last keeps the mask attached during moves, scales and rotations.
 export function maskTransform(original: Placement, current: Box, rotation = 0) {
