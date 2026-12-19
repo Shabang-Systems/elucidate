@@ -5,6 +5,9 @@ type Shape = {
   fillRule: "nonzero" | "evenodd";
   segments: Segment[];
   children?: Shape[];
+  isEmpty(): boolean;
+  subtract(mask: Shape): Shape;
+  unite(mask: Shape): Shape;
   intersect(mask: Shape): Shape;
   resolveCrossings(): Shape;
 };

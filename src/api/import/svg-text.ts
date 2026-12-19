@@ -1,3 +1,5 @@
+import { clipShape, fillShape } from "../media/pdf-intersection";
+import type { PdfClip } from "../media/pdf-clip";
 import { naturalTextSize } from "../../components/text-metrics";
 import { portableFont } from "../media/font-family";
 import type { Artwork } from "../media/pdf";
@@ -54,7 +56,7 @@ export function readSvgRuns(node: Element, paint: typeof defaults, lines: SvgLin
 
 // SVG positions a baseline anchor. The editor rotates a line box about its center.
 export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box, paint: typeof defaults,
-  spans: Span[], measure = naturalTextSize): Artwork | undefined {
+  spans: Span[], clips: PdfClip[] = [], measure = naturalTextSize): Artwork | undefined {
   const a = matrix.a * box.width, b = matrix.b * box.height;
   const c = matrix.c * box.width, d = matrix.d * box.height;
   const scale = Math.hypot(a,b), size = paint.fontSize * scale;
@@ -100,6 +102,13 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const dx = (width * Math.abs(a) + height * Math.abs(b)) / (2 * scale);
   const dy = (width * Math.abs(b) + height * Math.abs(a)) / (2 * scale);
   if (!(x >= dx && y >= dy && x+dx <= box.width && y+dy <= box.height)) return;
+  // Keep complete labels editable. A partially cut glyph needs the source renderer.
+  if (clips.length) {
+    const corners = [[x-dx,y-dy], [x+dx,y-dy], [x+dx,y+dy], [x-dx,y+dy]]
+      .map(([u,v])=>({x:u/box.width, y:v/box.height}));
+    const label = fillShape([corners], false);
+    if (clips.some(clip => !label.subtract(clipShape(clip)).isEmpty())) return;
+  }
   return { x: box.x + x - width/2, y: box.y + y - height/2, width, height, rotation,
     content: { kind:"text", text }, style: { ...defaultText, fill, typography } };
 }

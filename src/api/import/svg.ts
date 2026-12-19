@@ -2,7 +2,10 @@ import { svgText, readSvgRuns, type SvgLine } from "./svg-text";
 import { svgPaint, defaults } from "./svg-style";
 import { applySvgOpacity, paintPath } from "./svg-paint";
 import type { Artwork } from "../media/pdf";
-import { svgGeometry, svgLength, svgMask, svgTransform } from "./svg-geometry";
+import { contours } from "../path";
+import { fillNodes } from "../media/pdf-intersection";
+import { svgBoundary } from "./svg-clip";
+import { svgGeometry, svgInstance, svgTransform } from "./svg-geometry";
 import type { PdfClip } from "../media/pdf-clip";
 import type { Box } from "../scene";
 
@@ -22,27 +25,16 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   if (!matrix) return false;
   if (paint.clip) {
     const mask = node.ownerDocument.getElementById(paint.clip);
-    const boundary = mask?.firstElementChild;
-    if (!mask || mask.localName !== "clipPath" || !boundary || mask.children.length !== 1 ||
-        node.localName === "use" || --instances.remaining < 0 || clips.length >= 32) return false;
-    const base = svgTransform(mask, matrix);
-    const transform = base && svgTransform(boundary, base);
-    const group = svgPaint(mask, defaults, instances);
-    const shape = group && svgPaint(boundary, group, instances);
-    const d = svgGeometry(boundary);
-    if (!transform || !d || !shape || group?.clip || shape.clip || boundary.children.length ||
-        (instances.characters -= d.length) < 0) return false;
-    clips = [...clips, svgMask(d, transform, shape.clipOdd)];
+    if (!mask || mask.localName !== "clipPath" || clips.length >= 32) return false;
+    const region = svgBoundary(mask, matrix, instances, defaults, node);
+    if (!region) return false;
+    clips = [...clips, { contours: contours(fillNodes(region)), evenOdd: region.fillRule === "evenodd" }];
   }
   if (node.localName === "use") {
-    const href = node.getAttribute("href") ?? node.getAttribute("xlink:href");
-    if (!href?.startsWith("#") || href.length < 2 || instances.active.size >= 32) return false;
-    const target = node.ownerDocument.getElementById(href.slice(1));
-    if (!target || ["svg","defs","clipPath"].includes(target.localName) || instances.active.has(target)) return false;
-    const x = svgLength(node, "x"), y = svgLength(node, "y");
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const target = svgInstance(node, instances.active);
+    if (!target) return false;
     instances.active.add(target);
-    const painted = await svgPaths(target, box, matrix.translate(x, y), layers, clips, paint, instances);
+    const painted = await svgPaths(target, box, matrix, layers, clips, paint, instances);
     instances.active.delete(target);
     return painted && applySvgOpacity(layers, start, paint.opacity);
   }
@@ -53,13 +45,12 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     return applySvgOpacity(layers, start, paint.opacity);
   }
   if (node.localName === "text") {
-    if (clips.length) return false;
     const lines: SvgLine[] = [];
     if (!readSvgRuns(node, paint, lines, instances)) return false;
     for (const line of lines) {
       const text = line.text.replace(/ $/, "");
       if (!text) continue;
-      const label = svgText(text, line.point, matrix, box, line.paint, line.runs);
+      const label = svgText(text, line.point, matrix, box, line.paint, line.runs, clips);
       if (!label) return false;
       layers.push(label);
     }

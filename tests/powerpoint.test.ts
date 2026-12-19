@@ -3055,10 +3055,64 @@ test("SVG nested clips preserve holes, remove hidden artwork and stop at the gro
   expect(Math.max(...clipped.nodes.map(n=>n.y))).toBeCloseTo(.9);
   expect(sibling.nodes[0]).toMatchObject({x:0,y:0});
   for (const ref of ["url(#unknown)","url(other.svg#Inner)","url(#Outer)"]) {
-    outer.setAttribute("clipPathUnits","objectBoundingBox");
+    outer.setAttribute("clipPathUnits","unknown");
     group.setAttribute("clip-path",ref);
     expect(await svgPaths(root,box,matrix,[])).toBe(false);
   }
+});
+
+// Support nested use translations and independent object-relative scales in Bun.
+class SvgMatrix {
+  constructor(readonly a=1, readonly d=1, readonly e=0, readonly f=0) {}
+  translate(x:number,y:number) { return new SvgMatrix(this.a,this.d,this.e+x*this.a,this.f+y*this.d); }
+  scale(x:number,y:number) { return new SvgMatrix(this.a*x,this.d*y,this.e,this.f); }
+  transformPoint({x,y,w=1}: DOMPoint) { return {x:x*this.a+w*this.e,y:y*this.d+w*this.f}; }
+}
+
+test("group-relative clips use the combined uncut artwork before applying the parent transform", async () => {
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = SvgMatrix as unknown as typeof DOMMatrix;
+  try {
+    const mask = node("clipPath",{clipPathUnits:"objectBoundingBox"},node("rect",{x:".25",width:".5",height:"1"}));
+    const group = node("g",{"clip-path":"url(#bound)"},
+      node("rect",{x:"10",y:"15",width:"30",height:"25"}),
+      node("rect",{x:"40",y:"15",width:"30",height:"25"}));
+    group.ownerDocument.getElementById = () => mask as HTMLElement;
+    const layers: Artwork[] = [];
+    const matrix = new DOMMatrix().translate(.1,.2).scale(.01,.01);
+    expect(await svgPaths(group,{x:0,y:0,width:100,height:100},matrix,layers)).toBe(true);
+    expect(layers).toHaveLength(2);
+    for (const [i,{content}] of layers.entries()) {
+      if (content.kind !== "path") throw Error("Expected an editable rectangle");
+      const x = content.nodes.map(n=>n.x);
+      expect(Math.min(...x)).toBeCloseTo(.35+i*.15);
+      expect(Math.max(...x)).toBeCloseTo(.50+i*.15);
+    }
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis,"DOMMatrix");
+  }
+});
+
+test("SVG clip siblings unite overlapping silhouettes, including local instances", async () => {
+  const left = node("rect",{width:".5",height:"1"});
+  const copy = node("use",{href:"#base",x:".25"});
+  copy.ownerDocument.getElementById = () => left as HTMLElement;
+  const mask = node("clipPath",{},left,copy,node("rect",{x:".9",width:".1",height:"1"}));
+  const square = node("rect",{width:"1",height:"1","clip-path":"url(#mask)"});
+  square.ownerDocument.getElementById = () => mask as HTMLElement;
+  const matrix = new SvgMatrix() as unknown as DOMMatrix;
+  const layers: Artwork[] = [];
+  const box = {x:0,y:0,width:100,height:100};
+  expect(await svgPaths(square,box,matrix,layers)).toBe(true);
+  const path = layers[0].content;
+  if (path.kind !== "path") throw Error("Expected editable silhouette");
+  const widths = contours(path.nodes).map(loop=>Math.max(...loop.map(p=>p.x))-Math.min(...loop.map(p=>p.x)));
+  expect(widths.sort((a,b)=>b-a)).toHaveLength(2);
+  expect(widths[0]).toBeCloseTo(.75);
+  expect(widths[1]).toBeCloseTo(.1);
+  copy.ownerDocument.getElementById = () => copy as HTMLElement;
+  expect(await svgPaths(square,box,matrix,[])).toBe(false);
 });
 
 test("SVG primitives share the picture coordinate system and clamp rounded corners", async () => {
@@ -3295,9 +3349,7 @@ test("editing fitted text keeps the reduced spacing after removing AutoFit", () 
 
 test("local SVG instances keep their own paint and translated geometry without drawing definitions", async () => {
   const box = { x:0, y:0, width:200, height:200 };
-  const matrix = {translate: (x:number,y:number) => ({
-    transformPoint: (p:DOMPoint) => ({x:(p.x+x)/100, y:(p.y+y)/100}),
-  })} as DOMMatrix;
+  const matrix = new SvgMatrix(.01,.01) as unknown as DOMMatrix;
   const layers: Artwork[] = [];
   const triangle = node("g", {id:"tick"}, node("path", {d:"M0 0H10V10Z"}));
   const left = node("use", {href:"#tick", x:"10", y:"25", fill:"#123"});
@@ -3309,7 +3361,7 @@ test("local SVG instances keep their own paint and translated geometry without d
   expect(await svgPaths(root,box,matrix,layers)).toBe(true);
   expect(layers.map(l => l.style?.fill)).toEqual(["#112233","#445566"]);
   expect(layers[0].content).toMatchObject({nodes:[{x:.1,y:.25},{x:.2,y:.25},{x:.2,y:.35}]});
-  expect(layers[1].content).toMatchObject({nodes:[{x:.7,y:.25},{x:.8,y:.25},{x:.8,y:.35}]});
+  expect(layers[1].content).toMatchObject({nodes:[{x:70*.01,y:.25},{x:.8,y:.25},{x:.8,y:.35}]});
   for (const href of ["#missing","external.svg#tick","#tick"]) {
     left.setAttribute("href",href);
     if (href === "#tick") triangle.append(left);
@@ -3659,16 +3711,22 @@ test("SVG labels keep their baseline, anchor and local rotation as editable text
   const matrix = {a:.01,b:0,c:0,d:.01,transformPoint:() => ({x:.5,y:.5})} as unknown as DOMMatrix;
   const measure = () => ({width:60,height:30,baseline:22});
   const origin = {x:50,y:50};
-  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toMatchObject({
+  expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toMatchObject({
     x:89,y:128,width:62,height:30,rotation:0,content:{kind:"text",text:"Test"},
     style:{typography:{size:24,align:"center",face:"boldItalic",letterSpacing:2}},
   });
+  const full = [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
+  const mask = {contours:[full],evenOdd:true};
+  expect(svgText("Test",origin,matrix,box,paint,[],[mask],measure)?.content.kind).toBe("text");
+  // All corners are inside, but a hole cuts through the middle of the label.
+  mask.contours.push(full.map(({x,y})=>({x:.45+.1*x,y:.45+.1*y})));
+  expect(svgText("Test",origin,matrix,box,paint,[],[mask],measure)).toBeUndefined();
   Object.assign(matrix,{a:0,b:.01,c:-.01,d:0});
-  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toMatchObject({x:96,y:135,rotation:90});
+  expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toMatchObject({x:96,y:135,rotation:90});
   Object.assign(matrix,{c:.01});
-  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toMatchObject({x:82, y:135, rotation:90, style:{typography:{mirror:[false,true]}}});
+  expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toMatchObject({x:82, y:135, rotation:90, style:{typography:{mirror:[false,true]}}});
   Object.assign(matrix,{c:.02});
-  expect(svgText("Test",origin,matrix,box,paint,[],measure)).toBeUndefined();
+  expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toBeUndefined();
   expect(applyPaint(paint, "font-size", "2em")).toBe(true);
   expect(paint.fontSize).toBe(24);
   expect(applyPaint(paint, "font-size", "2ex")).toBe(false);

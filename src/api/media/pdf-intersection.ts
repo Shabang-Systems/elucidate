@@ -2,21 +2,26 @@ import paper from "./pdf-geometry";
 import { pathData, type Knot } from "../path";
 import type { PdfClip } from "./pdf-clip";
 
-function shape(contours: Knot[][] | string, evenOdd: boolean) {
+export function fillShape(contours: Knot[][] | string, evenOdd: boolean) {
   const path = new paper.CompoundPath(typeof contours === "string" ? contours : contours.map(nodes => pathData(nodes, true)).join(""));
   path.fillRule = evenOdd ? "evenodd" : "nonzero";
   return path;
 }
 
+export function clipShape(mask: PdfClip) {
+  return "points" in mask ? fillShape([mask.points], false) : fillShape(mask.contours, mask.evenOdd);
+}
+
 // Operate on the complete fill so holes and disconnected islands survive.
-// Copy only geometry back to the scene. Paper handles are relative vectors.
 export function intersectFill(contours: Knot[][] | string, evenOdd: boolean, masks: PdfClip[], closed = true) {
-  let result = shape(contours, evenOdd);
-  for (const mask of masks) {
-    const clip = "points" in mask ? shape([mask.points], false) : shape(mask.contours, mask.evenOdd);
-    result = result.intersect(clip);
-  }
+  let result = fillShape(contours, evenOdd);
+  for (const mask of masks) result = result.intersect(clipShape(mask));
   if (!masks.length && evenOdd) result = result.resolveCrossings();
+  return fillNodes(result, closed);
+}
+
+// Copy only geometry back to the scene. Paper handles are relative vectors.
+export function fillNodes(result: ReturnType<typeof fillShape>, closed = true) {
   const nodes: Knot[] = [];
   for (const path of result.children ?? [result]) {
     if (path.segments.length < 2) continue;

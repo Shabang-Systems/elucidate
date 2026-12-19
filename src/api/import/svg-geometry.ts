@@ -1,24 +1,30 @@
 import { contours, transformKnot } from "../path";
 import { intersectFill } from "../media/pdf-intersection";
-import type { PdfClip } from "../media/pdf-clip";
 import { lengthValue } from "./svg-style";
 
 export function svgTransform(node: Element, parent: DOMMatrix) {
-  if (!node.hasAttribute("transform")) return parent;
-  const list = (node as SVGGraphicsElement).transform?.baseVal;
-  if (!list?.numberOfItems) return;
-  for (let i = 0; i < list.numberOfItems; i++) parent = parent.multiply(list.getItem(i).matrix);
+  if (node.hasAttribute("transform")) {
+    const list = (node as SVGGraphicsElement).transform?.baseVal;
+    if (!list?.numberOfItems) return;
+    for (let i = 0; i < list.numberOfItems; i++) parent = parent.multiply(list.getItem(i).matrix);
+  }
+  // The instance origin moves both its artwork and its clipping coordinates.
+  if (node.localName === "use") {
+    const x = svgLength(node, "x"), y = svgLength(node, "y");
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    return parent.translate(x,y);
+  }
   return parent;
 }
 
 // Store clipping boundaries in the same normalized picture space as the paths.
-export function svgMask(d: string, matrix: DOMMatrix, evenOdd = false): PdfClip {
+export function svgMask(d: string, matrix: DOMMatrix) {
   const nodes = intersectFill(d, false, []);
   for (const knot of nodes) transformKnot(knot, matrix);
-  return { contours: contours(nodes), evenOdd };
+  return { contours: contours(nodes), evenOdd: false };
 }
 
-export function svgLength(node: Element, name: string, fallback = 0) {
+function svgLength(node: Element, name: string, fallback = 0) {
   const value = node.getAttribute(name)?.trim();
   if (value == null) return fallback;
   return lengthValue(value);
@@ -67,4 +73,13 @@ export function svgGeometry(node: Element) {
     d = `M${points.join(" ")}${node.localName === "polygon" ? "Z" : ""}`;
   }
   return d;
+}
+
+// Resolve only local geometry, sharing the recursion guard with painted copies.
+export function svgInstance(node: Element, active: Set<Element>) {
+  const href = node.getAttribute("href") ?? node.getAttribute("xlink:href");
+  if (!href?.startsWith("#") || href.length < 2 || active.size >= 32) return;
+  const target = node.ownerDocument.getElementById(href.slice(1));
+  if (!target || ["svg","defs","clipPath"].includes(target.localName) || active.has(target)) return;
+  return target;
 }

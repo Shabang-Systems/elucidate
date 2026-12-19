@@ -22,9 +22,11 @@ Opacity belongs to each picture placement. Successive adjustments of 50% and 80%
 
 A rectangular SVG picture with a matching view box and supported fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
-When you import a cropped SVG, the visible portions of supported shapes become editable paths. This also works for nested groups clipped by a single shape per `clipPath` in user coordinates. A clipped stroke becomes an outline, and a gradient keeps its original position. You can move the remaining anchors, but expanding the imported shape won’t reveal the discarded artwork.
+When you import a cropped SVG, the visible portions of supported shapes become editable paths. A clipped stroke becomes an outline, and a gradient keeps its original position. You can move the remaining anchors, but expanding the imported shape won’t reveal the discarded artwork.
 
-Clips on text or `use` elements, clips with several child shapes and clips in `objectBoundingBox` units keep the picture as one image.
+Shapes inside one `clipPath` combine into a single visible region, including where they overlap. Nested clips keep only the parts visible through every clip. A clip can use local copies of shapes, fixed coordinates or coordinates relative to the original bounds of a shape or group (`objectBoundingBox`).
+
+A label stays editable when its entire text box fits inside the clip. If a boundary cuts through the box, or the clipping shape itself is text, Elucidate keeps the SVG as one image.
 
 An SVG can use the even-odd fill rule to cut holes in a shape, including a path that crosses itself. The fill remains editable. A stroke on the same path keeps its original route as a separate object.
 
