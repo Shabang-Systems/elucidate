@@ -1,7 +1,7 @@
 use super::super::Scene;
 use super::{
     Animation,
-    interpolate::{merge, mix, mix_rgb_paint},
+    interpolate::{clip_runs, merge, mix, mix_rgb_paint},
 };
 use crate::document::viewport::Viewport;
 use serde_json::{Value, json};
@@ -382,7 +382,37 @@ impl Animation {
                         && t > 0.
                         && t < 1.
                     {
-                        if patch["timing"]["rgb"] == true {
+                        let steps = &patch["timing"]["textSteps"];
+                        if let Some(offsets) = steps["offsets"].as_array()
+                            && let Some(gap) = steps["interval"].as_f64()
+                            && let Some(runs) = patch
+                                .pointer("/style/typography/runs")
+                                .filter(|v| v.is_array())
+                        {
+                            let count = ((t / gap + 1e-9).floor() as usize).saturating_add(1);
+                            let backwards = steps["backwards"] == true;
+                            let result = if count >= offsets.len() - 1 {
+                                runs.clone()
+                            } else {
+                                let index = if backwards {
+                                    offsets.len() - 1 - count
+                                } else {
+                                    count
+                                };
+                                let boundary = offsets[index].as_u64().unwrap_or_default();
+                                let (left, right) = if backwards {
+                                    (&old["style"], &patch["style"])
+                                } else {
+                                    (&patch["style"], &old["style"])
+                                };
+                                Value::Array(
+                                    clip_runs(left, 0, boundary)
+                                        .chain(clip_runs(right, boundary, u64::MAX))
+                                        .collect(),
+                                )
+                            };
+                            sample["style"]["typography"]["runs"] = result;
+                        } else if patch["timing"]["rgb"] == true {
                             let style = &old["style"];
                             let paint = &patch["style"];
                             mix_rgb_paint(style, paint, &mut sample["style"], t);

@@ -1,3 +1,4 @@
+import { textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
@@ -171,27 +172,44 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (channel || format) {
       const paint = channel ? page.drawing.palette.paint(child(color, "to"), "") : undefined;
       if (channel && !paint) throw new Error("invalid_animation_color");
+      const iterate = child(node, "iterate") ?? child(clock, "iterate");
+      const unit = iterate?.getAttribute("type");
+      const gap = child(iterate, "tmAbs")
+        ? num(child(iterate, "tmAbs"), "val") / 1000 / clockSpeed(node)
+        : duration * percentage(child(iterate, "tmPct"), "val");
       const marks = format ?? { fill: paint };
       const chars = first(target, "charRg");
       for (const {id, content, style: base} of layers) {
+        // A set changes the run at its start. Do not cut short a simultaneous move.
+        let timing: Timing = format ? step.changes[id]?.timing ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
         const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
         if (channel && (!channel.text || (!range && !chars))) style[channel.field] = paint;
         if ((channel?.text || format) && content.kind === "text") {
           const runs = textRuns.get(id) ?? base?.typography?.runs ?? [];
           let next: TextRun[] | undefined;
+          let from = 0, to = content.text.length;
           if (range) {
             const rows = content.text.split("\n");
             const [start, end] = paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length);
-            const from = rows.slice(0, start).join("\n").length + Number(start > 0);
-            const to = rows.slice(0, end).join("\n").length;
-            if (from >= to) continue;
-            next = formatTextRange(runs, from, to, marks);
+            from = rows.slice(0, start).join("\n").length + Number(start > 0);
+            to = rows.slice(0, end).join("\n").length;
           } else if (chars) {
-            const from = Math.max(0, num(chars, "st")), to = Math.min(content.text.length, num(chars, "end") + 1);
+            from = Math.max(0, num(chars, "st"));
+            to = Math.min(to, num(chars, "end") + 1);
+          }
+          if (range || chars || format) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
-          } else if (format) {
-            next = formatTextRange(runs, 0, content.text.length, format);
+            if (format && gap > 0 && (unit === "lt" || unit === "wd")) {
+              const kind = unit === "lt" ? "character" : "word";
+              const offsets = textOffsets(content.text, kind, from, to);
+              if (offsets.length > 2) {
+                const span = duration + (offsets.length - 2) * gap;
+                const backwards = ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "");
+                timing = { ...travel, ease: "linear", duration: span,
+                  textSteps: { unit: kind, offsets, interval: gap / span, backwards } };
+              }
+            }
           } else if (runs.some(run => run.fill)) {
             next = runs.map(run => run.fill ? { ...run, fill: paint } : run);
           }
@@ -200,8 +218,6 @@ export function builds(data: Animation, page: Page, root: Element) {
             if (!reverse) textRuns.set(id, next);
           }
         }
-        // A set changes the run at its start. Do not cut short a simultaneous move.
-        const timing = format ? step.changes[id]?.timing ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
         step.changes[id] = combineEffect(step.changes[id], { style, timing });
       }
       continue;

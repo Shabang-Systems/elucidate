@@ -8,7 +8,7 @@ const files = {
   path: "DrawingTool Knot PathContent",
   arc: "CircularArc",
   frame: "Insets Layout Mode Sizing",
-  animation: "Morph Pose Timing Connection Pin Keyframe slideEffects SlideEffect Animation",
+  animation: "Morph Pose TextSteps Timing Connection Pin Keyframe slideEffects SlideEffect Animation",
   "cels/motion": "Waypoint",
   slides: "Camera",
 };
@@ -52,6 +52,7 @@ const notes = {
   Sizing: "Child dimensions are independent per axis. Bases use logical units. A default fill child has weight 1.",
   Morph: "Match the preceding pose of the source to the incoming pose of the destination. Copy keeps the source visible. Anchors pair source and target indices.",
   Pose: "Rotation uses degrees, opacity and paragraph visibility use fractions. A missing show flag defaults to visible.",
+  TextSteps: "Switch formatting in word or character order. Offsets are UTF-16 boundaries. Interval is the fraction of link progress between switches.",
   Timing: "Duration and offset use seconds. Ease selects the interpolation rule. The curve is the pair of cubic control points in normalized time and value coordinates.",
   Connection: "Target equals source times factor plus offset. The default factor is one. A missing target property uses the source path.",
   Pin: "Position of a property control relative to the object. Start identifies the first keyframe or the owner for frame zero.",
@@ -74,7 +75,7 @@ if (!process.argv.includes("--check")) mkdirSync(directory, { recursive: true })
 const context = {
   Layout: ["Frame layout", "layout.lisp/Frames"], Sizing: ["Child layout", "layout.lisp/Frames"],
   PathContent: ["Embedded content", "api"], Animation: ["Embedded animation", "template.lisp/Templates"],
-  Keyframe: ["Keyframe heading", "slides.org/Keyframe"], Timing: ["Timing rules", "warp.lisp/Timing"],
+  Keyframe: ["Keyframe heading", "slides.org/Keyframe"], TextSteps: ["Formatting steps", "warp.lisp/Timing"], Timing: ["Timing rules", "warp.lisp/Timing"],
   Pose: ["Change patches", "warp.lisp/Changes"], Morph: ["Morphs", "warp.lisp/Morphs"],
   Connection: ["Connections", "warp.lisp/Connections"], Pin: ["Property pins", "warp.lisp/Connections"],
   SlideEffect: ["Slide links", "warp.lisp/SlideLinks"], Waypoint: ["Motion", "warp.lisp/Motion"],

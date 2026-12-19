@@ -1333,3 +1333,29 @@ fn temporary_emphasis_and_motion_have_independent_intervals() {
         assert_eq!(pose["opacity"].as_f64(), Some(opacity));
     }
 }
+
+#[test]
+fn formatting_steps_clip_runs_in_both_directions() {
+    let (mut scene, [one, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"ink","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABC"}}),
+    );
+    scene.animation.transitions.entry("s".into()).or_default().changes.insert("ink".into(),
+        json!({"style":{"fill":"#000000","typography":{"runs":[{"start":1,"end":2,"bold":true,"fill":"#0000FF"}]}}}));
+    for (backwards, expected) in [(false, (0, 1)), (true, (2, 3))] {
+        scene.animation.transitions.entry(one.clone()).or_default().changes.insert("ink".into(),
+            json!({"style":{"typography":{"runs":[{"start":0,"end":3,"italic":true}]}},
+                "timing":{"ease":"linear","duration":1,"textSteps":{"unit":"character","offsets":[0,1,2,3],"interval":0.25,"backwards":backwards}}}));
+        let sample = scene.evaluate("s", 1, 0.1).unwrap().objects["ink"].properties();
+        let runs = &sample["style"]["typography"]["runs"];
+        let first = usize::from(backwards);
+        assert_eq!(
+            runs[first],
+            json!({"start":expected.0,"end":expected.1,"italic":true})
+        );
+        assert_eq!(runs[1 - first]["bold"], true);
+        let last = scene.evaluate("s", 1, 0.5).unwrap().objects["ink"].properties();
+        assert_eq!(last["style"]["typography"]["runs"][0]["end"], 3);
+    }
+}

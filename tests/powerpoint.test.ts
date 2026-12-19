@@ -1,3 +1,4 @@
+import { steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
 import type { Artwork } from "../src/api/media/pdf";
@@ -3564,4 +3565,29 @@ test("text switches retain previous runs, action delays and visibility across un
     {start:3,end:4,italic:true,bold:false,underline:true},
   ]}});
   expect(label.style.typography.runs).toEqual([blue]);
+});
+
+test("iterated text formatting preserves mixed runs and uses the entire link clock", () => {
+  const slide = page("s", ["box","label"]);
+  const label = slide.sheet.items[1];
+  label.content = {kind:"text", text:"Go   by train"};
+  slide.drawing.targets.set("box",slide.sheet.items);
+  const data = structuredClone(emptyAnimation);
+  for (const gap of [node("tmAbs",{val:"100"}),node("tmPct",{val:"20000"})]) {
+    builds(data, slide, node("timing",{},node("cTn",{nodeType:"clickEffect",presetClass:"emph"},
+      node("iterate",{type:"wd", backwards:"1"},gap),
+      node("set",{},node("cBhvr",{},node("cTn",{dur:"500"}),
+        node("spTgt",{spid:"box"}), Object.assign(node("attrName"),{textContent:"style.fontStyle"})),
+        node("to",{},node("strVal",{val:"italic"}))))));
+    const timing = data.transitions[data.sequences.s[0].id].changes.label.timing!;
+    expect(timing.duration).toBeCloseTo(.7);
+    const steps = timing.textSteps!;
+    expect(steps.offsets).toEqual([0,5,8,13]);
+    expect(steps.interval).toBeCloseTo(1/7);
+    const old = [{start:0,end:13,bold:true}], next = [{start:0,end:13,italic:true}];
+    expect(steppedRuns(old,next,steps,.1)).toEqual([{...old[0],end:8},{...next[0],start:8}]);
+    expect(steppedRuns(old,next,{...steps,backwards:false},1/7)).toEqual([{...next[0],end:8},{...old[0],start:8}]);
+    expect(steppedRuns(old,next,steps,.3)).toEqual(next);
+  }
+  expect(textOffsets("!á🌳B", "character",1,6)).toEqual([1,3,5,6]);
 });

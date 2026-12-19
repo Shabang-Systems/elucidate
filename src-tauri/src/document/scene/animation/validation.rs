@@ -275,6 +275,21 @@ impl Scene {
                         || timing.get("hue").is_some_and(|v| {
                             !v.as_f64().is_some_and(|n| (-360.0..=360.).contains(&n))
                         })
+                        || timing.get("textSteps").is_some_and(|steps| {
+                            let Some(offsets) = steps["offsets"].as_array() else {
+                                return true;
+                            };
+                            !matches!(steps["unit"].as_str(), Some("word" | "character"))
+                                || steps.get("backwards").is_some_and(|v| !v.is_boolean())
+                                || offsets.len() < 3
+                                || offsets.iter().any(|offset| offset.as_u64().is_none())
+                                || offsets
+                                    .windows(2)
+                                    .any(|pair| pair[0].as_u64() >= pair[1].as_u64())
+                                || !steps["interval"].as_f64().is_some_and(|gap| {
+                                    gap > 0. && gap * (offsets.len() - 2) as f64 <= 1. + 1e-9
+                                })
+                        })
                         || timing.get("rgb").is_some_and(|v| !v.is_boolean())
                         || timing
                             .get("temporaryOpacity")

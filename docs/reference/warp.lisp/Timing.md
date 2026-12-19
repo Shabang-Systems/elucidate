@@ -18,6 +18,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
 | `:blinks` | Blink count from 0 to 1000 |
 | `:hue` | Hue shift in degrees from −360 to 360 |
+| `:text-steps` | [Formatting steps](#formatting-steps) for a change to typography runs |
 | `:rgb` | Boolean RGB interpolation flag |
 | `:temporary-opacity` | Transient opacity in 0–1 |
 | `:flash` | Flash direction, `in` or `out` |
@@ -35,3 +36,24 @@ Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the o
 ```
 
 The object moves to X = 500 over one second. Between 0.2 and 0.6 seconds it uses half its starting opacity.
+
+## Formatting steps
+
+A link can switch the formatting of successive characters or words without adding extra clicks. For example, to underline **Go now** one word at a time, use this change on a text object containing those six characters.
+
+```lisp
+(:style (:typography (:runs ((:start 0 :end 6 :underline t))))
+ :timing (:ease "linear" :duration 0.8
+          :text-steps (:unit "word" :offsets (0 3 6) :interval 0.5)))
+```
+
+**Go** changes as the link starts. **now** changes at 0.4 seconds. Set `:backwards t` to switch **now** first. With easing, the second switch happens when eased progress reaches 50%.
+
+| [Text Steps](../types/TextSteps.md) | Meaning |
+| --- | --- |
+| `:unit` | `"character"` for grapheme clusters or `"word"` for whitespace-separated words |
+| `:offsets` | Increasing nonnegative UTF-16 indices for the start of each unit and the exclusive end of the last one. Include at least two units and keep each grapheme intact. |
+| `:interval` | Positive fraction of link progress between switches. For N units, the maximum is 1 / (N − 1). |
+| `:backwards` | Optional Boolean. Defaults to `nil`. |
+
+Use the complete destination run list, including unchanged formatting. The player uses the stored boundaries, so update them when rewriting the text. Omit `:text-steps` for a simultaneous switch.

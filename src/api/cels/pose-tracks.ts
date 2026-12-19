@@ -1,3 +1,5 @@
+import { steppedRuns } from "./text-steps";
+import type { TextRun } from "../style";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
 import { intervalSteps, linkProgress, linkTiming, playbackDuration } from "./timing";
@@ -111,6 +113,13 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       if (!objects[id]) continue;
       const start = objects[id];
       const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb) };
+      if (_timing?.textSteps && item.style?.typography && p > 0 && p < 1) {
+        const next = (change.style as { typography?: { runs?: TextRun[] } } | undefined)?.typography?.runs;
+        if (next) {
+          const runs = steppedRuns(start.style?.typography?.runs ?? [], next, _timing.textSteps, p);
+          item.style = { ...item.style, typography: { ...item.style.typography, runs } };
+        }
+      }
       const effect = emphasisTiming ?? _timing;
       const phase = emphasisTiming ? linkProgress(emphasisTiming, raw, span) : p;
       if (effect?.hue && item.style && phase > 0) {

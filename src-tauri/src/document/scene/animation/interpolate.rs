@@ -241,3 +241,22 @@ pub(super) fn changes(base: &Value, edited: &Value) -> Option<Value> {
     }
     Some(edited.clone())
 }
+
+pub(super) fn clip_runs(style: &Value, start: u64, end: u64) -> impl Iterator<Item = Value> + '_ {
+    style
+        .pointer("/typography/runs")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(move |run| {
+            let a = start.max(run["start"].as_u64()?);
+            let b = end.min(run["end"].as_u64()?);
+            if a >= b {
+                return None;
+            }
+            let mut part = run.clone();
+            part["start"] = json!(a);
+            part["end"] = json!(b);
+            Some(part)
+        })
+}

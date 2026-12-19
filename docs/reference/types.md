@@ -56,6 +56,8 @@ Names in these tables use the [Lisp file syntax](storage.md#lisp-data-syntax). T
 
 [Text Run](types/TextRun.md) · Start is inclusive and end exclusive, in UTF-16 code units. Keep runs sorted and disjoint. Missing values inherit the base typography.
 
+[Text Steps](types/TextSteps.md) · Switch formatting in word or character order. Offsets are UTF-16 boundaries. Interval is the fraction of link progress between switches.
+
 [Timing](types/Timing.md) · Duration and offset use seconds. Ease selects the interpolation rule. The curve is the pair of cubic control points in normalized time and value coordinates.
 
 [Typography](types/Typography.md) · Size uses logical units. Line height is a percentage. Letter spacing and bullet gap use logical units. Unspecified bullet gap defaults to half the font size.

@@ -128,7 +128,7 @@ When a text box has both whole-box and paragraph builds, whole-box entrances rev
 
 ## Animated text formatting
 
-A bold, italic or underline switch changes the targeted text on its build. It can affect a full label, a paragraph or a character range. The other characters and the shape behind the label keep their styles. You can edit the resulting formatting in Animate. A switch applies to the range at once, including when the original effect staggered individual letters.
+A bold, italic or underline switch changes the targeted text on its build. It can affect a full label, a paragraph or a character range. The other characters and the shape behind the label keep their styles. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.
 
 An unsupported emphasis keeps its click in the sequence and leaves the object visible if it was already visible.
 

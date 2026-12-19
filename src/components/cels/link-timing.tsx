@@ -1,3 +1,4 @@
+import { textOffsets } from "../../api/cels/text-steps";
 import { selectGroups } from "../../api/groups";
 import { useAppSelector } from "../../api/store";
 import { useState } from "react";
@@ -36,11 +37,15 @@ export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: st
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const patch = transition?.changes[id];
-  const paint = patch?.style as {fill?: string; stroke?: string; background?: string} | undefined;
+  const paint = patch?.style as {fill?: string; stroke?: string; background?: string; typography?: { runs?: unknown[] }} | undefined;
+  const content = useAppSelector(state => state.slides.objects[id]?.content);
+  const text = content?.kind === "text" ? content.text : "";
   const [spin, setSpin] = useState(false);
   const rotation = spin && patch?.rotationTiming;
   const marker = emphasis && patch?.emphasisTiming;
   const timing = marker || rotation || linkTiming(transition, id);
+  const steps = timing.textSteps;
+  const range = text.slice(steps?.offsets[0], steps?.offsets[steps.offsets.length - 1]);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
@@ -96,6 +101,41 @@ export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: st
           {Object.entries(s.flashes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>}
+    {!emphasis && !rotation && paint?.typography?.runs && text && <>
+      <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+        <span className="text-control-muted">{s.format}</span>
+        <select className="control" value={steps?.unit ?? ""} onChange={event => {
+          const unit = event.target.value;
+          if (unit !== "word" && unit !== "character") {
+            const { textSteps, ...next } = timing;
+            update(next);
+            return;
+          }
+          const offsets = textOffsets(text, unit, steps?.offsets[0], steps?.offsets[steps.offsets.length - 1]);
+          if (offsets.length < 3) return;
+          update({ ...timing, ease: timing.ease === "cut" ? "linear" : timing.ease,
+            textSteps: { unit, offsets, interval: 1 / (offsets.length - 1), backwards: steps?.backwards } });
+        }}>
+          <option value="">{s.together}</option>
+          <option value="character">{s.units.character}</option>
+          <option value="word" disabled={!/\S\s+\S/u.test(range)}>{s.units.word}</option>
+        </select>
+      </label>
+      {steps && timing.ease !== "cut" && <>
+        <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+          <span className="text-control-muted">{s.interval}</span>
+          <NumberField label={s.interval} unit={STRINGS.properties.percent} min={0} max={100 / (steps.offsets.length - 2)} value={100 * steps.interval}
+            onChange={(value, preview) => {
+              if (!preview) update({ ...timing, textSteps: value > 0 ? { ...steps, interval: value / 100 } : undefined });
+            }} />
+        </div>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" className="accent-tool-active" checked={!!steps.backwards}
+            onChange={e => update({ ...timing, textSteps: { ...steps, backwards: e.target.checked } })} />
+          {s.backwards}
+        </label>
+      </>}
+    </>}
     {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.colorSpace}</span>
       <select className="control" value={timing.rgb ? "rgb" : "oklab"}

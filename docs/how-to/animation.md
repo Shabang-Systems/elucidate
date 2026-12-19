@@ -21,6 +21,8 @@ Create the source on the earlier keyframe. Advance, switch to Design with Shift+
 
 Click the link symbol midway along the line to edit the transition. For text, try **Move** with **Word** and **Content** to keep repeated words recognizable. **Morph** interpolates shapes. **Crossfade** dissolves between appearances. To break a link, select it and press Delete.
 
+To apply an underline one word at a time, start with a label containing several words. On the next keyframe in Animate, select those words and underline them. Click the text transition link and set **Format** to **Word**. Choose **Linear** for equal spacing. With three words, **Duration** of 1 second and **Interval** of 25%, the words change at 0, 0.25 and 0.5 seconds. Check **Reverse order** to begin at the end. Choose **Together** to remove the stagger.
+
 To call attention to an existing object, advance past frame 0, choose **Emphasis** (<kbd>E</kbd>) and click the object. Click its marker to configure the effect. It plays at the start of that keyframe without adding a timeline step.
 
 ## Connect two slides
