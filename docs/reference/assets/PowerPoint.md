@@ -156,6 +156,8 @@ When a move and an emphasis effect on one object start or finish at different ti
 
 When a text box has both whole-box and paragraph builds, whole-box entrances reveal every paragraph and exits hide every paragraph. A later build can reveal just one paragraph. For example, hide a list, reveal the second item, then reveal the whole list. The second item stays visible while its neighbors appear. Manual line breaks stay with their paragraph.
 
+When an entrance or exit identifies text by character positions, it affects the rows touched by the range. The shape behind the text stays visible. A range ending at a paragraph break leaves the next row alone. A partial row still animates as a whole row.
+
 ## Animated text formatting
 
 A bold, italic or underline switch changes the targeted text on its build. It can affect a full label, a paragraph or a character range. The other characters and the shape behind the label keep their styles. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.

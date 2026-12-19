@@ -47,7 +47,7 @@ export function textPositions(body: Element, list: boolean): TextPositions {
 
 // Map both boundaries of a half-open range. A field stays atomic, and
 // an indent at the end boundary belongs to the following paragraph.
-export function characterOffset(positions: TextPositions | undefined, offset: number, end: boolean) {
+function characterOffset(positions: TextPositions | undefined, offset: number, end: boolean) {
   let delta = 0;
   for (const span of positions?.replacements ?? []) {
     if (offset < span.at || (end && offset === span.at)) break;
@@ -57,7 +57,25 @@ export function characterOffset(positions: TextPositions | undefined, offset: nu
   return offset + delta;
 }
 
-export function paragraphSpan(range: Element, offsets: number[] | undefined, count: number) {
+export function characterSpan(range: Element, positions: TextPositions | undefined, length: number): [number, number] {
+  return [
+    Math.max(0, characterOffset(positions, num(range, "st"), false)),
+    Math.min(length, characterOffset(positions, num(range, "end") + 1, true)),
+  ];
+}
+
+export function paragraphSpan(range: Element, positions: TextPositions | undefined, rows: string[]) {
+  const count = rows.length;
+  if (range.localName === "charRg") {
+    // Visibility belongs to rows. Count a paragraph separator with the
+    // preceding row so a selection ending there leaves the next row alone.
+    const text = rows.join("\n");
+    const [from, to] = characterSpan(range, positions, text.length);
+    if (from >= to) return [count, count];
+    const start = text.slice(0, from).split("\n").length - 1;
+    return [start, start + text.slice(from, to - 1).split("\n").length];
+  }
+  const offsets = positions?.rows;
   const from = num(range, "st"), to = num(range, "end") + 1;
   return offsets ? [offsets[from] ?? count, offsets[to] ?? count] : [from, Math.min(count, to)];
 }

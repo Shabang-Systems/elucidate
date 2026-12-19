@@ -2,7 +2,7 @@ import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
-import { characterOffset, paragraphSpan } from "./paragraphs";
+import { characterSpan, paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
@@ -98,7 +98,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       const targets = marks && (series >= 0 || category >= 0)
         ? Array.from(marks).filter(([,p]) => (series < 0 || series === p.series) && (category < 0 || category === p.category)).map(([layer]) => layer)
         : (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
-      const range = first(target,"pRg");
+      const range = first(target,"pRg") ?? first(target,"charRg");
       const background = child(target,"bg");
       const kind = node.getAttribute("presetClass");
       // A whole-label exit must not mask a later paragraph entrance.
@@ -189,26 +189,24 @@ export function builds(data: Animation, page: Page, root: Element) {
       const paint = channel ? page.drawing.palette.paint(child(color, "to"), "") : undefined;
       if (channel && !paint) throw new Error("invalid_animation_color");
       const marks = format ?? { fill: paint };
-      const chars = first(target, "charRg");
       for (const {id, content, style: base} of layers) {
         // A set changes the run at its start. Do not cut short a simultaneous move.
         let timing: Timing = format ? step.changes[id]?.timing ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
         const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
-        if (channel && (!channel.text || (!range && !chars && !stagger))) style[channel.field] = paint;
+        if (channel && (!channel.text || (!range && !stagger))) style[channel.field] = paint;
         if ((channel?.text || format) && content.kind === "text") {
           const runs = textRuns.get(id) ?? base?.typography?.runs ?? [];
           let next: TextRun[] | undefined;
           let from = 0, to = content.text.length;
-          if (range) {
+          const positions = page.drawing.textPositions.get(id);
+          if (range?.localName === "charRg") {
+            [from, to] = characterSpan(range, positions, to);
+          } else if (range) {
             const rows = content.text.split("\n");
-            const [start, end] = paragraphSpan(range, page.drawing.textPositions.get(id)?.rows, rows.length);
+            const [start, end] = paragraphSpan(range, positions, rows);
             [from, to] = rowRange(rows, start, end);
-          } else if (chars) {
-            const positions = page.drawing.textPositions.get(id);
-            from = Math.max(0, characterOffset(positions, num(chars, "st"), false));
-            to = Math.min(to, characterOffset(positions, num(chars, "end") + 1, true));
           }
-          if (range || chars || format || stagger) {
+          if (range || format || stagger) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
             if (stagger) timing = textTiming(format ? { ...travel, ease: "linear" } : timing, content.text, from, to);
@@ -346,7 +344,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
         const [firstRow, limit] = range
-          ? paragraphSpan(range, page.drawing.textPositions.get(id)?.rows, rows.length) : [0, rows.length];
+          ? paragraphSpan(range, page.drawing.textPositions.get(id), lines) : [0, rows.length];
         for (let i = firstRow; i < limit; i++) {
           const row = id + "/" + i;
           if (show && !visibleAtStart.has(row)) initial.paragraphs[i] = 0;

@@ -1759,6 +1759,28 @@ test("repeating entrances and exits preserve the length of each pass through tim
   ]);
 });
 
+test("character-targeted builds leave neighboring labels and the shape background visible", () => {
+  const root = node("sld"), slide = page("s", ["9","box"]);
+  const [label, box] = slide.sheet.items;
+  slide.drawing.targets.set("9", [box, label]);
+  label.content = {kind:"text",text:"One\n\tTwo\nThree\nFour"};
+  slide.drawing.textPositions.set("9", { rows:[0,1,2,3,4], replacements:[{at:4,length:0,size:1}] });
+  writeBuilds(root, [{show:true},{show:false},{show:true,paragraph:1}].map(effect => ({
+    delay:0,automatic:false,effects:[{target:"9",period:500,filter:"fade",...effect}],
+  })), new Map([["9",9]]));
+  const clicks = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(n => n.getAttribute("nodeType") === "clickEffect");
+  for (const [index, end] of ["7", "12"].entries()) {
+    for (const target of clicks[index].getElementsByTagNameNS("*","spTgt")) {
+      target.append(node("txEl",{},node("charRg",{st:"4",end})));
+    }
+  }
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const changes = ["s", ...data.sequences.s.map(f => f.id)].map(id => data.transitions[id].changes);
+  expect(changes.map(c => c["9"].paragraphs)).toEqual([[1,0,1,1],[1,1,1,1],[1,0,0,1],[1,1,0,1]]);
+  expect(changes.every(c => !c.box && c["9"].show === undefined)).toBe(true);
+});
+
 test("whole text exits allow later paragraph entrances and whole entrances restore hidden rows", () => {
   const root = node("sld"), slide = page("s", ["9"]);
   slide.sheet.items[0].content = {kind:"text",text:"One\nTwo\ncontinued\nThree"};
