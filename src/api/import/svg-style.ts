@@ -1,6 +1,6 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
 export const defaults = {
-  fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
+  color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
 };
 
@@ -19,6 +19,7 @@ export function applyPaint(paint: typeof defaults, key: string, value: string) {
   value = value.trim().toLowerCase();
   if (!value) return false;
   switch (key) {
+    case "color": if (value !== "currentcolor" && value !== "inherit") paint.color = value; break;
     case "fill": paint.fill = value; break;
     case "stroke": paint.stroke = value; break;
     case "opacity": paint.opacity = opacity(value); break;
@@ -39,4 +40,35 @@ export function applyPaint(paint: typeof defaults, key: string, value: string) {
     default: return false;
   }
   return true;
+}
+
+let colors: CanvasRenderingContext2D | null | undefined;
+
+export function svgColor(value: string, opacity: number, current: string) {
+  if (value === "currentcolor") value = current;
+  if (!Number.isFinite(opacity)) return;
+  if (value === "none" || value === "transparent" || !opacity) return "#00000000";
+  if (value === "black" || value === "white") value = value === "black" ? "#000000" : "#FFFFFF";
+  // Let the browser normalize literal sRGB colors without mounting imported markup.
+  if (!value.startsWith("#") && typeof document !== "undefined" &&
+      /^(?:[a-z]+|(?:rgba?|hsla?)\([0-9a-z.%+,:/\s-]+\))$/.test(value) && CSS.supports("color", value)) {
+    colors ??= document.createElement("canvas").getContext("2d");
+    if (!colors) return;
+    colors.fillStyle = "#000000";
+    colors.fillStyle = value;
+    const normalized = colors.fillStyle;
+    colors.fillStyle = "#ffffff";
+    colors.fillStyle = value;
+    if (colors.fillStyle !== normalized) return;
+    const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([.\d]+)\)$/.exec(normalized);
+    if (rgba) {
+      opacity *= Number(rgba[4]);
+      value = "#" + rgba.slice(1,4).map(n => Number(n).toString(16).padStart(2,"0")).join("");
+    } else value = normalized;
+  }
+  if (!/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return;
+  const color = (value.length <= 5 ? value.replace(/[\da-f]/gi, "$&$&") : value).toUpperCase();
+  const alpha = Math.round(opacity * parseInt(color.slice(7) || "FF", 16));
+  if (!alpha) return "#00000000";
+  return color.slice(0, 7) + (alpha === 255 ? "" : alpha.toString(16).padStart(2, "0").toUpperCase());
 }

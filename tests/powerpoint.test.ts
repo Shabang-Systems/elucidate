@@ -3130,3 +3130,17 @@ test("SVG opacity composes once across nested groups and preserves independent f
   group.append(node("rect", {width:"1",height:".5"}));
   expect(await svgPaths(group,box,matrix,[])).toBe(false);
 });
+
+test("SVG currentColor resolves at the painted shape after inline and inherited colors", async () => {
+  const layers: Artwork[] = [];
+  const box = {x:0,y:0,width:100,height:100};
+  const matrix = {a:1,b:0,c:0,d:1,transformPoint:(p:DOMPoint) => p} as DOMMatrix;
+  const group = node("g", {color:"#123",fill:"currentColor"},
+    node("path",{d:"M0 0H1V1Z"}),
+    node("path",{d:"M0 0H1V1Z",color:"#fff",style:"color:#345; fill-opacity:50%"}),
+    node("line",{x2:"1",stroke:"currentColor",color:"#456"}),
+    node("path",{d:"M0 0H1V1Z"}));
+  expect(await svgPaths(group,box,matrix,layers)).toBe(true);
+  expect(layers.map(l => l.style?.fill)).toEqual(["#112233","#33445580","#00000000","#112233"]);
+  expect(layers[2].style?.stroke).toBe("#445566");
+});

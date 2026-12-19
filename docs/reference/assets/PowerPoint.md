@@ -14,7 +14,7 @@ Opacity belongs to each picture placement. Successive adjustments of 50% and 80%
 
 ## SVG pictures
 
-A rectangular SVG picture with a matching view box and solid hexadecimal fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
+A rectangular SVG picture with a matching view box and solid fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
 When an SVG repeats a shape or group with `<use href="#mark">` or `xlink:href`, each visible copy becomes independently editable. Copies retain their position, transforms and inherited colors. Definitions alone do not draw anything. External, circular or missing references and large expansions use the picture fallback.
 
@@ -23,6 +23,8 @@ Solid lines and curves with a uniform width and round joins can retain their str
 Dashed and dotted strokes become editable outlines. The gaps and starting offset are part of the geometry. You can edit the anchors and fill, but changing the spacing requires reshaping the outlines. Dash lengths and offsets can use SVG user units or pixels. Groups pass these settings to their children. A child can reset the pattern with `stroke-dasharray="none"`.
 
 SVG group opacity applies to each editable path when the painted bounds are separate. Overlapping bounds use the picture fallback so the group fades as a whole.
+
+Solid fills and strokes accept hexadecimal, named, RGB and HSL colors. A shape using `currentColor` takes its own `color` or inherits it from its parent. Repeated symbols can therefore use different colors.
 
 Inline paint declarations take precedence over presentation attributes. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
 

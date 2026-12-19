@@ -1,4 +1,4 @@
-import type { defaults } from "./svg-style";
+import { svgColor, type defaults } from "./svg-style";
 import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
@@ -53,22 +53,11 @@ function appendArtwork(layers: Artwork[], box: Box, matrix: DOMMatrix, nodes: Kn
   return true;
 }
 
-function svgColor(value: string, opacity: number) {
-  if (!Number.isFinite(opacity)) return;
-  if (value === "none" || value === "transparent" || !opacity) return "#00000000";
-  if (value === "black" || value === "white") value = value === "black" ? "#000000" : "#FFFFFF";
-  if (!/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return;
-  const color = (value.length <= 5 ? value.replace(/[\da-f]/gi, "$&$&") : value).toUpperCase();
-  const alpha = Math.round(opacity * parseInt(color.slice(7) || "FF", 16));
-  if (!alpha) return "#00000000";
-  return color.slice(0, 7) + (alpha === 255 ? "" : alpha.toString(16).padStart(2, "0").toUpperCase());
-}
-
 type Source = { box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; kind: string };
 
 export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?: string | null) {
-  const fill = svgColor(kind === "line" ? "none" : paint.fill, paint.fillAlpha);
-  const stroke = svgColor(paint.stroke, paint.strokeAlpha);
+  const fill = svgColor(kind === "line" ? "none" : paint.fill, paint.fillAlpha, paint.color);
+  const stroke = svgColor(paint.stroke, paint.strokeAlpha, paint.color);
   if (!fill || !stroke || !Number.isFinite(paint.width) || paint.width < 0) return false;
   const outlined = stroke !== "#00000000" && paint.width > 0;
   if (!outlined && fill === "#00000000") return true;
