@@ -788,3 +788,36 @@ fn text_template_fits_graphemes_at_the_active_key_after_reopening() {
         json!([{"start":0,"end":2,"bold":true},{"start":2,"end":4,"italic":true}])
     );
 }
+
+#[test]
+fn auto_text_template_persists_measured_bounds_only_from_the_active_key() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Slide\n** Text\nTitle\n** Text\nShort\n** Keyframe: Larger\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let [source, target] = [scene.object_order[0].clone(), scene.object_order[1].clone()];
+    let fixed_width = scene.objects[&source].width;
+    let mut style = json!(style::Style::from(&scene.objects[&source].content));
+    style["typography"]["size"] = json!(120);
+    f.edit(json!({"type":"setText","id":target,"text":"Short","autoSize":true,"size":[108,72]}));
+    f.edit(json!({"type":"setStyle","styles":{(source.clone()):style},"sizes":{(source.clone()):[900,300]}}));
+    assert_eq!(
+        f.0.history.current().scene.objects[&source].width,
+        fixed_width
+    );
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Large"}));
+    f.edit(json!({"type":"pose","owner":owner,"index":1,
+        "edit":{"type":"applyTemplate","id":target,"name":"Large","size":[297,150]}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    for (index, size) in [(0, [108., 72.]), (1, [297., 150.])] {
+        let pose = scene.evaluate(&owner, index, 1.).unwrap();
+        let object = &pose.objects[&target];
+        assert_eq!([object.width, object.height], size);
+        assert_eq!(json!(object)["content"]["text"], "Short");
+    }
+}

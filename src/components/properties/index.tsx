@@ -19,7 +19,7 @@ import { AlignmentFields } from "./alignment";
 import { EffectFields } from "./effects";
 import { PaintFields } from "./paint";
 import { TextFormatFields } from "./text-format";
-import { measureTextSize } from "../text-metrics";
+import { measureAutoText, measureTextSize } from "../text-metrics";
 import { TypographyFields } from "./typography";
 
 function PropertyTray({ children }: { children: ReactNode }) {
@@ -78,7 +78,13 @@ export default function Properties({ ids }: { ids: string[] }) {
   const update = (patch: StylePatch, live = false) => {
     const styles = styleChanges(objects, ids, patch);
     dispatch(previewStyle(live ? styles : null));
-    if (!live && Object.keys(styles).length) dispatch(editScene({ type: "setStyle", styles }));
+    if (live || !Object.keys(styles).length) return;
+    const sizes: Record<string, [number, number]> = {};
+    if (patch.typography) for (const [id, style] of Object.entries(styles)) {
+      const size = measureAutoText(objects[id], style);
+      if (size) sizes[id] = size;
+    }
+    dispatch(editScene({ type: "setStyle", styles, sizes }));
   };
 
   return <PropertyTray>

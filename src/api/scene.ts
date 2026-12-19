@@ -1,3 +1,4 @@
+import { applyMeasuredStyle } from "./selection-style";
 import { applyDefault, editLibrary, libraryEdit, type Library, type LibraryEdit } from "./templates";
 import type { SlideImport } from "./import/deck";
 import type { PdfImport } from "./media/import";
@@ -48,7 +49,7 @@ export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryE
   | { type: "setCrops"; crops: Record<string, ImageCrop> }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
-  | { type: "setStyle"; styles: Record<string, ObjectStyle> }
+  | { type: "setStyle"; styles: Record<string, ObjectStyle>; sizes?: Record<string, [number, number]> }
   | NonNullable<ReturnType<typeof joinPaths>>
   | { type: "transform"; ids: string[]; action: Transform }
   | { type: "stack"; ids: string[]; action: StackAction }
@@ -231,7 +232,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
   }
   if (payload.type === "setStyle") {
     for (const [id, style] of Object.entries(payload.styles)) {
-      if (state.objects[id]) state.objects[id].style = style;
+      if (state.objects[id]) applyMeasuredStyle(state.objects[id], style, payload.sizes?.[id]);
     }
     return;
   }

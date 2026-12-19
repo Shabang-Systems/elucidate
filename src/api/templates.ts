@@ -2,7 +2,7 @@ import { fitTemplateText } from "./template-text";
 import { current, isDraft } from "@reduxjs/toolkit";
 import { copyTracks } from "./cels/copy-tracks";
 import { emptyAnimation, type Animation } from "./animation";
-import { savedStyle } from "./selection-style";
+import { applyMeasuredStyle, savedStyle } from "./selection-style";
 import { subtree } from "./frame";
 import type { Scene, SceneEdit } from "./scene";
 
@@ -19,7 +19,8 @@ export type LibraryEdit =
   | { type: "swatches"; colors: string[] }
   | { type: "setDefaultTemplate"; kind: string; name: string | null }
   | { type: "removeTemplate"; kind: string; name: string }
-  | { type: "saveTemplate" | "applyTemplate"; id: string; name: string };
+  | { type: "saveTemplate"; id: string; name: string }
+  | { type: "applyTemplate"; id: string; name: string; size?: [number, number] };
 
 export function libraryEdit(edit: SceneEdit): edit is LibraryEdit {
   return ["swatches", "setDefaultTemplate", "removeTemplate", "saveTemplate", "applyTemplate"].includes(edit.type);
@@ -64,7 +65,7 @@ export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
     return;
   }
   const t = library.templates.find(matches);
-  if (t) applyTemplate(scene, edit.id, t, keyed);
+  if (t) applyTemplate(scene, edit.id, t, keyed, edit.size);
 }
 
 export function applyDefault(scene: Scene, id: string) {
@@ -73,7 +74,7 @@ export function applyDefault(scene: Scene, id: string) {
 }
 
 // Also used for transient hover previews. Rust assigns the permanent UUIDs.
-export function applyTemplate(scene: Scene, id: string, t: Template, keyed = false) {
+export function applyTemplate(scene: Scene, id: string, t: Template, keyed = false, size?: [number, number]) {
   const target = scene.objects[id];
   const slide = scene.slides[id];
   let dx = 0, dy = 0;
@@ -84,10 +85,9 @@ export function applyTemplate(scene: Scene, id: string, t: Template, keyed = fal
   } else {
     const root = t.objects.find(([key]) => key === t.root)?.[1];
     if (!root || !target) return;
-    target.style = root.style ?? (keyed && target.style != null ? savedStyle(root) : undefined);
-    if (target.style && root.content.kind === "text" && target.content.kind === "text") {
-      target.style = fitTemplateText(target.style, root.content.text, target.content.text);
-    }
+    const style = root.style ?? (keyed && target.style != null ? savedStyle(root) : undefined);
+    applyMeasuredStyle(target, style && root.content.kind === "text" && target.content.kind === "text"
+      ? fitTemplateText(style, root.content.text, target.content.text) : style, size);
     target.opacity = root.opacity ?? (keyed && target.opacity != null ? 1 : undefined);
     target.rotation = root.rotation ?? (keyed && target.rotation != null ? 0 : undefined);
     if (root.content.kind === "circle" || root.content.kind === "frame") target.content = root.content;

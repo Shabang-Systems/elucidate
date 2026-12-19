@@ -117,7 +117,7 @@ impl Scene {
         if !self.library.defaults.is_empty() {
             let kind = self.template_kind(&id)?;
             if let Some(name) = self.library.defaults.get(&kind) {
-                self.apply_template(id, name.clone(), None)?;
+                self.apply_template(id, name.clone(), None, None)?;
             }
         }
         Ok(())
@@ -127,6 +127,7 @@ impl Scene {
         &mut self,
         id: String,
         name: String,
+        size: Option<[f64; 2]>,
         pose: Option<(&str, usize)>,
     ) -> Result<Change, &'static str> {
         let kind = self.template_kind(&id)?;
@@ -166,7 +167,7 @@ impl Scene {
             {
                 style.fit_text(from, to);
             }
-            target.set_style(style)?;
+            target.apply_measured_style(style, size)?;
             match (&mut target.content, &root.content) {
                 (Content::Frame { layout }, Content::Frame { layout: source }) => {
                     *layout = source.clone();

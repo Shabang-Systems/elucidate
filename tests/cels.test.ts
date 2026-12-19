@@ -818,3 +818,24 @@ test("text templates fit whole and mixed styles to destination characters", () =
     { start: 0, end: 2, bold: true }, { start: 2, end: 4, italic: true },
   ]);
 });
+
+test("only free auto-sized text takes measured template and typography dimensions", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  const layer = { ...document().objects.a, width: 108, height: 72 };
+  const a = { ...layer, content: { kind: "text" as const, text: "Short", autoSize: true } };
+  const b = { ...a, content: { ...a.content, autoSize: false } };
+  const c = { ...a, frame: "frame" };
+  const frame = { ...layer, content: { kind: "frame" as const, layout: defaultLayout } };
+  const base = { ...document(), animation, objects: { a, b, c, frame }, objectOrder: ["frame", "a", "b", "c"] };
+  const size: [number, number] = [297, 150];
+  const style = { ...defaultText, typography: { ...defaultType, size: 120 } };
+  const styled = browserEdit(base, { type: "setStyle", styles: { a: style, b: style, c: style }, sizes: { a: size, b: size, c: size } });
+  expect(styled.objects.a).toMatchObject({ width: 297, height: 150 });
+  for (const id of ["b", "c"]) expect(styled.objects[id]).toMatchObject({ width: 108, height: 72 });
+  const { library } = browserEdit(styled, { type: "saveTemplate", name: "Large", id: "a" });
+  const result = browserEdit({ ...base, library }, { type: "pose", owner: "s", index: 1,
+    edit: { type: "applyTemplate", id: "a", name: "Large", size } });
+  expect(previewScene(result, { owner: "s", index: 0 }).objects.a).toMatchObject({ width: 108, height: 72 });
+  expect(previewScene(result, { owner: "s", index: 1 }).objects.a).toMatchObject({ width: 297, height: 150, style });
+});

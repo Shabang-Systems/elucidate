@@ -3,7 +3,7 @@ import { renderedFont } from "../api/media/font-family";
 import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts, type Marks } from "../api/text-runs";
 import type { CSSProperties } from "react";
-import { initialTextSize } from "../api/scene";
+import { initialTextSize, type Scene } from "../api/scene";
 import { textTracking, type ObjectStyle, type TextRun, type Typography } from "../api/style";
 
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
@@ -165,6 +165,13 @@ export function naturalTextSize(text: string, type: Typography, withBaseline = f
   const baseline = marker ? marker.getBoundingClientRect().top - top : undefined;
   span.remove();
   return { width, height, baseline };
+}
+
+export function measureAutoText(object: Scene["objects"][string], style: ObjectStyle) {
+  const { content, frame } = object;
+  if (!frame && content.kind === "text" && content.autoSize && style.typography) {
+    return measureTextSize(content.text, style.typography);
+  }
 }
 
 export function measureTextSize(text: string, type: Typography): [number, number] {

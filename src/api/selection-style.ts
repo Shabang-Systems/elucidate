@@ -19,6 +19,13 @@ export function hasFill(object: Scene["objects"][string]) {
   return object.content.kind !== "path" || object.content.closed;
 }
 
+export function applyMeasuredStyle(object: Scene["objects"][string], style: ObjectStyle | undefined, size?: [number, number]) {
+  object.style = style;
+  if (size && !object.frame && object.content.kind === "text" && object.content.autoSize) {
+    [object.width, object.height] = size;
+  }
+}
+
 export function savedStyle(object: Pick<Scene["objects"][string], "content" | "style">) {
   if (object.style) return object.style;
   if (object.content.kind === "math") return { ...defaultCircle, fill: defaultText.fill };

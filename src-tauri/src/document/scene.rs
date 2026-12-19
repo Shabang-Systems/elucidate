@@ -195,6 +195,7 @@ pub(crate) enum Edit {
     ApplyTemplate {
         id: String,
         name: String,
+        size: Option<[f64; 2]>,
     },
     SetDefaultTemplate {
         kind: String,
@@ -334,6 +335,8 @@ pub(crate) enum Edit {
     },
     SetStyle {
         styles: HashMap<String, style::Style>,
+        #[serde(default)]
+        sizes: HashMap<String, [f64; 2]>,
     },
     SetText {
         id: String,
@@ -382,6 +385,24 @@ pub(crate) enum Edit {
 }
 
 impl Object {
+    fn apply_measured_style(
+        &mut self,
+        style: style::Style,
+        size: Option<[f64; 2]>,
+    ) -> Result<(), &'static str> {
+        self.set_style(style)?;
+        if matches!(
+            self.content,
+            Content::Text {
+                auto_size: true,
+                ..
+            }
+        ) {
+            self.set_intrinsic_size(size)?;
+        }
+        Ok(())
+    }
+
     fn set_intrinsic_size(&mut self, size: Option<[f64; 2]>) -> Result<(), &'static str> {
         if self.frame.is_none()
             && let Some([width, height]) = size
@@ -416,7 +437,7 @@ impl Scene {
     pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
         let change = match edit {
             Edit::SaveTemplate { id, name } => return self.save_template(id, name),
-            Edit::ApplyTemplate { id, name } => self.apply_template(id, name, None),
+            Edit::ApplyTemplate { id, name, size } => self.apply_template(id, name, size, None),
             Edit::SetDefaultTemplate { kind, name } => {
                 let library = Arc::make_mut(&mut self.library);
                 if let Some(name) = name {
@@ -603,10 +624,10 @@ impl Scene {
                 }
                 Ok(Change::SetPlacement)
             }
-            Edit::SetStyle { styles } if !styles.is_empty() => {
+            Edit::SetStyle { styles, sizes } if !styles.is_empty() => {
                 for (id, style) in styles {
                     let object = self.objects.get_mut(&id).ok_or("unknown_object")?;
-                    Arc::make_mut(object).set_style(style)?;
+                    Arc::make_mut(object).apply_measured_style(style, sizes.get(&id).copied())?;
                 }
                 Ok(Change::SetStyle)
             }

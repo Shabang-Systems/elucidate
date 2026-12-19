@@ -6,6 +6,9 @@ import { previewScene } from "../api/cels/preview";
 import { selectIndex, selectOwner } from "../api/cels/studio";
 import { useLayoutPreview } from "../views/Editor/useForecast";
 import { subtree } from "../api/frame";
+import { measureAutoText } from "./text-metrics";
+import { savedStyle } from "../api/selection-style";
+import { fitTemplateText } from "../api/template-text";
 import { emptyScene } from "../api/scene";
 import { editScene } from "../api/slides";
 import { useAppDispatch, useAppSelector } from "../api/store";
@@ -47,6 +50,13 @@ export function Templates({ id }: { id: string }) {
     return keyed && owner ? { type: "pose" as const, owner, index: at, edit } : edit;
   }, [active, id, keyed, owner, at]);
   const layout = useLayoutPreview(frame);
+  const target = scene.objects[id];
+  const sizeFor = (template: typeof active) => {
+    if (target?.content.kind !== "text" || !target.content.autoSize || target.frame) return;
+    const source = template.objects.find(([key]) => key === template.root)?.[1];
+    if (source?.content.kind !== "text") return;
+    return measureAutoText(target, fitTemplateText(savedStyle(source), source.content.text, target.content.text));
+  };
   const preview = useMemo(() => {
     if (layout) return sceneItems({ ...layout, slides: scene.slides }, scene);
     if (active?.slide) {
@@ -55,7 +65,8 @@ export function Templates({ id }: { id: string }) {
       const opening = previewScene(applied, { owner: id, index: 0 });
       return sceneItems(inheritVisibility(opening), scene);
     }
-    const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active, keyed)) : scene;
+    const size = active && sizeFor(active);
+    const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active, keyed, size)) : scene;
     const ids = subtree(pose, [id]);
     return sceneItems({ ...pose, order: pose.slides[id] ? [id] : [],
       objectOrder: pose.objectOrder.filter(key => ids.has(key)) }, scene);
@@ -70,9 +81,10 @@ export function Templates({ id }: { id: string }) {
       writeSelection(saved.field, saved.start, saved.end);
     }
   };
-  const accept = (template?: string) => {
+  const accept = (template?: typeof active) => {
     if (!template && !create) return;
-    dispatch(editScene({ type: template ? "applyTemplate" : "saveTemplate", name: template ?? name, id }));
+    dispatch(editScene(template ? { type: "applyTemplate", name: template.name, id, size: sizeFor(template) }
+      : { type: "saveTemplate", name, id }));
     close();
   };
   useLayoutEffect(() => {
@@ -96,7 +108,7 @@ export function Templates({ id }: { id: string }) {
         onKeyDown={e => {
           if (e.nativeEvent.isComposing || !count) return;
           const keys = SHORTCUTS.components.templates;
-          if (e.key === keys.accept) accept(active?.name);
+          if (e.key === keys.accept) accept(active);
           else if (e.key === keys.next || e.key === keys.previous) select((index + (e.key === keys.next ? 1 : -1) + count) % count);
           else return;
           e.preventDefault();
@@ -108,7 +120,7 @@ export function Templates({ id }: { id: string }) {
         <div id="templates" role="listbox" className="flex-1 overflow-auto p-1.5">
           {matches.map((t, i) => <div key={t.name} role="option" aria-selected={index === i} onPointerEnter={() => select(i)}
             className="group flex items-center rounded-md px-2 aria-selected:bg-control">
-            <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t.name)}>{t.name}</button>
+            <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t)}>{t.name}</button>
             <button aria-label={t.name === defaultName ? s.clearDefault : s.makeDefault} aria-pressed={t.name === defaultName}
               className="invisible grid size-7 place-items-center text-control-muted group-hover:visible group-focus-within:visible hover:text-tool-active aria-pressed:visible aria-pressed:text-tool-active"
               onClick={() => toggleDefault(t.name)}>

@@ -25,6 +25,8 @@ The slide background, gradient and opacity take effect at the same keyframe. For
 
 ## Text formatting
 
+With **Auto-size text** enabled, the template preview and the applied box fit the destination text at its new size. Fixed boxes and boxes inside frames keep their sizing rules. In Animate, the measured dimensions take effect at the current keyframe.
+
 A style that covers the entire sample applies to the entire destination, even when the new label is longer. If you make that template the default, an empty box uses the style for the first characters you type.
 
 Mixed formatting follows character positions. For example, if only the first letter of **A**BC is bold, applying the template to “Go” makes **G** bold. An emoji or a letter with a combining accent counts as one character. Ranges past the end of the destination disappear. Extra characters use the base typography.
