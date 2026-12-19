@@ -1,55 +1,102 @@
 use serde_json::{Value, json};
 use unicode_segmentation::UnicodeSegmentation;
 
-// Match the browser's grapheme boundaries while keeping saved offsets in UTF-16.
-pub(super) struct TextEdit<'a> {
-    length: usize,
+struct Replacement {
     start: usize,
     tail: usize,
     end: usize,
+}
+
+pub(super) struct TextEdit<'a> {
+    length: usize,
+    gaps: Vec<Replacement>,
     after: &'a str,
 }
 
 impl<'a> TextEdit<'a> {
     pub fn new(before: &str, after: &'a str) -> Self {
-        let prefix: usize = before
-            .graphemes(true)
-            .zip(after.graphemes(true))
-            .take_while(|(a, b)| a == b)
-            .map(|(a, _)| a.len())
-            .sum();
-        let suffix: usize = before[prefix..]
-            .graphemes(true)
+        let left: Vec<_> = before.graphemes(true).collect();
+        let right: Vec<_> = after.graphemes(true).collect();
+        let prefix = left.iter().zip(&right).take_while(|(x, y)| x == y).count();
+        let suffix = left[prefix..]
+            .iter()
             .rev()
-            .zip(after[prefix..].graphemes(true).rev())
-            .take_while(|(a, b)| a == b)
-            .map(|(a, _)| a.len())
-            .sum();
+            .zip(right[prefix..].iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count();
+        let (a, b) = (left.len() - suffix, right.len() - suffix);
+        let mut gaps = Vec::new();
+        let mut i = prefix;
+        let mut j = prefix;
+        let units = |glyphs: &[&str]| {
+            glyphs
+                .iter()
+                .map(|g| g.encode_utf16().count())
+                .sum::<usize>()
+        };
+        let mut start = units(&left[..prefix]);
+        let mut new_start = start;
+        let mut old = prefix;
+        let mut new = prefix;
+        // Emit a gap before each matched grapheme and before the shared suffix.
+        let mut record = |x: usize, y: usize| {
+            let tail = start + units(&left[old..x]);
+            let end = new_start + units(&right[new..y]);
+            if x > old || y > new {
+                gaps.push(Replacement { start, tail, end });
+            }
+            let matched = left.get(x).map_or(0, |g| g.encode_utf16().count());
+            (start, new_start) = (tail + matched, end + matched);
+            (old, new) = (x + 1, y + 1);
+        };
+        // Same bounded common subsequence and tie break as the preview.
+        let width = b - j + 1;
+        let cells = (a - i + 1).saturating_mul(width);
+        if i < a && j < b && cells <= 1_000_000 {
+            let mut lengths = vec![0u16; cells];
+            for x in (i..a).rev() {
+                for y in (j..b).rev() {
+                    let k = (x - i) * width + y - j;
+                    lengths[k] = if left[x] == right[y] {
+                        1 + lengths[k + width + 1]
+                    } else {
+                        lengths[k + width].max(lengths[k + 1])
+                    };
+                }
+            }
+            let mut k = 0;
+            while i < a && j < b {
+                if left[i] == right[j] {
+                    record(i, j);
+                    i += 1;
+                    j += 1;
+                    k += width + 1;
+                } else if lengths[k + width] >= lengths[k + 1] {
+                    i += 1;
+                    k += width;
+                } else {
+                    j += 1;
+                    k += 1;
+                }
+            }
+        }
+        record(a, b);
         Self {
             length: before.encode_utf16().count(),
-            start: before[..prefix].encode_utf16().count(),
-            tail: before[..before.len() - suffix].encode_utf16().count(),
-            end: after[..after.len() - suffix].encode_utf16().count(),
+            gaps,
             after,
         }
     }
 
-    fn span(&self, from: usize, to: usize) -> (usize, usize) {
-        let start = if from >= self.tail {
-            from - self.tail + self.end
-        } else if from <= self.start {
-            from
-        } else {
-            self.end
-        };
-        let end = if to <= self.start {
-            to
-        } else if to >= self.tail {
-            to - self.tail + self.end
-        } else {
-            self.end
-        };
-        (start, end)
+    fn boundary(&self, at: usize, opening: bool) -> usize {
+        let n = self
+            .gaps
+            .partition_point(|g| g.start < at || (opening && g.tail == at));
+        if n == 0 {
+            return at;
+        }
+        let gap = &self.gaps[n - 1];
+        gap.end.saturating_add(at.saturating_sub(gap.tail))
     }
 
     pub fn apply(&self, patch: &mut Value, update_runs: bool) {
@@ -62,7 +109,8 @@ impl<'a> TextEdit<'a> {
                 let (Some(from), Some(to)) = (run["start"].as_u64(), run["end"].as_u64()) else {
                     return true;
                 };
-                let (start, end) = self.span(from as usize, to as usize);
+                let start = self.boundary(from as usize, true);
+                let end = self.boundary(to as usize, false);
                 run["start"] = json!(start);
                 run["end"] = json!(end);
                 start < end
@@ -86,23 +134,22 @@ impl<'a> TextEdit<'a> {
         };
         let (from, to) = (from as usize, to as usize);
         let whole = show && from == 0 && to == self.length;
-        if !whole && to <= self.start {
-            return;
-        }
-        if !whole && from >= self.tail {
-            let next: Vec<_> = offsets
-                .iter()
-                .filter_map(Value::as_u64)
-                .map(|n| (n - self.tail as u64).saturating_add(self.end as u64))
-                .collect();
-            steps["offsets"] = json!(next);
-            return;
-        }
         let (start, end) = if whole {
             (0, self.after.encode_utf16().count())
         } else {
-            self.span(from, to)
+            (self.boundary(from, true), self.boundary(to, false))
         };
+        if !whole && !self.gaps.iter().any(|g| g.tail > from && g.start < to) {
+            if start != from {
+                let next: Vec<_> = offsets
+                    .iter()
+                    .filter_map(Value::as_u64)
+                    .map(|n| n.saturating_sub(from as u64).saturating_add(start as u64))
+                    .collect();
+                steps["offsets"] = json!(next);
+            }
+            return;
+        }
         let slice = String::from_utf16_lossy(
             &self
                 .after

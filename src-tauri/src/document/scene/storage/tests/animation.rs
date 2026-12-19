@@ -848,18 +848,20 @@ fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
     }}});
     f.edit(json!({"type":"animate","animation":animation}));
     f.0.remember([(owner.clone(), key.clone())].into()).unwrap();
-    for (value, end, offsets) in [
-        ("🚀 Go red fox!", 13, json!([6, 10, 13])),
-        ("🚀 Go red sly fox!", 17, json!([6, 10, 14, 17])),
-        ("🚀 Go fox!", 9, Value::Null),
+    for (value, start, end, offsets) in [
+        ("🚀 Go red fox!", 6, 13, json!([6, 10, 13])),
+        ("See 🦊 red fox now!", 7, 14, json!([7, 11, 14])),
+        ("🚀 Go red fox!", 6, 13, json!([6, 10, 13])),
+        ("🚀 Go red sly fox!", 6, 17, json!([6, 10, 14, 17])),
+        ("🚀 Go fox!", 6, 9, Value::Null),
     ] {
-        f.edit(json!({"type":"setText","id":text,"text":value,"runs":[{"start":6,"end":end,"fill":"#111111"}]}));
+        f.edit(json!({"type":"setText","id":text,"text":value,"runs":[{"start":start,"end":end,"fill":"#111111"}]}));
         let restored = Session::open(f.0.root.clone(), 800.);
         assert_eq!(restored.issue, None);
         let steps = &restored.history.current().scene.animation.transitions;
         for frame in [owner, key] {
             let run = &steps[frame].changes[text]["style"]["typography"]["runs"][0];
-            assert_eq!(run["start"], 6);
+            assert_eq!(run["start"], start);
             assert_eq!(run["end"], end);
         }
         assert_eq!(

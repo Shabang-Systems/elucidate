@@ -3,23 +3,54 @@ import type { TextRun } from "../style";
 import { segments } from "../morph/fragments";
 import { textOffsets } from "./text-steps";
 
-// Design replaces one interval of the visible wording. Anchor both ends to
-// unchanged graphemes and keep UTF-16 offsets for the editor and player.
+// Map Design edits in graphemes, retaining UTF-16 coordinates in the document.
+// Each gap between matching spans records its old bounds and new end.
+type Replacement = { start: number; tail: number; end: number };
+
 export class TextEdit {
-  private readonly start: number;
-  private readonly tail: number;
-  private readonly end: number;
+  private readonly gaps: Replacement[] = [];
   readonly frames = new Set<string>();
 
   constructor(animation: Animation, id: string, base: string, private readonly before: string, private readonly after: string) {
     const left = segments(before, "grapheme"), right = segments(after, "grapheme");
     let i = 0;
     while (i < left.length && left[i].segment === right[i]?.segment) i++;
-    this.start = left[i]?.index ?? before.length;
     let a = left.length, b = right.length;
     while (a > i && b > i && left[a-1].segment === right[b-1].segment) { a--; b--; }
-    this.tail = left[a]?.index ?? before.length;
-    this.end = right[b]?.index ?? after.length;
+    let j = i, old = i, next = i;
+    const record = (x: number, y: number) => {
+      if (x > old || y > next) this.gaps.push({
+        start: left[old]?.index ?? before.length,
+        tail: left[x]?.index ?? before.length,
+        end: right[y]?.index ?? after.length,
+      });
+      old = x + 1;
+      next = y + 1;
+    };
+    // Bound the common subsequence table for large pastes. A simple insertion
+    // or deletion needs only the prefix and suffix above.
+    const width = b - j + 1, cells = (a - i + 1) * width;
+    if (i < a && j < b && cells <= 1_000_000) {
+      const lengths = new Uint16Array(cells);
+      for (let x = a - 1; x >= i; x--) {
+        for (let y = b - 1; y >= j; y--) {
+          const k = (x - i) * width + y - j;
+          lengths[k] = left[x].segment === right[y].segment
+            ? 1 + lengths[k + width + 1] : Math.max(lengths[k + width], lengths[k + 1]);
+        }
+      }
+      let k = 0;
+      while (i < a && j < b) {
+        if (left[i].segment === right[j].segment) {
+          record(i, j);
+          i++;
+          j++;
+          k += width + 1;
+        } else if (lengths[k + width] >= lengths[k + 1]) { i++; k += width; }
+        else { j++; k++; }
+      }
+    }
+    record(a, b);
     for (const [key, transition] of Object.entries(animation.transitions)) {
       const patch = transition.changes[id];
       if (patch && ((patch.content as {text?: string} | undefined)?.text ?? base) === before) this.frames.add(key);
@@ -37,18 +68,23 @@ export class TextEdit {
     }
   }
 
-  private span(from: number, to: number) {
-    const shift = this.end - this.tail;
-    const start = from >= this.tail ? from + shift : from <= this.start ? from : this.end;
-    const end = to <= this.start ? to : to >= this.tail ? to + shift : this.end;
-    return [start, end];
+  private boundary(at: number, opening: boolean) {
+    // Insertions at either edge stay outside the original range.
+    let low = 0, high = this.gaps.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1, gap = this.gaps[mid];
+      if (gap.start < at || (opening && gap.tail === at)) low = mid + 1;
+      else high = mid;
+    }
+    const gap = this.gaps[low - 1];
+    return gap ? gap.end + Math.max(0, at - gap.tail) : at;
   }
 
   apply(patch: Change, updateRuns: boolean) {
     const type = (patch.style as { typography?: { runs?: TextRun[] } })?.typography;
     if (updateRuns && type?.runs) {
       type.runs = type.runs.flatMap(run => {
-        const [start, end] = this.span(run.start, run.end);
+        const start = this.boundary(run.start, true), end = this.boundary(run.end, false);
         return start < end ? [{ ...run, start, end }] : [];
       });
     }
@@ -57,12 +93,12 @@ export class TextEdit {
     const { offsets } = steps;
     const from = offsets[0], to = offsets[offsets.length - 1];
     const whole = patch.show !== undefined && !from && to === this.before.length;
-    if (!whole && to <= this.start) return;
-    if (!whole && from >= this.tail) {
-      steps.offsets = offsets.map(n => n + this.end - this.tail);
+    const start = whole ? 0 : this.boundary(from, true);
+    const end = whole ? this.after.length : this.boundary(to, false);
+    if (!whole && !this.gaps.some(g => g.tail > from && g.start < to)) {
+      if (start !== from) steps.offsets = offsets.map(n => n + start - from);
       return;
     }
-    const [start, end] = whole ? [0, this.after.length] : this.span(from, to);
     const next = textOffsets(this.after, steps.unit, start, end);
     if (next.length < 3) delete patch.timing!.textSteps;
     else {

@@ -859,6 +859,10 @@ test("Design keeps later text animation offsets on the original wording, includi
   expect(changed.reveal.changes.t.timing?.textSteps?.offsets).toEqual([6,10,13]);
   expect(changed.later).toEqual(later);
   expect(revised.objects.t.content).toMatchObject({text:"🚀 Go red fox!"});
+  const both = browserEdit(revised, {type:"setText",id:"t",text:"See 🦊 red fox now!"});
+  expect(both.animation!.transitions.s.changes.t.style).toMatchObject({typography:{runs:[{start:7,end:14}]}});
+  expect(both.animation!.transitions.reveal.changes.t.timing?.textSteps?.offsets).toEqual([7,11,14]);
+  expect(both.animation!.transitions.later).toEqual(later);
   const inserted = browserEdit(revised,{type:"setText",id:"t",text:"🚀 Go red sly fox!"});
   expect(inserted.animation!.transitions.reveal.changes.t.timing?.textSteps?.offsets).toEqual([6,10,14,17]);
   const removed = browserEdit(inserted,{type:"setText",id:"t",text:"🚀 Go fox!"});
