@@ -1,4 +1,7 @@
+import { useMemo } from "react";
 import type { Box } from "../../api/scene";
+import { inkMotion } from "../../api/cels/ink-motion";
+import { paint } from "../../api/morph/vector";
 import { ParagraphBuild } from "./paragraph-build";
 import { motionOffset } from "../../api/cels/motion";
 import { linkProgress } from "../../api/cels/timing";
@@ -13,6 +16,11 @@ type Props = SceneObjectProps & { page?: Box; flightBox?: Box; groupMasked?: boo
 export function ScenePose({ from, to, transition, morph, page, flightBox, groupMasked, ...props }: Props) {
   const { item, zoom } = props;
   const { id, x, y, width, height } = item;
+  const patch = transition?.changes[id];
+  const steps = transition?.timings?.get(id)?.textSteps;
+  const length = item.content?.kind === "text" ? item.content.text.length : 0;
+  const ink = useMemo(() => from && length && patch && (patch.appear || patch.disappear)
+    ? inkMotion(paint(from), patch, length, steps) : undefined, [from, length, patch, steps]);
   const object = <SceneObject {...props} />;
   if (transition && from && to) {
     const timing = transition.timings?.get(id);
@@ -51,6 +59,10 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
       const body = <ObjectMorph from={from} to={to} progress={progress} morph={morph}
         source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;
       return motion ? <g transform={`translate(${motionOffset(motion, progress, "x")} ${motionOffset(motion, progress, "y")})`}>{body}</g> : body;
+    }
+    if (ink && !visibility && from.show !== false && progress > 0 && progress < 1) {
+      return <ParagraphBuild item={item} before={from} after={to} page={page}
+        change={change} progress={progress} zoom={zoom} steps={steps} ink={ink} />;
     }
     if (timing?.textSteps && item.content?.kind === "text" && progress > 0 && progress < 1 &&
         (visibility || (from.show !== false && change?.paragraphs))) {

@@ -1790,7 +1790,7 @@ test("a partial entrance restores original ink without revealing later words", (
     {start:2,end:5,fill:"#FF000080",bold:true,stroke:"#110000",strokeWidth:2},
   ]}};
   writeBuilds(root, [true,true,false].map(show => ({
-    delay:0,automatic:false,effects:[{target:"9",period:500,filter:"fade",show}],
+    delay:0,automatic:false,effects:[{target:"9",period:500,flight:show ? 2 : 1,show}],
   })), new Map([["9",9]]));
   const clicks = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(n => n.getAttribute("nodeType") === "clickEffect");
   for (const [index, st] of [2,6].entries()) {
@@ -1803,6 +1803,8 @@ test("a partial entrance restores original ink without revealing later words", (
   const changes = ["s", ...data.sequences.s.map(f => f.id)].map(id => data.transitions[id].changes["9"]);
   expect(changes.every(c => !c.paragraphs && c.show === undefined)).toBe(true);
   expect(changes[1].timing?.rgb).toBe(true);
+  expect(changes[1].appear).toBe("flyRight");
+  expect(changes[3].disappear).toBe("flyTop");
   const runs = changes.map(c => (c.style as typeof label.style)!.typography!.runs!);
   expect(runs[0][1]).toMatchObject({bold:true,fill:"#FF000000",stroke:"#11000000"});
   expect(runs[1][1]).toMatchObject({bold:true,fill:"#FF000080",stroke:"#110000"});

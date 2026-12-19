@@ -350,7 +350,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (from >= to) continue;
           builds.push({ frame: frame.id, from, to, show });
           const timing = textTiming({ ...baseTiming, rgb: true }, content.text, from, to);
-          step.changes[id] = combineEffect(step.changes[id], {timing});
+          step.changes[id] = combineEffect(step.changes[id], {timing, [show ? "appear" : "disappear"]:effect});
           continue;
         }
         const rows = step.changes[id]?.paragraphs ?? lines.map(():number => -1);
