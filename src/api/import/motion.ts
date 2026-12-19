@@ -24,8 +24,11 @@ export function motionPoint(point: Element, size: Pick<Box, "width" | "height">,
 export function readMotionPath(path: string, size: Pick<Box, "width" | "height">) {
   const tokens = path.match(/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[^\s,]/g) ?? [];
   const nodes: MotionKnot[] = [];
+  let repeat = "", stationary = false;
   for (let i = 0; i < tokens.length;) {
-    const command = tokens[i++], op = command.toUpperCase();
+    const command = Number.isFinite(Number(tokens[i])) ? repeat : tokens[i++];
+    const op = command.toUpperCase();
+    repeat = op === "M" ? (command === "M" ? "L" : "l") : op === "Z" ? "" : command;
     if (op === "E") break;
     const start = nodes[nodes.length - 1];
     if ((!start && op !== "M") || (start && op === "M") || !["M","L","C","Z"].includes(op)) return;
@@ -38,15 +41,21 @@ export function readMotionPath(path: string, size: Pick<Box, "width" | "height">
     const end = op === "Z" ? { x: nodes[0].x, y: nodes[0].y } : point();
     if ([...controls, end].some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return;
     if (!start) nodes.push({ ...end, incoming: { x: 0, y: 0 } });
-    else if (controls.length) {
+    // A loop can finish where it started. Only discard it if neither
+    // control point leaves the knot, so no zero-length pace table is needed.
+    else if (end.x === start.x && end.y === start.y &&
+        controls.every(p => p.x === start.x && p.y === start.y)) {
+      if (op !== "Z") stationary = true;
+    } else if (controls.length) {
       start.handle = difference(controls[0], start);
       nodes.push({ ...end, incoming: difference(controls[1], end), independent: true });
-    } else if (start.x !== end.x || start.y !== end.y) {
+    } else {
       const line = motionLine(start, end);
       if (line) nodes.splice(-1, 1, ...line);
     }
   }
-  return nodes.length >= 2 ? nodes : undefined;
+  if (nodes.length >= 2) return nodes;
+  return stationary ? motionLine(nodes[0], nodes[0]) : undefined;
 }
 
 // PowerPoint paces a cubic in normalized slide space. Store the distance

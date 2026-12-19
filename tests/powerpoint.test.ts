@@ -950,7 +950,33 @@ test("relative path segments close in slide space and reject incomplete commands
   const path = motionTravel(nodes, size, { x:0,y:0 })!;
   expect(path.nodes[2].at / path.nodes[1].at).toBeCloseTo(4);
   expect(readMotionPath("M 0 0 C 1 2 3 E", size)).toBeUndefined();
-  expect(readMotionPath("M 0 0 L 0 0 E", size)).toBeUndefined();
+  expect(readMotionPath("M 0 0 Z E", size)).toBeUndefined();
+  expect(readMotionPath("M 0 0 Z 1 2 E", size)).toBeUndefined();
+});
+
+test("motion paths skip collapsed bends, preserve loops and keep stationary clicks", () => {
+  const slide = page("s", ["9"]);
+  Object.assign(slide.sheet, { width:1000, height:500 });
+  const xml = node("sld");
+  const paths = [
+    "M 0 0 L 0 0 E",
+    "M 0 0 C 0 0 0 0 0 0 E",
+    "m 0 0 .1 0 .1 0 c 0 0 0 0 0 0 .2 .3 -.2 .3 0 0 E",
+  ];
+  writeBuilds(xml, paths.map(path => ({
+    automatic:false, delay:0, effects:[{target:"9", period:1000, path}],
+  })), new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, xml);
+  const changes = data.sequences.s.map(f => data.transitions[f.id].changes["9"]);
+  expect(changes).toHaveLength(3);
+  for (const change of changes.slice(0, 2)) {
+    expect(change.timing?.duration).toBe(1);
+    expect(change.motion).toMatchObject({nodes:[{at:0},{at:1}]});
+  }
+  const loop = changes[2].motion!;
+  expect(loop).toMatchObject({nodes:[{at:0},{},{},{at:1}]});
+  expect(motionOffset(loop, .75, "y")).toBeGreaterThan(0);
 });
 
 test("signed PowerPoint spins accumulate without an entrance or a shortest-turn reversal", () => {

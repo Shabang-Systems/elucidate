@@ -156,6 +156,8 @@ Elucidate shows the resulting duration on the link or emphasis marker. A 600 ms 
 
 For example, a 250 ms fade that reverses and repeats twice takes one second, plus any delay. A one-second repeat limit on that fade gives the same two cycles. If both a count and a duration limit are present, the earlier limit wins. A partial cycle holds the sampled angle, scale, position or whole-object appearance for the next click. For example, a wipe stopped halfway stays clipped when the object rotates. Indefinite repeats and staggered text can differ from PowerPoint. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A complete reversed scale returns to its starting size before the next build.
 
+A motion path can repeat coordinate pairs for consecutive lines or control point sets for consecutive curves. A segment with no travel adds no waypoint. A curve that returns to its starting point still draws a loop if its controls leave that point. If the whole path stays still, its build keeps the original timing.
+
 When a move and an emphasis effect on one object start or finish at different times or use different easing, the [emphasis marker](../../usage/tools/emphasis.md) keeps its own timing. Both play on the same click. You can change the marker’s offset, duration or easing independently of the motion path.
 
 ## Paragraph visibility
