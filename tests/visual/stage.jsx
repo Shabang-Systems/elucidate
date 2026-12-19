@@ -11,7 +11,9 @@ import { beginning, successors } from "../../src/player/sequence";
 import { Stage } from "../../src/player/stage";
 import "../../src/App.css";
 
-const root = createRoot(document.getElementById("root"));
+const host = document.getElementById("root");
+host.style.height = "100vh";
+const root = createRoot(host);
 let deck;
 const cues = new Map();
 
@@ -62,4 +64,6 @@ window.renderFrame = ([, slide, build, progress]) => {
   flushSync(() => root.render(<Provider store={store}>
     <Stage deck={deck} cue={cue} progress={progress} />
   </Provider>));
+  const stage = host.querySelector("[data-stage]");
+  if (!stage?.clientWidth || !stage.clientHeight) throw new Error("Empty stage at " + slide + "/" + build);
 };

@@ -31,10 +31,16 @@ export const Stage = memo(function Stage({ deck, cue, progress = 1 }: Props) {
   const waiting = cue.delay > 0 && progress === 0;
   const { x, y, width, height } = waiting ? pose.before[0] ?? deck.slides[owner] : deck.slides[owner];
   const frame = !waiting && progress < 1 ? pose.sample?.(progress) : undefined;
-  return <div className="relative size-full overflow-hidden" data-stage={owner} data-index={index}>
-    <svg className="size-full" viewBox={`${x} ${y} ${width} ${height}`} pointerEvents="none">
-      <Scene ghost zoom={1} items={waiting ? pose.before : frame?.sample ?? pose.after}
-        transition={frame?.motion} />
-    </svg>
+  // Only the slide is white. Keep off-slide ink and HTML overlays out of
+  // the letterbox, regardless of the aspect ratio of the surrounding view.
+  return <div className="grid size-full place-items-center [container-type:size]">
+    <div className="relative overflow-hidden" data-stage={owner} data-index={index}
+      style={{ aspectRatio: `${width} / ${height}`, width: `min(100cqw, ${100*width/height}cqh)` }}>
+      <svg className="size-full" viewBox={`${x} ${y} ${width} ${height}`} pointerEvents="none">
+        <rect x={x} y={y} width={width} height={height} fill="white" />
+        <Scene ghost zoom={1} items={waiting ? pose.before : frame?.sample ?? pose.after}
+          transition={frame?.motion} />
+      </svg>
+    </div>
   </div>;
 });
