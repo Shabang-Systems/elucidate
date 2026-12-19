@@ -2,7 +2,7 @@ import { paintedBounds } from "./painted-bounds";
 import type { Box } from "../api/scene";
 import { fontFiles } from "../api/media/font-assets";
 import officeFonts from "../carlito.css?inline";
-import { htmlSource } from "../components/media/html-source";
+import { htmlSource, sandboxHead } from "../components/media/html-source";
 import { dataUrl } from "../api/media/assets";
 
 const serializer = new XMLSerializer();
@@ -97,15 +97,18 @@ async function pageImage(node: HTMLIFrameElement, w: number, h: number) {
   const body = document.createElementNS(ns, "foreignObject");
   body.setAttribute("width", String(w));
   body.setAttribute("height", String(h));
-  const page = document.createElement("div");
-  page.style.cssText = "height:100%;overflow:hidden;font:16px Arial,sans-serif";
-  const template = document.createElement("template");
-  const doc = node.contentDocument;
-  template.innerHTML = htmlSource.get(node) ?? (doc?.body
-    ? Array.from(doc.head.querySelectorAll("style"), el => el.outerHTML).join("") + doc.body.innerHTML
-    : "");
-  page.append(template.content);
-  body.append(page);
+  // Keep the sandbox's element hierarchy. A div wrapper drops body
+  // selectors, inherited html variables and the viewport height chain.
+  // Playback has per-frame inline styles. Design has an opaque iframe
+  // and only exposes the sanitized source, parsed in a detached document.
+  const source = htmlSource.get(node);
+  if (source !== undefined) {
+    const page = document.implementation.createHTMLDocument().documentElement;
+    page.innerHTML = sandboxHead + source;
+    body.append(page);
+  } else if (node.contentDocument) {
+    body.append(node.contentDocument.documentElement.cloneNode(true));
+  }
   art.append(body);
   return raster(art, Math.ceil(w), Math.ceil(h));
 }
