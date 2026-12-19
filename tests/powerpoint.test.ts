@@ -3797,7 +3797,8 @@ test("parallel entrance and exit axes inherit their shared action timing once", 
       const clock = action.getElementsByTagNameNS("*","cTn")[0];
       const alternate = axis++ % 2 === 1;
       clock.setAttribute("decel",alternate ? "100%" : "100000");
-      clock.setAttribute("repeatCount","2000");
+      if (alternate) clock.setAttribute("repeatDur","1000");
+      else clock.setAttribute("repeatCount","2000");
       clock.setAttribute("autoRev",alternate ? "true" : "1");
       clock.append(node("stCondLst",{},node("cond",{delay:"500"})));
     }
@@ -3844,6 +3845,41 @@ test("a shorter emphasis keeps its own offset and duration during a move", () =>
       builds(copy,slide,rebuilt);
       expect(copy.transitions[copy.sequences.s[0].id].changes["9"]).toEqual(patch);
     }
+  }
+});
+
+test("repeat-duration limits on actions and effects survive retiming and another import", () => {
+  const slide = page("s", ["9"]);
+  for (const effect of [{ spin:5400000 }, { show:true, filter:"fade" }]) {
+    const root = node("sld");
+    writeBuilds(root, [{automatic:false, delay:0, effects:[
+      {target:"9",period:250,...effect},
+    ]}], new Map([["9",9]]));
+    const owner = Array.from(root.getElementsByTagNameNS("*","cTn")).find(n => n.hasAttribute("presetID"))!;
+    const action = Array.from(owner.getElementsByTagNameNS("*","cTn")).find(n => n.getAttribute("dur") === "250")!;
+    action.setAttribute("autoRev","1");
+    action.setAttribute("repeatDur","1000");
+    action.setAttribute("spd","200%");
+    owner.setAttribute("repeatDur","1500");
+    owner.setAttribute("repeatCount","2000");
+    const data = structuredClone(emptyAnimation);
+    const effects = builds(data, slide, root);
+    const [frame] = data.sequences.s;
+    const timing = data.transitions[frame.id].changes["9"].timing!;
+    expect(timing).toMatchObject({duration:1, cycles:4, autoReverse:true});
+    for (let i = 0; i <= 60; i++) {
+      const phase = (i % 15) / 15;
+      expect(linkProgress(timing,i/60,1)).toBeCloseTo(2 * Math.min(phase, 1-phase));
+    }
+    const next = structuredClone(data);
+    const revised = next.transitions[frame.id].changes["9"].timing!;
+    revised.duration = 2;
+    const edits = timingEdits(data,next,{s:{part:"slide",shape:"",effects}})!;
+    expect(writeTiming(root, edits.get("slide")!)).toBe(true);
+    expect([owner,action].map(n => n.hasAttribute("repeatDur"))).toEqual([false,false]);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy,slide,root);
+    expect(copy.transitions[copy.sequences.s[0].id].changes["9"].timing).toEqual(revised);
   }
 });
 

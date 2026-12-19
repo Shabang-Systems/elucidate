@@ -7,7 +7,7 @@ import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
-import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
+import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels, formatTextRange, textEmphasis, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
@@ -183,7 +183,6 @@ export function builds(data: Animation, page: Page, root: Element) {
         ...((hsl || opacity || blink) && { emphasis: true }) });
     }
     if (!layers?.length) continue;
-    const repeat = num(node,"repeatCount",1000)/1000 * (num(clock,"repeatCount",1000)/1000);
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(action.getElementsByTagNameNS("*", "cBhvr"));
     const instant = behaviors.length === 1 && !!first(node, "set");
@@ -193,8 +192,11 @@ export function builds(data: Animation, page: Page, root: Element) {
     }, 1);
     const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(scale || spin));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
-    const reverse = (repeatable || blink) && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
-    const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / (1000 * clockSpeed(node));
+    const reverse = (repeatable || blink) && [node, clock].some(clockReverses);
+    const local = clockRepeats(clock);
+    const cycle = num(node, "dur", span) * (reverse ? 2 : 1);
+    const repeat = local * clockRepeats(node, cycle * local);
+    const duration = cycle * repeat / (1000 * clockSpeed(node));
     const a = percentage(clock, "accel", percentage(node, "accel"));
     const b = percentage(clock, "decel", percentage(node, "decel"));
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1

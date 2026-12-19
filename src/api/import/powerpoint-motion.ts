@@ -1,5 +1,5 @@
 import { emphasisActions } from "./emphasis";
-import { child, first, percentage } from "./xml";
+import { child, first, num, percentage } from "./xml";
 import { flightEdges } from "../cels/flight";
 import { objectEffects } from "../cels/object-effects";
 import { zoomEffects } from "../cels/zoom";
@@ -31,6 +31,23 @@ export function clockSpeed(clock: Element | undefined) {
   return speed > 0 ? speed : 1;
 }
 
+export function clockReverses(clock: Element | undefined) {
+  return ["true","1"].includes(clock?.getAttribute("autoRev") ?? "");
+}
+
+// A repeat duration limits the number of complete cycles on this clock,
+// before its own speed is applied. A finite count can stop playback sooner.
+export function clockRepeats(clock: Element | undefined, cycle = num(clock, "dur") * (clockReverses(clock) ? 2 : 1)) {
+  const count = num(clock, "repeatCount", Infinity) / 1000;
+  const duration = num(clock, "repeatDur");
+  if (cycle > 0 && duration > 0) {
+    const passes = duration / cycle;
+    const whole = Math.round(passes);
+    if (whole > 0 && Math.abs(passes - whole) < 1e-9) return Math.min(whole, count);
+  }
+  return Number.isFinite(count) ? count : 1;
+}
+
 // Parallel paint commands can describe one effect. A visibility set
 // merely gates a filter and must never supply its 1 ms clock.
 export function effectClocks(node: Element) {
@@ -58,15 +75,14 @@ export function effectClocks(node: Element) {
   const leader = child(actions[0], "cTn");
   if (!leader) return [];
   // Equivalent XML spellings must agree even when one axis omits a default.
-  const reverse = (clock: Element) => ["true","1"].includes(clock.getAttribute("autoRev") ?? "");
   const ramp = (clock: Element, field: string) => percentage(clock, field, percentage(node, field));
   const delay = first(child(leader, "stCondLst"), "cond")?.getAttribute("delay") ?? "0";
   const clocks = (kind === "emph" ? behaviors : actions).map(b => child(b, "cTn")).filter(c => c !== undefined);
   const shared = clocks.filter(clock =>
     (first(child(clock, "stCondLst"), "cond")?.getAttribute("delay") ?? "0") === delay &&
     clock.getAttribute("dur") === leader.getAttribute("dur") && clockSpeed(clock) === clockSpeed(leader) &&
-    (clock.getAttribute("repeatCount") ?? "1000") === (leader.getAttribute("repeatCount") ?? "1000") &&
-    reverse(clock) === reverse(leader) &&
+    clockRepeats(clock) === clockRepeats(leader) &&
+    clockReverses(clock) === clockReverses(leader) &&
     ramp(clock, "accel") === ramp(leader, "accel") && ramp(clock, "decel") === ramp(leader, "decel"));
   const synchronized = new Set(shared);
   return actions.every(b => synchronized.has(child(b, "cTn")!)) ? shared : [];

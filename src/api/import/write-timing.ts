@@ -258,8 +258,9 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     // The edited period already includes speed, cycles and ramp.
     if (retimed) {
       node.removeAttribute("spd");
+      node.removeAttribute("repeatDur");
       for (const clock of clocks) {
-        for (const attr of ["repeatCount", "autoRev", "accel", "decel", "spd"]) clock.removeAttribute(attr);
+        for (const attr of ["repeatCount", "repeatDur", "autoRev", "accel", "decel", "spd"]) clock.removeAttribute(attr);
       }
     }
     if (visibility) {
