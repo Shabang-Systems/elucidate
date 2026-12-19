@@ -3018,6 +3018,21 @@ test("SVG pictures preserve inherited fills and cubic handles and reject partial
   }
 });
 
+test("SVG even-odd fills inherit through groups while the stroke follows the original star", async () => {
+  const layers: Artwork[] = [];
+  const box = {x:0,y:0,width:100,height:100};
+  const matrix = {a:.01,d:.01,b:0,c:0,transformPoint:({x,y}:DOMPoint)=>({x:x/100,y:y/100})} as DOMMatrix;
+  const d = "M50 5L77 90L5 35L95 35L23 90Z";
+  const group = node("g",{"fill-rule":"evenodd",fill:"#345"},
+    node("path",{d,stroke:"#111"}), node("path",{d,style:"fill-rule:nonzero"}),
+    node("path",{d:"M2 2H25V25H2ZM5 5H22V22H5ZM9 9H18V18H9Z"}));
+  expect(await svgPaths(group,box,matrix,layers)).toBe(true);
+  expect(layers.map(({content})=>content.kind === "path" && contours(content.nodes).map(loop=>loop.length)))
+    .toEqual([[3,3,3,3,3],[5],[5],[4,4,4]]);
+  expect(layers[1].style).toMatchObject({fill:"#00000000",stroke:"#111111",strokeWidth:1});
+  expect(await svgPaths(node("path",{d,"fill-rule":"other"}),box,matrix,[])).toBe(false);
+});
+
 test("SVG primitives share the picture coordinate system and clamp rounded corners", async () => {
   const box = { x: 20, y: 30, width: 500, height: 500 };
   const scale = { transformPoint: ({x, y}: DOMPoint) => ({x: x / 100, y: y / 100}) } as DOMMatrix;

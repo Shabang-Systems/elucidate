@@ -10,6 +10,12 @@ import type { Artwork, Graphics } from "./pdf";
 
 type Subpath = { nodes: Knot[]; closed: boolean; rectangle?: "aligned" | "rotated" };
 
+// A single contour can cross itself. Only a rectangle is known to have
+// the same interior under both winding rules without examining its edges.
+function needsParity(paths: Subpath[]) {
+  return paths.length > 1 || (paths.length === 1 && !paths[0].rectangle);
+}
+
 // PDF paths can accumulate over several operator batches before a single paint.
 export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[], coords: number[]) {
   let cursor = 0;
@@ -98,7 +104,7 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
     // Fill implicitly closes every subpath. Stroking follows the original
     // contours, including open ends and edges removed by the even-odd rule.
     const evenOdd = op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
-    if (fill && (!contained || paths.some(p => !p.closed) || (evenOdd && paths.length > 1))) {
+    if (fill && (!contained || paths.some(p => !p.closed) || (evenOdd && needsParity(paths)))) {
       await paintContours(items, paths, state, evenOdd ? OPS.eoFill : OPS.fill);
       if (contained) return paintContours(items, paths, state, OPS.stroke);
     }
@@ -127,7 +133,7 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
   const clips = pattern && "shading" in pattern && pattern.shading[2]
     ? [...masks, boundsClip(pattern.transform, pattern.shading[2])] : masks;
   const original = paths;
-  let intersect = evenOdd && paths.length > 1;
+  let intersect = evenOdd && needsParity(paths);
   for (const clip of clips) {
     if (intersect || !("points" in clip)) {
       intersect = true;

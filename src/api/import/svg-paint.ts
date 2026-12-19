@@ -67,7 +67,7 @@ export async function paintPath({ box, matrix, paint, layers, definition }: Sour
   if (!outlined && !filled) return true;
   if (!d) return false;
   const closed = !outlined || /z\s*$/i.test(d);
-  const nodes = intersectFill(d, false, [], closed);
+  const nodes = intersectFill(d, !outlined && paint.evenOdd, [], closed);
   const style: ObjectStyle = { ...defaultPath, fill, ...ramp, strokeWidth: 0 };
   if (!outlined) return appendArtwork(layers, box, matrix, nodes, true, style);
   const cap = ["butt","round","square"].indexOf(paint.cap);
@@ -80,9 +80,12 @@ export async function paintPath({ box, matrix, paint, layers, definition }: Sour
   const uniform = scale > 0 && Math.abs(Math.hypot(c, e) - scale) < scale * 1e-6 &&
     Math.abs(a*c + b*e) < scale * scale * 1e-6;
   // SVG fills an open contour as if closed but leaves the closing edge unstroked.
-  if (!closed && filled) {
+  // Resolving even-odd crossings may split the fill into islands. Keep the
+  // original stroke intact so joins and dashes follow the source path.
+  const splitFill = filled && (!closed || paint.evenOdd);
+  if (splitFill) {
     const straight = nodes.length === 2 && !nodes[0].handle && !nodes[1].incoming;
-    if (!straight && !appendArtwork(layers, box, matrix, intersectFill(d, false, []), true, { ...style })) return false;
+    if (!straight && !appendArtwork(layers, box, matrix, intersectFill(d, paint.evenOdd, []), true, { ...style })) return false;
     style.fill = "#00000000";
     delete style.gradient;
   }
@@ -95,7 +98,7 @@ export async function paintPath({ box, matrix, paint, layers, definition }: Sour
     });
   }
   // Expand before transforming so the outline follows nonuniform scaling.
-  if (closed && filled && !appendArtwork(layers, box, matrix, nodes, true, style)) return false;
+  if (filled && !splitFill && !appendArtwork(layers, box, matrix, nodes, true, style)) return false;
   const { strokeOutline } = await import("../media/pdf-stroke");
   const outline = await strokeOutline(d, { transform: new DOMMatrix(), width: paint.width, cap, join, miter: paint.miter,
     dash: [paint.pattern, paint.offset] });

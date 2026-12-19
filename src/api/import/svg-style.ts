@@ -1,6 +1,6 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
 export const defaults = {
-  underline: false, strikethrough: false,
+  evenOdd: false, underline: false, strikethrough: false,
   family: "Times New Roman", fontSize: 16, bold: false, italic: false, anchor: "start", spacing: 0,
   color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
@@ -71,7 +71,9 @@ export function applyPaint(paint: typeof defaults, key: string, value: string, p
       break;
     }
     case "stroke-dashoffset": paint.offset = lengthValue(value); break;
-    case "fill-rule": return value === "nonzero";
+    case "fill-rule":
+      paint.evenOdd = value === "evenodd";
+      return paint.evenOdd || value === "nonzero";
     default: return false;
   }
   return true;

@@ -70,6 +70,23 @@ test("even-odd clipping cuts holes in same-direction contours", () => {
   }
 });
 
+test("one self-crossing PDF contour can leave an even-odd hole without breaking the stroke", async () => {
+  const state = { transform:{a:1,b:0,c:0,d:1}, fill:"#336699", stroke:"#111111",
+    width:2, alpha:1, strokeAlpha:1 } as Graphics;
+  const nodes = [{x:50,y:5},{x:77,y:90},{x:5,y:35},{x:95,y:35},{x:23,y:90}];
+  for (const op of [OPS.eoFill, OPS.eoFillStroke, OPS.closeEOFillStroke, OPS.fill]) {
+    const items: Artwork[] = [];
+    await paintPath(items,[{nodes,closed:op !== OPS.closeEOFillStroke}],state,op);
+    const fill = items[0].content;
+    if (fill.kind !== "path") throw Error("Expected an editable star");
+    expect(contours(fill.nodes).map(loop=>loop.length)).toEqual(op === OPS.fill ? [5] : [3,3,3,3,3]);
+    if (op === OPS.eoFillStroke || op === OPS.closeEOFillStroke) {
+      expect(items[1]).toMatchObject({style:{fill:"#00000000",strokeWidth:2},content:{kind:"path",closed:true}});
+      if (items[1].content.kind === "path") expect(items[1].content.nodes).toHaveLength(5);
+    } else expect(items).toHaveLength(1);
+  }
+});
+
 test("a closing cubic returns its incoming tangent to the first anchor", () => {
   const paths: Parameters<typeof appendPath>[0] = [];
   const identity = { transformPoint: (point: DOMPointInit) => point } as DOMMatrix;

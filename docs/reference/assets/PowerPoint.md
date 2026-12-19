@@ -22,6 +22,8 @@ Opacity belongs to each picture placement. Successive adjustments of 50% and 80%
 
 A rectangular SVG picture with a matching view box and supported fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
+An SVG can use the even-odd fill rule to cut holes in a shape, including a path that crosses itself. The fill remains editable. A stroke on the same path keeps its original route as a separate object.
+
 When an SVG repeats a shape or group with `<use href="#mark">` or `xlink:href`, each visible copy becomes independently editable. Copies retain their position, transforms and inherited colors. Definitions alone do not draw anything. External, circular or missing references and large expansions use the picture fallback.
 
 Solid lines and curves with a uniform width and round joins can retain their stroke controls. Flat and round ends remain editable on open paths. A filled open curve has separate fill and stroke paths so the closing edge stays invisible. Square ends, sharp joins and uneven scaling can produce editable outlines instead. Select the outline to change its fill or reshape its anchors.
