@@ -5,7 +5,7 @@ import { Table } from "./table";
 import type { CellAddress } from "./table-grid";
 import { placeholderChain } from "./placeholder";
 import { artworkBox, artworkStamp } from "../media/math-artwork";
-import { rotatedOffset, type Space } from "./placement";
+import { pictureFrame, rotatedOffset, type Space } from "./placement";
 import type { Layer } from "./deck";
 import { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
@@ -154,6 +154,16 @@ export class Drawing {
           (!geometry || geometry.getAttribute("prst") === "rect")
           ? await this.pictures.vectors?.(fill, box, this.links) : undefined;
         const image = fill && !vectors ? await pictureLayer(fill, box, this.links, this.pictures, mirror, scale) : undefined;
+        const frame = image && (image.width !== box.width || image.height !== box.height) ? {
+          x: (image.x + image.width / 2 - shape.center.x) / image.width,
+          y: (image.y + image.height / 2 - shape.center.y) / image.height,
+          width: box.width / image.width, height: box.height / image.height,
+        } : undefined;
+        if (image && frame) {
+          const offset = pictureFrame(image, frame, image.content, angle);
+          image.x = shape.center.x + offset.x - image.width / 2;
+          image.y = shape.center.y + offset.y - image.height / 2;
+        }
         const shapes = vectors ?? shapeLayers(node,image ?? box,this.palette,scale,image);
         const text = typeLayer(chain,caption.box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
@@ -197,6 +207,7 @@ export class Drawing {
             if (body && first(body, "br")) this.paragraphOffsets.set(key, paragraphOffsets(body));
           }
           if (off && ext) this.spaces.set(key, {
+            ...(art.content.kind === "image" && frame && { pictureFrame: frame }),
             ...(art === text && labelOffset && (labelOffset.x || labelOffset.y) ? {labelOffset} : {}),
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });

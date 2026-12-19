@@ -207,7 +207,7 @@ test("exit before re-entry keeps the original visible and uses the full fade dur
   expect(second.changes.x.show).toBe(true);
 });
 
-import { placement, rotatedOffset, type Space } from "../src/api/import/placement";
+import { picturePlacement, placement, rotatedOffset, type Space } from "../src/api/import/placement";
 
 test("rotating an inset label with its shape keeps their shared native pivot", () => {
   const labelOffset = { x: 20, y: 10 };
@@ -3143,4 +3143,38 @@ test("SVG currentColor resolves at the painted shape after inline and inherited 
   expect(await svgPaths(group,box,matrix,layers)).toBe(true);
   expect(layers.map(l => l.style?.fill)).toEqual(["#112233","#33445580","#00000000","#112233"]);
   expect(layers[2].style?.stroke).toBe("#445566");
+});
+
+test("inset pictures rotate and flip about the source frame and retain margins after resizing", async () => {
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
+    {save: async src => ({src})}, new Map([["photo","photo.png"]]), 1);
+  const matrix = {a:1,b:0,c:0,d:1,transformPoint: (p:DOMPoint) => p} as DOMMatrix;
+  for (const flipH of ["0", "1"]) {
+    const transform = node("xfrm", {rot:"5400000", flipH},
+      node("off", {x:"100",y:"200"}), node("ext",{cx:"200",cy:"100"}));
+    const picture = node("pic", {}, node("cNvPr",{id:"2"}),
+      node("blipFill", {}, node("blip",{"r:embed":"photo"}),
+        node("stretch",{},node("fillRect",{l:"25%",b:"20%"}))),
+      node("spPr",{},transform));
+    const [art] = await drawing.layers(node("spTree",{},picture),matrix);
+    const direction = flipH === "1" ? -1 : 1;
+    expect(art).toMatchObject({x:135, y:210+25*direction, width:150,height:80,rotation:90});
+    const before = {...art,parent:"s"};
+    const after = {...before,x:70,y:170+50*direction,width:300,height:160};
+    const space = drawing.spaces.get(art.id)!;
+    expect(placement(space,before,after)).toEqual({x:0,y:150,width:400,height:200,rotation:5400000});
+    const flipped = {...before,content:{kind:"image" as const,src:"photo.png",mirror:[flipH==="0",false] as [boolean,boolean]}};
+    expect(placement(space,before,flipped)).toMatchObject({x:100,y:200+50*direction});
+  }
+});
+
+test("turning a picture within a horizontally stretched group retains its source extent", () => {
+  const space: Space = {x:0,y:0,width:200,height:100,rotation:0,axes:[2,0,0,1]};
+  const before = {parent:"slide",x:0,y:0,width:400,height:100,content:{kind:"image" as const,src:"photo.png"}};
+  const content = {...before.content,transpose:true,mirror:[true,false] as [boolean,boolean]};
+  const after = {...before,content,x:150,y:-150,width:100,height:400};
+  expect(picturePlacement(placement(space,before,after),content)).toEqual({
+    box:{x:0,y:0,width:200,height:100,rotation:5400000},pictureAxes:[false,false],
+  });
 });

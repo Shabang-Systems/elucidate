@@ -8,6 +8,10 @@ Import keeps every slide in outline order. In a new deck with at least one visib
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## Picture placement
+
+When a picture has unequal margins, its visible area can sit away from the center of the PowerPoint shape. Import rotates and flips the picture around that shape’s center. The selection box fits the visible picture. Resizing it scales the margins proportionally when exporting back to the original PowerPoint shape.
+
 ## Picture opacity
 
 Opacity belongs to each picture placement. Successive adjustments of 50% and 80% give 40% opacity in the editor. Editing that value leaves other copies of the picture alone.
