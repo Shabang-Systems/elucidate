@@ -86,7 +86,7 @@ Click the export button below the preview. Choose the highlighted **HTML** optio
 
 Check the Start triangle and End square before exporting. HTML, PDF and PPTX include only slides reachable from Start, stopping after End’s last build. With no connectors, the show follows outline order. Once you draw any connector, link each slide you want to include. Leave drafts disconnected. PDF and PPTX list each reachable slide once, in order of distance from Start, with ties in outline order.
 
-After you confirm the destination, a small spinner in the upper right shows that the export is running.
+After you confirm the destination, a small spinner in the upper right shows that the export is running. You can switch windows while Elucidate loads the artwork. Keep the deck open until the spinner disappears. Your system may slow or suspend background windows.
 
 In the PDF or PPTX save dialog, choose **Export each keyframe** to put each build on its own page or slide. For a slide with states 0, 1 and 2, that produces three pages. Leave it off for one page per slide. PDF then shows the final state. PPTX can retain supported native builds. To pause between two builds, insert an empty keyframe. Choose **On click** to wait for the presenter or **Automatic** with a delay for a timed pause. Both keep the preceding pose on screen.
 

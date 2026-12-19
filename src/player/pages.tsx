@@ -1,3 +1,4 @@
+import { waitForExportAssets } from "./export-assets";
 import { loadAssetFonts } from "../api/media/document-fonts";
 import { loadOfficeFonts } from "../api/import/text-placement";
 import { pageInsertion } from "../api/import/page-field";
@@ -66,13 +67,7 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           flushSync(() => root.render(<Provider store={store}>{overlay
             ? <svg className="size-full" viewBox={`0 0 ${width} ${height}`}><SceneLayer ghost zoom={1} items={overlay.layers}/></svg>
             : <Stage deck={deck} cue={cue}/>}</Provider>));
-          await document.fonts.ready;
-          const deadline = performance.now() + 30000;
-          do {
-            await new Promise(requestAnimationFrame);
-            if (performance.now() > deadline) throw new Error("asset_timeout");
-          } while (host.querySelector("[data-asset-pending]"));
-          if (host.querySelector("[data-asset-failed]")) throw new Error("asset_missing");
+          await waitForExportAssets(host);
           const scale = Math.min(1920/width, 1920/height);
           return snapshot(host.querySelector("svg")!, Math.round(width*scale), Math.round(height*scale), undefined, bounds);
         };

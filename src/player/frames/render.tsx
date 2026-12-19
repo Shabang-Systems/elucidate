@@ -1,3 +1,4 @@
+import { waitForExportAssets } from "../export-assets";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
@@ -37,13 +38,7 @@ export async function renderFilm(deck: Scene, assets: Record<string,string>) {
         flushSync(() => root.render(<Provider store={store}>
           <Stage deck={deck} cue={cue} progress={progress}/>
         </Provider>));
-        const deadline = performance.now() + 30000;
-        while (host.querySelector("[data-asset-pending]")) {
-          if (performance.now() > deadline) throw new Error("asset_timeout");
-          await new Promise(requestAnimationFrame);
-        }
-        if (host.querySelector("[data-asset-failed]")) throw new Error("asset_missing");
-        if (document.fonts.status === "loading") await document.fonts.ready;
+        await waitForExportAssets(host);
         frames.push(capture.record(host.firstElementChild!));
         if (performance.now() - lastYield > 40) {
           await new Promise(resolve => setTimeout(resolve, 0));
