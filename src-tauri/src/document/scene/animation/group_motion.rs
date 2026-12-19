@@ -65,11 +65,13 @@ pub(super) fn centers(
             continue;
         }
         ids.sort_unstable();
+        let motion = step.and_then(|s| s.changes.get(ids[0])?.get("motion"));
         let Some(members) = ids
             .iter()
             .map(|&id| {
                 let patch = step.and_then(|s| s.changes.get(id));
-                if patch.is_some_and(|p| p["unlinked"] == true || p.get("motion").is_some())
+                if patch.is_some_and(|p| p["unlinked"] == true)
+                    || patch.and_then(|p| p.get("motion")) != motion
                     || start[id]["parent"] != start[ids[0]]["parent"]
                 {
                     return None;
@@ -122,6 +124,7 @@ pub(super) fn centers(
                 })
                 .map(|step| step.track_progress(id, "rotationTiming", t, span));
             let t = step.map_or(t, |step| step.progress(id, t, span));
+            let t = motion.map_or(t, |path| super::motion::progress(path, t));
             let mut p = rotate(
                 from.center(),
                 pivot,

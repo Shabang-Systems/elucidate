@@ -15,3 +15,5 @@ Motion displaces an object from straight travel between the source and destinati
 - `:pace` optionally supplies at least two nondecreasing distance samples beginning at 0 and ending at 1.
 
 A [drawing knot](../types/Knot.md) instead describes geometry in fractions of an object's box. A motion waypoint never edits that geometry.
+
+When group members share a path and their endpoints describe one rotation and uniform scale, the group turns around its moving center. The path bends the center's trajectory. A separate `:rotation-timing` controls how fast the group turns. Giving members different paths lets them travel independently.

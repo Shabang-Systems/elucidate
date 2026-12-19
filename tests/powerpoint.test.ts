@@ -3023,3 +3023,37 @@ test("point moves chain from the prior pose and keep explicit starts editable", 
   expect(motionOffset(changes[1].motion!, .5, "x")).toBeCloseTo(0);
   expect(motionOffset(changes[3].motion!, .5, "y")).toBeCloseTo(-50);
 });
+
+test("a group spins about its moving center in either effect order, including reversal", () => {
+  for (const spinFirst of [false,true]) for (const reverse of ["spin","move","neither"]) {
+    const slide = page("s", ["a","b"]);
+    Object.assign(slide.sheet, {width:800,height:400});
+    const items = slide.sheet.items;
+    items[1].x = 300;
+    items.forEach(item => item.groups = ["g"]);
+    slide.drawing.targets.set("7",items);
+    const data = structuredClone(emptyAnimation);
+    const effects = [true,false].map(first => {
+      const spin = first === spinFirst;
+      return node("cTn", {nodeType:first ? "clickEffect" : "withEffect",presetClass:spin ? "emph" : "path",
+        autoRev:reverse === (spin ? "spin" : "move") ? "1" : "0"},
+        node(spin ? "animRot" : "animMotion", spin ? {by:"10800000"} : {path:"M 0 0 L .25 0 E"},
+          node("cBhvr", {}, node("cTn", {dur:spin ? "1000" : "500"}), node("spTgt", {spid:"7"}))));
+    });
+    builds(data, slide, node("timing", {}, ...effects));
+    const step = data.transitions[data.sequences.s[0].id];
+    const objects = Object.fromEntries(items.map(item => [item.id, {...item,parent:"s"}]));
+    expect(step.changes.a.x).toBeCloseTo(500);
+    const span = playbackDuration(step);
+    const mid = groupCenters(objects, step, .5/span, span);
+    expect(mid.get("a")?.x).toBeCloseTo(400);
+    expect(mid.get("a")?.y).toBeCloseTo(-130);
+    expect(mid.get("b")?.y).toBeCloseTo(170);
+    if (reverse !== "neither") {
+      const end = groupCenters(objects, step, 1, span);
+      expect(end.get("a")?.x).toBeCloseTo(reverse === "spin" ? 250 : 350);
+    }
+    step.changes.b.motion = {x:100, y:100};
+    expect(groupCenters(objects, step, .5/span, span).size).toBe(0);
+  }
+});

@@ -1266,3 +1266,35 @@ fn animated_text_paint_uses_the_inherited_and_explicit_inks() {
     assert_eq!(runs[1]["fill"], "#800080");
     assert_eq!(runs[1]["bold"], true);
 }
+
+#[test]
+fn group_turn_keeps_its_radius_on_a_shared_bend() {
+    let (mut scene, [key, ..]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"group","id":Uuid::new_v4().to_string(),"ids":["a","b"]}),
+    );
+    let step = scene.animation.transitions.entry(key.clone()).or_default();
+    for (id, x) in [("a", 600), ("b", 300)] {
+        step.changes.insert(
+            id.into(),
+            json!({"x":x,"y":100,"rotation":180,"motion":{"x":0,"y":-80},
+                "timing":{"ease":"linear","duration":1},
+                "rotationTiming":{"ease":"linear","duration":1,"spin":true}}),
+        );
+    }
+    for frame in 0..=60 {
+        let t = f64::from(frame) / 60.;
+        let pose = scene.evaluate("s", 1, t).unwrap();
+        let a = &pose.objects["a"].local;
+        let b = &pose.objects["b"].local;
+        assert!(((a.x - b.x).hypot(a.y - b.y) - 300.).abs() < 1e-8);
+        assert!(((a.x + b.x) / 2. - (250. + 200. * t)).abs() < 1e-8);
+        assert!(((a.y + b.y) / 2. - (100. - 160. * t * (1. - t))).abs() < 1e-8);
+    }
+    let step = scene.animation.transitions.get_mut(&key).unwrap();
+    step.changes.get_mut("b").unwrap()["motion"]["y"] = json!(80);
+    let pose = scene.evaluate("s", 1, 0.5).unwrap();
+    assert_eq!(pose.objects["a"].local.y, 60.);
+    assert_eq!(pose.objects["b"].local.y, 140.);
+}

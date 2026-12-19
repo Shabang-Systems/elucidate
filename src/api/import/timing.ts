@@ -185,10 +185,12 @@ export function builds(data: Animation, page: Page, root: Element) {
         const pose = turns?.[i] ?? { rotation: by === undefined ? num(spin, "to") / 60000 : (item.rotation ?? 0) + by };
         if (!reverse) poses.set(id, { ...item, ...pose });
         const change: Change = { ...pose, timing: { ...travel, spin: true } };
-        const offset = offsets.get(id);
-        if (offset && turns) {
-          change.x = turns[i].x + offset.x;
-          change.y = turns[i].y + offset.y;
+        // Compose authored endpoints before reversals restore the resting pose.
+        if (turns) {
+          const prior = step.changes[id];
+          const offset = offsets.get(id);
+          change.x = turns[i].x + (prior?.motion && typeof prior.x === "number" ? prior.x - item.x : offset?.x ?? 0);
+          change.y = turns[i].y + (prior?.motion && typeof prior.y === "number" ? prior.y - item.y : offset?.y ?? 0);
         }
         step.changes[id] = combineEffect(step.changes[id], change);
       }
@@ -213,7 +215,13 @@ export function builds(data: Animation, page: Page, root: Element) {
         const end = nodes[nodes.length - 1];
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
-        step.changes[id] = combineEffect(step.changes[id], { x: (poses.get(id)?.x ?? x) + end.x, y: (poses.get(id)?.y ?? y) + end.y, motion, timing: travel });
+        const prior = step.changes[id];
+        const pose = poses.get(id);
+        step.changes[id] = combineEffect(prior, {
+          x: (typeof prior?.x === "number" ? prior.x - previous.x : pose?.x ?? x) + end.x,
+          y: (typeof prior?.y === "number" ? prior.y - previous.y : pose?.y ?? y) + end.y,
+          motion, timing: travel,
+        });
         offsets.set(id, reverse ? nodes[0] : end);
       }
       continue;

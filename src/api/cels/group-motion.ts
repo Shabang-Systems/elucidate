@@ -1,3 +1,5 @@
+import { equivalent } from "../equivalent";
+import { motionProgress } from "./motion";
 import { linkProgress, linkTiming } from "./timing";
 import type { Transition } from "../animation";
 import { rotationPivot, type Member } from "../pivot";
@@ -48,7 +50,7 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
       const turn = change?.rotationTiming || change?.timing?.spin ? (to.rotation ?? 0) - angle : shortestTurn(angle, to.rotation ?? 0);
       return { id, from, to, turn, change };
     });
-    const { from, to, turn } = members[0];
+    const { from, to, turn, change } = members[0];
     if (Math.abs(turn) < 1e-8) continue;
     const scale = to.width / from.width;
     const pivot = rotationPivot(ids.map(id => start[id]));
@@ -56,13 +58,14 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
     const dx = center(to).x - target.x, dy = center(to).y - target.y;
     if (!members.every(m => {
       const p = rotate(m.from, pivot, turn, scale), end = center(m.to);
-      return !m.change?.motion && !m.change?.unlinked && m.from.parent === from.parent &&
+      return !m.change?.unlinked && m.from.parent === from.parent &&
+        equivalent(change?.motion, m.change?.motion) &&
         Math.hypot(p.x + dx - end.x, p.y + dy - end.y) < 1e-5 &&
         Math.abs(m.from.width * scale - m.to.width) < 1e-5 &&
         Math.abs(m.from.height * scale - m.to.height) < 1e-5 && Math.abs(m.turn - turn) < 1e-5;
     })) continue;
     for (const member of members) {
-      const t = linkProgress(linkTiming(step, member.id), raw, span);
+      const t = motionProgress(member.change?.motion, linkProgress(linkTiming(step, member.id), raw, span));
       const rotation = member.change?.rotationTiming;
       const angleProgress = rotation ? linkProgress(rotation, raw, span) : t;
       const p = rotate(member.from, pivot, turn * angleProgress, 1 + (scale - 1) * t);
