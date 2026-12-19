@@ -8,7 +8,7 @@ import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
-import { paintChannels, formatTextRange, textEmphasis, textSwitches } from "./emphasis";
+import { paintChannels, formatTextRange, textEmphasis, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
@@ -90,10 +90,9 @@ export function builds(data: Animation, page: Page, root: Element) {
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
     .flatMap(node => {
       const type = node.getAttribute("nodeType");
-      // A single text effect can set several marks on different spans or labels.
-      // Only its first command owns the trigger. Keep each command's local clock.
-      const sets = textSwitches(node);
-      if (sets.length) return sets.map((action, index) => ({
+      // Only the first command owns the trigger. Keep each command's local clock.
+      const commands = emphasisActions(node);
+      if (commands.length) return commands.map((action, index) => ({
         node, action, type:index ? "withEffect" : type, clock:child(child(action,"cBhvr"),"cTn"),
       }));
       return [{node, action:node, type, clock:effectClocks(node)[0]}];
@@ -134,13 +133,13 @@ export function builds(data: Animation, page: Page, root: Element) {
   for (let i = 0; i < tracks.length;) {
     const start = i++;
     while (tracks[i]?.type === "withEffect") i++;
-    const switches = tracks.slice(start, i).filter(t => t.action !== t.node);
+    const switches = tracks.slice(start, i).filter(t => t.action.localName === "set");
     if (switches.length < 2) continue;
     switches.sort((a, b) => a.wait - b.wait);
     let next = 0;
     for (let j = start; j < i; j++) {
-      const { action, node, type } = tracks[j];
-      if (action !== node) tracks[j] = { ...switches[next++], type };
+      const { action, type } = tracks[j];
+      if (action.localName === "set") tracks[j] = { ...switches[next++], type };
     }
   }
   let earliest = 0;
@@ -149,7 +148,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     const color = kind === "emph" ? first(action, "animClr") : undefined;
     const attribute = first(color, "attrName")?.textContent;
     const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
-    const set = kind === "emph" && !color ? (action === node ? first(node,"set") : action) : undefined;
+    const set = kind === "emph" && !color ? (action.localName === "set" ? action : first(action,"set")) : undefined;
     const format = set && textEmphasis(set);
     const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
       : range || format ? targets?.filter(layer => layer.content.kind === "text")
@@ -169,7 +168,8 @@ export function builds(data: Animation, page: Page, root: Element) {
     const source = node.getAttribute("id");
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
-    const spin = first(action, "animRot");
+    const spin = action.localName === "animRot" ? action : first(action, "animRot");
+    const scale = action.localName === "animScale" ? action : first(action, "animScale");
     const preset = num(node,"presetID");
     const hsl = kind === "emph" && [21,22,23].includes(preset) ? child(child(color, "by"), "hsl") : undefined;
     const opacity = kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity";
@@ -191,7 +191,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       const local = child(behavior, "cTn");
       return Math.max(max, num(local, "dur") / clockSpeed(local));
     }, 1);
-    const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(action, "animScale") || spin));
+    const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(scale || spin));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
     const reverse = (repeatable || blink) && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / (1000 * clockSpeed(node));
@@ -282,7 +282,6 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
-    const scale = first(node, "animScale");
     const targetSize = child(scale, "to");
     const size = targetSize ?? child(scale, "by");
     if (kind === "emph" && size) {

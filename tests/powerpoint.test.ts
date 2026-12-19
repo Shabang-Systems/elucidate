@@ -4501,3 +4501,31 @@ test("Office measures displayed page fields and list continuations without chang
     measure.mockRestore();
   }
 });
+
+test("one emphasis trigger can scale and spin with independent child clocks and targets", () => {
+  for (const same of [true,false]) for (const spinFirst of [true,false]) {
+    const slide = page("s", ["a","b"]);
+    const data = structuredClone(emptyAnimation);
+    const scale = node("animScale", {}, node("cBhvr", {}, node("cTn", {dur:"800"}),
+      node("spTgt", {spid:"a"})), node("by",{x:"150000",y:"200000"}));
+    const spin = node("animRot", {by:"5400000"}, node("cBhvr", {},
+      node("cTn", {dur:"200",autoRev:"1"}, node("stCondLst",{},node("cond",{delay:"300"}))),
+      node("spTgt", {spid:same ? "a" : "b"})));
+    const effect = node("cTn", {id:"5",nodeType:"clickEffect",presetClass:"emph"},
+      node("stCondLst",{},node("cond",{delay:"100"})),
+      node("childTnLst",{},...(spinFirst ? [spin,scale] : [scale,spin])));
+    builds(data,slide,node("timing",{},effect));
+    expect(data.sequences.s).toHaveLength(1);
+    const [frame] = data.sequences.s;
+    expect(frame).toMatchObject({automatic:false,delay:.1});
+    const step = data.transitions[frame.id];
+    expect(playbackDuration(step)).toBeCloseTo(.8);
+    expect(step.changes.a).toMatchObject({stretch:[1.5,2], timing:{duration:.8}});
+    const turn = step.changes[same ? "a" : "b"];
+    expect(turn.rotation).toBeCloseTo(90);
+    const clock = same ? turn.rotationTiming : turn.timing;
+    expect(clock).toMatchObject({spin:true,offset:.3,duration:.4,autoReverse:true});
+    for (const [time, fraction] of [[.2,0],[.4,.5],[.5,1],[.6,.5],[.8,0]])
+      expect(linkProgress(clock,time/.8,.8)).toBeCloseTo(fraction);
+  }
+});

@@ -1,5 +1,5 @@
 import { clockSpeed, effectClocks } from "./powerpoint-motion";
-import { textSwitches, writeHue, writeOpacity } from "./emphasis";
+import { emphasisActions, writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
 import { legDuration, writeCycles, writePeriod } from "./write-clock";
 import { setSlideEffect } from "../cels/slide-effect";
@@ -241,7 +241,7 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     }
     const clocks = effectClocks(node);
     // A shared delay would add to the existing stagger on each command.
-    if (delay !== undefined && !clocks.length && textSwitches(node).length > 1) return false;
+    if ((delay !== undefined || timing) && !clocks.length && emphasisActions(node).length > 1) return false;
     const condition = startCondition(node);
     const local = clocks.map(startCondition);
     const rate = clockSpeed(node);

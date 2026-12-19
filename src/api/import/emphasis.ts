@@ -28,13 +28,16 @@ export function textEmphasis(action: Element): Marks | undefined {
   }
 }
 
-// Expand only effects made entirely of formatting commands. A paint or
-// transform effect can carry setup switches that belong to its own clock.
-export function textSwitches(node: Element) {
+// Split independent commands, keeping paint setup switches with their effect.
+// Compose the scaled box before rotating it about the shared center.
+export function emphasisActions(node: Element) {
   if (node.getAttribute("presetClass") !== "emph") return [];
+  const count = node.getElementsByTagNameNS("*", "cBhvr").length;
   const sets = Array.from(node.getElementsByTagNameNS("*", "set"));
-  if (!sets.length || sets.length !== node.getElementsByTagNameNS("*", "cBhvr").length) return [];
-  return sets.filter(textEmphasis);
+  if (sets.length === count) return sets.filter(textEmphasis);
+  if (count < 2 || sets.length) return [];
+  const transforms = ["animScale", "animRot"].flatMap(tag => Array.from(node.getElementsByTagNameNS("*", tag)));
+  return transforms.length === count ? transforms : [];
 }
 
 // Keep boundaries even when two adjacent runs now share a color. Each
