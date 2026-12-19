@@ -21,20 +21,20 @@ export function paragraphSources(before: string[], after: string[]) {
 }
 
 export function writeParagraphs(body: Element, text: string, format?: Lettering) {
+  const paragraphs = Array.from(body.children).filter(p => p.localName === "p");
+  const field = paragraphs.length === 1 ? child(paragraphs[0], "fld") : undefined;
+  const cached = child(field, "t")?.textContent || "1";
   // Remove the width correction once per box before writing DrawingML.
   if (format && format.type.letterSpacing !== undefined) {
     const { type, scale } = format;
-    const delta = officeTrackingDelta(type, text, scale);
+    const delta = officeTrackingDelta(type, text === pageField ? cached : text, scale);
     if (delta) format = { ...format, type: { ...type, letterSpacing: format.type.letterSpacing - delta } };
   }
   const lines = text.split(/[\n\u2028]/);
   const breaks = text.match(/[\n\u2028]/g) ?? [];
-  const paragraphs = Array.from(body.children).filter(p => p.localName === "p");
-  const field = paragraphs.length === 1 && child(paragraphs[0], "fld");
   if (field && field.getAttribute("type") === "slidenum" && !child(paragraphs[0], "r") &&
       paragraphs[0].getElementsByTagNameNS("*", "fld").length === 1) {
     const run = body.ownerDocument.createElementNS(field.namespaceURI, "a:r");
-    const cached = child(field, "t")?.textContent || "1";
     run.append(...Array.from(field.children));
     field.replaceWith(run);
     if (text === pageField) return writeLine(paragraphs[0], cached, 0, format) && writePageField(paragraphs[0], field);

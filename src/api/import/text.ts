@@ -192,7 +192,6 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   if (!text.trim()) return;
   if (marks.length) type.runs = marks;
-  type.letterSpacing = base.letterSpacing + officeTrackingDelta(type, text, scale);
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
   const automatic = font === substituteFont ? "auto" : "fallback";
@@ -200,6 +199,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   // the macro offsets in the editable text, including after line fitting.
   const display = expandPageText(text, type.runs, slide);
   const measured = display.runs === type.runs ? type : { ...type, runs: display.runs };
+  type.letterSpacing = measured.letterSpacing = base.letterSpacing + officeTrackingDelta(measured, display.text, scale);
   const bounds = officeTextBox(area, measured, display.text, scale,
     wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
   type.lineHeight = measured.lineHeight;

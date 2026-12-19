@@ -21,6 +21,7 @@ import { zoomEffects, zoomPose } from "../src/api/cels/zoom";
 import { artworkBox, artworkStamp, artworkInk, inkInsets } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
 import { expect, spyOn, test } from "bun:test";
+import * as tracking from "../src/api/import/tracking";
 import * as textMetrics from "../src/components/text-metrics";
 import { typeLayer } from "../src/api/import/text";
 import { emptyAnimation, slideEffects } from "../src/api/animation";
@@ -4806,10 +4807,14 @@ test("Office measures displayed page fields and list continuations without chang
     node("bodyPr", { wrap: "none", lIns: "0", rIns: "0", tIns: "0", bIns: "0" }), ...paragraphs))],
     { x: 100, y: 100, width: 180, height: 250 }, palette, theme, 1/6350, 12)!;
   const run = (text: string, sz = "1800") => node("r", {}, node("rPr", { sz }), Object.assign(node("t"), { textContent: text }));
+  const spacing = spyOn(tracking, "officeTrackingDelta").mockReturnValueOnce(.025);
   const measure = spyOn(textMetrics, "naturalTextSize").mockReturnValue({ width: 150, height: 86, baseline: 76 });
   try {
     const number = node("fld", { type: "slidenum" }, node("rPr", { sz: "1800" }));
     const label = read(node("p", {}, run("p."), number, run(" ABCDE", "4200")));
+    expect(spacing.mock.calls[0][1]).toBe("p.12 ABCDE");
+    expect(spacing.mock.calls[0][0].runs).toEqual([{ start: 4, end: 10, size: 84 }]);
+    expect(label.style?.typography?.letterSpacing).toBe(.025);
     expect(measure.mock.calls[0][0]).toBe("p.12 ABCDE");
     expect(measure.mock.calls[0][1].runs).toEqual([{ start: 4, end: 10, size: 84 }]);
     expect(label.style?.typography?.runs).toEqual([{ start: 12, end: 18, size: 84 }]);
@@ -4830,6 +4835,7 @@ test("Office measures displayed page fields and list continuations without chang
     expect(continued.content).toMatchObject({ text: "AB\u2028CD" });
   } finally {
     measure.mockRestore();
+    spacing.mockRestore();
   }
 });
 

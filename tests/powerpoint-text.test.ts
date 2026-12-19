@@ -178,6 +178,9 @@ test("substitute tracking fits the Office advance grid and scales with the slide
   ] };
   const mixedWidth = ((1076 + 1100) * 36 + 1111 * 24) / 2048;
   expect(mixedWidth + 3 * officeTrackingDelta(mixed, "nnn", scale, widths)).toBeCloseTo(19 + 19.25 + 13);
+  const fallback = { start: 0, end: 1, font: "fallback:Missing family" };
+  expect(officeTrackingDelta({ ...type, runs: [fallback] }, "n n", scale, widths)).toBeCloseTo(delta);
+  expect(officeTrackingDelta({ ...type, runs: [{ ...fallback, font: "Arial" }] }, "n n", scale, widths)).toBe(0);
   const runs = [{ start:0, end:1, letterSpacing:1 }];
   expect(officeTrackingDelta({...type,runs}, "n n", scale, widths)).toBe(0);
 });

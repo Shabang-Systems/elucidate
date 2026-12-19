@@ -10,7 +10,7 @@ const advances = new Map<Typography["face"], Map<string, number>>();
 // Measure at the font's units per em so small sizes retain fractional widths.
 export function officeTrackingDelta(type: Typography, text: string, scale: number, cache = advances) {
   if (renderedFont(type.font) !== "Carlito" || !text || scale <= 0 ||
-      type.runs?.some(run => run.font || run.letterSpacing !== undefined)) return 0;
+      type.runs?.some(run => run.letterSpacing !== undefined || (run.font && renderedFont(run.font) !== "Carlito"))) return 0;
   const grid = 12700 * scale / 8;
   let total = 0, count = 0;
   for (const part of textParts(type.runs, 0, text.length)) {
