@@ -1,8 +1,10 @@
 import type { Item } from "../scene";
-import { rowRange, textOffsets } from "../../api/cels/text-steps";
+import { changedRunSpans } from "../../api/text-runs";
+import { defaultText, type ObjectStyle } from "../../api/style";
+import { spanOffsets } from "../../api/cels/text-steps";
 import { selectGroups } from "../../api/groups";
 import { useAppSelector } from "../../api/store";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Timing } from "../../api/animation";
 import { linkTiming, setLinkTiming } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
@@ -38,7 +40,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const patch = transition?.changes[id];
-  const paint = patch?.style as {fill?: string; stroke?: string; background?: string; typography?: { runs?: {fill?: string; stroke?: string}[] }} | undefined;
+  const paint = patch?.style as Partial<ObjectStyle> | undefined;
   const saved = useAppSelector(state => state.slides.objects[id]?.content);
   const content = (patch?.show === false ? before : after)?.content ?? saved;
   const text = content?.kind === "text" ? content.text : "";
@@ -47,11 +49,26 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
   const marker = emphasis && patch?.emphasisTiming;
   const timing = marker || rotation || linkTiming(transition, id);
   const steps = timing.textSteps;
-  const changed = patch?.paragraphs?.flatMap((value, row) => value === (before?.paragraphs?.[row] ?? 1) ? [] : [row]);
-  const [from, to] = steps ? [steps.offsets[0], steps.offsets[steps.offsets.length - 1]] : changed?.length
-    ? rowRange(text.split("\n"), changed[0], changed[changed.length - 1] + 1) : [0, text.length];
-  const range = text.slice(from, to);
-  const canStep = paint?.typography?.runs || (patch?.show !== undefined && !timing.flash) || !!changed?.length;
+  const options = useMemo(() => {
+    if (!text || !patch || emphasis || rotation || timing.flash) return;
+    let spans: { start: number; end: number }[] = [];
+    if (patch.show !== undefined) spans.push({ start: 0, end: text.length });
+    else if (patch.paragraphs) {
+      let start = 0;
+      for (const [row, line] of text.split("\n").entries()) {
+        const end = start + line.length;
+        if ((patch.paragraphs[row] ?? 1) !== (before?.paragraphs?.[row] ?? 1)) spans.push({ start, end });
+        start = end + 1;
+      }
+    } else if (paint?.typography?.runs) {
+      spans = changedRunSpans(before?.style ?? defaultText, paint, text.length);
+    }
+    if (!spans.length && !steps) return;
+    return {
+      character: spanOffsets(text, "character", spans, steps),
+      word: spanOffsets(text, "word", spans, steps),
+    };
+  }, [text, patch, emphasis, rotation, timing.flash, before, paint, steps]);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
@@ -107,7 +124,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
           {Object.entries(s.flashes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>}
-    {!emphasis && !rotation && canStep && text && <>
+    {options && <>
       <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.format}</span>
         <select className="control" value={steps?.unit ?? ""} onChange={event => {
@@ -117,14 +134,14 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
             update(next);
             return;
           }
-          const offsets = textOffsets(text, unit, from, to);
+          const offsets = options[unit];
           if (offsets.length < 3) return;
           update({ ...timing, ease: timing.ease === "cut" ? "linear" : timing.ease,
             textSteps: { unit, offsets, interval: 1 / (offsets.length - 1), backwards: steps?.backwards } });
         }}>
           <option value="">{s.together}</option>
-          <option value="character">{s.units.character}</option>
-          <option value="word" disabled={!/\S\s+\S/u.test(range)}>{s.units.word}</option>
+          <option value="character" disabled={options.character.length < 3}>{s.units.character}</option>
+          <option value="word" disabled={options.word.length < 3}>{s.units.word}</option>
         </select>
       </label>
       {steps && timing.ease !== "cut" && <>

@@ -47,6 +47,40 @@ export function textParts(runs: TextRun[] = [], start: number, end: number) {
   return parts;
 }
 
+// Compare displayed marks. Explicit defaults and a split in an otherwise
+// identical run should not give stationary letters their own timing slots.
+function resolvedMarks(style: ObjectStyle, run: TextRun): Marks {
+  const type = style.typography ?? defaultType;
+  const marks: Marks = {
+    font: type.font, size: type.size, casing: type.casing,
+    fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth,
+  };
+  for (const key of formats) marks[key] = hasFormat(type, key);
+  return { ...marks, ...run };
+}
+
+export function changedRunSpans(before: ObjectStyle, patch: Partial<ObjectStyle>, length: number) {
+  const after = { ...before, ...patch, typography: { ...(before.typography ?? defaultType), ...patch.typography } };
+  const prior = textParts(before.typography?.runs, 0, length);
+  const spans: { start: number; end: number }[] = [];
+  let i = 0;
+  for (const run of textParts(after.typography.runs, 0, length)) {
+    const target = resolvedMarks(after, run);
+    for (let start = run.start; start < run.end;) {
+      while (prior[i].end <= start) i++;
+      const end = Math.min(run.end, prior[i].end);
+      const source = resolvedMarks(before, prior[i]);
+      if (attributes.some(key => source[key] !== target[key])) {
+        const last = spans[spans.length - 1];
+        if (last?.end === start) last.end = end;
+        else spans.push({ start, end });
+      }
+      start = end;
+    }
+  }
+  return spans;
+}
+
 export function selectionType(base: Typography, runs: TextRun[], start: number, end: number) {
   const parts = textParts(runs, start, end);
   return formats.reduce((type, key) => ({

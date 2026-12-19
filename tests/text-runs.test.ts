@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { defaultType } from "../src/api/style";
-import { replaceRuns, selectionType, textParts } from "../src/api/text-runs";
+import { spanOffsets } from "../src/api/cels/text-steps";
+import { defaultText, defaultType } from "../src/api/style";
+import { changedRunSpans, replaceRuns, selectionType, textParts } from "../src/api/text-runs";
 
 test("inserting an unstyled emoji splits an emphasis run, deleting it rejoins the ends", () => {
   const runs = [{ start: 0, end: 5, bold: true }];
@@ -37,4 +38,28 @@ test("casing survives adjacent edits and keeps offsets in the underlying text", 
     { start: 6, end: 10, casing: "small-caps" },
   ]);
   expect(selectionType(defaultType, edited, 6, 10).casing).toBe("small-caps");
+});
+
+test("a stagger follows edited characters across inherited and explicit ink", () => {
+  const text = "One\nTwo in red\nThree";
+  const before = { ...defaultText, typography: { ...defaultType, runs: [
+    {start:0,end:8,fill:defaultText.fill}, {start:8,end:10,fill:"#0D182100"},
+    {start:10,end:20,fill:defaultText.fill},
+  ] } };
+  const spans = changedRunSpans(before, {typography:{...defaultType,runs:[]}}, text.length);
+  expect(spans).toEqual([{start:8,end:10}]);
+  expect(spanOffsets(text,"word",spans)).toEqual([8,10]);
+  expect(spanOffsets(text,"character",spans)).toEqual([8,9,10]);
+});
+
+test("a timing change skips unedited words and preserves authored limits and grapheme boundaries", () => {
+  const text = "A go by 🌳 now!";
+  const spans = changedRunSpans(defaultText, { typography:{ ...defaultType, runs:[
+    {start:0,end:2,bold:false}, {start:2,end:3,underline:true}, {start:3,end:4,italic:true},
+    {start:8,end:14,underline:true},
+  ] } }, text.length);
+  expect(spans).toEqual([{start:2,end:4},{start:8,end:14}]);
+  expect(spanOffsets(text,"word",spans)).toEqual([2,8,11,14]);
+  expect(spanOffsets(text,"character",spans)).toEqual([2,3,8,10,11,12,13,14]);
+  expect(spanOffsets(text,"character",spans,{unit:"word",offsets:[8,11,14],interval:.5})).toEqual([8,10,11,12,13,14]);
 });

@@ -17,6 +17,24 @@ export function textOffsets(text: string, unit: TextSteps["unit"], from = 0, to 
   return [...offsets, to];
 }
 
+// The clock stores only starts and one final end. Gaps inherit the
+// preceding unit's clock but have no style change to apply.
+export function spanOffsets(text: string, unit: TextSteps["unit"], spans: {start: number; end: number}[], steps?: TextSteps) {
+  const starts: number[] = [];
+  let limit = 0;
+  const from = steps?.offsets[0] ?? 0;
+  const to = steps ? steps.offsets[steps.offsets.length - 1] : text.length;
+  for (const span of spans) {
+    const start = Math.max(span.start, from), end = Math.min(span.end, to);
+    if (start >= end) continue;
+    const offsets = textOffsets(text, unit, start, end);
+    if (offsets.length < 2) continue;
+    for (let i = 0; i < offsets.length - 1; i++) starts.push(offsets[i]);
+    limit = end;
+  }
+  return [...starts, limit];
+}
+
 // Successive units overlap. The final unit must finish at the link endpoint.
 export function stepProgress({ offsets, interval, backwards }: TextSteps, unit: number, p: number) {
   const last = offsets.length - 2;
