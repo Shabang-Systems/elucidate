@@ -48,7 +48,14 @@ export class Drawing {
       const grid = node.localName === "graphicFrame" ? first(node, "tbl") : undefined;
       if (!grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
       const meta = first(node,"cNvPr")!;
-      if (["1","true"].includes(meta.getAttribute("hidden") ?? "")) continue;
+      if (["1","true"].includes(meta.getAttribute("hidden") ?? "")) {
+        // A hidden group can still own click triggers for any of its children.
+        for (const shape of node.getElementsByTagNameNS("*", "cNvPr")) {
+          const id = shape.getAttribute("id");
+          if (id) this.targets.set(id, []);
+        }
+        continue;
+      }
       // Layout and master placeholders supply defaults to slide instances.
       if (this.inherited && node.localName !== "grpSp" && first(node,"ph")) continue;
       const id = meta.getAttribute("id")!;

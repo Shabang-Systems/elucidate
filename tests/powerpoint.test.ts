@@ -521,6 +521,41 @@ test("quadratics convert to cubic tangents without changing the curve", () => {
 
 import { writeBuilds, nativeBuilds } from "../src/player/powerpoint-builds";
 
+test("an empty background keeps its click and the following simultaneous entrance", () => {
+  const slide = page("s", ["label","other"]);
+  slide.sheet.items[0].content = {kind:"text",text:"No backing"};
+  const click = {presetClass:"entr",presetID:"1",nodeType:"clickEffect"};
+  const data = structuredClone(emptyAnimation);
+  const root = node("timing", {},
+    node("cTn", {...click,id:"1"}, node("spTgt",{spid:"label"})),
+    node("cTn", {...click,id:"2"}, node("spTgt",{spid:"label"},node("bg"))),
+    node("cTn", {...click,id:"3",nodeType:"withEffect"},
+      node("stCondLst",{},node("cond",{delay:"300"})),node("spTgt",{spid:"other"})));
+  const effects = builds(data,slide,root);
+  expect(data.sequences.s).toHaveLength(2);
+  const [first,second] = data.sequences.s;
+  expect(data.transitions[first.id].changes.other).toBeUndefined();
+  expect(data.transitions[second.id].changes.other).toMatchObject({show:true,timing:{offset:.3}});
+  expect(effects[second.id]).toEqual([{node:"2",targets:[]},{node:"3",targets:["other"]}]);
+});
+
+test("hidden PowerPoint artwork holds its trigger but a missing target still fails", async () => {
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
+    {save:async path => ({src:path})}, new Map(), 1);
+  const hidden = node("grpSp", {}, node("cNvPr",{id:"2",hidden:"1"}),node("sp",{},node("cNvPr",{id:"3"})));
+  expect(await drawing.layers(node("spTree",{},hidden), {} as DOMMatrix)).toEqual([]);
+  const slide = {...page("s",[]),drawing};
+  const data = structuredClone(emptyAnimation);
+  for (const spid of ["2","3","4"]) {
+    const xml = node("timing",{},node("cTn",{id:"5",nodeType:"afterEffect"},
+      node("stCondLst",{},node("cond",{delay:"400"})),node("spTgt",{spid})));
+    if (spid === "4") expect(() => builds(structuredClone(emptyAnimation),slide,xml)).toThrow("missing_animation_target");
+    else builds(data,slide,xml);
+  }
+  expect(data.sequences.s.map(f => [f.automatic,f.delay])).toEqual([[true,.4],[true,.4]]);
+});
+
 test("empty click and timed holds survive between editable PowerPoint builds", () => {
   const original = structuredClone(emptyAnimation);
   original.sequences.s = ["enter","click","wait","exit"].map((id,i) => ({

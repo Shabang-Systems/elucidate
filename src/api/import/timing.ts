@@ -62,7 +62,6 @@ export function builds(data: Animation, page: Page, root: Element) {
     const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
       : range ? targets?.filter(layer => layer.content.kind === "text")
       : background ? targets?.filter(layer => layer.content.kind !== "text") : targets;
-    if (targets?.length && !layers?.length) continue;
     const hold = !target && (type === "clickEffect" || type === "afterEffect") &&
       node.getAttribute("dur") === "0" && !child(node, "childTnLst");
     if (!frame || type !== "withEffect") {
@@ -74,13 +73,11 @@ export function builds(data: Animation, page: Page, root: Element) {
     }
     const step = entrance(data,frame.id);
     const source = node.getAttribute("id");
-    if (!layers?.length) {
-      if (!hold) throw new Error("missing_animation_target");
-      if (source) effects[frame.id] = [{ node: source, targets: [] }];
-      continue;
-    }
+    // A click on a transparent background still starts its simultaneous effects.
+    if (!targets && !hold) throw new Error("missing_animation_target");
     const spin = first(node, "animRot");
-    if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && { spin: true }), targets: layers.map(layer => layer.id) });
+    if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && layers?.length && { spin: true }), targets: layers?.map(layer => layer.id) ?? [] });
+    if (!layers?.length) continue;
     const repeat = num(node,"repeatCount",1000)/1000;
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
