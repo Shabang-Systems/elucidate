@@ -58,7 +58,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
       if (
         item.content.text !== ref.content.text ||
         !type ||
-        (type.font !== original.font && type.font !== "Arial") ||
+        (type.font !== original.font && type.font !== "Arial" && type.font !== `pdf:${item.pdf}#${original.font}`) ||
         type.face !== original.face ||
         !near(type.size, Math.max(1, Math.min(1024, original.size * scale))) ||
         type.runs?.length ||

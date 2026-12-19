@@ -13,6 +13,8 @@ A template is a complete record inside `:templates`. The editor uses the pair of
 
 Applying a slide template keeps the target slide identity and position. Child IDs, groups and internal animation IDs are remapped. Connections to other slides stay in the surrounding deck. A text template preserves the destination's text. Use the editor to save an example before copying nested templates. Referenced media must remain in [assets](../assets/index.md).
 
+A text template saved from a newly imported PDF carries its embedded font when available. You can apply it to ordinary text even after removing the original label. Keep the PDF in `assets/` so the font remains available in the picker and template previews. A subset may lack characters you add.
+
 ## Applying a template in Design
 
 Slide and frame templates replace their contents. For individual objects, Design applies the template to the displayed pose and carries the edit across the track. For example, if a rectangle rotates from 0° to 30° to 90°, applying a 45° template while viewing the middle pose gives 15°, 45° and 105°. The keyframes keep their timing.

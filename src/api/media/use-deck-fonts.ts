@@ -5,10 +5,18 @@ import { shallowEqual } from "react-redux";
 import { loadFontAsset } from "./font-assets";
 import { fontReferences, loadPdfGlyphs, setDocumentFonts } from "./document-fonts";
 type State = ReturnType<typeof store.getState>;
+const selectTemplateFonts = createSelector(
+  (state: State) => state.slides.library?.templates,
+  templates => templates?.flatMap(t => fontReferences(Object.fromEntries(t.objects), t.animation)) ?? [],
+);
 const selectSources = createSelector(
   (state: State) => state.slides.objects,
   (state: State) => state.slides.animation,
-  fontReferences,
+  selectTemplateFonts,
+  (objects, animation, templates) => {
+    const live = fontReferences(objects, animation);
+    return templates.length ? [...new Set([...live, ...templates])].sort() : live;
+  },
 );
 
 export function useDeckFonts() {

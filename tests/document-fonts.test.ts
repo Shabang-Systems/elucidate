@@ -1,7 +1,7 @@
 import { portableFont, renderedFont } from "../src/api/media/font-family";
 import { displayGlyphs } from "../src/api/media/pdf-glyphs";
 import { expect, test } from "bun:test";
-import { chosenFont, fontName, fontSources, fontStack, resolvedFont, setDocumentFonts } from "../src/api/media/document-fonts";
+import { chosenFont, fontName, fontSources, fontStack, pdfFontReference, resolvedFont, setDocumentFonts } from "../src/api/media/document-fonts";
 import { defaultText, defaultType } from "../src/api/style";
 import { emptyAnimation } from "../src/api/animation";
 
@@ -102,4 +102,12 @@ test("edited PDF labels count supplementary symbols once when preserving glyph p
   expect(displayGlyphs(source, "éΩ12")?.paths.map(p => p.x)).toEqual([0, .625, 1, 1.375]);
   alphabet.set("\u0301", { d: "accent", width: .5 });
   expect(displayGlyphs(source, "Ω\u0301")).toBeUndefined();
+});
+
+test("PDF styles carry a portable face only when a usable subset exists", () => {
+  const embedded = { ...run, family: "Subset" };
+  expect(pdfFontReference(src, embedded)).toBe(font);
+  expect(pdfFontReference(src, run)).toBeUndefined();
+  expect(pdfFontReference("elsewhere/chart.pdf", embedded)).toBeUndefined();
+  expect(pdfFontReference(src, { ...embedded, font: "字".repeat(350) })).toBeUndefined();
 });

@@ -1,3 +1,5 @@
+import { pdfFontReference } from "./document-fonts";
+import { pageGlyphs } from "./pdf-glyphs";
 import { readAsset, saveAsset } from "./assets";
 import { CMapReaderFactory, StandardFontDataFactory } from "./pdf-fonts";
 import { AnnotationMode, getDocument, GlobalWorkerOptions, OPS, type OptionalContent, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
@@ -269,7 +271,19 @@ export async function decodePdf(file: File) {
   const src = await saveAsset(file.type === "application/pdf" ? file : file.slice(0,file.size,"application/pdf"));
   documentMasks.set(src, opened.map(source => source.layout.masks));
   pages.set(src, Promise.resolve(opened));
-  return { src, layouts: opened.map(({ layout: { width, height, items } }) => ({ width, height, items })) };
+  const layouts = opened.map(({ page, layout: { width, height, items } }) => {
+    // A template can carry a label's style to text with no PDF provenance.
+    // Keep the unqualified source name in the cached page for older decks.
+    const artwork = items.slice();
+    for (const [index, run] of pageGlyphs(page)) {
+      const item = items[index], style = item.style;
+      const font = pdfFontReference(src, run);
+      if (font && style?.typography)
+        artwork[index] = { ...item, style: { ...style, typography: { ...style.typography, font } } };
+    }
+    return { width, height, items: artwork };
+  });
+  return { src, layouts };
 }
 
 export function pdfPages(src: string) {

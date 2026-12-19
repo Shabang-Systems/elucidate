@@ -78,14 +78,20 @@ export function fontSources(objects: Scene["objects"], animation: Scene["animati
   return [...new Set(sources)].sort();
 }
 
+// Use the same portable reference for imported styles and the picker.
+export function pdfFontReference(src: string, run: GlyphRun) {
+  if (!run.family) return;
+  const key = `pdf:${src}#${run.font}`;
+  if (reference.test(key) && utf8.encode(key).length <= 1024) return key;
+}
+
 export function setDocumentFonts(pages: Runs, assets: string[] = []) {
   const fonts = new Map<string, Set<string>>();
   for (const [src, document] of pages)
     for (const page of document)
       for (const run of page.values()) {
-        if (!run.family) continue;
-        const key = `pdf:${src}#${run.font}`;
-        if (!fonts.has(key) && utf8.encode(key).length > 1024) continue;
+        const key = pdfFontReference(src, run);
+        if (!key || !run.family) continue;
         const names = fonts.get(key) ?? new Set<string>();
         names.add(run.family);
         fonts.set(key, names);

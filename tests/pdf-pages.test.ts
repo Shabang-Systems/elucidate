@@ -511,3 +511,22 @@ test("editing an imported or dropped PDF leaves the reference page available for
     expect(label.content.text).toBe("Before");
   }
 });
+
+test("only a matching PDF font reference can stand in for the source face", () => {
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
+  try {
+    const style = { ...defaultText, typography: { ...defaultType, font: "Chart" } };
+    const label = { x: 0, y: 0, width: 80, height: 20, style, content: { kind: "text" as const, text: "12" } };
+    const layout = { width: 100, height: 100, items: [label] };
+    const item: Item = { ...label, kind: "object", id: "label", pdf: "assets/a.pdf", pdfIndex: 0 };
+    for (const font of ["Chart", "pdf:assets/a.pdf#Chart", "pdf:assets/b.pdf#Chart", "pdf:assets/a.pdf#Other"]) {
+      const appearance = { ...style, typography: { ...style.typography, font } };
+      expect(!!pageTransform(layout, [{ ...item, style: appearance }])).toBe(
+        font === "Chart" || font === "pdf:assets/a.pdf#Chart");
+    }
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});
