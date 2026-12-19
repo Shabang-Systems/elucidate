@@ -117,3 +117,24 @@ test("a breadcrumb picks the nearest point on the rotated object box", () => {
   expect(rotated.x).toBeCloseTo(65);
   expect(rotated.y).toBeCloseTo(80);
 });
+
+test("Resize scales picture repeats and corners while Select only stretches their box", () => {
+  const scene = structuredClone(emptyScene);
+  const tile = { enabled: true, x: -2, y: 3, width: 20, height: 12, flipX: true, flipY: false };
+  scene.objectOrder = ["picture"];
+  scene.objects.picture = {
+    parent: null, groups: ["group"], x: 0, y: 0, width: 100, height: 60,
+    content: { kind: "image", src: "assets/bands.png", tile },
+    style: { fill: "#00000000", stroke: "#000000", strokeWidth: 1, radius: 8 },
+  };
+  for (const scale of [false, true]) {
+    editScene(scene, { type: "edit", payload: {
+      type: "resizeGroup", scale, id: "group", handle: "e", delta: { x: scene.objects.picture.width, y: 0 },
+    } });
+    expect(scene.objects.picture).toMatchObject({
+      width: scale ? 400 : 200, height: scale ? 120 : 60,
+      content: { tile: scale ? { ...tile, x: -4, y: 6, width: 40, height: 24 } : tile },
+      style: { radius: scale ? 16 : 8, strokeWidth: scale ? 2 : 1 },
+    });
+  }
+});

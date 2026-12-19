@@ -73,6 +73,17 @@ impl Scene {
             }
             match &mut o.content {
                 Content::Text { auto_size, .. } => *auto_size = false,
+                Content::Image { tile: Some(tile), .. } if scale => {
+                    tile.x *= sx;
+                    tile.y *= sy;
+                    tile.width *= sx;
+                    tile.height *= sy;
+                    if ![tile.x, tile.y, tile.width, tile.height].into_iter().all(f64::is_finite)
+                        || tile.width <= 0. || tile.height <= 0.
+                    {
+                        return Err("invalid_tile_size");
+                    }
+                }
                 Content::Frame { layout } => {
                     if scale {
                         layout.padding = layout.padding.map(|v| v * sx);
@@ -90,6 +101,7 @@ impl Scene {
                 let default = Style::from(&o.content);
                 let style = o.style.get_or_insert_with(|| default.clone());
                 style.stroke_width = (style.stroke_width * sx).min(100.);
+                style.radius = style.radius.map(|r| (r * sx).min(10000.));
                 if let Some(t) = &mut style.typography {
                     t.size = (t.size * sx).clamp(1., 1024.);
                     for run in &mut t.runs {

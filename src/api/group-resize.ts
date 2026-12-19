@@ -1,3 +1,4 @@
+import { scaledTile } from "./media/tile";
 import { groupBounds, rotationPivot, type Member } from "./pivot";
 import { subtree, type Insets } from "./frame";
 import type { Box, Point, Scene } from "./scene";
@@ -82,7 +83,12 @@ export function transformSelection(scene: Scene, edit: GroupResize | SelectionTr
     }
     if (!edit.scale) continue;
     if (o.content.kind === "path" && !o.style) o.style = { ...defaultPath };
-    if (o.style) o.style.strokeWidth = Math.min(100, o.style.strokeWidth * scale);
+    if (o.content.kind === "image" && o.content.tile)
+      o.content = { ...o.content, tile: scaledTile(o.content.tile, scale) };
+    if (o.style) {
+      o.style.strokeWidth = Math.min(100, o.style.strokeWidth * scale);
+      if (o.style.radius !== undefined) o.style.radius = Math.min(10000, o.style.radius * scale);
+    }
   }
 }
 

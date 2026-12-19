@@ -330,3 +330,31 @@ fn importing_a_route_preserves_markers_on_reopen_and_append() {
         assert_eq!(scene.animation.ends, visible[..1]);
     }
 }
+
+#[test]
+fn resize_scales_picture_repeats_and_rounding_together() {
+    let mut f = Fixture::new();
+    let id = Uuid::new_v4().to_string();
+    let tile = json!({"enabled":true,"width":20.,"height":12.,"x":-2.,"y":3.,"flipX":true,"flipY":false});
+    f.edit(json!({"type":"addObject","id":id,"origin":{"x":40,"y":80},"width":100,"height":60,
+        "content":{"kind":"image","src":"assets/bands.png","tile":tile}}));
+    let mut style = style::Style::from(&f.0.history.current().scene.objects[&id].content);
+    style.radius = Some(8.);
+    f.edit(json!({"type":"setStyle","styles":{(id.clone()):style}}));
+    for scale in [false, true] {
+        let width = f.0.history.current().scene.objects[&id].width;
+        f.edit(json!({"type":"resizeGroup","id":id,"single":true,"scale":scale,
+            "handle":"e","delta":{"x":width,"y":0}}));
+        let obj = &f.0.history.current().scene.objects[&id];
+        let expected = if scale {
+            json!({"enabled":true,"width":40.,"height":24.,"x":-4.,"y":6.,"flipX":true,"flipY":false})
+        } else {
+            tile.clone()
+        };
+        assert_eq!(json!(obj.content)["tile"], expected);
+        assert_eq!(obj.style.as_ref().unwrap().radius, Some(if scale { 16. } else { 8. }));
+    }
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert_eq!(restored.history.current().scene, f.0.history.current().scene);
+}

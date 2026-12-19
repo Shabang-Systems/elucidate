@@ -1,3 +1,4 @@
+import { scaledTile } from "./tile";
 import type { Box, Content, Point } from "../scene";
 import type { ObjectStyle } from "../style";
 import { saveAsset } from "./assets";
@@ -45,12 +46,10 @@ export async function importFile(file: File, center: Point) {
               size: Math.min(1024, Math.max(1, style.typography.size * scale)),
             };
           const content = item.content;
-          const tile = content.kind === "image" && content.tile;
           return {
             ...item,
-            content: content.kind === "image" && tile ? { ...content, tile: {
-              ...tile, x: tile.x * scale, y: tile.y * scale, width: tile.width * scale, height: tile.height * scale,
-            } } : content,
+            content: content.kind === "image" && content.tile
+              ? { ...content, tile: scaledTile(content.tile, scale) } : content,
             id: crypto.randomUUID(),
             style,
             x: x + item.x * scale,

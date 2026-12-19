@@ -4,12 +4,12 @@ use serde::{Deserialize, Deserializer, Serialize};
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ImageTile {
     enabled: bool,
-    x: f64,
-    y: f64,
+    pub(super) x: f64,
+    pub(super) y: f64,
     #[serde(deserialize_with = "period")]
-    width: f64,
+    pub(super) width: f64,
     #[serde(deserialize_with = "period")]
-    height: f64,
+    pub(super) height: f64,
     flip_x: bool,
     flip_y: bool,
 }

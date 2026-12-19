@@ -71,7 +71,7 @@ pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
     effect: Option<Effect>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    radius: Option<f64>,
+    pub(super) radius: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     blur: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
