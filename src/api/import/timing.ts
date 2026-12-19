@@ -4,7 +4,7 @@ import { paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
-import { transformClock, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
+import { effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels, paintTextRange } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
@@ -53,7 +53,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
     .map(node => {
-      const clock = transformClock(node);
+      const [clock] = effectClocks(node);
       const wait = num(first(child(node,"stCondLst"),"cond"),"delay")
         + num(first(child(clock,"stCondLst"),"cond"),"delay");
       return {node, clock, type:node.getAttribute("nodeType"), wait};

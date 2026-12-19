@@ -3008,6 +3008,41 @@ test("target-size builds stay visible and keep child timing on the ordinary scal
   expect(third.changes.a.stretch).toEqual([3,1]);
 });
 
+test("local paint, opacity and filter clocks share the click and survive retiming", () => {
+  for (const effect of [{hue:120}, {temporaryOpacity:.4}, {show:true,filter:"fade"}]) {
+    const slide = page("s", ["9", "8"]);
+    const root = node("sld");
+    writeBuilds(root, [{automatic:false, delay:100, effects:[
+      {target:"9",period:250,...effect}, {target:"8",period:300,spin:5400000},
+    ]}], new Map([["9",9],["8",8]]));
+    const action = Array.from(root.getElementsByTagNameNS("*","cTn")).find(n => n.hasAttribute("presetID"))!;
+    for (const behavior of Array.from(action.getElementsByTagNameNS("*","cBhvr"))) {
+      const clock = behavior.getElementsByTagNameNS("*","cTn")[0];
+      if (clock.getAttribute("dur") === "1") continue;
+      clock.setAttribute("decel","100000");
+      clock.setAttribute("repeatCount","2000");
+      clock.setAttribute("autoRev","1");
+      clock.append(node("stCondLst",{},node("cond",{delay:"500"})));
+    }
+    const data = structuredClone(emptyAnimation);
+    const effects = builds(data,slide,root);
+    const [frame] = data.sequences.s;
+    expect(frame.delay).toBe(.1);
+    const track = data.transitions[frame.id].changes["9"].timing!;
+    expect(track).toMatchObject({offset:.5,duration:1,cycles:2,autoReverse:true,ease:"smooth",ramp:[0,1]});
+    expect(linkProgress(track,.5,1.5)).toBeCloseTo(1);
+    const next = structuredClone(data);
+    const changed = next.transitions[frame.id].changes["9"].timing!;
+    Object.assign(changed,{duration:1.8,cycles:3,ramp:[.2,.3]});
+    if ("filter" in effect) changed.offset = .2;
+    const edits = timingEdits(data,next,{s:{part:"slide",shape:"",effects}})!;
+    expect(writeTiming(root,edits.get("slide")!)).toBe(true);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy,slide,root);
+    expect(copy.transitions[copy.sequences.s[0].id].changes["9"].timing).toEqual(changed);
+  }
+});
+
 test("retiming a transform replaces its local delay, ramp and cycles exactly once", () => {
   const slide = page("s", ["9"]);
   const xml = node("sld", {}, node("cTn", {id:"3", nodeType:"clickEffect", presetClass:"emph", presetID:"6"},

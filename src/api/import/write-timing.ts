@@ -1,4 +1,4 @@
-import { transformClock } from "./powerpoint-motion";
+import { effectClocks } from "./powerpoint-motion";
 import { writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
 import { legDuration, writeCycles, writePeriod } from "./write-clock";
@@ -9,7 +9,7 @@ import { filterRevision, writeFilter, type VisibilityFilter } from "./write-filt
 import type { Animation, Change, SlideLink, Timing } from "../animation";
 import type { Addresses } from "./original";
 import { equivalent } from "../equivalent";
-import { child, first, timingNamespace } from "./xml";
+import { child, first, num, timingNamespace } from "./xml";
 
 type EffectEdit = {
   visibility?: VisibilityFilter;
@@ -233,13 +233,20 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       condition.setAttribute("delay", automatic ? "0" : "indefinite");
       node.setAttribute("nodeType", automatic ? "afterEffect" : "clickEffect");
     }
-    const clock = transformClock(node);
-    const local = clock && startCondition(clock);
-    if (delay !== undefined) {
-      const condition = startCondition(node) ?? local;
-      if (!condition) return false;
-      local?.setAttribute("delay", "0");
-      condition.setAttribute("delay", milliseconds(delay));
+    const clocks = effectClocks(node);
+    const condition = startCondition(node);
+    const local = clocks.map(startCondition);
+    const wait = num(local[0], "delay");
+    if (condition && (delay !== undefined || (wait && (timing || visibility)))) {
+      for (const start of local) start?.setAttribute("delay", "0");
+      condition.setAttribute("delay", delay === undefined ? String(num(condition, "delay") + wait) : milliseconds(delay));
+    } else if (delay !== undefined) {
+      if (!local.length || local.some(c => !c)) return false;
+      for (const start of local) start?.setAttribute("delay", milliseconds(delay));
+    }
+    // The edited link already includes the local cycles and ramp.
+    if (visibility || timing) for (const clock of clocks) {
+      for (const attr of ["repeatCount", "autoRev", "accel", "decel"]) clock.removeAttribute(attr);
     }
     if (visibility) {
       if (!writeFilter(node, visibility, next++)) return false;
@@ -260,8 +267,6 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     if (!writePeriod(node, legDuration(timing), !transform)) return false;
     if (!transform && hue !== undefined && !writeHue(node, hue)) return false;
     if (opacityEffect && opacity !== undefined && !writeOpacity(node, opacity)) return false;
-    // The edited link already includes the local cycles and ramp.
-    for (const attr of ["repeatCount", "autoRev", "accel", "decel"]) clock?.removeAttribute(attr);
     writeCycles(node, timing);
     const [a,b] = timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : [0,0];
     node.setAttribute("accel", String(Math.round(a * 100000)));

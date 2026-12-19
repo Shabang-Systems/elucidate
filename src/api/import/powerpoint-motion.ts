@@ -23,12 +23,28 @@ export const zoomPresets: Readonly<Record<string, ZoomPreset>> = {
   zoomBottom: { ...zoomEffects.zoomBottom, enter: 36, exit: 20, expression: "(6*min(max(ppt_w*ppt_h,.3),1)-7.4)/-.7" },
 };
 
-// A single transform has one local clock. Composite presets can have
-// several independent clocks, so none describes the whole effect.
-export function transformClock(node: Element) {
+// Parallel paint commands can describe one effect. A visibility set
+// merely gates a filter and must never supply its 1 ms clock.
+export function effectClocks(node: Element) {
   const kind = node.getAttribute("presetClass");
-  if (kind !== "emph" && kind !== "path") return;
-  const behaviors = node.getElementsByTagNameNS("*", "cBhvr");
-  if (behaviors.length === 1 && ["animMotion", "animRot", "animScale"].some(tag => first(node, tag)))
-    return child(behaviors[0], "cTn");
+  const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
+  let actions = behaviors;
+  if (kind === "entr" || kind === "exit") {
+    actions = behaviors.filter(b => first(b, "attrName")?.textContent !== "style.visibility");
+    if (actions.length !== 1 || !first(node, "animEffect")) return [];
+  } else if (kind === "emph" && first(node, "animClr")) {
+    actions = Array.from(node.getElementsByTagNameNS("*", "animClr"), c => child(c, "cBhvr")).filter(b => b !== undefined);
+  } else if (kind !== "emph" || node.getAttribute("presetID") !== "9") {
+    if (behaviors.length !== 1 || !["animMotion", "animRot", "animScale"].some(tag => first(node, tag))) return [];
+  }
+  const leader = child(actions[0], "cTn");
+  if (!leader) return [];
+  const fields = ["dur", "autoRev", "repeatCount", "accel", "decel"];
+  const delay = first(child(leader, "stCondLst"), "cond")?.getAttribute("delay") ?? "0";
+  const clocks = (kind === "emph" ? behaviors : actions).map(b => child(b, "cTn")).filter(c => c !== undefined);
+  const shared = clocks.filter(clock =>
+    (first(child(clock, "stCondLst"), "cond")?.getAttribute("delay") ?? "0") === delay &&
+    fields.every(key => clock.getAttribute(key) === leader.getAttribute(key)));
+  const synchronized = new Set(shared);
+  return actions.every(b => synchronized.has(child(b, "cTn")!)) ? shared : [];
 }

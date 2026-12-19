@@ -100,7 +100,7 @@ A group turns around a shared pivot. Each member keeps its angle relative to the
 
 A relative scale multiplies the current size. A target scale uses the original size. For example, a shape 100 units wide that grows to 150 units and then scales to a target of 80% ends up 80 units wide. A relative change of 80% would leave it 120 units wide.
 
-For a single scale, rotation or motion path, the effect and action delays add together. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
+For a scale, rotation, motion path, color change, temporary opacity change or visibility filter, the effect and action delays add together. Parallel commands that share the same timing count as one action. For example, a 250 ms fade that reverses and repeats twice takes one second, plus any delay. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
 
 ## Animated text color
 
