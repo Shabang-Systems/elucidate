@@ -1,3 +1,4 @@
+import { visualLines } from "../api/list";
 import { markerType } from "../api/list";
 import { renderedFont } from "../api/media/font-family";
 import { fontStack } from "../api/media/document-fonts";
@@ -82,6 +83,7 @@ export function textLayout(t: Typography): CSSProperties {
 
 // Use text nodes for user content throughout editing, measurement and playback.
 export function renderRuns(parent: HTMLElement, text: string, type: Typography, offset = 0) {
+  text = visualLines(text);
   const nodes = textParts(type.runs, offset, offset + text.length).map(part => {
     const span = document.createElement("span");
     Object.assign(span.style, runFont(type, part));

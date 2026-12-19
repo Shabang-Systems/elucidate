@@ -1,3 +1,4 @@
+import { visualLines } from "../api/list";
 import { pageField } from "../api/page-number";
 import { displayGlyphs, pdfBaseline } from "../api/media/pdf-glyphs";
 import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/media/document-fonts";
@@ -80,7 +81,6 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
 
   useLayoutEffect(() => {
     const value = field.current?.textContent ?? visible;
-    if (editing) setDraft(value);
     setMeasured(textHeight(value, type));
   }, [visible, pdf, box.width, editing, type, fonts]);
 
@@ -154,12 +154,12 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
               const value = visible.slice(part.start, part.end);
               const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
               const font = runFont(type, part);
-              if (!paragraphs?.length) return <span key={part.start} style={{ ...font, color: part.fill }}>{value}</span>;
+              if (!paragraphs?.length) return <span key={part.start} style={{ ...font, color: part.fill }}>{visualLines(value)}</span>;
               const { background, textDecorationLine, ...face } = font;
               return <span key={part.start} style={face}>
                 {value.split("\n").map((line, index) =>
                   <span key={index} style={{ ...textPaint({ ...appearance, ...part }, paragraphs[row + index]), background, textDecorationLine }}>
-                    {index > 0 && "\n"}{line}
+                    {index > 0 && "\n"}{visualLines(line)}
                   </span>)}
               </span>;
             }) : null}

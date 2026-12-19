@@ -64,6 +64,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
     if (draft.text === text && JSON.stringify(draft.runs) !== JSON.stringify(type.runs ?? [])) {
       draft.runs = type.runs ?? [];
     }
+    onDraft(draft.text, { ...type, runs: draft.runs });
     const range = readSelection(input);
     if (range) draft.paint(input, type, range.start, range.end);
     const sync = () => draft.announce(input, type);
@@ -170,7 +171,7 @@ export function useTextEdit(id: string, text: string, field: RefObject<HTMLDivEl
       event.preventDefault();
       const { start, end } = range;
       const action = event.key === keys.nextItem ? "enter" : event.key === keys.outdent ? "outdent" : "indent";
-      const change = bullet ? listEdit(draft.text, start, end, action) :
+      const change = bullet ? listEdit(draft.text, start, end, action, event[keys.continuation]) :
         { from: start, to: end, insert: "\n", start: start + 1, end: start + 1 };
       if (action === "enter") draft.replace(change.from, change.to, change.insert);
       else {

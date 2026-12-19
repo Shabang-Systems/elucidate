@@ -11,6 +11,10 @@
 
 An object dragged onto a slide travels with that slide. Deleting a slide also deletes its contents. To keep an object, move it outside the slide first.
 
+## Continue a list item
+
+Press <kbd>Shift</kbd>+<kbd>Enter</kbd> inside a bullet or numbered item to start another line under the same marker. Press <kbd>Enter</kbd> for the next item. In Animate, the visibility control beside the marker reveals all its lines together.
+
 ## Adjust a layout
 
 | To do this | Use |

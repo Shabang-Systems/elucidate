@@ -32,6 +32,19 @@ fn comments_and_metadata_stay_out_of_slide_content() {
 }
 
 #[test]
+fn list_continuation_keeps_one_item_and_preserves_run_offsets() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Example\n- First\u{2028}*continued*\n- Second\n");
+    assert_eq!(f.0.issue, None);
+    let scene = &f.0.history.current().scene;
+    let obj = json!(scene.objects[&scene.object_order[0]]);
+    assert_eq!(obj["content"]["text"], "First\u{2028}continued\nSecond");
+    assert_eq!(obj["style"]["typography"]["runs"][0]["start"], 6);
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.history.current().scene, *scene);
+}
+
+#[test]
 fn nested_org_styles_follow_utf16_text_and_list_indentation() {
     let mut f = Fixture::new();
     f.replace(

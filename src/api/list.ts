@@ -1,6 +1,14 @@
 import { STRINGS } from "../assets/strings.js";
 import { textTracking, type Bullet, type Typography } from "./style";
 
+// One UTF-16 unit like a newline, but part of the same paragraph.
+// Chromium needs an LF in the rendered text node to break the line.
+export const softBreak = "\u2028";
+
+export function visualLines(text: string) {
+  return text.replace(/\u2028/g, "\n");
+}
+
 export function markerType(type: Typography): Typography {
   return type.bulletFont ? { ...type, font: type.bulletFont, face: "regular", letterSpacing: textTracking(type) } : type;
 }
@@ -28,10 +36,10 @@ export function listRows(text: string, bullet: Bullet, align: Typography["bullet
 
 // Offsets refer to the editable field’s UTF-16 selection. A selection ending
 // immediately after a newline leaves the next item untouched.
-export function listEdit(text: string, start: number, end: number, action: "indent" | "outdent" | "enter") {
+export function listEdit(text: string, start: number, end: number, action: "indent" | "outdent" | "enter", continuation = false) {
   const from = text.slice(0, start).lastIndexOf("\n") + 1;
   if (action === "enter") {
-    const insert = "\n" + (text.slice(from, start).match(/^\t*/)?.[0] ?? "");
+    const insert = continuation ? softBreak : "\n" + (text.slice(from, start).match(/^\t*/)?.[0] ?? "");
     return { from: start, to: end, insert, start: start + insert.length, end: start + insert.length };
   }
   const to = end > start && text[end - 1] === "\n" ? end - 1 : end;

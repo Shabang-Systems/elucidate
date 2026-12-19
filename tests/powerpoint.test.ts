@@ -671,9 +671,10 @@ test("character emphasis follows nested bullets, embedded newlines and slide fie
     node("p", {}, node("r", {}, intro)),
     node("p", {}, node("pPr", {lvl:"2"}), node("fld", {type:"slidenum"}, number), node("r", {}, word)));
   const positions = textPositions(body, true);
-  expect(positions.rows).toEqual([0,2,3]);
+  expect(positions.rows).toEqual([0,1,2]);
+  expect(textPositions(body, false).rows).toEqual([0,2,3]);
   slide.drawing.textPositions.set("9", positions);
-  const text = "a\nb\n\t\t" + pageField + "cat";
+  const text = "a\u2028b\n\t\t" + pageField + "cat";
   const label = slide.sheet.items[0];
   label.content = {kind:"text",text};
   label.style = { ...defaultCircle, typography:{ ...defaultType, bullet:"disc" } };

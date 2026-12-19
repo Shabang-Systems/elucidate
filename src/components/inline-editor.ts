@@ -1,3 +1,4 @@
+import { visualLines } from "../api/list";
 import { hasFormat, type TextFormat } from "../api/text-format";
 import { replaceRuns, runType, selectionType, textParts, type Marks } from "../api/text-runs";
 import type { TextRun, Typography } from "../api/style";
@@ -116,12 +117,13 @@ export class InlineDraft {
   // Work from the post-input caret so repeated letters keep the correct formatting.
   reconcile(field: HTMLElement, type: Typography) {
     const value = field.textContent ?? "";
+    const previous = visualLines(this.text);
     const caret = readSelection(field)?.end ?? value.length;
     let start = 0;
-    while (start < caret && this.text[start] === value[start]) start++;
+    while (start < caret && previous[start] === value[start]) start++;
     let suffix = 0;
     while (suffix < value.length - caret && suffix < this.text.length - start &&
-      value[value.length - 1 - suffix] === this.text[this.text.length - 1 - suffix]) suffix++;
+      value[value.length - 1 - suffix] === previous[previous.length - 1 - suffix]) suffix++;
     this.replace(start, this.text.length - suffix, value.slice(start, value.length - suffix));
     this.paint(field, type, caret);
   }

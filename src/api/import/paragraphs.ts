@@ -2,7 +2,7 @@ import { pageField } from "../page-number";
 import { child, num } from "./xml";
 
 // A DrawingML animation addresses paragraphs. The editor addresses rows,
-// including empty rows between consecutive manual breaks.
+// except for list continuations, which share their item’s visibility.
 export function paragraphRows(paragraph: Element) {
   const rows: { runs: Element[]; before?: Element }[] = [{ runs: [] }];
   for (const part of paragraph.children) {
@@ -30,13 +30,13 @@ export function textPositions(body: Element, list: boolean): TextPositions {
     if (level) replacements.push({ at, length: 0, size: level });
     for (const part of p.children) {
       if (part.localName === "br") {
-        row++;
+        if (!list) row++;
         at++;
       }
       const value = child(part, "t")?.textContent ?? "";
       if (part.getAttribute("type") === "slidenum") {
         replacements.push({ at, length: value.length, size: pageField.length });
-      } else row += value.split("\n").length - 1;
+      } else if (!list) row += value.split("\n").length - 1;
       at += value.length;
     }
     at++;

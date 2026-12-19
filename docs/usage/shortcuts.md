@@ -62,6 +62,7 @@
 | Mod+Shift+L · E · R with the same modifiers | Align left · center · right |
 | Mod+] · Mod+[ | Indent · Outdent a list item |
 | Enter | New line or list item |
+| Shift+Enter in a list | Continue the current item on a new line |
 | Escape | Finish editing and keep the text box selected if it contains text |
 
 ## Animate

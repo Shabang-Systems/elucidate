@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { listEdit, listRows, markerType } from "../src/api/list";
+import { listEdit, listRows, markerType, visualLines } from "../src/api/list";
 import { runPaint } from "../src/api/text-runs";
 import { defaultText, defaultType } from "../src/api/style";
 import { runFont, textLayout } from "../src/components/text-metrics";
@@ -61,4 +61,13 @@ test("markers follow the opening fill after indentation without adopting inline 
   expect(markers[1].type).toBe(type);
   expect(markers[1].strokeWidth).toBe(style.strokeWidth);
   expect(runPaint(style, rows[1].start).type.size).toBe(68);
+});
+
+test("a continuation shares its list marker and inline offsets across visual lines", () => {
+  const change = listEdit("Firstcontinued\nNext", 5, 5, "enter", true);
+  const text = "First" + change.insert + "continued\nNext";
+  expect(change.start).toBe(6);
+  expect(listRows(text, "number").map(({marker, start}) => [marker,start])).toEqual([["1.",0],["2.",16]]);
+  expect(visualLines(text)).toBe("First\ncontinued\nNext");
+  expect(visualLines(text).length).toBe(text.length);
 });

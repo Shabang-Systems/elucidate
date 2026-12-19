@@ -42,7 +42,7 @@ For a repeating background, turn on **Tile** below **Crop**. Set **Width** and *
 
 If a click seems empty after import, check the next keyframe in **Animate**. A hidden shape or a text box with no visible background can still start other effects on that click. Elucidate keeps the trigger and the delays of those effects.
 
-To check a nested list, advance one build at a time in **Practice**. A line break inside a paragraph keeps both lines on the same build. Character emphasis follows the original text even when list indentation adds tabs. A slide number changes color as one field.
+To check a nested list, advance one build at a time in **Practice**. A line break inside a paragraph keeps both lines on the same build. In a list, use Shift+Enter to add another line under the same marker. Character emphasis follows the original text even when list indentation adds tabs. A slide number changes color as one field.
 
 To change when an imported build starts, open **Animate** and click the line between its keyframes. Choose **On click** or **Automatic** and set **Delay**. When you export as PPTX, a build with its own trigger keeps its simultaneous effects and their relative start times.
 

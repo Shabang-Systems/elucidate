@@ -7,7 +7,7 @@ import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
 import { child, first, num, percentage } from "./xml";
-import { listRows } from "../list";
+import { listRows, softBreak } from "../list";
 import { measureMarkerWidth } from "../../components/text-metrics";
 import { paragraphStyle, readBullet } from "./list";
 import { equation } from "../media/math";
@@ -144,15 +144,16 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
     }
   }
   let text = "";
+  const lineBreak = type.bullet === "none" ? "\n" : softBreak;
   const marks: TextRun[] = [];
   for (const [i, paragraph] of paragraphs.entries()) {
     if (i) text += "\n";
     const row = i ? paragraphStyle(paragraph, chain) : initial;
     if (type.bullet !== "none") text += "\t".repeat(row.depth);
     for (const run of paragraph.children) {
-      if (run.localName === "br") text += "\n";
+      if (run.localName === "br") text += lineBreak;
       const start = text.length;
-      text += run.getAttribute("type") === "slidenum" ? pageField : child(run,"t")?.textContent ?? "";
+      text += run.getAttribute("type") === "slidenum" ? pageField : (child(run,"t")?.textContent ?? "").replace(/\n/g, lineBreak);
       if (text.length === start) continue;
       const props = child(run,"rPr");
       const inherited = [props, ...row.defaults, ...cellStyles];

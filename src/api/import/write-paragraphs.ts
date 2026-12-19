@@ -1,4 +1,4 @@
-import { listRows } from "../list";
+import { listRows, softBreak } from "../list";
 import { pageField } from "../page-number";
 import { writePageField } from "./page-field";
 import { paragraphRows } from "./paragraphs";
@@ -20,7 +20,8 @@ export function paragraphSources(before: string[], after: string[]) {
 }
 
 export function writeParagraphs(body: Element, text: string, format?: Lettering) {
-  const lines = text.split("\n");
+  const lines = text.split(/[\n\u2028]/);
+  const breaks = text.match(/[\n\u2028]/g) ?? [];
   const paragraphs = Array.from(body.children).filter(p => p.localName === "p");
   const field = paragraphs.length === 1 && child(paragraphs[0], "fld");
   if (field && field.getAttribute("type") === "slidenum" && !child(paragraphs[0], "r") &&
@@ -48,12 +49,14 @@ export function writeParagraphs(body: Element, text: string, format?: Lettering)
   const before = nodes.map(p => Array.from(p.children).map(run => child(run, "t")?.textContent ?? "").join(""));
   const list = format?.type.bullet && format.type.bullet !== "none"
     ? listRows(text, format.type.bullet, format.type.bulletAlign) : undefined;
-  const levels = lines.map(line => list ? Math.min(8, line.match(/^\t*/)?.[0].length ?? 0) : 0);
+  const levels = lines.map((line, i) => list && breaks[i - 1] !== softBreak ? Math.min(8, line.match(/^\t*/)?.[0].length ?? 0) : 0);
   const sources = paragraphSources(before, lines.map((line, i) => line.slice(levels[i])));
-  let offset = 0;
+  let offset = 0, item = -1;
   let previousSource: Element | undefined;
   let joined: Element | undefined;
   for (const [i, line] of lines.entries()) {
+    const continuation = breaks[i - 1] === softBreak;
+    if (!continuation) item++;
     const source = sources[i];
     const paragraph = nodes[source] ?? body.ownerDocument.createElementNS(paragraphs[0].namespaceURI, "a:p");
     if (source < 0) {
@@ -71,18 +74,19 @@ export function writeParagraphs(body: Element, text: string, format?: Lettering)
       }
     }
     const depth = levels[i];
-    if (format) {
+    if (format && !continuation) {
       const { type, previous } = format;
       const changed = (type.bullet ?? "none") !== (previous?.bullet ?? "none");
       if (changed || (list && (source < 0 || previous?.size !== type.size || previous.bulletGap !== type.bulletGap ||
           previous.bulletFont !== type.bulletFont || previous.bulletAlign !== type.bulletAlign ||
-          depth !== num(child(paragraph, "pPr"), "lvl")))) writeBullet(paragraph, depth, format, list?.[i]);
+          depth !== num(child(paragraph, "pPr"), "lvl")))) writeBullet(paragraph, depth, format, list?.[item]);
     }
     if (!writeLine(paragraph, line.slice(depth), offset + depth, format)) return false;
     const row = rows[source];
-    if (joined && row?.before && previousSource === row.owner) {
+    if (joined && (continuation || (!list && row?.before && previousSource === row.owner))) {
       const end = child(joined, "endParaRPr") ?? null;
-      joined.insertBefore(row.before, end);
+      joined.insertBefore(row?.before ?? body.ownerDocument.createElementNS(joined.namespaceURI, "a:br"), end);
+      if (paragraph.parentElement === body) paragraph.remove();
       for (const run of Array.from(paragraph.children)) {
         if (run.localName === "r") joined.insertBefore(run, end);
       }
