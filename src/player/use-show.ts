@@ -3,7 +3,7 @@ import type { Take } from "./frames/take";
 import { Recorded, clipKey, fps, motionFrames, nextFrame } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
-import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
+import { beginning, cueProgress, previewHistory, samePose, successors, type Cue } from "./sequence";
 
 export type Action = "next" | "previous" | "restart" | "blackout" | "exit" | "branch" | { jump: string };
 export type Monitor = { running: boolean; current: Cue; next?: Cue; options: Cue[]; black: boolean; canBack: boolean };
@@ -62,6 +62,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
   }, [projector, deck, current, next]);
   useLayoutEffect(() => () => { navigation.current++; }, [deck]);
   const send = useCallback(async (command: Action) => {
+    if (command === "previous" && history.length === 1) return;
     const ticket = ++navigation.current;
     waiting.current = false;
     if (typeof command === "object" && !deck.order.includes(command.jump)) return;
@@ -78,14 +79,13 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       waiting.current = false;
     }
     if (typeof command === "object") {
-      const owner = command.jump;
       hold(true);
       blank(false);
       choose(0);
       seek(1);
       visit(h => {
         const last = h[h.length - 1];
-        if (last.owner === owner && !last.index && !last.link) return h;
+        if (samePose(last, target!)) return h;
         return [...h.slice(-4095), target!];
       });
       return;
@@ -100,9 +100,8 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     if (command === "next" && running) return;
     if (command === "previous") {
       const prior = history[history.length - 2];
-      if (!prior) return;
       const choices = successors(deck, prior);
-      choose(Math.max(0, choices.findIndex(c => c.owner === current.owner && c.index === current.index)));
+      choose(Math.max(0, choices.findIndex(c => samePose(c, current))));
       visit(h => h.slice(0, -1));
       return;
     }

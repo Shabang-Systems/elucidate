@@ -13,6 +13,11 @@ export function cueProgress(cue: Cue, end: number, time: number) {
   return Math.max(0, 1 - (end - time) / (cue.duration * 1000));
 }
 
+// A link and a direct jump can arrive at the same settled pose.
+export function samePose(a: Cursor, b: Cursor) {
+  return a.owner === b.owner && a.index === b.index;
+}
+
 export function buildsLeft(deck: Scene, current: Cursor) {
   return Math.max(0, (deck.animation?.sequences[current.owner]?.length ?? 0) - current.index);
 }

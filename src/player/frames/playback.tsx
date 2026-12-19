@@ -67,7 +67,8 @@ export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, c
       host.style.transform = "translate(-50%,-50%) scale(" + scale + ")";
     };
     fit();
-    const resize = new ResizeObserver(fit);
+    const view = box.ownerDocument.defaultView!;
+    const resize = new view.ResizeObserver(fit);
     resize.observe(box);
     return () => resize.disconnect();
   }, [width, height]);

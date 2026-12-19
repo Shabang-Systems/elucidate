@@ -3,7 +3,7 @@ import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
 import { clipKey, filmCues, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
-import { beginning, buildsLeft, previewHistory, successors } from "../src/player/sequence";
+import { beginning, buildsLeft, previewHistory, samePose, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
 const deck = { order: ["a", "b", "c"], slides: { a: {}, b: {}, c: {} }, objects: {}, animation: {
@@ -11,6 +11,17 @@ const deck = { order: ["a", "b", "c"], slides: { a: {}, b: {}, c: {} }, objects:
   transitions: { frame: { changes: { x: { x: 12, timing: { ease: "linear", duration: 1.2 } } }, morphs: [] } },
   start: "b", ends: ["a"], slideLinks: { z: { from: "b", to: "c" }, y: { from: "b", to: "a" }, x: { from: "a", to: "b" } }
 } } as unknown as Scene;
+
+test("thumbnail navigation compares settled poses independently of the incoming transition", () => {
+  const start = beginning(deck);
+  const [build] = successors(deck, start);
+  const [linked, other] = successors(deck, build);
+  const jump = { ...start, owner: linked.owner };
+  expect(clipKey(linked)).not.toBe(clipKey(jump));
+  expect(samePose(linked, jump)).toBe(true);
+  expect(samePose(other, jump)).toBe(false);
+  expect(samePose(start, build)).toBe(false);
+});
 
 test("HTML records every jump target, build and branch without following cycles", () => {
   expect(Array.from(filmCues(deck), clipKey)).toEqual(["a/0", "b/0", "b/1", "link/y", "link/z", "c/0"]);

@@ -117,7 +117,7 @@ The dot beside the slide name is red during a delay or transition and green when
 
 If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. If the opening slide is outside the route, Practice opens at Start.
 
-Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
+Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it, including on the last build. Route selection becomes available once the transition finishes. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
 
 ### Presenter notes
 
@@ -127,7 +127,7 @@ Type in the **Presenter notes** box below the controls to save [notes for this s
 
 The HTML launch screen shows a scrollable grid of the slides in the show. Each thumbnail shows the first build. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
 
-The presenter starts with the slide list closed. Use the top-left button to open it. Clicking a thumbnail immediately shows that slide’s first pose to the audience. **Previous** returns to the cue you left.
+The presenter starts with the slide list closed. Use the top-left button to open it. Clicking a thumbnail immediately shows that slide’s first pose to the audience. **Previous** returns to the cue you left. Clicking the current slide’s thumbnail while already at its first pose adds no history entry. From a later build, the same click goes back to the first pose and **Previous** restores the build you left.
 
 The dot beside the timer is red during a transition, including its delay, and green when playback settles. Only the presenter sees it. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback.
 

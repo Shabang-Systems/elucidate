@@ -116,7 +116,7 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
               <button className={control} title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
               <span className="px-2 tabular-nums">{deck.order.indexOf(id)+1} / {deck.order.length}</span>
               <button className={control} title={s.next} disabled={!next && progress === 1} onClick={() => send("next")}><ArrowRight/></button>
-              {options.length > 1 && <button className={control} title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
+              {options.length > 1 && <button className={control} title={s.branch} disabled={monitor.running} onClick={() => send("branch")}><GitBranch/></button>}
               <button className={control} title={s.fullscreen} onClick={() => {
                 if (!isTauri() && document.fullscreenEnabled) void document.documentElement.requestFullscreen().catch(() => {});
                 setFull(true);

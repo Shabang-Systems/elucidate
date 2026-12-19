@@ -56,9 +56,9 @@ export const SlideThumbnails = memo(function SlideThumbnails({ Stage = RecordedS
     style={send ? undefined : {gridTemplateColumns: `repeat(${Math.min(3, deck.order.length)}, minmax(0, 1fr))`}}>
     {deck.order.map((id, index) => {
       const slide = deck.slides[id];
-      const preview = <span className="pointer-events-none block overflow-hidden rounded-sm bg-tray ring-1 ring-tray-edge group-aria-[current=page]:ring-2 group-aria-[current=page]:ring-tool-active"
+      const preview = <span className="pointer-events-none relative block overflow-hidden rounded-sm bg-tray ring-1 ring-tray-edge group-aria-[current=page]:ring-2 group-aria-[current=page]:ring-tool-active"
         style={{aspectRatio: slide.width / slide.height}} aria-hidden="true">
-        {visible.has(id) && <Stage deck={deck} cue={cues[index]}/>}
+        {visible.has(id) && <span className="absolute inset-0"><Stage deck={deck} cue={cues[index]}/></span>}
       </span>;
       if (!send) return <div key={id} data-slide={id} title={slide.name ?? undefined}>{preview}</div>;
       return <button key={id} data-slide={id} aria-current={current === id ? "page" : undefined}

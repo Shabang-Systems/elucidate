@@ -85,9 +85,9 @@ export function Presenter({ Stage = RecordedStage, send, deck, monitor, layout =
       <div className="flex items-center justify-between">
         <span className="text-sm tabular-nums">{deck.order.indexOf(current.owner)+1} / {deck.order.length}</span>
         <div className="flex gap-3">
-          {options.length > 1 && <button title={s.branch} onClick={() => send("branch")}><GitBranch/></button>}
+          {options.length > 1 && <button title={s.branch} disabled={monitor.running} onClick={() => send("branch")}><GitBranch/></button>}
           <button title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
-          <button title={s.next} disabled={!next} onClick={() => send("next")}><ArrowRight/></button>
+          <button title={s.next} disabled={!next && !monitor.running} onClick={() => send("next")}><ArrowRight/></button>
         </div>
       </div>
     </main>
