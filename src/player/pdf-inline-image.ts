@@ -1,5 +1,10 @@
-import { Inflate, PDFArray, type PDFObjectParser } from "../../vendor/export/pdf-lib.mjs";
+import { flateEnd, jpegEnd } from "./pdf-image-boundaries";
+import { PDFArray, type PDFObjectParser } from "../../vendor/export/pdf-lib.mjs";
 
+const compressed = new Map([
+  ["/Fl", flateEnd], ["/FlateDecode", flateEnd],
+  ["/DCT", jpegEnd], ["/DCTDecode", jpegEnd],
+]);
 const spaces = new Set([0, 9, 10, 12, 13, 32]);
 const components = new Map([
   ["/G", 1], ["/DeviceGray", 1], ["/RGB", 3], ["/DeviceRGB", 3],
@@ -34,19 +39,6 @@ export function skipInlineImage(parser: PDFObjectParser, data: Uint8Array) {
     if (!channels || ![1, 2, 4, 8, 16].includes(bits)
       || ![width, height].every(n => Number.isSafeInteger(n) && n > 0)) return false;
     end += Math.ceil(width * channels * bits / 8) * height;
-  } else if (filter === "/Fl" || filter === "/FlateDecode") {
-    // Consume one zlib stream through its checksum without retaining its pixels.
-    // Never force a finish, which would also accept truncated input.
-    const decoder = new Inflate({ windowBits: 15 });
-    decoder.onData = () => {
-      if (decoder.strm.total_out > 128 * 1024 * 1024) throw new RangeError();
-    };
-    try {
-      if (!decoder.push(data.subarray(end)) || !decoder.ended) return false;
-    } catch {
-      return false;
-    }
-    end += decoder.strm.next_in;
   } else if (filter === "/AHx" || filter === "/ASCIIHexDecode") {
     end = data.indexOf(62, end) + 1;
     if (!end) return false;
@@ -58,7 +50,11 @@ export function skipInlineImage(parser: PDFObjectParser, data: Uint8Array) {
     while (end < data.length && data[end] !== 128)
       end += data[end] < 128 ? data[end] + 2 : 2;
     end++;
-  } else return false;
+  } else {
+    const boundary = compressed.get(filter)?.(data, end);
+    if (boundary === undefined) return false;
+    end = boundary;
+  }
 
   if (!spaces.has(data[end])) return false;
   while (spaces.has(data[end])) end++;

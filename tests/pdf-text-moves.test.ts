@@ -119,3 +119,44 @@ test("truncated or corrupt Flate pixels cannot establish an inline image boundar
     expect(skipInlineImage(PDFObjectParser.forBytes(data, doc.context), data)).toBe(false);
   }
 });
+
+test("inline JPEG edits ignore thumbnail endings, scan escapes and restart markers", async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([200, 100]);
+  const thumbnail = Buffer.from("\xff\xd8\xff\xd9 EI BT (fake) Tj ET ", "latin1");
+  // Exercise the marker grammar independently of the JPEG pixel decoder.
+  const scan = Buffer.from([0xff, 0xda, 0, 8, 1, 1, 0, 0, 0, 0, 21, 0xff, 0, 0xd9, 0xff, 0xd2, 37]);
+  const jpeg = Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, thumbnail.length + 2]), thumbnail,
+    scan, Buffer.from([0xff, 0xff, 0xc4, 0, 4, 0xff, 0xd9]), scan, Buffer.from([0xff, 0xd9]),
+  ]);
+  for (const filter of ["/DCT", "[/DCTDecode]"]) {
+    const stream = Buffer.concat([
+      Buffer.from("q BI /W 8 /H 8 /CS /G /BPC 8 /F " + filter + " ID "), jpeg,
+      Buffer.from(" EI Q BT (caption) Tj ET"),
+    ]);
+    page.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(stream)));
+    const move = "1 0 0 1 25 0 cm";
+    const patch = editPageStream(doc, 0, { moves: [shift], images: [move], forms: [] });
+    const result = Buffer.from(patch!.bytes);
+    expect(result.includes(jpeg)).toBe(true);
+    expect(result.indexOf(move)).toBeGreaterThanOrEqual(0);
+    expect(result.indexOf(move)).toBeLessThan(result.indexOf(jpeg));
+    expect(result.toString()).toContain("3.5000000000 Ts\n (caption) Tj");
+  }
+});
+
+test("missing JPEG scans and malformed segment lengths cannot delimit inline pixels", async () => {
+  const doc = await PDFDocument.create();
+  for (const markers of [
+    [0xff, 0xd9],
+    [0xff, 0xe1, 0, 1, 0xff, 0xd9],
+    [0xff, 0xe1, 0xff, 0xff, 0xff, 0xd9],
+    [0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0, 25, 0xff, 0, 0xd9],
+  ]) {
+    const data = Buffer.concat([
+      Buffer.from("/F /DCT ID "), Buffer.from([0xff, 0xd8, ...markers]), Buffer.from(" EI Q"),
+    ]);
+    expect(skipInlineImage(PDFObjectParser.forBytes(data, doc.context), data)).toBe(false);
+  }
+});
