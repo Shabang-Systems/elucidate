@@ -1,3 +1,4 @@
+import type { PathKit } from "../../../vendor/pathkit/pathkit.mjs";
 import { pdfPaint } from "./pdf-graphics";
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPolygon } from "./pdf-clip";
@@ -57,20 +58,26 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
   }
 }
 
-export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
+export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number, kit?: PathKit) {
   // A fully painted one-pixel stencil fills the transformed image square.
   if (op === OPS.paintSolidColorImageMask) {
     appendPath(paths, state.transform, [OPS.rectangle], [0, 0, 1, 1]);
     op = OPS.fill;
   }
-  const dashed = state.dash?.[0].some(length => length > 0);
-  if (op !== OPS.fill && op !== OPS.eoFill && (dashed || state.clips?.length)) {
+  if (op !== OPS.fill && op !== OPS.eoFill) {
     const t = state.transform;
-    const scale = Math.sqrt(Math.abs(t.a * t.d - t.b * t.c));
+    const determinant = t.a * t.d - t.b * t.c;
+    const scale = Math.sqrt(Math.abs(determinant));
+    // A constant-width stroke survives only perpendicular, equal-length
+    // axes. Reflections reverse the expected direction of the second axis.
+    const sign = Math.sign(determinant);
+    const stretch = Math.hypot(t.a - sign * t.d, t.b + sign * t.c);
+    const outline = state.dash?.[0].some(length => length > 0) ||
+      (state.width > 0 && (stretch > scale * 1e-6 || state.width * scale > 100));
     const radius = (state.width || 1 / scale) * Math.hypot(t.a, t.b, t.c, t.d) / 2;
     const reach = state.join === 0 && paths.some(p => p.nodes.length > 2)
       ? state.miter : state.cap === 2 ? Math.SQRT2 : 1;
-    const contained = !dashed && state.clips?.every(clip => "points" in clip &&
+    const contained = !outline && (state.clips ?? []).every(clip => "points" in clip &&
       paths.every(p => clipPolygon(p.nodes, clip, radius * reach) === p.nodes));
     if (!contained) {
       if (op !== OPS.stroke && op !== OPS.closeStroke) {
@@ -82,7 +89,7 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
         pathData(part.nodes, part.closed || (close && i === paths.length - 1))).join("");
       if (!data) return;
       const { strokeOutline } = await import("./pdf-stroke");
-      const nodes = await strokeOutline(data, state);
+      const nodes = await strokeOutline(data, state, kit);
       if (nodes.length) await paintContours(items, [{ nodes, closed: true }],
         { ...state, clips: undefined, fill: state.stroke, alpha: state.strokeAlpha }, OPS.fill);
       return;

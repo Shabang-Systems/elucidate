@@ -69,3 +69,26 @@ test("only open strokes receive editable endpoint caps in a mixed PDF path", asy
   expect(items.map(item => item.style?.startCap)).toEqual(["square", undefined, undefined]);
   expect(items.map(item => item.style?.endCap)).toEqual(["square", undefined, undefined]);
 });
+
+test("unequal PDF axes expand solid strokes before transforming the ink", async () => {
+  const transform = { ...state.transform, a: 2, inverse: () => ({ ...state.transform, a: .5 }) } as DOMMatrix;
+  for (const clips of [undefined, [mask]]) {
+    const items: Parameters<typeof paintPath>[0] = [];
+    const paint = { ...state, width: 2, stroke: "#123456", strokeAlpha: .7, transform, clips };
+    for (const nodes of [[{x:10,y:6},{x:10,y:14}], [{x:6,y:10},{x:14,y:10}]])
+      await paintPath(items, [{ nodes, closed:false }], paint, OPS.stroke, kit);
+    expect(items.map(({width,height}) => [width,height])).toEqual([[4,8],[8,2]]);
+    for (const item of items) expect(item).toMatchObject({
+      content:{kind:"path",closed:true}, opacity:.7, style:{fill:"#123456",strokeWidth:0},
+    });
+  }
+});
+
+test("a rotation or reflection keeps a uniform solid stroke editable by its endpoints", async () => {
+  for (const c of [-2,2]) {
+    const items: Parameters<typeof paintPath>[0] = [];
+    const transform = { ...state.transform, a:0, b:2, c, d:0 } as DOMMatrix;
+    await paintPath(items, [{nodes:box.slice(0,2),closed:false}], {...state,clips:undefined,transform}, OPS.stroke);
+    expect(items[0]).toMatchObject({content:{kind:"path",closed:false},style:{strokeWidth:8}});
+  }
+});

@@ -229,6 +229,26 @@ test("a copied PDF page keeps mixed additions in drawing order and retains edita
   }
 });
 
+test("an edited PDF curve cannot reuse a page with a different incoming tangent", () => {
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
+  try {
+    const middle = { x:.5, y:.5, handle:{x:.2,y:.1} };
+    const nodes = [{x:0,y:0}, middle, {x:1,y:1}];
+    const path = { x:0,y:0,width:100,height:100,style:defaultPath,
+      content:{ kind:"path" as const, closed:false,tool:"pen" as const,nodes } };
+    const layout = {width:100,height:100,items:[path]};
+    for (const incoming of [{x:0,y:0},{x:-.2,y:-.1}]) {
+      const item: Item = {...path, kind:"object",id:"curve",pdfIndex:0,
+        content:{...path.content,nodes:[nodes[0],{...middle,incoming},nodes[2]]}};
+      expect(!!pageTransform(layout,[item])).toBe(incoming.x !== 0);
+    }
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});
+
 test("the original PDF page can be reused only while both stroke caps still match", () => {
   const original = globalThis.DOMMatrix;
   globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;

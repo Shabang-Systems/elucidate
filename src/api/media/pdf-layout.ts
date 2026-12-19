@@ -1,4 +1,5 @@
 import type { Item } from "../../components/scene";
+import { incoming } from "../path";
 import { sameGradient } from "../gradient";
 import type { Artwork } from "./pdf";
 
@@ -93,8 +94,12 @@ export function pageTransform(layout: Layout, members: Item[]) {
       for (const [j, n] of item.content.nodes.entries()) {
         const p = path.nodes[j];
         if (!near(n.x, p.x) || !near(n.y, p.y) || !!n.straight !== !!p.straight || !!n.move !== !!p.move) return;
-        for (const k of ["incoming", "handle"] as const)
-          if (!near(n[k]?.x ?? 0, p[k]?.x ?? 0) || !near(n[k]?.y ?? 0, p[k]?.y ?? 0)) return;
+        if (!near(n.handle?.x ?? 0, p.handle?.x ?? 0) || !near(n.handle?.y ?? 0, p.handle?.y ?? 0)) return;
+        // A missing tangent mirrors the outgoing one. An explicit zero breaks that link.
+        if (n.incoming !== p.incoming) {
+          const a = incoming(n), b = incoming(p);
+          if (!near(a?.x ?? 0, b?.x ?? 0) || !near(a?.y ?? 0, b?.y ?? 0)) return;
+        }
       }
     }
   }

@@ -20,7 +20,9 @@ A list with selectable body text can use a separate marker font. If the marker u
 
 PDF export draws the shaft and decorative tips of an arrow separately. When you import it again, enter the page group to select a tip or edit the curve. A custom tip size can shorten the shaft. Its endpoint then lies inside the tip and the shaft remains an editable curve. When a PDF shape uses different opacities for its fill and stroke, each color carries its own alpha.
 
-Open solid lines keep their flat, round or square ends. Changing either end updates the preview and the exported PDF, even when the rest of the page stays unchanged. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.
+Open solid lines with uniform width keep their flat, round or square ends. Changing either end updates the preview and the exported PDF, even when the rest of the page stays unchanged. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.
+
+A PDF can stretch or shear a stroke so its thickness depends on direction. Elucidate imports these strokes and strokes wider than 100 slide units as editable outlines. Select the outline to change its fill or adjust its Bézier points. If the original shape also had a fill, you can edit that separately.
 
 A transparency group's opacity, blend mode and soft mask apply once to the combined artwork. Overlapping objects share the same mask. When you move the group, its mask follows. If you move individual objects, the mask follows the placement shared by the most members. A tie favors the first placement to reach that count. The source PDF supplies the group boundaries. If you move an unrelated object between group members in the stacking order, the objects on either side blend separately.
 
