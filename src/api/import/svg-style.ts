@@ -1,5 +1,6 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
 export const defaults = {
+  family: "Times New Roman", fontSize: 16, bold: false, italic: false, anchor: "start", spacing: 0,
   color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
 };
@@ -18,9 +19,31 @@ export function opacity(value: string) {
 // Never insert a stylesheet from an imported picture into the document.
 export function applyPaint(paint: typeof defaults, key: string, value: string) {
   value = value.trim();
+  if (key === "font-family") {
+    const family = value.split(",")[0].trim().replace(/^(['"])(.+)\1$/, "$2");
+    if (!family || /["'\\]/.test(family)) return false;
+    paint.family = family === "sans-serif" ? "Arial" : family === "serif" ? "Times New Roman"
+      : family === "monospace" ? "Courier New" : family;
+    return true;
+  }
   if (key !== "fill" || !/^url\(/i.test(value)) value = value.toLowerCase();
   if (!value) return false;
   switch (key) {
+    case "font-size":
+      paint.fontSize = lengthValue(value);
+      return Number.isFinite(paint.fontSize) && paint.fontSize > 0;
+    case "font-weight":
+      paint.bold = value === "bold" || value === "700";
+      return paint.bold || value === "normal" || value === "400";
+    case "font-style":
+      paint.italic = value === "italic";
+      return paint.italic || value === "normal";
+    case "letter-spacing":
+      paint.spacing = value === "normal" ? 0 : lengthValue(value);
+      return Number.isFinite(paint.spacing);
+    case "text-anchor":
+      paint.anchor = value;
+      return ["start", "middle", "end"].includes(value);
     case "color": if (value !== "currentcolor" && value !== "inherit") paint.color = value; break;
     case "fill": paint.fill = value; break;
     case "stroke": paint.stroke = value; break;

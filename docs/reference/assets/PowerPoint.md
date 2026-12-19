@@ -36,7 +36,9 @@ Inline paint declarations take precedence over presentation attributes. Fill and
 
 Linear and concentric radial SVG fills become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or given as explicit numbers in SVG user space. Repeating gradients, offset focal points, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
 
-For SVGs with text, clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+A single line of plain SVG text can become an editable text box alongside the paths. The box follows the baseline and rotation of the label. Start, middle and end anchors become left, center and right alignment. The importer reads the first font family, size in pixels or user units, regular or bold weight, italic, letter spacing and solid fill. Font substitution can change the width.
+
+Mirrored or stretched lettering, text with a stroke, nested spans and labels extending outside the picture use the picture fallback. For SVGs with clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

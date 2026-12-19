@@ -1,3 +1,4 @@
+import { svgText } from "./svg-text";
 import { applyPaint, defaults, lengthValue } from "./svg-style";
 import { applySvgOpacity, paintPath } from "./svg-paint";
 import type { Artwork } from "../media/pdf";
@@ -30,7 +31,7 @@ function roundedBox(x: number, y: number, w: number, h: number, rx: number, ry: 
   ].filter(Boolean).join(" ");
 }
 
-// Read only geometry. Never attach package markup to the editor DOM.
+// Read only supported geometry and label attributes. Never attach package markup to the editor DOM.
 // Unsupported paint or clipping sends the entire picture to the image decoder.
 export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layers: Artwork[],
   inherited = defaults, instances = { active: new Set<Element>(), remaining: 16384, characters: 4 * 1024 * 1024 }): Promise<boolean> {
@@ -38,7 +39,7 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   if (instances.active.size && --instances.remaining < 0) return false;
   if (node.localName === "defs") return !node.getElementsByTagNameNS("*", "style").length;
   if (["title", "desc", "metadata", "linearGradient", "radialGradient"].includes(node.localName)) return true;
-  if (!["svg", "g", "use", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
+  if (!["svg", "g", "use", "text", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
   const start = layers.length;
   const paint = { ...inherited, opacity: 1 };
   for (const attr of node.attributes) {
@@ -46,6 +47,7 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
       "id","style","d","transform","focusable","role"].includes(attr.name)) continue;
     if (node.localName === "use" && ["href","xlink:href","x","y"].includes(attr.name)) continue;
+    if (node.localName === "text" && ["x","y","dx","dy"].includes(attr.name)) continue;
     if (node.localName === "rect" && ["x","y","rx","ry"].includes(attr.name)) continue;
     if (["circle","ellipse"].includes(node.localName) && ["cx","cy","r","rx","ry"].includes(attr.name)) continue;
     if (["polygon","polyline"].includes(node.localName) && attr.name === "points") continue;
@@ -83,6 +85,16 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     return applySvgOpacity(layers, start, paint.opacity);
   }
   if (node.children.length) return false;
+  if (node.localName === "text") {
+    const text = node.textContent?.replace(/[ \t\r\n]+/g, " ").trim();
+    if (!text) return true;
+    if ((instances.characters -= text.length) < 0) return false;
+    const point = { x: svgLength(node, "x") + svgLength(node, "dx"), y: svgLength(node, "y") + svgLength(node, "dy") };
+    const label = svgText(text, point, matrix, box, paint);
+    if (!label) return false;
+    layers.push(label);
+    return applySvgOpacity(layers, start, paint.opacity);
+  }
   if (node.localName === "line") paint.fill = "none";
   const ref = /^url\(\s*(['"]?)#([^'"\s)]+)\1\s*\)$/i.exec(paint.fill);
   const definition = ref ? node.ownerDocument.getElementById(ref[2]) : null;

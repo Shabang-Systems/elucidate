@@ -143,7 +143,6 @@ export class Drawing {
         const origin = child(textTransform,"off"), size = child(textTransform,"ext");
         const caption = origin && size ? drawingBox(matrix, num(origin,"x"), num(origin,"y"),
           num(size,"cx"), num(size,"cy"), num(textTransform,"rot")/60000) : shape;
-        const {center} = caption;
         const fill = first(node,"blipFill");
         // The group's first axis is already represented by angle. A negative
         // determinant reverses its second axis and the child's local turn.
@@ -151,9 +150,12 @@ export class Drawing {
         const properties = child(node, "spPr");
         const line = child(properties, "ln");
         const geometry = child(properties, "prstGeom");
-        const vectors = fill && (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
+        let vectors = fill && (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
           (!geometry || geometry.getAttribute("prst") === "rect")
           ? await this.pictures.vectors?.(fill, box, this.links) : undefined;
+        // Mirrored lettering needs the original picture. Ordinary turns rotate
+        // each label around the picture center as well as its own baseline.
+        if (vectors && mirror.some(Boolean) && vectors.some(v => v.content.kind === "text")) vectors = undefined;
         const image = fill && !vectors ? await pictureLayer(fill, box, this.links, this.pictures, mirror, scale) : undefined;
         const frame = image && (image.width !== box.width || image.height !== box.height) ? {
           x: (image.x + image.width / 2 - shape.center.x) / image.width,
@@ -188,15 +190,6 @@ export class Drawing {
             }
           }
         }
-        const labelOffset = text && {
-          x: text.x + text.width / 2 - center.x,
-          y: text.y + text.height / 2 - center.y,
-        };
-        if (text && labelOffset && caption.angle) {
-          const offset = rotatedOffset(labelOffset, caption.angle);
-          text.x = center.x + offset.x - text.width / 2;
-          text.y = center.y + offset.y - text.height / 2;
-        }
         layers = [];
         const membership = shapes.length + Number(!!text) > 1 ? [...groups,crypto.randomUUID()] : groups;
         for (const [index, art] of [...shapes,text].entries()) {
@@ -207,6 +200,17 @@ export class Drawing {
             const body = child(node, "txBody");
             if (body && first(body, "br")) this.paragraphOffsets.set(key, paragraphOffsets(body));
           }
+          const vectorLabel = vectors && art !== text && art.content.kind === "text";
+          const { center, angle: turn } = art === text ? caption : shape;
+          const labelOffset = (art === text || vectorLabel) && {
+            x: art.x + art.width / 2 - center.x,
+            y: art.y + art.height / 2 - center.y,
+          };
+          if (labelOffset && turn) {
+            const offset = rotatedOffset(labelOffset, turn);
+            art.x = center.x + offset.x - art.width / 2;
+            art.y = center.y + offset.y - art.height / 2;
+          }
           if (off && ext) this.spaces.set(key, {
             ...(art.content.kind === "image" && frame && { pictureFrame: frame }),
             ...(art === text && labelOffset && (labelOffset.x || labelOffset.y) ? {labelOffset} : {}),
@@ -214,7 +218,7 @@ export class Drawing {
           });
           const content = vectors && art !== text ? reflectedContent(art.content, mirror) : reflected && (art.content.kind === "path" || art.content.kind === "circle")
             ? reflectedContent(art.content, [false, true]) : art.content;
-          layers.push({...art,content,id:key,groups:membership,rotation:art === text ? caption.angle : angle});
+          layers.push({...art,content,id:key,groups:membership,rotation:turn + (vectorLabel ? art.rotation ?? 0 : 0)});
           const name = meta.getAttribute("name") ?? "";
           const identity = name.startsWith("!!") ? name : node.getAttribute("modelId") ?? first(meta,"creationId")?.getAttribute("id") ?? name;
           // Explicit Morph names span shape types. A separate label on

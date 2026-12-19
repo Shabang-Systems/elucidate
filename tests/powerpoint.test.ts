@@ -1,3 +1,4 @@
+import { svgText } from "../src/api/import/svg-text";
 import { steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
@@ -3590,4 +3591,28 @@ test("iterated text formatting preserves mixed runs and uses the entire link clo
     expect(steppedRuns(old,next,steps,.3)).toEqual(next);
   }
   expect(textOffsets("!á🌳B", "character",1,6)).toEqual([1,3,5,6]);
+});
+
+test("SVG labels keep their baseline, anchor and local rotation as editable text", () => {
+  const paint = {...svgDefaults};
+  expect(applyPaint(paint, "font-family", "'Example Face', serif")).toBe(true);
+  expect(paint.family).toBe("Example Face");
+  expect(applyPaint(paint, "font-weight", "700")).toBe(true);
+  expect(applyPaint(paint, "font-style", "italic")).toBe(true);
+  expect(applyPaint(paint, "text-anchor", "middle")).toBe(true);
+  expect(applyPaint(paint, "font-size", "12px")).toBe(true);
+  expect(applyPaint(paint, "letter-spacing", "1")).toBe(true);
+  const box = {x:20,y:50,width:200,height:200};
+  const matrix = {a:.01,b:0,c:0,d:.01,transformPoint:() => ({x:.5,y:.5})} as unknown as DOMMatrix;
+  const measure = () => ({width:60,height:30,baseline:22});
+  const origin = {x:50,y:50};
+  expect(svgText("Test",origin,matrix,box,paint,measure)).toMatchObject({
+    x:89,y:128,width:62,height:30,rotation:0,content:{kind:"text",text:"Test"},
+    style:{typography:{size:24,align:"center",face:"boldItalic",letterSpacing:2}},
+  });
+  Object.assign(matrix,{a:0,b:.01,c:-.01,d:0});
+  expect(svgText("Test",origin,matrix,box,paint,measure)).toMatchObject({x:96,y:135,rotation:90});
+  Object.assign(matrix,{c:.01});
+  expect(svgText("Test",origin,matrix,box,paint,measure)).toBeUndefined();
+  expect(applyPaint(paint, "font-size", "2em")).toBe(false);
 });
