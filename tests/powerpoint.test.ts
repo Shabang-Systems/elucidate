@@ -2723,3 +2723,35 @@ test("a chart category build targets one line segment and its marker, leaving ad
   const effects = builds(data,{sheet:{...page("s",[]).sheet,items:layers},drawing},root);
   expect(effects[data.sequences.s[0].id]).toEqual([{node:"9",targets:[line.id,layers[5].id]}]);
 });
+
+function numericChart(kind:string, ...options:Element[]) {
+  const axes = ["Y","X"].map(val=>node("valAx",{},node("axId",{val}),node("delete"),
+    node("scaling",{},node("min",{val:"0"}),node("max",{val:val==="X"?"10":"20"}))));
+  const row = node("ser",{},node("xVal",{},node("numLit",{},chartPoint(2,"3"),chartPoint(0,"8"),chartPoint(1,"1"))),
+    node("yVal",{},node("numLit",{},chartPoint(0,"2"),chartPoint(1,"5"),chartPoint(2,"8"),chartPoint(3,"4"))),
+    ...(kind==="bubbleChart" ? [node("bubble3D"),node("bubbleSize",{},node("numLit",{},
+      chartPoint(0,"4"),chartPoint(1,"1"),chartPoint(2,"-2")))] : []));
+  const plot = node(kind,{},...options,row,node("axId",{val:"X"}),node("axId",{val:"Y"}));
+  const area = node("plotArea",{},node("layout",{},node("manualLayout")),plot,...axes);
+  const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+  return chart.layers(node("chartSpace",{},node("chart",{},area)),2e6,1e6);
+}
+
+test("scatter joins paired coordinates by index in series order and respects both axis IDs", () => {
+  const lines = numericChart("scatterChart",node("scatterStyle",{val:"line"}));
+  expect(lines).toHaveLength(1);
+  const line = lines[0];
+  expect(line.content.kind==="path" && worldKnots(line.content,line).map(p=>[p.x,p.y]))
+    .toEqual([[320,180],[40,150],[120,120]]);
+  const markers = numericChart("scatterChart",node("scatterStyle",{val:"marker"}));
+  expect(markers).toHaveLength(3);
+  expect(markers.every(l=>l.content.kind==="path" && l.content.closed)).toBe(true);
+});
+
+test("shaded bubbles size by area or diameter and opt into negative sizes", () => {
+  const area = numericChart("bubbleChart");
+  expect(area.map(l=>l.width)).toEqual([50,25]);
+  expect(area[0]).toMatchObject({content:{kind:"circle"},style:{gradient:{kind:"radial"}}});
+  const width = numericChart("bubbleChart",node("sizeRepresents",{val:"w"}),node("showNegBubbles"));
+  expect(width.map(l=>l.width)).toEqual([50,12.5,25]);
+});

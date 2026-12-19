@@ -1,6 +1,8 @@
+import { shade } from "./shapes";
 import { ChartTrace, chartMarker } from "./chart-trace";
 import { ChartFrame } from "./chart-frame";
 import type { ChartAxis } from "./chart-axis";
+import { XYLayout } from "./xy-layout";
 import { CategoryLayout } from "./category-layout";
 import { radial } from "../arc";
 import type { Box } from "../scene";
@@ -57,7 +59,7 @@ export class Chart {
     if (!labels || chartOption(pt.label,"delete")) return "";
     const value = (key:string) => chartOption(pt.label,key,chartOption(labels,key));
     const lines = [value("showSerName") && row.name,value("showCatName") && pt.category,
-      value("showVal") && String(pt.value), value("showPercent") && Math.round(percent)+"%"].filter(Boolean);
+      value("showVal") && String(pt.value), value("showBubbleSize") && String(pt.bubble), value("showPercent") && Math.round(percent)+"%"].filter(Boolean);
     return lines.join(child(labels,"separator")?.textContent ?? ", ");
   }
 
@@ -107,9 +109,40 @@ export class Chart {
     }
   }
 
+  private cartesian(plot:Element, layout:CategoryLayout | XYLayout, blanks:string, split:boolean, vary:boolean) {
+    const numeric = layout instanceof XYLayout;
+    this.axis(numeric ? layout.x : layout.value,layout.box);
+    this.axis(numeric ? layout.y : layout.category,layout.box);
+    const marks = numeric ? layout.bubbles : layout.bars;
+    for (const mark of marks) {
+      const {row,pt,box} = mark;
+      const member = {series:row.index,category:pt.idx};
+      const style = this.paint(row,pt,vary);
+      if (numeric && !style.gradient && chartOption(pt.style,"bubble3D",chartOption(row.series,"bubble3D"))) {
+        const color = style.fill;
+        style.fill = shade(color,"lighten");
+        style.gradient = {kind:"radial",ellipse:[.34,.29,.72,.72],color:shade(color,"darken"),
+          stops:[{offset:.5,color}]};
+      }
+      this.add({...box,content:numeric ? {kind:"circle"} : {kind:"rectangle"},style},member);
+      const label = this.label(row,pt,mark.percent);
+      if (label) this.text(label,box.x+box.width/2,box.y+box.height/2,Math.max(box.width,this.em*3),pt.label ?? row.labels,member);
+    }
+    for (const [row,samples] of layout.traces) {
+      const trace = new ChartTrace(plot,row,samples,this.palette,this.scale,blanks,split);
+      for (const {art,category} of trace.paths) this.add(art,{series:row.index,category,role:"trace"});
+      for (const {art,category} of trace.markers) this.add(art,{series:row.index,category,role:"marker"});
+      for (const {pt,x,y,percent} of samples) {
+        const label = this.label(row,pt,percent);
+        if (label) this.text(label,x,y-this.em,this.em*5,pt.label ?? row.labels,{series:row.index,category:pt.idx});
+      }
+    }
+  }
+
   layers(root:Element, width:number, height:number, split = false) {
     const chart = child(root,"chart"), area = child(chart,"plotArea");
-    const cartesian = child(area,"barChart") ?? child(area,"lineChart") ?? child(area,"areaChart");
+    const numeric = child(area,"scatterChart") ?? child(area,"bubbleChart");
+    const cartesian = numeric ?? child(area,"barChart") ?? child(area,"lineChart") ?? child(area,"areaChart");
     const plot = cartesian ?? child(area,"doughnutChart") ?? child(area,"pieChart");
     if (!chart || !area || !plot || width <= 0 || height <= 0) return [];
     const defaults = first(child(root,"txPr"),"defRPr");
@@ -127,25 +160,10 @@ export class Chart {
     const center = {x:x+pw/2,y:y+ph/2};
     const radius = Math.min(pw,ph)/2;
     if (!(radius > 0) || !series.length) return this.items;
-    if (cartesian) {
-      const layout = new CategoryLayout(plot,series,area,frame.box,this.em);
-      this.axis(layout.value,layout.box);
-      this.axis(layout.category,layout.box);
-      for (const [row,samples] of layout.traces) {
-        const trace = new ChartTrace(plot,row,samples,this.palette,this.scale,blanks,split);
-        for (const {art,category} of trace.paths) this.add(art,{series:row.index,category,role:"trace"});
-        for (const {art,category} of trace.markers) this.add(art,{series:row.index,category,role:"marker"});
-        for (const {pt,x,y,percent} of samples) {
-          const label = this.label(row,pt,percent);
-          if (label) this.text(label,x,y-this.em,this.em*5,pt.label ?? row.labels,{series:row.index,category:pt.idx});
-        }
-      }
-      for (const {row,pt,box,percent} of layout.bars) {
-        const member = {series:row.index,category:pt.idx};
-        this.add({...box,content:{kind:"rectangle"},style:this.paint(row,pt,vary)},member);
-        const label = this.label(row,pt,percent);
-        if (label) this.text(label,box.x+box.width/2,box.y+box.height/2,Math.max(box.width,this.em*3),pt.label ?? row.labels,member);
-      }
+    if (numeric) {
+      this.cartesian(plot,new XYLayout(plot,series,area,frame.box,this.em),blanks,split,vary);
+    } else if (cartesian) {
+      this.cartesian(plot,new CategoryLayout(plot,series,area,frame.box,this.em),blanks,split,vary);
     } else if (plot.localName === "pieChart") this.ring(plot, series[0], center, 0, radius);
     else {
       const hole = Math.max(0,Math.min(.9,num(child(plot,"holeSize"),"val",50)/100));
@@ -156,16 +174,17 @@ export class Chart {
       }
     }
     for (const {row,pt,name,left,cy,slot} of frame.keys) {
-      if (plot.localName === "lineChart") {
+      if (plot.localName === "lineChart" || plot.localName === "scatterChart") {
         const line = child(child(row.series,"spPr"),"ln");
         const fill = this.palette.paint(line,this.palette.scheme("accent"+(1+row.index%6),"#3E7CB1"));
         const height = Math.max(1,num(line,"w",28575)*this.scale);
-        if (fill !== transparent) this.add({x:left,y:cy-height/2,width:this.em,height,
+        const scatter = child(plot,"scatterStyle")?.getAttribute("val");
+        if (scatter !== "marker" && scatter !== "none" && fill !== transparent) this.add({x:left,y:cy-height/2,width:this.em,height,
           content:{kind:"rectangle"},style:{...defaultCircle,fill}});
         const marker = chartMarker(plot,row,undefined,left+this.em/2,cy,this.palette,this.scale);
         if (marker) this.add(marker);
       } else this.add({x:left+this.em*.25,y:cy-this.em*.3,width:this.em*.6,height:this.em*.6,
-        content:{kind:"rectangle"},style:this.paint(row,pt,vary)});
+        content:plot.localName === "bubbleChart" ? {kind:"circle"} : {kind:"rectangle"},style:this.paint(row,pt,vary)});
       if (name) this.text(name,left+(slot+this.em)/2,cy,Math.max(1,slot-this.em),frame.legend);
     }
     return this.items;

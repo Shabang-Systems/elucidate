@@ -24,7 +24,7 @@ function fitCurveAxis(box: Box, nodes: Knot[], axis: "x" | "y") {
 }
 
 // DrawingML's four face shades mix each channel with black or white.
-function shade(color: string, mode: string) {
+export function shade(color: string, mode: string) {
   const amount = mode.endsWith("Less") ? .2 : .4;
   const target = mode.startsWith("lighten") ? 255 : 0;
   return color.slice(0,7).replace(/[0-9a-f]{2}/gi, byte =>

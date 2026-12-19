@@ -38,6 +38,10 @@ export class ChartAxis {
     }
   }
 
+  contains(value:number) {
+    return value>=this.start && value<=this.end;
+  }
+
   at(value:number) {
     const t = Math.max(0,Math.min(1,(value-this.start)/(this.end-this.start || 1)));
     return this.origin+this.length*(this.direction < 0 ? 1-t : t);

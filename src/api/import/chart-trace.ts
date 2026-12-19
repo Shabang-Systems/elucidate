@@ -19,12 +19,13 @@ export class ChartTrace {
   readonly markers: {art:Artwork; category:number}[] = [];
 
   constructor(plot:Element, row:Series, samples:Sample[], palette:Palette, scale:number, blanks:string, split:boolean) {
+    const scatter = child(plot,"scatterStyle")?.getAttribute("val");
     const area = plot.localName === "areaChart";
     const accent = palette.scheme("accent"+(1+row.index%6),"#3E7CB1");
     const props = child(row.series,"spPr");
     const surface = area ? palette.surface(props,accent) : {fill:transparent};
     const style = {...defaultCircle,...surface,...stroke(props,palette,area ? transparent : accent,28575,scale)};
-    const smooth = !area && chartOption(row.series,"smooth",chartOption(plot,"smooth"));
+    const smooth = !area && chartOption(row.series,"smooth",chartOption(plot,"smooth",scatter?.startsWith("smooth")));
     const runs: Sample[][] = [];
     for (const sample of samples) {
       const run = runs[runs.length-1];
@@ -32,7 +33,7 @@ export class ChartTrace {
       else run.push(sample);
     }
     for (const run of runs) {
-      if (run.length < 2 || (!area && !style.strokeWidth)) continue;
+      if (scatter === "marker" || scatter === "none" || run.length < 2 || (!area && !style.strokeWidth)) continue;
       const points = run.map(({x,y})=>({x,y}));
       const knots = smooth ? smoothSketch(points) : points;
       // Retain a single editable curve unless the show addresses individual categories.
@@ -59,7 +60,9 @@ export function chartMarker(plot:Element, row:Series, point:Element | undefined,
   const accent = palette.scheme("accent"+(1+row.index%6),"#3E7CB1");
   const auto = ["diamond","square","triangle","circle"][row.index%4];
   const local = child(point,"marker") ?? child(row.series,"marker");
-  const symbol = child(local,"symbol")?.getAttribute("val") ?? (chartOption(plot,"marker") ? auto : "none");
+  const scatter = child(plot,"scatterStyle")?.getAttribute("val") ?? "";
+  const enabled = chartOption(plot,"marker",scatter.toLowerCase().endsWith("marker"));
+  const symbol = child(local,"symbol")?.getAttribute("val") ?? (enabled ? auto : "none");
   if (symbol === "none") return;
   const size = Math.max(1,Math.min(72,num(child(local,"size"),"val",5)))*12700*scale;
   const r = size/2;

@@ -23,7 +23,9 @@ export function chartSeries(plot: Element, blanks = "gap") {
     const index = num(child(series,"idx"),"val",i);
     const order = num(child(series,"order"),"val",i);
     const name = first(child(series,"tx"),"v")?.textContent ?? "";
-    const categories = points(child(series,"cat") ?? child(series,"xVal"));
+    const xValues = child(series,"xVal");
+    const categories = points(child(series,"cat") ?? xValues);
+    const sizes = points(child(series,"bubbleSize"));
     const values = points(child(series,"val") ?? child(series,"yVal"));
     const count = num(first(child(series,"cat"),"ptCount"),"val",num(first(child(series,"val"),"ptCount"),"val"));
     if (blanks === "zero" && (plot.localName === "lineChart" || plot.localName === "areaChart")) {
@@ -35,9 +37,10 @@ export function chartSeries(plot: Element, blanks = "gap") {
     const labels = child(series,"dLbls") ?? child(plot,"dLbls");
     const overrides = indexed(labels,"dLbl");
     const data = Array.from(values, ([idx, raw]) => ({
-      idx, value:Number(raw), category:categories.get(idx) ?? String(idx+1),
+      idx, value:Number(raw), x:xValues ? Number(categories.get(idx)) : idx+1,
+      bubble:Number(sizes.get(idx) ?? 0), category:categories.get(idx) ?? String(idx+1),
       style:styles.get(idx), label:overrides.get(idx),
-    })).filter(pt => Number.isFinite(pt.value)).sort((a,b) => a.idx-b.idx);
+    })).filter(pt => Number.isFinite(pt.value) && Number.isFinite(pt.x) && Number.isFinite(pt.bubble)).sort((a,b) => a.idx-b.idx);
     return { series, index, order, name, labels, data, categories, count };
   }).sort((a,b) => a.order-b.order);
 }

@@ -20,6 +20,12 @@ Two-dimensional line charts import as editable paths with separate markers and l
 
 A continuous line normally stays one path. If the show builds by category, the importer splits the path at the data points. Each category then controls its marker, label and the segment ending at that point. Select a segment to edit its knots independently.
 
+### Scatter and bubble charts
+
+Scatter plots pair X and Y values by point index. Connecting lines follow the original point order, even when the path doubles back. Markers and straight or smooth paths are editable separately.
+
+Bubble charts use editable circles. Size can represent area or diameter. Zero sizes disappear, and negative sizes appear only when the chart enables them. Shaded bubbles use a radial gradient. Shading, automatic axis limits and absolute bubble sizes are approximations.
+
 ### Pie and doughnut charts
 
 Import reads the values and category names saved inside a two-dimensional pie or doughnut chart. It groups the slices with the title, legend and data labels. Select an individual slice to edit its start angle, sweep and inner radius. Slices narrower than one degree use Bézier paths. Doughnuts with multiple series have a separate ring for each series.
