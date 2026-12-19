@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { OPS } from "../vendor/pdfjs/pdf.min.mjs";
 import type { Artwork, Graphics } from "../src/api/media/pdf";
 import { appendPath, paintPath } from "../src/api/media/pdf-path";
-import { contours, pathData } from "../src/api/path";
+import { contours, pathData, transformKnot } from "../src/api/path";
 
 test("a PDF nonzero fill preserves interior contours without drawing a bridge", async () => {
   const items: Artwork[] = [];
@@ -101,4 +101,21 @@ test("a solid PDF stencil paints a transformed rectangle in the current fill", a
     x: 5, y: 2, width: 20, height: 10, opacity: 0.7,
     content: { kind: "rectangle" }, style: { fill: "#112233" },
   });
+});
+
+test("translated glyph clips keep their counters and transform tangent vectors without translation", () => {
+  const mask = [];
+  for (const offset of [20, 50]) {
+    const nodes = intersectFill("M0 0C0 1 1 1 1 0ZM0.4 0.2L0.6 0.2L0.5 0.4Z", false, []);
+    const matrix = {
+      transformPoint: ({ x, y, w = 1 }: DOMPointInit) => ({ x: 10 * x! + offset * w, y: 30 * w - 20 * y! }),
+    } as DOMMatrixReadOnly;
+    for (const node of nodes) transformKnot(node, matrix);
+    expect(nodes[0].handle).toEqual({ x: 0, y: -20 });
+    mask.push(...contours(nodes));
+  }
+  const result = intersectFill("M0 0H100V100H0Z", false, [{ contours: mask, evenOdd: false }]);
+  expect(contours(result)).toHaveLength(4);
+  expect(Math.min(...result.map(n => n.x))).toBe(20);
+  expect(Math.max(...result.map(n => n.x))).toBe(60);
 });

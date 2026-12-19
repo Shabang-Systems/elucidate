@@ -18,6 +18,19 @@ export function incoming(node: Knot) {
   return node.handle && { x: -node.handle.x, y: -node.handle.y };
 }
 
+// Anchors are positions. Tangents are vectors, so translation must skip them.
+export function transformKnot(knot: Knot, matrix: DOMMatrixReadOnly) {
+  const { x, y } = matrix.transformPoint(knot);
+  knot.x = x;
+  knot.y = y;
+  for (const handle of [knot.handle, knot.incoming]) {
+    if (!handle) continue;
+    const delta = matrix.transformPoint({ ...handle, w: 0 });
+    handle.x = delta.x;
+    handle.y = delta.y;
+  }
+}
+
 export function worldKnots(path: PathContent, box: Box): Knot[] {
   return path.nodes.map(({ x, y, handle, incoming, straight, move }) => ({
     ...(move && {move}),

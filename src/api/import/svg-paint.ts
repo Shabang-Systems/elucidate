@@ -2,22 +2,17 @@ import type { defaults } from "./svg-style";
 import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
-import type { Knot } from "../path";
+import { transformKnot, type Knot } from "../path";
 import { defaultPath, type ObjectStyle } from "../style";
 
 function appendArtwork(layers: Artwork[], box: Box, matrix: DOMMatrix, nodes: Knot[], closed: boolean, style: ObjectStyle) {
   if (nodes.length < (closed ? 3 : 2)) return false;
   for (const knot of nodes) {
-    const { x, y } = matrix.transformPoint(knot);
+    transformKnot(knot, matrix);
+    const { x, y } = knot;
     if (!(x >= -1e-7 && x <= 1.0000001 && y >= -1e-7 && y <= 1.0000001)) return false;
     knot.x = Math.min(1, Math.max(0, x));
     knot.y = Math.min(1, Math.max(0, y));
-    for (const handle of [knot.handle, knot.incoming]) {
-      if (!handle) continue;
-      const delta = matrix.transformPoint({ ...handle, w: 0 });
-      handle.x = delta.x;
-      handle.y = delta.y;
-    }
   }
   layers.push({ ...box, content: { kind: "path", tool: "pen", closed, nodes }, style });
   return true;

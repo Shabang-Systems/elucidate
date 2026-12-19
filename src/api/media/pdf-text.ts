@@ -1,3 +1,4 @@
+import { contours, transformKnot, type Knot } from "../path";
 import { pdfPaint } from "./pdf-graphics";
 import { glyphProgram, type GlyphProgram } from "./pdf-glyph-program";
 import { embeddedFamily } from "./pdf-fonts";
@@ -28,6 +29,7 @@ type Font = Embedded & {
 const alphabets = new WeakMap<Font, GlyphAlphabet>();
 
 export const textDefaults = {
+  textClip: undefined as Knot[][] | undefined,
   line: new DOMMatrix(),
   advance: 0,
   leading: 0,
@@ -45,6 +47,10 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
   if (op === OPS.beginText || op === OPS.setTextMatrix) {
     state.line = new DOMMatrix(op === OPS.beginText ? undefined : (args as number[]));
     state.advance = 0;
+  } else if (op === OPS.endText && state.textClip) {
+    // All runs in a text object form a single mask, applied only after ET.
+    state.clips = [...(state.clips ?? []), { contours: state.textClip, evenOdd: false }];
+    state.textClip = undefined;
   } else if (op === OPS.setFont) {
     // PDF.js can return an error string when a font fails to load.
     const font = await new Promise<unknown>(resolve => page.commonObjs.get(String(x), resolve));
@@ -103,6 +109,17 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
       }
     }
     state.advance += advance * state.scale;
+    if ((state.mode & 4) && paths.length) {
+      const { intersectFill } = await import("./pdf-intersection");
+      const basis = matrix.scale(state.scale * state.size, state.size);
+      state.textClip ??= [];
+      for (const glyph of paths) {
+        const placement = basis.translate(glyph.x, glyph.y);
+        const nodes = intersectFill(glyph.d, false, []);
+        for (const node of nodes) transformKnot(node, placement);
+        state.textClip.push(...contours(nodes));
+      }
+    }
     if (metricsOnly || !text.trim() || state.mode % 4 === 3 || !state.size) return;
     const name = state.font.name ?? "";
     const bold = state.font.bold || /bold|black/i.test(name),
