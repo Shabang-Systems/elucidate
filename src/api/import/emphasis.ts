@@ -28,6 +28,15 @@ export function textEmphasis(action: Element): Marks | undefined {
   }
 }
 
+// Expand only effects made entirely of formatting commands. A paint or
+// transform effect can carry setup switches that belong to its own clock.
+export function textSwitches(node: Element) {
+  if (node.getAttribute("presetClass") !== "emph") return [];
+  const sets = Array.from(node.getElementsByTagNameNS("*", "set"));
+  if (!sets.length || sets.length !== node.getElementsByTagNameNS("*", "cBhvr").length) return [];
+  return sets.filter(textEmphasis);
+}
+
 // Keep boundaries even when two adjacent runs now share a color. Each
 // needs its own starting ink while the transition is in progress.
 export function formatTextRange(runs: TextRun[], from: number, to: number, marks: Marks) {

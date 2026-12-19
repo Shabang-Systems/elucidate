@@ -1,4 +1,4 @@
-import { textEmphasis } from "./emphasis";
+import { textSwitches } from "./emphasis";
 import { child, first, percentage } from "./xml";
 import { flightEdges } from "../cels/flight";
 import { objectEffects } from "../cels/object-effects";
@@ -51,9 +51,9 @@ export function effectClocks(node: Element) {
     actions = Array.from(node.getElementsByTagNameNS("*", "animClr"), c => child(c, "cBhvr")).filter(b => b !== undefined);
   } else {
     const marker = kind === "emph" && ["9", "35"].includes(node.getAttribute("presetID") ?? "");
-    const format = kind === "emph" && set && textEmphasis(set);
+    const format = set && textSwitches(node).length === behaviors.length;
     const transform = ["animMotion", "animRot", "animScale"].some(tag => first(node, tag));
-    if (!marker && (behaviors.length !== 1 || !(format || transform))) return [];
+    if (!marker && !format && (behaviors.length !== 1 || !transform)) return [];
   }
   const leader = child(actions[0], "cTn");
   if (!leader) return [];

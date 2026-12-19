@@ -3947,6 +3947,46 @@ test("embedded workbook ranges restore missing series without replacing cached v
   expect(chartSeries(plot)[0].data).toEqual([]);
 });
 
+test("parallel text commands share one click and preserve their own targets and delays", () => {
+  const slide = page("s", ["x","y"]);
+  for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
+  const action = (id:string, name:string, value:string, start:number, delay:string) =>
+    node("set",{},node("cBhvr",{},
+      node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay}))),
+      node("spTgt",{spid:id},node("charRg",{st:String(start),end:"2"})),
+      Object.assign(node("attrName"),{textContent:name})),
+      node("to",{},node("strVal",{val:value})));
+  const data = structuredClone(emptyAnimation);
+  const xml = node("timing",{},
+    node("cTn",{id:"15",nodeType:"clickEffect",presetClass:"emph",spd:"200000"},
+      node("stCondLst",{},node("cond",{delay:"0"})),
+      action("x","style.fontWeight","bold",0,"400"),
+      action("x","style.fontStyle","italic",1,"400"),
+      action("y","style.textDecorationUnderline","true",2,"600")));
+  const source = builds(data,slide,xml);
+  expect(data.sequences.s).toHaveLength(1);
+  const [frame] = data.sequences.s;
+  expect(frame.delay).toBe(.2);
+  expect(source[frame.id]).toEqual([{node:"15",targets:["x","y"]}]);
+  const {x,y} = data.transitions[frame.id].changes;
+  expect(x.style).toEqual({typography:{runs:[
+    {start:0,end:1,bold:true}, {start:1,end:3,bold:true,italic:true},
+  ]}});
+  expect(y.style).toEqual({typography:{runs:[{start:2,end:3,underline:true}]}});
+  expect(y.timing?.offset).toBeCloseTo(.1);
+
+  const delay = {effects:new Map([["15",{delay:.5}]])};
+  expect(writeTiming(xml,delay)).toBe(false);
+  for (const condition of Array.from(xml.getElementsByTagNameNS("*","cond"))) condition.setAttribute("delay","400");
+  expect(writeTiming(xml,delay)).toBe(true);
+  const updated = structuredClone(emptyAnimation);
+  builds(updated,slide,xml);
+  const [next] = updated.sequences.s;
+  expect(next.delay).toBe(.5);
+  expect(updated.transitions[next.id].changes.x.style).toEqual(x.style);
+  expect(updated.transitions[next.id].changes.y.style).toEqual(y.style);
+});
+
 test("font and strike switches use the theme and preserve other inline marks", () => {
   const slide = page("s", ["label"]);
   const label = slide.sheet.items[0];

@@ -8,7 +8,7 @@ import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
-import { paintChannels, formatTextRange, textEmphasis } from "./emphasis";
+import { paintChannels, formatTextRange, textEmphasis, textSwitches } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
@@ -87,11 +87,20 @@ export function builds(data: Animation, page: Page, root: Element) {
   const offsets = new Map<string, { x: number; y: number }>();
   const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
-    .map(node => {
-      const [clock] = effectClocks(node);
+    .flatMap(node => {
+      const type = node.getAttribute("nodeType");
+      // A single text effect can set several marks on different spans or labels.
+      // Only its first command owns the trigger. Keep each command's local clock.
+      const sets = textSwitches(node);
+      if (sets.length) return sets.map((action, index) => ({
+        node, action, type:index ? "withEffect" : type, clock:child(child(action,"cBhvr"),"cTn"),
+      }));
+      return [{node, action:node, type, clock:effectClocks(node)[0]}];
+    })
+    .map(({node, action, type, clock}) => {
       const wait = num(first(child(node,"stCondLst"),"cond"),"delay")
         + num(first(child(clock,"stCondLst"),"cond"),"delay") / clockSpeed(node);
-      const target = first(node,"spTgt");
+      const target = first(action,"spTgt");
       const shape = target?.getAttribute("spid") ?? "";
       const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
       const chart = child(child(target,"graphicEl"),"chart");
@@ -117,15 +126,15 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (from < to && !(startsRow && endsRow)) inline.set(layer, []);
         }
       }
-      return {node, clock, type:node.getAttribute("nodeType"), wait, target, shape, targets, range, background, kind};
+      return {node, action, clock, type, wait, target, shape, targets, range, background, kind};
     });
   let earliest = 0;
   for (const [index, track] of tracks.entries()) {
-    const {node, clock, type, wait, target, shape, targets, range, background, kind} = track;
-    const color = kind === "emph" ? first(node, "animClr") : undefined;
+    const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
+    const color = kind === "emph" ? first(action, "animClr") : undefined;
     const attribute = first(color, "attrName")?.textContent;
     const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
-    const set = kind === "emph" && !color ? first(node,"set") : undefined;
+    const set = kind === "emph" && !color ? (action === node ? first(node,"set") : action) : undefined;
     const format = set && textEmphasis(set);
     const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
       : range || format ? targets?.filter(layer => layer.content.kind === "text")
@@ -144,25 +153,29 @@ export function builds(data: Animation, page: Page, root: Element) {
     const source = node.getAttribute("id");
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
-    const spin = first(node, "animRot");
+    const spin = first(action, "animRot");
     const preset = num(node,"presetID");
     const hsl = kind === "emph" && [21,22,23].includes(preset) ? child(child(color, "by"), "hsl") : undefined;
     const opacity = kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity";
     const blink = kind === "emph" && preset === 35;
-    if (source) (effects[frame.id] ??= []).push({
-      node: source, ...(spin && layers?.length && { spin: true }),
-      ...((hsl || opacity || blink) && { emphasis: true }), targets: layers?.map(layer => layer.id) ?? [],
-    });
+    if (source) {
+      const entries = effects[frame.id] ??= [];
+      const previous = entries[entries.length-1];
+      const ids = layers?.map(layer => layer.id) ?? [];
+      if (previous?.node === source) previous.targets = [...new Set([...previous.targets, ...ids])];
+      else entries.push({ node: source, targets: ids, ...(spin && ids.length && { spin: true }),
+        ...((hsl || opacity || blink) && { emphasis: true }) });
+    }
     if (!layers?.length) continue;
     const repeat = num(node,"repeatCount",1000)/1000 * (num(clock,"repeatCount",1000)/1000);
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
-    const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
+    const behaviors = Array.from(action.getElementsByTagNameNS("*", "cBhvr"));
     const instant = behaviors.length === 1 && !!first(node, "set");
     const span = behaviors.reduce((max, behavior) => {
-      const action = child(behavior, "cTn");
-      return Math.max(max, num(action, "dur") / clockSpeed(action));
+      const local = child(behavior, "cTn");
+      return Math.max(max, num(local, "dur") / clockSpeed(local));
     }, 1);
-    const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
+    const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(action, "animScale") || spin));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
     const reverse = (repeatable || blink) && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / (1000 * clockSpeed(node));
