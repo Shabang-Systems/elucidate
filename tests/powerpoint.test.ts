@@ -3625,6 +3625,14 @@ test("SVG gradient fills keep local IDs, stop alpha and user-space clipping on e
     expect(layers[0].style).toMatchObject({ fill:"#3E7CB100", gradient:{
       kind:"radial", color:"#FFFFFF80", ellipse:[.3,.6,.4,.4], stops:[{offset:.5,color:"#33445540"}],
     }});
+    radial.setAttribute("fx","15%");
+    radial.setAttribute("fr","10%");
+    const shifted: Artwork[] = [];
+    expect(await svgPaths(path, {x:0,y:0,width:100,height:100}, matrix, shifted)).toBe(true);
+    const gradient = shifted[0].style?.gradient;
+    expect(gradient?.focus?.[0]).toBeCloseTo(-.5);
+    expect(gradient?.focus?.[1]).toBe(0);
+    expect(gradient?.stops?.[0].offset).toBeCloseTo(.25);
     radial.setAttribute("fx","90%");
     expect(await svgPaths(path, {x:0,y:0,width:100,height:100}, matrix, [])).toBe(false);
     const linear = node("linearGradient", {gradientUnits:"userSpaceOnUse",x2:"100"},

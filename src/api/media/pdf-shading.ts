@@ -51,7 +51,7 @@ export async function paintShading(page: Page, items: Artwork[], state: Graphics
       items.push(shape);
       continue;
     }
-    // Mesh patches and two-center cones have no equivalent gradient control.
+    // Mesh patches and non-nested circles cannot use an elliptical ramp.
     const layer = await renderPaint(page, state.transform, [op], [args], box);
     if (!layer) continue;
     const { canvas } = layer;

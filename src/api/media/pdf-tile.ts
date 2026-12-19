@@ -24,8 +24,8 @@ export type TilePaint = {
 
 export async function renderTile({ page, args, transform, persist }: TilePaint, box: Box) {
   const { x, y, width, height } = box;
-  const list = args[2] as { fnArray: number[]; argsArray: unknown[][] };
-  const dependencies = list.fnArray.flatMap((op, i) => op === OPS.dependency ? list.argsArray[i] : []);
+  const list = args[0] === "TilingPattern" ? args[2] as { fnArray: number[]; argsArray: unknown[][] } : undefined;
+  const dependencies = list?.fnArray.flatMap((op, i) => op === OPS.dependency ? list.argsArray[i] : []) ?? [];
   // Keep the pattern's page/form basis but draw the rectangle in page pixels.
   const { a, b, c, d, e, f } = transform.inverse();
   const paint = await renderPaint(page, transform,

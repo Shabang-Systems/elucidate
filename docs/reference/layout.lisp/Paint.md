@@ -17,14 +17,16 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:shadow-skew-x :shadow-skew-y` | Shear angles in degrees strictly between −90 and 90. Both default to 0. |
 | `:shadow-origin-x :shadow-origin-y` | Percentages from 0 to 100, measured from the left and top. Defaults are 50 and 100. |
 | `:shadow-rotate` | `t` applies scale, skew and offset in the object's coordinate system. The default `nil` uses the slide axes and the rotated object's enclosing rectangle. |
-| `:gradient` | Required `:kind` (`none horizontal vertical diagonal linear radial`) and `:color`. Optional `:angle`, `:scaled`, `:ellipse` and `:stops`. Each stop has `:offset` in 0–1 and `:color`. Sort by increasing offset. |
+| `:gradient` | Required `:kind` (`none horizontal vertical diagonal linear radial`) and `:color`. Optional `:angle`, `:scaled`, `:ellipse`, `:focus` and `:stops`. Each stop has `:offset` in 0–1 and `:color`. Sort by increasing offset. |
 | `:start-cap :end-cap` | Open paths in drawing order. `flat round square arrow triangle stealth dot diamond` |
 | `:start-cap-size :end-cap-size` | Each has `:width` and `:length`, each one of `sm med lg`. |
 
 ## Radial gradients
 
 ```lisp
-:gradient (:kind "radial" :color "#3E7CB1" :ellipse (0.25 0.5 0.65 0.4))
+:gradient (:kind "radial" :color "#3E7CB1" :ellipse (0.25 0.5 0.65 0.4) :focus (-0.5 0))
 ```
 
 Only radial gradients accept `:ellipse`. The four values give the center X, center Y, radius X and radius Y. X values are fractions of the width and Y values are fractions of the height. The center is measured from the top left and may lie outside the object. Both radii must be positive. Omitting `:ellipse` sets all four values to 0.5.
+
+The optional radial `:focus` pair gives the starting point relative to the center, in units of the horizontal and vertical radii. The sum of the two squared values must be at most 1. The default is `(0 0)`. The example starts halfway from the center to the left edge of the ellipse.

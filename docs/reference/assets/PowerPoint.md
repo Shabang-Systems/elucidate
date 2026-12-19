@@ -52,7 +52,7 @@ Solid fills and strokes accept hexadecimal, named, RGB and HSL colors. A shape u
 
 Inline paint declarations take precedence over presentation attributes. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
 
-Linear and concentric radial SVG fills become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or given as explicit numbers in SVG user space. Repeating gradients, offset focal points, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
+Linear and radial SVG fills with the inner circle inside the outer circle become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or given as explicit numbers in SVG user space. Repeating gradients, focal points outside the outer circle, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
 
 SVG labels become editable text boxes alongside the paths. The box follows the baseline, rotation and reflection of the label. Start, middle and end anchors become left, center and right alignment. The importer reads the first font family, size, regular or bold weight, italic, underline, strikethrough, letter spacing and solid fill. Font sizes accept user units, pixels, points, ems and percentages. Font substitution can change the width.
 

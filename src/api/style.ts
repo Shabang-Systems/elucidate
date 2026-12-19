@@ -51,6 +51,7 @@ export type Gradient = {
   angle?: number;
   scaled?: boolean;
   ellipse?: [number, number, number, number];
+  focus?: [number, number];
   stops?: { offset: number; color: string }[];
 };
 export const blends = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"] as const;

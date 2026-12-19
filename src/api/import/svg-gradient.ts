@@ -56,7 +56,8 @@ export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: 
   const endX = radial ? coord("fx", x) : coord("x2", user ? NaN : 1);
   const endY = radial ? coord("fy", y) : coord("y2", 0);
   const radius = radial ? coord("r", half) : 1;
-  if (![x,y,endX,endY,radius].every(Number.isFinite) || radius <= 0 || coord("fr",0) !== 0) return;
+  const inner = radial ? coord("fr",0) : 0;
+  if (![x,y,endX,endY,radius,inner].every(Number.isFinite) || radius <= 0 || inner < 0 || inner >= radius) return;
 
   // A crop changes the native path bounds. Express the original gradient
   // in picture space before sampling the part that remains visible.
@@ -76,5 +77,5 @@ export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: 
     for (let i = 0; i < list.numberOfItems; i++) transform = transform.multiply(list.getItem(i).matrix);
   }
   return shadingPaint(["RadialAxial", radial ? "radial" : "axial", null, stops,
-    [x,y], [endX,endY], 0, radius], bounds, transform);
+    radial ? [endX,endY] : [x,y], radial ? [x,y] : [endX,endY], inner, radius], bounds, transform);
 }

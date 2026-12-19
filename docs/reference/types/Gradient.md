@@ -9,6 +9,7 @@ The main fill or background supplies the base color. Stop offsets are ordered fr
 | `:angle` | `number` |
 | `:scaled` | `t` or `nil` |
 | `:ellipse` | `number`, `number`, `number`, `number` |
+| `:focus` | `number`, `number` |
 | `:stops` | List of offset (`number`), color (`string`) |
 
 [Paint](../layout.lisp/Paint.md) · [Data types](../types.md)

@@ -20,6 +20,8 @@ pub(crate) struct Gradient {
     scaled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ellipse: Option<[f64; 4]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    focus: Option<[f64; 2]>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     stops: Vec<ColorStop>,
 }
@@ -32,6 +34,7 @@ struct GradientInput {
     angle: Option<f64>,
     scaled: Option<bool>,
     ellipse: Option<[f64; 4]>,
+    focus: Option<[f64; 2]>,
     #[serde(default)]
     stops: Vec<ColorStop>,
 }
@@ -44,6 +47,9 @@ impl TryFrom<GradientInput> for Gradient {
             "none" | "horizontal" | "vertical" | "diagonal" | "linear" | "radial"
         ) || !valid_color(&input.color)
             || input.angle.is_some_and(|a| !a.is_finite())
+            || input.focus.is_some_and(|[x, y]| {
+                input.kind != "radial" || !x.is_finite() || !y.is_finite() || x.hypot(y) > 1. + 1e-10
+            })
             || input.ellipse.is_some_and(|e| {
                 input.kind != "radial" || e.iter().any(|n| !n.is_finite()) || e[2] <= 0. || e[3] <= 0.
             })
@@ -58,6 +64,7 @@ impl TryFrom<GradientInput> for Gradient {
             angle: input.angle,
             scaled: input.scaled,
             ellipse: input.ellipse,
+            focus: input.focus,
             stops: input.stops,
         })
     }

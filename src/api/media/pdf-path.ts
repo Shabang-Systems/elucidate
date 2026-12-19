@@ -181,9 +181,11 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
       node.x = Math.min(1, Math.max(0, node.x));
       node.y = Math.min(1, Math.max(0, node.y));
     }
-    if (pattern && "args" in pattern) {
-      const { cell } = pattern;
-      const source = cell ? pattern.source : await renderTile(pattern, box);
+    const gradient = pattern && "shading" in pattern && shadingPaint(pattern.shading, box, pattern.transform);
+    const raster = pattern && !gradient && ("args" in pattern ? pattern : pattern.fallback);
+    if (raster) {
+      const { cell } = raster;
+      const source = cell ? raster.source : await renderTile(raster, box);
       if (!source) continue;
       const tile = cell && {
         enabled: true, flipX: false, flipY: false, width: cell.width, height: cell.height,
@@ -196,7 +198,6 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
       });
       continue;
     }
-    const gradient = pattern && shadingPaint(pattern.shading, box, pattern.transform);
     const appearance = { ...style, ...gradient };
     if (stroke && nodes.length > 2) {
       appearance.strokeJoin = strokeJoins[state.join] ?? "miter";

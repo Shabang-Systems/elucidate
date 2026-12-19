@@ -43,8 +43,15 @@ export function shadingPaint(pattern: Shading, box: Box, matrix: DOMMatrix) {
   } else {
     const { a, b, c, d } = matrix;
     const rx = Math.hypot(a, c), ry = Math.hypot(b, d);
-    if (x !== endX || y !== endY || Math.abs(a*b + c*d) > 1e-7*rx*ry || !rx || !ry || r0 === r1) return;
-    const center = matrix.transformPoint({ x, y });
+    if (Math.abs(a*b + c*d) > 1e-7*rx*ry || !rx || !ry || r0 === r1) return;
+    const center = matrix.transformPoint(r0 > r1 ? {x,y} : {x:endX, y:endY});
+    // Extrapolate the two circles to radius zero. The inner disk is
+    // represented by a constant part of the ramp up to the first stop.
+    if (x !== endX || y !== endY) {
+      const dx = (x-endX)/(r1-r0), dy = (y-endY)/(r1-r0);
+      if (Math.hypot(dx,dy) > 1) return;
+      gradient.focus = [(a*dx+c*dy)/rx, (b*dx+d*dy)/ry];
+    }
     const radius = Math.max(r0, r1);
     if (r0 > r1) ramp.reverse().forEach(stop => { stop[0] = 1 - stop[0]; });
     lo = -Math.min(r0, r1) / Math.abs(r1 - r0);

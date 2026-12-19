@@ -34,7 +34,23 @@ test("an inward radial shading preserves its inner disk and relative radii", () 
   expect(sameGradient(paint.gradient, { ...paint.gradient, stops: [] })).toBe(false);
   expect(ramp[0][0]).toBe(0);
   source[5] = [50, 75];
+  const shifted = shadingPaint(source, box, identity)!;
+  expect(shifted.gradient.focus).toEqual([1/6, 0]);
+  expect(shifted.gradient.ellipse).toEqual(paint.gradient.ellipse);
+  expect(sameGradient(paint.gradient, shifted.gradient)).toBe(false);
+  source[5] = [80, 75];
   expect(shadingPaint(source, box, identity)).toBeUndefined();
+});
+
+test("a reflected PDF gradient keeps its focus relative to the outer ellipse", () => {
+  const source: Shading = ["RadialAxial", "radial", null, ramp, [15, 12], [20, 10], 2, 12];
+  const transform = { ...identity, a:-2, d:3,
+    transformPoint: ({x,y}: DOMPoint) => ({x:100-2*x,y:3*y}) } as DOMMatrix;
+  const paint = shadingPaint(source, box, transform)!;
+  expect(paint.gradient.focus?.[0]).toBeCloseTo(.5);
+  expect(paint.gradient.focus?.[1]).toBeCloseTo(.2);
+  expect(paint.gradient.ellipse).toEqual([.7,.3,.48,.36]);
+  expect(paint.gradient.stops?.[0].offset).toBeCloseTo(2/12);
 });
 
 import { OPS } from "../vendor/pdfjs/pdf.min.mjs";

@@ -98,6 +98,8 @@ Open a color chip for HEX, RGB, HSV and HSL. **Transparent** removes visible pai
 
 **None** uses the ordinary fill. Direction presets include horizontal, vertical, diagonal and radial. Custom linear gradients expose an angle. A color stop has a position and color. **+** beside End color inserts a stop. **−** removes the corresponding stop. Angle accepts 0–360°. A stop has a percentage position between its neighbors.
 
+In **Radial**, **Center X** and **Center Y** move the whole ellipse. **Focus X** and **Focus Y** move the starting color inside it. Both default to 0% at the center. Each value is a percentage of the corresponding radius. The controls limit the focus to the ellipse.
+
 ### Blend and effects
 
 Choose **Shadow** and read each pair of fields as X on the left and Y on the right. **Color** sets the tint and opacity independently of the object fill.

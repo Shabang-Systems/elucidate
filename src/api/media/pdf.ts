@@ -19,7 +19,7 @@ import { paintImage, type ImageSources } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
 export type Artwork = Box & { clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
-type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix };
+type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix; fallback?: TilePaint };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
   patternBase: DOMMatrix;
@@ -130,10 +130,12 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
       const shading = args[0] === "Shading" ? await paintResource(page, args[1]) : undefined;
       // Pattern coordinates are relative to the page or enclosing form,
       // independent of transforms applied to the individual paths.
+      const fallback = { page, args, transform: state.patternBase, persist };
       state[field] = Array.isArray(shading) && shading[0] === "RadialAxial" ? {
         shading: shading as Shading,
+        fallback,
         transform: args[2] ? state.patternBase.multiply(new DOMMatrix(args[2] as number[])) : state.patternBase,
-      } : undefined;
+      } : Array.isArray(shading) && shading[0] === "Mesh" ? fallback : undefined;
     } else if (op === OPS.setFillRGBColor || op === OPS.setStrokeRGBColor ||
                op === OPS.setFillTransparent || op === OPS.setStrokeTransparent) {
       const fill = op === OPS.setFillRGBColor || op === OPS.setFillTransparent;

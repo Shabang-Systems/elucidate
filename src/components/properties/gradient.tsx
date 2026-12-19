@@ -21,6 +21,7 @@ export function GradientField({ start, value, colors, cancel, change }: Props) {
   const current = value ?? { kind: "none", color: "#A0EEC0" };
   const { kind, color, stops = [] } = current;
   const ellipse = current.ellipse ?? [.5, .5, .5, .5];
+  const focus = current.focus ?? [0, 0];
   function changeDirection(next: Gradient["kind"], live: boolean) {
     change({ kind: next, color, ...(stops.length && { stops }),
       ...(next === "linear" && { angle: gradientAngle(current), scaled: current.scaled ?? false }) }, live);
@@ -52,6 +53,18 @@ export function GradientField({ start, value, colors, cancel, change }: Props) {
             change({ ...current, ellipse: next }, live);
           }} />
       </Fragment>)}
+    {kind === "radial" && [s.focusX, s.focusY].map((label, index) => {
+      const limit = 100 * Math.sqrt(Math.max(0, 1 - focus[1-index] ** 2));
+      return <Fragment key={label}>
+        <span className="text-control-muted">{label}</span>
+        <NumberField label={label} unit={STRINGS.properties.percent} min={-limit} max={limit}
+          value={focus[index] * 100} onCancel={cancel} onChange={(v, live) => {
+            const next: NonNullable<Gradient["focus"]> = [...focus];
+            next[index] = v / 100;
+            change({ ...current, focus: next }, live);
+          }} />
+      </Fragment>;
+    })}
     {kind !== "none" && <>
       {stops.map((stop, i) => <Fragment key={i}>
         <div className="flex min-w-0 items-center gap-1">

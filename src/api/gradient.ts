@@ -44,6 +44,7 @@ export function sameGradient(a?: Gradient, b?: Gradient) {
   if (!a || !b) return (a?.kind ?? "none") === (b?.kind ?? "none");
   const near = (x: number, y: number) => Math.abs(x - y) < 1e-10;
   return a.kind === b.kind && a.color === b.color && a.scaled === b.scaled &&
+    (a.focus ?? [0,0]).every((v, i) => near(v, b.focus?.[i] ?? 0)) &&
     near(gradientAngle(a), gradientAngle(b)) &&
     (a.ellipse ?? [.5,.5,.5,.5]).every((v, i) => near(v, b.ellipse?.[i] ?? .5)) &&
     (a.stops?.length ?? 0) === (b.stops?.length ?? 0) &&
