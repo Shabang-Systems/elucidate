@@ -357,7 +357,12 @@ function pageLabel(item: Layer) {
 
 function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candidates: Set<Layer>, limit: number) {
   const left = from.drawing.labels, right = to.drawing.labels;
-  for (const item of to.sheet.items) {
+  // A later copy can be closer. Reconsider only displaced destinations,
+  // keeping one tentative match per source instead of a matrix of distances.
+  const matches = new Map<Layer, { item: Layer, distance: number }>();
+  const pending = [...to.sheet.items].reverse();
+  while (pending.length) {
+    const item = pending.pop()!;
     if (pairs.has(item.id) || pageLabel(item) || to.drawing.identities.get(item.id)?.includes(":!!")) continue;
     const b = item.content;
     let best: Layer | undefined, distance = limit;
@@ -374,15 +379,20 @@ function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candida
       if (a.kind === "path" && b.kind === "path" && (a.tool !== b.tool || a.closed !== b.closed ||
         source.style?.startCap !== item.style?.startCap || source.style?.endCap !== item.style?.endCap)) continue;
       const delta = Math.hypot(source.x-item.x, source.y-item.y, source.width-item.width, source.height-item.height);
-      if (delta >= distance) continue;
+      if (delta >= distance || delta >= (matches.get(source)?.distance ?? limit)) continue;
       best = source;
       distance = delta;
       if (!delta) break;
     }
-    if (best) {
-      candidates.delete(best);
-      pairs.set(item.id, best);
-    }
+    if (!best) continue;
+    if (distance === 0) candidates.delete(best);
+    const displaced = matches.get(best);
+    if (displaced) pending.push(displaced.item);
+    matches.set(best, { item, distance });
+  }
+  for (const [source, { item }] of matches) {
+    candidates.delete(source);
+    pairs.set(item.id, source);
   }
 }
 
@@ -434,7 +444,8 @@ export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
     const source = sources.get(identity);
     if (!source) continue;
     if (!identity.includes(":!!") &&
-        (pageLabel(source) || pageLabel(item) || left.has(source.id) !== right.has(item.id))) continue;
+        (pageLabel(source) || pageLabel(item) || left.has(source.id) !== right.has(item.id) ||
+         (source.content.kind === "math" && item.content.kind === "math" && source.content.source !== item.content.source))) continue;
     if (candidates.delete(source)) pairs.set(item.id, source);
   }
   // A forced name without a partner should fade, even over a perfect lookalike.

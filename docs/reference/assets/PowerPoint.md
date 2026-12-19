@@ -6,6 +6,8 @@ Import into an empty deck can preserve the source under `assets/<first-slide-uui
 
 Import keeps every slide in outline order. In a new deck with at least one visible slide, the show starts on the first visible slide and connects visible slides directly. Morph uses those two slides as its endpoints. The last visible slide supplies the final automatic delay. When just one slide is visible, an End marker prevents playback from continuing into hidden slides.
 
+For Morph, matching names beginning with `!!` force a pair. Otherwise, the importer uses shared object identities first, then unchanged positions, then the closest compatible copies by position and size. A changed equation fades out and its replacement fades in unless you force a pair.
+
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
 ## Picture placement

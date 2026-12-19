@@ -130,6 +130,20 @@ test("Morph reserves stationary objects before pairing new objects in drawing or
   ]);
 });
 
+test("Morph gives a moving original to its nearest copy and rematches the displaced copy", () => {
+  for (const order of [["far", "near"], ["near", "far"]]) {
+    const data = structuredClone(emptyAnimation);
+    const from = page("a", ["first", "second"]);
+    const to = page("b", order, node("transition", {}, node("morph")));
+    from.sheet.items[0].x = 0;
+    from.sheet.items[1].x = 100;
+    for (const item of to.sheet.items) item.x = item.id === "near" ? 5 : 40;
+    connect(data, from, to);
+    const pairs = Object.values(data.transitions)[0].morphs;
+    expect(Object.fromEntries(pairs.map(m => [m.to, m.from]))).toEqual({near:"first", far:"second"});
+  }
+});
+
 test("an incoming plain connector cannot consume an unrelated arrow", () => {
   const data = structuredClone(emptyAnimation);
   const from = page("a", ["arrow"]);
@@ -143,18 +157,18 @@ test("an incoming plain connector cannot consume an unrelated arrow", () => {
 });
 
 test("unrelated equations dissolve while explicitly paired equations retain their link", () => {
-  for (const named of [false, true]) {
+  for (const named of [undefined, "math:shared", ":!!expression"]) {
     const data = structuredClone(emptyAnimation);
     const from = page("a", ["old"]);
     const to = page("b", ["new"], node("transition", {}, node("morph")));
     from.sheet.items[0].content = {kind:"math", source:"x"};
     to.sheet.items[0].content = {kind:"math", source:"y"};
     if (named) {
-      from.drawing.identities.set("old", ":!!expression");
-      to.drawing.identities.set("new", ":!!expression");
+      from.drawing.identities.set("old", named);
+      to.drawing.identities.set("new", named);
     }
     connect(data, from, to);
-    expect(Object.values(data.transitions)[0].morphs).toHaveLength(named ? 1 : 0);
+    expect(Object.values(data.transitions)[0].morphs).toHaveLength(named === ":!!expression" ? 1 : 0);
   }
 });
 
