@@ -134,6 +134,8 @@ Open the HTML file in a text editor to see the Elucidate wordmark and a short de
 
 The HTML file includes pre-rendered vector frames for every slide, build and connection. Motion is sampled at 60 frames per second with an exact final pose. A delay holds the previous pose without adding repeated frames. Clicks, automatic advances, branch choices and slide jumps remain interactive.
 
+When you jump to a slide, restart or go back, the current slide stays on screen while the player decodes the destination pictures. A newer navigation command takes priority.
+
 The audience and current-slide preview use the same playback clock. After a slow refresh they resume at the next distinct pose. A slow display can extend a transition. The next-slide preview stays on its settled pose.
 
 See [all presentation shortcuts](shortcuts.md#menus-and-presentation) and [export options](../how-to/import-export.md).

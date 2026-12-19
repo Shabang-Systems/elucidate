@@ -1,7 +1,7 @@
 import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
-import { clipKey, filmCues, frameIndex, nextFrame, samples } from "../src/player/frames/film";
+import { clipKey, filmCues, frameImages, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
 import { beginning, buildsLeft, previewHistory, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
@@ -450,4 +450,22 @@ test("a click between movie ticks retains the first moving pose", () => {
   const events = [{cue:beginning(deck),at:0,deadline:0,black:false},
     {cue,at:3,deadline:1003,black:false}];
   expect(Array.from(timeline({"b/0":frames}, events, 1020), s=>s.frame)).toEqual([60,...frames]);
+});
+
+test("jump preparation decodes only distinct images visible in the destination pose", () => {
+  const cue = beginning(deck);
+  const film: Film = {
+    clips: { [clipKey(cue)]: [0, 4], "link/z": [4, 0] },
+    images: ["old", "chart", "logo"], pages: [],
+    nodes: [
+      {tag:"image", svg:true, attrs:{href:"image/0"}, children:[]},
+      {tag:"image", svg:true, attrs:{href:"image/1"}, children:[]},
+      {tag:"image", svg:true, attrs:{href:"image/2"}, children:[]},
+      {tag:"g", svg:true, attrs:{id:"group"}, children:[1,2]},
+      {tag:"svg", svg:true, attrs:{id:"stage"}, children:[3,3,1,5]},
+      "title",
+    ],
+  };
+  expect(frameImages(film, cue)).toEqual(new Set(["chart","logo"]));
+  expect(frameImages(film, {...cue,link:"z"})).toEqual(new Set(["old"]));
 });

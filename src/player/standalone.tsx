@@ -7,7 +7,8 @@ import { publish, setDesk } from "../api/cels/studio";
 import { embeddedAssets } from "../api/media/assets";
 import { Player } from "./player";
 import type { Scene } from "../api/scene";
-import { Recorded, type Film } from "./frames/film";
+import { beginning } from "./sequence";
+import { Recorded, prepareFrame, type Film } from "./frames/film";
 import "./standalone.css";
 
 const source = document.getElementById("deck")!;
@@ -30,7 +31,10 @@ data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localU
 store.dispatch(publish(data.deck));
 store.dispatch(restoreScene(data.deck));
 store.dispatch(setDesk({ enabled: true }));
-void loadAssetFonts(data.deck).then(() => createRoot(document.getElementById("root")!).render(
+void Promise.all([
+  loadAssetFonts(data.deck),
+  prepareFrame(data.film, beginning(data.deck)),
+]).then(() => createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
     <Recorded.Provider value={{ film: data.film, originals, screens: new Set() }}>
       <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>

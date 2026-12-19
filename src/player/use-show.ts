@@ -1,5 +1,5 @@
 import type { Take } from "./frames/take";
-import { Recorded, clipKey, nextFrame } from "./frames/film";
+import { Recorded, clipKey, prepareFrame, nextFrame } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
@@ -34,10 +34,23 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     visit(h => [...h.slice(-4095), cue]);
     seek(cueProgress(cue, deadline.current, time));
   }, [take]);
-  const send = useCallback((command: Action) => {
+  const navigation = useRef(0);
+  useLayoutEffect(() => () => { navigation.current++; }, [deck]);
+  const send = useCallback(async (command: Action) => {
+    const ticket = ++navigation.current;
+    if (typeof command === "object" && !deck.order.includes(command.jump)) return;
+    // Jumps and reverse navigation can land outside the forward preload
+    // window. Keep the current slide visible until the destination is ready.
+    const target = typeof command === "object" ? { ...beginning(deck), owner:command.jump }
+      : command === "restart" ? beginning(deck) : command === "previous" ? history[history.length - 2] : undefined;
+    const pending = projector && target && prepareFrame(projector.film, target);
+    if (pending) {
+      hold(true);
+      await pending;
+      if (ticket !== navigation.current) return;
+    }
     if (typeof command === "object") {
       const owner = command.jump;
-      if (!deck.order.includes(owner)) return;
       hold(true);
       blank(false);
       choose(0);
@@ -45,7 +58,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       visit(h => {
         const last = h[h.length - 1];
         if (last.owner === owner && !last.index && !last.link) return h;
-        return [...h.slice(-4095), { ...beginning(deck), owner }];
+        return [...h.slice(-4095), target!];
       });
       return;
     }
@@ -66,12 +79,12 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       return;
     }
     choose(0);
-    if (command === "restart") visit([beginning(deck)]);
+    if (command === "restart") visit([target!]);
     else if (next) {
       const now = performance.now();
       advance(next, now, now);
     }
-  }, [deck, exit, next, running, options.length, advance, history, current]);
+  }, [deck, exit, next, running, options.length, advance, history, current, projector]);
   useLayoutEffect(() => {
     const automatic = !editing && !review && next?.automatic && !black && options.length === 1;
     if (!running && !automatic) return;

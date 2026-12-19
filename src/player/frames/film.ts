@@ -25,6 +25,32 @@ export function clipKey({ owner, index, link }: Cue) {
   return link ? "link/" + link : owner + "/" + index;
 }
 
+// Resolve exactly the pictures in a settled pose, including images supplied
+// by keyframes. Shared subtrees and repeated pictures only need one decode.
+export function frameImages(film: Film, cue: Cue) {
+  const frames = film.clips[clipKey(cue)];
+  const nodes = new Set([frames[frames.length - 1]]);
+  const urls = new Set<string>();
+  for (const id of nodes) {
+    const node = film.nodes[id];
+    if (typeof node === "string") continue;
+    const href = node.attrs.href;
+    if (href?.startsWith("image/")) urls.add(film.images[Number(href.slice(6))]);
+    for (const child of node.children) nodes.add(child);
+  }
+  return urls;
+}
+
+export function prepareFrame(film: Film, cue: Cue) {
+  const urls = frameImages(film, cue);
+  if (!urls.size) return;
+  return Promise.allSettled(Array.from(urls, url => {
+    const image = new Image();
+    image.src = url;
+    return image.decode();
+  }));
+}
+
 export function frameIndex(length: number, progress: number) {
   if (length <= 1 || progress >= 1) return length - 1;
   // Keep the settled pose exclusive to the end, even for delayed cuts.
