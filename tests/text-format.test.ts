@@ -38,10 +38,14 @@ test("decoration toggles are independent and both render", () => {
 test("Carlito strikes follow the run color and keep the underline independent", () => {
   const type = { ...defaultType, font: "Carlito", underline: true, strikethrough: true };
   const both = runFont(type, {});
-  expect(both.background).toContain("currentColor");
-  expect(both.textDecorationLine).toBe("underline");
-  expect(runFont(type, { strikethrough: false }).background).toBeUndefined();
-  expect(runFont(type, { underline: false }).background).toBe(both.background);
+  const underline = runFont(type, { strikethrough: false });
+  const strike = runFont(type, { underline: false });
+  expect(underline.background).toContain("currentColor");
+  expect(underline.background).toContain("1.0654296875em / 100% 0.0654296875em");
+  expect(strike.background).toContain("0.7021484375em / 100% 0.0625em");
+  expect(both.background).toBe([underline.background, strike.background].join(","));
+  expect(both.textDecorationLine).toBe("none");
+  expect(runFont(type, { underline: false, strikethrough: false }).background).toBeUndefined();
   expect(runFont(type, { font: "Arial" }).textDecorationLine).toBe("underline line-through");
 });
 

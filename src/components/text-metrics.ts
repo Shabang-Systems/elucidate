@@ -43,18 +43,26 @@ export function textDecorationLine(t: Pick<Typography, "underline" | "strikethro
   return [t.underline && "underline", t.strikethrough && "line-through"].filter(Boolean).join(" ") || "none";
 }
 
-// Native line-through placement differs between browser engines. Carlito's
-// inline box starts 1950 units above the baseline and its strike starts 512
-// units above it. Keep the rule on the ink span so it wraps and fades with it.
+// Use the Calibri underline metrics for its metric-compatible substitute.
+// The top edge and thickness are in ems, relative to the run baseline.
+export const carlitoUnderline = { offset: 232 / 2048, thickness: 134 / 2048 };
+
+// Carlito's inline box starts 1950 units above the baseline. Paint each
+// rule on the run itself so it wraps and fades with its own glyphs. Browser
+// decorations round up thickness and can leave gaps around descenders.
 export function runDecoration(type: Typography): CSSProperties {
-  if (type.strikethrough && renderedFont(type.font) === "Carlito") {
-    const top = (1950 - 512) / 2048;
-    return {
-      textDecorationLine: type.underline ? "underline" : "none",
-      background: `linear-gradient(currentColor,currentColor) 0 ${top}em / 100% 0.0625em no-repeat`,
-    };
+  if ((!type.strikethrough && !type.underline) || renderedFont(type.font) !== "Carlito") {
+    return { textDecorationLine: textDecorationLine(type) };
   }
-  return { textDecorationLine: textDecorationLine(type) };
+  const baseline = 1950 / 2048;
+  const rules = [];
+  if (type.underline) rules.push([baseline + carlitoUnderline.offset, carlitoUnderline.thickness]);
+  if (type.strikethrough) rules.push([baseline - 512 / 2048, .0625]);
+  return {
+    textDecorationLine: "none",
+    background: rules.map(([top, thickness]) =>
+      `linear-gradient(currentColor,currentColor) 0 ${top}em / 100% ${thickness}em no-repeat`).join(","),
+  };
 }
 
 function listGutter(type: Typography) {

@@ -12,7 +12,7 @@ import { segments } from "../api/morph/fragments";
 import { runPaint, runType, textParts } from "../api/text-runs";
 import { textRuns } from "../components/animation/text-runs";
 import type { Item } from "../components/scene";
-import { fontFace, naturalTextSize } from "../components/text-metrics";
+import { carlitoUnderline, fontFace, naturalTextSize } from "../components/text-metrics";
 import { alpha, ink } from "./pdf-overlay";
 
 const sources = { regular, bold, italic, boldItalic };
@@ -156,8 +156,10 @@ export class PdfText {
         const unit = size / metrics.unitsPerEm;
         const paint = { x, width: run.width, color, opacity, borderColor: color, borderWidth: 0, borderOpacity: 0 };
         if (type.underline) {
-          const thickness = metrics.underlineThickness * unit;
-          page.drawRectangle({ ...paint, y: y + metrics.underlinePosition * unit - thickness, height: thickness });
+          const substitute = bundled.has(face);
+          const offset = substitute ? carlitoUnderline.offset * size : -metrics.underlinePosition * unit;
+          const thickness = substitute ? carlitoUnderline.thickness * size : metrics.underlineThickness * unit;
+          page.drawRectangle({ ...paint, y: y - offset - thickness, height: thickness });
         }
         if (type.strikethrough) {
           const { yStrikeoutSize, yStrikeoutPosition } = metrics["OS/2"];
