@@ -21,8 +21,9 @@ export function setPictureCrop(fill: Element, crop: ImageCrop) {
 }
 
 export function setPictureOpacity(image: Element, opacity: number) {
-  if (opacity === 1) child(image, "alphaModFix")?.remove();
-  else property(image, "alphaModFix", []).setAttribute("amt", String(Math.round(opacity * 100000)));
+  const effects = Array.from(image.children).filter(n => n.localName === "alphaModFix");
+  for (const extra of effects.slice(opacity === 1 ? 0 : 1)) image.removeChild(extra);
+  if (opacity !== 1) property(image, "alphaModFix", []).setAttribute("amt", String(Math.round(opacity * 100000)));
 }
 
 // Media is shared across the presentation. Each slide owns its relationship IDs.

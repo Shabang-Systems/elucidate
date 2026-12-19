@@ -1,5 +1,5 @@
 import { applyPaint, defaults, lengthValue } from "./svg-style";
-import { paintPath } from "./svg-paint";
+import { applySvgOpacity, paintPath } from "./svg-paint";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
 
@@ -39,7 +39,8 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   if (node.localName === "defs") return !node.getElementsByTagNameNS("*", "style").length;
   if (["title", "desc", "metadata"].includes(node.localName)) return true;
   if (!["svg", "g", "use", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
-  const paint = { ...inherited };
+  const start = layers.length;
+  const paint = { ...inherited, opacity: 1 };
   for (const attr of node.attributes) {
     if (instances.active.size && (instances.characters -= attr.value.length) < 0) return false;
     if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
@@ -73,33 +74,35 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     instances.active.add(target);
     const painted = await svgPaths(target, box, matrix.translate(x, y), layers, paint, instances);
     instances.active.delete(target);
-    return painted;
+    return painted && applySvgOpacity(layers, start, paint.opacity);
   }
   if (node.localName === "svg" || node.localName === "g") {
     for (const part of node.children) {
       if (part.localName === "svg" || !await svgPaths(part, box, matrix, layers, paint, instances)) return false;
     }
-    return true;
+    return applySvgOpacity(layers, start, paint.opacity);
   }
   if (node.children.length) return false;
   const source = { box, matrix, paint, layers, kind: node.localName };
+  let d: string | undefined;
   if (node.localName === "rect") {
     const rx = svgLength(node, "rx", svgLength(node, "ry"));
-    return paintPath(source, roundedBox(svgLength(node, "x"), svgLength(node, "y"), svgLength(node, "width"), svgLength(node, "height"),
-      rx, svgLength(node, "ry", rx)));
+    d = roundedBox(svgLength(node, "x"), svgLength(node, "y"), svgLength(node, "width"), svgLength(node, "height"),
+      rx, svgLength(node, "ry", rx));
   } else if (node.localName === "circle" || node.localName === "ellipse") {
     const rx = svgLength(node, node.localName === "circle" ? "r" : "rx");
     const ry = node.localName === "circle" ? rx : svgLength(node, "ry");
-    return paintPath(source, roundedBox(svgLength(node, "cx") - rx, svgLength(node, "cy") - ry, 2 * rx, 2 * ry, rx, ry, true));
+    d = roundedBox(svgLength(node, "cx") - rx, svgLength(node, "cy") - ry, 2 * rx, 2 * ry, rx, ry, true);
   } else if (node.localName === "line") {
     const coords = ["x1","y1","x2","y2"].map(key => svgLength(node, key));
     if (!coords.every(Number.isFinite)) return false;
-    return paintPath(source, `M${coords.join(" ")}`);
+    d = `M${coords.join(" ")}`;
   } else if (node.localName === "path") {
-    return paintPath(source, node.getAttribute("d"));
+    d = node.getAttribute("d") ?? undefined;
   } else {
     const points = node.getAttribute("points")?.trim().split(/[\s,]+/).map(Number);
     if (!points || points.length < 4 || points.length % 2 || !points.every(Number.isFinite)) return false;
-    return paintPath(source, `M${points.join(" ")}${node.localName === "polygon" ? "Z" : ""}`);
+    d = `M${points.join(" ")}${node.localName === "polygon" ? "Z" : ""}`;
   }
+  return await paintPath(source, d) && applySvgOpacity(layers, start, paint.opacity);
 }

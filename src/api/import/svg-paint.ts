@@ -2,8 +2,43 @@ import type { defaults } from "./svg-style";
 import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
-import { transformKnot, type Knot } from "../path";
+import { incoming, transformKnot, type Knot } from "../path";
 import { defaultPath, type ObjectStyle } from "../style";
+
+// Applying group opacity separately would darken overlapping ink. The
+// control hull bounds each curve even when its tangents overshoot the knots.
+export function applySvgOpacity(layers: Artwork[], start: number, opacity: number) {
+  if (opacity === 1 || layers.length === start) return true;
+  if (!Number.isFinite(opacity)) return false;
+  if (opacity && layers.length - start > 1) {
+    const bounds = [];
+    for (let i = start; i < layers.length; i++) {
+      const { content, style, width, height } = layers[i];
+      if (content.kind !== "path") return false;
+      const radius = (style?.strokeWidth ?? 0) / 2;
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (const knot of content.nodes) {
+        for (const tangent of [undefined, knot.handle, incoming(knot)]) {
+          const x = (knot.x + (tangent?.x ?? 0)) * width;
+          const y = (knot.y + (tangent?.y ?? 0)) * height;
+          left = Math.min(left, x - radius);
+          right = Math.max(right, x + radius);
+          top = Math.min(top, y - radius);
+          bottom = Math.max(bottom, y + radius);
+        }
+      }
+      bounds.push({ left, right, top, bottom });
+    }
+    bounds.sort((a,b) => a.left - b.left);
+    for (const [i, a] of bounds.entries()) {
+      for (let j = i+1; j < bounds.length && bounds[j].left <= a.right; j++) {
+        if (bounds[j].bottom >= a.top && bounds[j].top <= a.bottom) return false;
+      }
+    }
+  }
+  for (let i = start; i < layers.length; i++) layers[i].opacity = (layers[i].opacity ?? 1) * opacity;
+  return true;
+}
 
 function appendArtwork(layers: Artwork[], box: Box, matrix: DOMMatrix, nodes: Knot[], closed: boolean, style: ObjectStyle) {
   if (nodes.length < (closed ? 3 : 2)) return false;

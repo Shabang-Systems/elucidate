@@ -1,7 +1,7 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
 export const defaults = {
   fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
-  fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
+  opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
 };
 
 export function lengthValue(value: string) {
@@ -21,6 +21,7 @@ export function applyPaint(paint: typeof defaults, key: string, value: string) {
   switch (key) {
     case "fill": paint.fill = value; break;
     case "stroke": paint.stroke = value; break;
+    case "opacity": paint.opacity = opacity(value); break;
     case "fill-opacity": paint.fillAlpha = opacity(value); break;
     case "stroke-opacity": paint.strokeAlpha = opacity(value); break;
     case "stroke-width": paint.width = lengthValue(value); break;

@@ -3100,3 +3100,33 @@ test("local SVG instances keep their own paint and translated geometry without d
     expect(await svgPaths(root,box,matrix,[])).toBe(false);
   }
 });
+
+test("picture opacity combines fixed percentages and resets cleanly on export", async () => {
+  const box = {x:0,y:0,width:100,height:100};
+  const pictures = {save:async (path:string) => ({src:path})};
+  const links = new Map([["img","picture.png"]]);
+  const ext = node("extLst");
+  const image = node("blip", {"r:embed":"img"}, node("alphaModFix",{amt:"50%"}), node("alphaModFix",{amt:"80000"}), ext);
+  const fill = node("blipFill", {}, image);
+  expect((await pictureLayer(fill, box, links, pictures))?.opacity).toBeCloseTo(.4);
+  for (const opacity of [.25,0,1]) {
+    setPictureOpacity(image, opacity);
+    expect((await pictureLayer(fill, box, links, pictures))?.opacity).toBe(opacity);
+    expect(Array.from(image.children).at(-1)).toBe(ext);
+    expect(image.children.length).toBe(opacity === 1 ? 1 : 2);
+  }
+});
+
+test("SVG opacity composes once across nested groups and preserves independent fill alpha", async () => {
+  const box = {x:0,y:0,width:100,height:100};
+  const matrix = {transformPoint: (p:DOMPoint) => p} as DOMMatrix;
+  const layers: Artwork[] = [];
+  const group = node("g", {opacity:"50%"},
+    node("rect", {width:".2",height:"1",opacity:".1",style:"opacity: .8; fill-opacity: .5"}),
+    node("g", {opacity:".25"}, node("path",{d:"M.6 0H1V1Z"})));
+  expect(await svgPaths(group,box,matrix,layers)).toBe(true);
+  expect(layers.map(l => l.opacity)).toEqual([.4,.125]);
+  expect(layers[0].style?.fill).toBe("#00000080");
+  group.append(node("rect", {width:"1",height:".5"}));
+  expect(await svgPaths(group,box,matrix,[])).toBe(false);
+});

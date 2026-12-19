@@ -3,9 +3,10 @@ import { inkInsets } from "../media/math-artwork";
 import { labelBoundary, type MathLabel } from "./math-label";
 import type { Box, ImageCrop, ImageTile } from "../scene";
 import type { Artwork } from "../media/pdf";
+import { applySvgOpacity } from "./svg-paint";
 import { svgPaths } from "./svg";
 import { saveAsset } from "../media/assets";
-import { child, first, num, relationship, type Parts } from "./xml";
+import { child, first, num, percentage, relationship, type Parts } from "./xml";
 
 function insets(rect: Element): ImageCrop {
   const edges = ["l","t","r","b"].map(key => {
@@ -32,6 +33,14 @@ function pictureAxis(origin: number, size: number, start: number, end: number, n
     start: start - ratio * Math.min(0, near),
     end: end - ratio * Math.min(0, far),
   };
+}
+
+function pictureOpacity(blip: Element | undefined) {
+  let opacity = 1;
+  for (const effect of blip?.children ?? []) {
+    if (effect.localName === "alphaModFix") opacity *= percentage(effect, "amt", 1);
+  }
+  return Math.min(1, Math.max(0, opacity));
 }
 
 // A picture fill uses the relationships of the part containing the blip.
@@ -76,7 +85,7 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
     tile = { enabled:true, width, height, x, y, flipX:flip.includes("x"), flipY:flip.includes("y") };
   }
   return {
-    ...box, opacity: num(first(blip, "alphaModFix"), "amt", 100000)/100000,
+    ...box, opacity: pictureOpacity(blip),
     content: { kind:"image" as const, src:asset.src, crop, ...(tile && { tile }),
       ...(mirror?.some(Boolean) && { mirror }) },
   };
@@ -90,7 +99,7 @@ export class Pictures {
     const path = links.get(relationship(first(blip, "svgBlip"), "embed") ?? "") ??
       links.get(relationship(blip, "embed") ?? "");
     if (!path?.toLowerCase().endsWith(".svg") || child(fill, "tile") || pictureCrop(fill) ||
-        first(fill, "fillRect")?.attributes.length || Array.from(blip!.children).some(n => n.localName !== "extLst")) return;
+        first(fill, "fillRect")?.attributes.length || Array.from(blip!.children).some(n => n.localName !== "extLst" && n.localName !== "alphaModFix")) return;
     try {
       const root = await this.parts.xml(path);
       const view = root.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
@@ -101,7 +110,8 @@ export class Pictures {
       if (aspect !== "none" && (Math.abs(box.width * h / (box.height * w) - 1) > .001)) return;
       const matrix = new DOMMatrix().scale(1 / w, 1 / h).translate(-x, -y);
       const layers: Artwork[] = [];
-      if (await svgPaths(root, box, matrix, layers) && layers.length) return layers;
+      if (await svgPaths(root, box, matrix, layers) && layers.length &&
+          applySvgOpacity(layers, 0, pictureOpacity(blip))) return layers;
     } catch {
       // A damaged optional vector part can still have a usable preview.
     }
@@ -132,7 +142,8 @@ export class Pictures {
         // Tile dimensions use the original CSS pixels, independent of raster resolution.
         if (measure) extent = {width: image.naturalWidth * 9525, height: image.naturalHeight * 9525};
         const longest = Math.max(image.naturalWidth, image.naturalHeight);
-        const factor = Math.min(4096, Math.max(2048, longest)) / longest;
+        // Keep source pixel boundaries aligned when a preview is scaled back down.
+        const factor = Math.min(4096 / longest, 2 ** Math.max(0, Math.round(Math.log2(2048 / longest))));
         canvas.width = Math.max(1, Math.round(image.naturalWidth * factor));
         canvas.height = Math.max(1, Math.round(image.naturalHeight * factor));
         canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
