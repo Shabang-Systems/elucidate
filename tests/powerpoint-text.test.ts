@@ -159,7 +159,11 @@ test("fallback wrapping only spends a fractional point when it moves a word with
 });
 
 test("substitute tracking fits the Office advance grid and scales with the slide", () => {
-  const widths = new Map([["n",1076], [" ",463]]);
+  const widths = new Map([
+    ["regular", new Map([["n",1076], [" ",463]])],
+    ["bold", new Map([["n",1100]])],
+    ["boldItalic", new Map([["n",1111]])],
+  ] as const);
   const type = { ...defaultType, font:"Carlito", size:36, letterSpacing:-.6 };
   const scale = 2 / 12700;
   const delta = officeTrackingDelta(type, "n n", scale, widths);
@@ -168,6 +172,12 @@ test("substitute tracking fits the Office advance grid and scales with the slide
   expect(officeTrackingDelta({...type,size:64}, "n", scale, widths)).toBeCloseTo(.125);
   expect(officeTrackingDelta(type, "東京", scale, widths)).toBe(0);
   expect(officeTrackingDelta({...type,font:"Arial"}, "n", scale, widths)).toBe(0);
+  const mixed = { ...type, runs: [
+    { start:1, end:2, bold:true },
+    { start:2, end:3, bold:true, italic:true, size:24 },
+  ] };
+  const mixedWidth = ((1076 + 1100) * 36 + 1111 * 24) / 2048;
+  expect(mixedWidth + 3 * officeTrackingDelta(mixed, "nnn", scale, widths)).toBeCloseTo(19 + 19.25 + 13);
   const runs = [{ start:0, end:1, letterSpacing:1 }];
   expect(officeTrackingDelta({...type,runs}, "n n", scale, widths)).toBe(0);
 });
