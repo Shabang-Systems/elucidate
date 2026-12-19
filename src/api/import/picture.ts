@@ -2,6 +2,8 @@ import { pictureExtent, tileExtent, type TileSize } from "./tile-size";
 import { inkInsets } from "../media/math-artwork";
 import { labelBoundary, type MathLabel } from "./math-label";
 import type { Box, ImageCrop, ImageTile } from "../scene";
+import type { Artwork } from "../media/pdf";
+import { svgPaths } from "./svg";
 import { saveAsset } from "../media/assets";
 import { child, first, num, relationship, type Parts } from "./xml";
 
@@ -36,7 +38,7 @@ function pictureAxis(origin: number, size: number, start: number, end: number, n
 export async function pictureLayer(fill: Element, box: Box, links: Map<string, string>,
   pictures: Pick<Pictures, "save">, mirror?: [boolean, boolean], scale = 1) {
   const blip = child(fill, "blip");
-  const path = links.get(relationship(blip, "embed") ?? "");
+  const path = links.get(relationship(blip, "embed") ?? "") ?? links.get(relationship(first(blip, "svgBlip"), "embed") ?? "");
   if (!path) return;
   let crop = pictureCrop(fill);
   const target = child(child(fill, "stretch"), "fillRect");
@@ -83,6 +85,28 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
 export class Pictures {
   private assets = new Map<string, { src: string; ink?: ImageCrop; extent?: TileSize }>();
   constructor(private parts: Parts) {}
+  async vectors(fill: Element, box: Box, links: Map<string, string>) {
+    const blip = child(fill, "blip");
+    const path = links.get(relationship(first(blip, "svgBlip"), "embed") ?? "") ??
+      links.get(relationship(blip, "embed") ?? "");
+    if (!path?.toLowerCase().endsWith(".svg") || child(fill, "tile") || pictureCrop(fill) ||
+        first(fill, "fillRect")?.attributes.length || Array.from(blip!.children).some(n => n.localName !== "extLst")) return;
+    try {
+      const root = await this.parts.xml(path);
+      const view = root.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
+      if (root.localName !== "svg" || view?.length !== 4 || !view.every(Number.isFinite)) return;
+      const [x, y, w, h] = view;
+      if (w <= 0 || h <= 0) return;
+      const aspect = root.getAttribute("preserveAspectRatio") ?? "xMidYMid";
+      if (aspect !== "none" && (Math.abs(box.width * h / (box.height * w) - 1) > .001)) return;
+      const matrix = new DOMMatrix().scale(1 / w, 1 / h).translate(-x, -y);
+      const layers: Artwork[] = [];
+      if (svgPaths(root, box, matrix, layers) && layers.length) return layers;
+    } catch {
+      // A damaged optional vector part can still have a usable preview.
+    }
+  }
+
   async save(path: string, mathFill?: Element, label?: MathLabel & Box, measure = false) {
     // Only Office Math compatibility images need a baked crop. Ordinary
     // pictures share the original bytes across all crops and keyframes.
@@ -92,9 +116,33 @@ export class Pictures {
     const cached = this.assets.get(key);
     if (cached && (!measure || cached.extent)) return cached;
     const ext = path.split(".").pop()!.toLowerCase();
-    if (!["png","jpg","jpeg","gif","bmp","webp"].includes(ext)) throw new Error("picture_type");
+    if (!["png","jpg","jpeg","gif","bmp","webp","svg"].includes(ext)) throw new Error("picture_type");
     const bytes = await this.parts.part(path).async("blob");
     let blob = bytes.slice(0,bytes.size,"image/"+(ext==="jpg"?"jpeg":ext));
+    let extent: TileSize | undefined;
+    if (ext === "svg") {
+      // Image decoding keeps scripts disabled and isolates external references.
+      const url = URL.createObjectURL(bytes.slice(0, bytes.size, "image/svg+xml"));
+      const image = new Image();
+      const canvas = document.createElement("canvas");
+      try {
+        image.src = url;
+        await image.decode();
+        if (!image.naturalWidth || !image.naturalHeight) throw new Error("picture_type");
+        // Tile dimensions use the original CSS pixels, independent of raster resolution.
+        if (measure) extent = {width: image.naturalWidth * 9525, height: image.naturalHeight * 9525};
+        const longest = Math.max(image.naturalWidth, image.naturalHeight);
+        const factor = Math.min(4096, Math.max(2048, longest)) / longest;
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * factor));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * factor));
+        canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise<Blob>((resolve, reject) =>
+          canvas.toBlob(png => png ? resolve(png) : reject(new Error("picture_type"))));
+      } finally {
+        URL.revokeObjectURL(url);
+        canvas.width = canvas.height = 0;
+      }
+    }
     let ink: ImageCrop | undefined;
     if (mathFill) {
       const bitmap = await createImageBitmap(blob);
@@ -132,7 +180,7 @@ export class Pictures {
       if (crop || label) blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("crop"))));
       canvas.width = canvas.height = 0;
     }
-    const extent = measure ? await pictureExtent(blob) : undefined;
+    if (measure && !extent) extent = await pictureExtent(blob);
     const asset = { src: cached?.src ?? await saveAsset(blob), ...(ink && {ink}), extent };
     this.assets.set(key, asset);
     return asset;

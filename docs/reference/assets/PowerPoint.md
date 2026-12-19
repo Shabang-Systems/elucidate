@@ -8,6 +8,12 @@ Import keeps every slide in outline order. In a new deck with at least one visib
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## SVG pictures
+
+A rectangular SVG picture with a matching view box and solid hexadecimal fills can become editable Bézier paths. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
+
+For SVGs with gradients, text, clipping, strokes or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+
 ## Charts
 
 ### Bars and columns

@@ -36,7 +36,7 @@ export class Drawing {
   readonly labels = new Map<string, string>();
   readonly identities = new Map<string, string>();
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
-    private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element,
+    private pictures:Pick<Pictures, "save"> & Partial<Pick<Pictures, "vectors">>, private links: Map<string,string>, private slide:number, private tableStyles?: Element,
     private inherited = false, private defaultTextStyle?: Element,
     private graphics?: Map<Element, Graphic>) {}
 
@@ -147,8 +147,14 @@ export class Drawing {
         // The group's first axis is already represented by angle. A negative
         // determinant reverses its second axis and the child's local turn.
         const mirror: [boolean, boolean] = [flipped("flipH"), flipped("flipV") !== reflected];
-        const image = fill && await pictureLayer(fill, box, this.links, this.pictures, mirror, scale);
-        const shapes = shapeLayers(node,image ?? box,this.palette,scale,image);
+        const properties = child(node, "spPr");
+        const line = child(properties, "ln");
+        const geometry = child(properties, "prstGeom");
+        const vectors = fill && (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
+          (!geometry || geometry.getAttribute("prst") === "rect")
+          ? await this.pictures.vectors?.(fill, box, this.links) : undefined;
+        const image = fill && !vectors ? await pictureLayer(fill, box, this.links, this.pictures, mirror, scale) : undefined;
+        const shapes = vectors ?? shapeLayers(node,image ?? box,this.palette,scale,image);
         const text = typeLayer(chain,caption.box,this.palette,this.theme,scale,this.slide);
         const label = text?.label;
         if (label) delete text.label;
@@ -194,7 +200,7 @@ export class Drawing {
             ...(art === text && labelOffset && (labelOffset.x || labelOffset.y) ? {labelOffset} : {}),
             x, y, width: w, height: h, rotation, axes: [matrix.a, matrix.b, matrix.c, matrix.d],
           });
-          const content = reflected && (art.content.kind === "path" || art.content.kind === "circle")
+          const content = vectors && art !== text ? reflectedContent(art.content, mirror) : reflected && (art.content.kind === "path" || art.content.kind === "circle")
             ? reflectedContent(art.content, [false, true]) : art.content;
           layers.push({...art,content,id:key,groups:membership,rotation:art === text ? caption.angle : angle});
           const name = meta.getAttribute("name") ?? "";

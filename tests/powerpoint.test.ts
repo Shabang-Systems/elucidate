@@ -1,3 +1,5 @@
+import { svgPaths } from "../src/api/import/svg";
+import type { Artwork } from "../src/api/media/pdf";
 import { groupCenters } from "../src/api/cels/group-motion";
 import { readFontParts } from "../src/api/import/font-parts";
 import { pageField } from "../src/api/page-number";
@@ -2843,4 +2845,22 @@ test("font color builds follow paragraph breaks and animate the ink of styled wo
     {start:3,end:4,fill:"#FFFF00"}, {start:4,end:5,fill:"#00FF00"},
   ]);
   expect(label.style.typography.runs).toEqual([mark]);
+});
+
+test("SVG pictures preserve inherited fills and cubic handles and reject partial conversions", () => {
+  const box = { x: 10, y: 30, width: 200, height: 200 };
+  const identity = { transformPoint: (point: DOMPointInit) => point } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const paths = node("g", { fill: "#345" },
+    node("path", { d: "M0 0 H1 V1 H0 Z" }),
+    node("path", { fill: "#B9314F", d: "M0 0 C.25 0 .75 0 1 1 H0 Z" }));
+  expect(svgPaths(node("svg", {}, paths), box, identity, layers)).toBe(true);
+  expect(layers.map(layer => layer.style?.fill)).toEqual(["#334455", "#B9314F"]);
+  expect(layers[1].content).toMatchObject({ kind: "path", closed: true });
+  if (layers[1].content.kind === "path") {
+    expect(layers[1].content.nodes[0].handle).toEqual({ x: .25, y: 0 });
+  }
+  for (const extra of [node("defs"), node("image"), node("path", { style: "fill:red" })]) {
+    expect(svgPaths(node("svg", {}, paths, extra), box, identity, [])).toBe(false);
+  }
 });
