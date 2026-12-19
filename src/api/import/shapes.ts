@@ -50,7 +50,7 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
   const line = child(props,"ln"), ref = first(node,"lnRef");
   const stroke = palette.paint(line,num(ref,"idx") ? palette.paint(ref,transparent) : transparent);
   const fillRef = first(node,"fillRef");
-  const surface = palette.surface(props,num(fillRef,"idx") ? palette.paint(fillRef,transparent) : transparent);
+  const surface = palette.surface(props, transparent, fillRef);
   const strokeWidth = stroke === transparent && !child(line, "solidFill") ? 0 : Math.min(100,num(line,"w",12700)*scale);
   const style = { ...defaultCircle, ...surface, stroke, strokeWidth };
   const {x,y,width,height} = box;

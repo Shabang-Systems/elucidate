@@ -8,6 +8,12 @@ Import keeps every slide in outline order. In a new deck with at least one visib
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## Theme colors
+
+Import resolves theme colors for each slide. A slide can override its layout’s color map or return to the master’s map. A shape or slide background with its own fill keeps it. Otherwise a reference to a solid or gradient theme fill supplies the colors, including adjustments to lightness, saturation, tint, shade and opacity.
+
+The resulting colors and gradient stops are editable in Elucidate. Changing a fill affects that object alone. Other objects that used the same PowerPoint theme color keep their imported values.
+
 ## Embedded fonts
 
 When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. PDF export embeds a subset of each face used for [selectable text](../../how-to/import-export.md). A subset contains only the glyphs used in the export. Native PPTX export can include the original font parts.

@@ -2477,3 +2477,48 @@ test("PowerPoint stacking moves nested shapes and keeps hidden siblings in their
   expect(group.children[0]).toBe(b);
   expect(group.children[1]).toBe(a);
 });
+
+test("theme roles resolve simultaneously and each slide can select its layout or master colors", () => {
+  const theme = node("theme", {}, node("clrScheme", {},
+    node("dk1", {}, node("sysClr", {lastClr:"111111"})),
+    node("lt1", {}, node("srgbClr", {val:"FFFFFF"})),
+    node("accent1", {}, node("srgbClr", {val:"112233"})),
+    node("accent2", {}, node("srgbClr", {val:"ABCDEF"}))));
+  const master = node("master", {}, node("clrMap", {bg1:"lt1",accent1:"accent2",accent2:"accent1"}));
+  const layout = node("layout", {}, node("clrMapOvr", {}, node("overrideClrMapping", {bg1:"dk1"})));
+  const slide = node("slide", {}, node("clrMapOvr", {}, node("masterClrMapping")));
+  const base = new Palette(theme, master, undefined, layout, slide);
+  const inverted = new Palette(theme, master, undefined, layout);
+  const bg = node("bgRef", {}, node("schemeClr", {val:"bg1"}));
+  expect(inverted.paint(bg, "")).toBe("#111111");
+  expect(base.paint(bg, "")).toBe("#FFFFFF");
+  expect(base.paint(node("rPr", {}, node("schemeClr", {val:"accent2"})), "")).toBe("#112233");
+});
+
+test("theme gradients take the reference color, preserve alpha and yield to local fills", () => {
+  const gradient = node("gradFill", {}, node("gsLst", {},
+    node("gs", {pos:"0"}, node("schemeClr", {val:"phClr"}, node("lumMod", {val:"50000"}))),
+    node("gs", {pos:"100000"}, node("schemeClr", {val:"phClr"}, node("alphaMod", {val:"50000"})))));
+  const palette = new Palette(node("theme", {}, node("fmtScheme", {},
+    node("bgFillStyleLst", {}, gradient), node("fillStyleLst", {}, gradient))), node("master"));
+  for (const idx of ["1","1001"]) {
+    const ref = node("fillRef", {idx}, node("srgbClr", {val:"4080C0"}, node("alpha", {val:"80000"})));
+    expect(palette.surface(node("spPr"), "#FFFFFF", ref)).toEqual({
+      fill:"#204060CC", gradient:{kind:"horizontal",color:"#4080C066"},
+    });
+    expect(palette.surface(node("spPr", {}, node("solidFill", {}, node("sysClr", {val:"window",lastClr:"FFABCD"}))), "#FFFFFF", ref))
+      .toEqual({fill:"#FFABCD"});
+  }
+});
+
+test("theme shade, tint and opacity modifiers apply in source order", () => {
+  const theme = node("theme", {}, node("clrScheme", {},
+    node("accent1", {}, node("srgbClr", {val:"FFFFFF"}, node("shade", {val:"50%"})))));
+  const palette = new Palette(theme, node("master"));
+  expect(palette.paint(node("solidFill", {}, node("schemeClr", {val:"accent1"})), "")).toBe("#BCBCBC");
+  const color = node("srgbClr", {val:"000000"}, node("tint", {val:"50000"}),
+    node("alpha", {val:"60%"}), node("alphaOff", {val:"-20000"}), node("alphaMod", {val:"50%"}));
+  expect(palette.paint(node("solidFill", {}, color), "")).toBe("#BCBCBC33");
+  const red = node("srgbClr", {val:"FF0000"}, node("satMod", {val:"0"}), node("lumMod", {val:"50%"}));
+  expect(palette.paint(node("solidFill", {}, red), "")).toBe("#404040");
+});

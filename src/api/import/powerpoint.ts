@@ -36,7 +36,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const layoutLinks = await parts.relations(layout);
     const masterLinks = await parts.relations(master);
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
-    const palette = new Palette(themeRoot, masterRoot, fonts);
+    const palette = new Palette(themeRoot, masterRoot, fonts, layoutRoot, root);
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,
       tableStyles || undefined, false, child(presentation, "defaultTextStyle"));
     const matrix = new DOMMatrix().scale(scale);
@@ -49,7 +49,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const {bg, media} = surface(root, links) ?? surface(layoutRoot, layoutLinks)
       ?? surface(masterRoot, masterLinks) ?? {bg:undefined, media:links};
     const props = child(bg, "bgPr");
-    const { fill: background, gradient } = palette.surface(props ?? child(bg, "bgRef"), "#FFFFFF");
+    const { fill: background, gradient } = palette.surface(props, "#FFFFFF", child(bg, "bgRef"));
     const fill = child(props, "blipFill");
     const image = fill && await pictureLayer(fill, {x:0,y:0,width:1920,height}, media, pictures, undefined, scale);
     if (image) items.push({...image, id:crypto.randomUUID()});
