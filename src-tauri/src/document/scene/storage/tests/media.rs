@@ -9,7 +9,7 @@ fn image_effects_keep_the_shared_asset_and_interpolate_after_reopen() {
     let id = &base.object_order[0];
     let other = &base.object_order[1];
     let initial = base.evaluate_at(owner, 0, 1., &f.0.positions).unwrap();
-    let style = json!({"fill":"#00000000","stroke":"#00000000","strokeWidth":0,"oval":100,"grayscale":80});
+    let style = json!({"fill":"#00000000","stroke":"#00000000","strokeWidth":0,"oval":100,"grayscale":80,"brightness":-60,"contrast":30});
     f.edit(json!({"type":"pose","owner":owner,"index":1,
         "edit":{"type":"setStyle","styles":{(id):style}}}));
     let restored = Session::open(f.0.root.clone(), 800.);
@@ -20,6 +20,8 @@ fn image_effects_keep_the_shared_asset_and_interpolate_after_reopen() {
         let paint = json!(pose.objects[id].style);
         assert_eq!(paint["oval"].as_f64().unwrap_or_default(), oval);
         assert_eq!(paint["grayscale"].as_f64().unwrap_or_default(), gray);
+        assert_eq!(paint["brightness"].as_f64().unwrap_or_default(), -60. * progress);
+        assert_eq!(paint["contrast"].as_f64().unwrap_or_default(), 30. * progress);
         assert_eq!(pose.objects[id].content, base.objects[id].content);
         assert_eq!(pose.objects[other].style, initial.objects[other].style);
     }

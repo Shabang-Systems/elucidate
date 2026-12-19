@@ -28,6 +28,8 @@ export function animationStyle(saved: ObjectStyle, content?: Content) {
   if (content?.kind === "image") {
     style.oval ??= 0;
     style.grayscale ??= 0;
+    style.brightness ??= 0;
+    style.contrast ??= 0;
   }
   if (style.effect === "shadow" || style.effect === "glow") style.effectColor = effectInk(style);
   if (style.effect === "shadow") {

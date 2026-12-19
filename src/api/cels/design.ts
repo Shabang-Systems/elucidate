@@ -4,6 +4,7 @@ const bounds: Record<string, [number, number]> = {
   width: [.001, Infinity], height: [.001, Infinity], opacity: [0, 1], offset: [0, 1],
   shadowOriginX: [0,100], shadowOriginY: [0,100],
   shadowSkewX: [-89.99999,89.99999], shadowSkewY: [-89.99999,89.99999],
+  brightness: [-100, 100], contrast: [-100, 100],
   strokeWidth: [0, 100], blur: [0, 100], oval: [0, 100], grayscale: [0, 100], depth: [0, 100], size: [1, 1024],
   bulletGap: [0, 1024], lineHeight: [50, 500], radius: [0, 10000], ratio: [0, 99],
 };

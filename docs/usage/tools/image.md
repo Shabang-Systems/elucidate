@@ -18,7 +18,9 @@ The image is one selectable object. Drag its handles to change its box. Use [Res
 
 **Grayscale** removes color from the picture. Set it to 100% for gray or 0% to restore the original colors. Other copies of the same image keep their settings.
 
-Both controls accept keyframes in Animate. PowerPoint pictures with an oval crop or grayscale effect open with the corresponding control set to 100%.
+**Brightness** and **Contrast** each range from −100% to 100%. Increase brightness to lighten the picture. Increase contrast to separate light and dark areas. Zero restores the original setting. Grayscale applies before these two adjustments.
+
+All four controls accept keyframes in Animate. PowerPoint pictures with an oval crop or grayscale effect open with the corresponding control set to 100%. Brightness and contrast keep their signed percentages.
 
 ## Slant an image
 

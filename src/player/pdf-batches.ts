@@ -1,3 +1,4 @@
+import { imageColorMatrix } from "../api/media/image-color";
 import { faceSlots, fontAsset } from "../api/media/font-assets";
 import { runType } from "../api/text-runs";
 import { renderedFont } from "../api/media/font-family";
@@ -50,7 +51,7 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
     if (item.show === false || item.opacity === 0) continue;
     const { content, style } = item;
     const picture = content?.kind === "image" && !content.tile?.enabled && /\.(png|jpe?g)$/i.test(content.src) &&
-      !style?.radius && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
+      !style?.radius && !style?.oval && !imageColorMatrix(style) && !style?.strokeWidth && (!style?.fill || style.fill === transparent) &&
       (!style?.gradient || style.gradient.kind === "none");
     const type = style?.typography;
     const text = content?.kind === "text" && type && pdfFontKey(type) && item.width > 0 && item.height > 0 &&

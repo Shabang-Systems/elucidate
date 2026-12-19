@@ -9,6 +9,8 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:miter-limit` | Ratio of miter length to stroke width, at least 1. Defaults to 10. A longer point becomes a bevel. |
 | `:radius` | 0–10000 |
 | `:oval` | Image outline, 0–100 percent. Zero keeps the corner radius. At 100 the ellipse fills the box. Defaults to 0. |
+| `:brightness` | Image brightness from −100 to 100 percent. Negative values darken the image. Defaults to 0. |
+| `:contrast` | Image contrast from −100 to 100 percent. At −100 all colors become the same shade. At 100 each channel switches between its minimum and maximum. Defaults to 0. |
 | `:grayscale` | Image desaturation, 0–100 percent. Zero keeps the source colors. At 100 only shades of gray remain. Defaults to 0. |
 | `:blend` | `normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity` |
 | `:effect` | `none glass blur shadow glow` |

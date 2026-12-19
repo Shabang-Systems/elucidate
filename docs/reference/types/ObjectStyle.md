@@ -9,6 +9,8 @@ Paint uses hexadecimal RGB or RGBA strings. Stroke width ranges from 0 to 100. T
 | `:radius` | `number` |
 | `:oval` | `number` |
 | `:grayscale` | `number` |
+| `:brightness` | `number` |
+| `:contrast` | `number` |
 | `:blur` | `number` |
 | `:effect-color` | `string` |
 | `:shadow-x` | `number` |

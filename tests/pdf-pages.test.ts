@@ -89,6 +89,11 @@ test("PDF layers retain slide-local stacking and fall back together for clipped 
   const batches = pdfBatches([surface,label,shape,image,{...shape,show:false},label])!;
   expect(batches.map(b => b.mode)).toEqual(["snapshot","vector","image","snapshot"]);
   expect(batches[2].layers[0]).toMatchObject({x:30,y:10});
+  for (const adjustment of [{oval:100}, {grayscale:80}, {contrast:40}, {brightness:-35}]) {
+    const style = {fill:"#00000000", stroke:"#00000000", strokeWidth:0, ...adjustment};
+    const adjusted = pdfBatches([surface,image,{...image,id:"copy",style}]);
+    expect(adjusted?.map(b => b.mode)).toEqual(["image","snapshot"]);
+  }
   expect(pdfBatches([surface,image,{...label,frame:"frame"}])).toBeUndefined();
 });
 

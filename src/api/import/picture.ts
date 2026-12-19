@@ -86,9 +86,18 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
     const [height, y] = axis(false, size.height, box.height);
     tile = { enabled:true, width, height, x, y, flipX:flip.includes("x"), flipY:flip.includes("y") };
   }
+  const gray = child(blip, "grayscl");
+  const tone = child(blip, "lum");
+  const adjustment = (key: string) => Math.max(-100, Math.min(100, percentage(tone, key) * 100));
+  const brightness = adjustment("bright"), contrast = adjustment("contrast");
   return {
     ...box, opacity: pictureOpacity(blip),
-    ...(child(blip, "grayscl") && { style: { ...defaultCircle, fill: transparent, grayscale: 100 } }),
+    ...((gray || brightness || contrast) ? {style: {
+      ...defaultCircle, fill: transparent,
+      ...(gray && { grayscale: 100 }),
+      ...(brightness && { brightness }),
+      ...(contrast && { contrast }),
+    }} : {}),
     content: { kind:"image" as const, src:asset.src, crop, ...(tile && { tile }),
       ...(mirror?.some(Boolean) && { mirror }) },
   };

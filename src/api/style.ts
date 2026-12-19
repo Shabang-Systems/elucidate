@@ -68,6 +68,8 @@ export type ObjectStyle = {
   radius?: number;
   oval?: number;
   grayscale?: number;
+  brightness?: number;
+  contrast?: number;
   blur?: number;
   effectColor?: string;
   shadowX?: number;

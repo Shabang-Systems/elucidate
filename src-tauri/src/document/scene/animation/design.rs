@@ -118,6 +118,7 @@ fn rebase(
             "size" => shifted.clamp(1., 1024.),
             "bulletGap" => shifted.clamp(0., 1024.),
             "lineHeight" => shifted.clamp(50., 500.),
+            "brightness" | "contrast" => shifted.clamp(-100., 100.),
             "radius" => shifted.clamp(0., 10000.),
             "ratio" => shifted.clamp(0., 99.),
             "start" => shifted.rem_euclid(360.),

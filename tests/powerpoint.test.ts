@@ -1,3 +1,4 @@
+import { imageColorMatrix } from "../src/api/media/image-color";
 import { applyTextVisibility } from "../src/api/import/text-visibility";
 import { shadowGeometry } from "../src/api/shadow";
 import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
@@ -2338,6 +2339,35 @@ test("complementary and contrasting colors preserve relative hue on native round
 
 import { pictureCrop, pictureLayer } from "../src/api/import/picture";
 import { mixCrop } from "../src/api/morph/image";
+
+test("picture adjustments preserve signed percentages and shared source colors through shape import", async () => {
+  const palette = new Palette(node("theme"), node("master"));
+  const box = {x:0,y:0,width:320,height:180};
+  const pictures = {save:async (src:string) => ({src})};
+  const links = new Map([["rId4","assets/photo.png"]]);
+  // Red and green samples from the reference slide, before display color conversion.
+  for (const [brightness, contrast, red, green] of [
+    [30, 0, 255, 77], [0, 30, 255, 0], [-30, -30, 152, 0], [30, 30, 255, 38],
+    [40, -60, 250, 148], [-40, 60, 255, 0], [0, -100, 128, 128], [0, 100, 255, 0],
+  ]) {
+    const tone = node("lum", {bright:brightness+"%", contrast:String(contrast*1000)});
+    const fill = node("blipFill", {}, node("blip", {"r:embed":"rId4"}, tone));
+    const picture = await pictureLayer(fill, box, links, pictures);
+    const [layer] = shapeLayers(node("pic", {}, fill), box, palette, 1, picture);
+    expect(layer.content).toMatchObject({kind:"image",src:"assets/photo.png"});
+    expect(layer.style?.brightness ?? 0).toBe(brightness);
+    expect(layer.style?.contrast ?? 0).toBe(contrast);
+    const m = imageColorMatrix(layer.style)!;
+    const sample = (row:number) => Math.round(255*Math.min(1,Math.max(0,m[row]+m[row+4])));
+    expect(sample(0)).toBe(red);
+    expect(sample(5)).toBe(green);
+    expect(m.slice(15)).toEqual([0,0,0,1,0]);
+  }
+  expect(imageColorMatrix({brightness:0, contrast:0})).toBeUndefined();
+  const mono = imageColorMatrix({grayscale:100, brightness:30})!;
+  expect(mono.slice(0,5)).toEqual(mono.slice(5,10));
+  expect(Math.round((mono[0]+mono[4])*255)).toBe(131);
+});
 
 test("oval and grayscale are independent picture settings on a shared asset", async () => {
   const palette = new Palette(node("theme"), node("master"));

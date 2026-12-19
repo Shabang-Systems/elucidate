@@ -24,7 +24,7 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
   const join = values[0].strokeJoin ?? defaultJoin(kinds[0]);
   const mixedJoin = values.some((v, i) => (v.strokeJoin ?? defaultJoin(kinds[i])) !== join);
   const shadows = effect === "shadow" ? values.map(shadowStyle) : [];
-  const numbers = { radius: 0, blur: 12, depth: 18, oval: 0, grayscale: 0 };
+  const numbers = { radius: 0, blur: 12, depth: 18, oval: 0, grayscale: 0, brightness: 0, contrast: 0 };
   const images = kinds.every(kind => kind === "image");
   return <section className="grid grid-cols-[1fr_7rem] items-center gap-2 text-control-muted">
     {joins && values.some(v => v.strokeWidth > 0) && <>
@@ -74,14 +74,15 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
         {s.shadowRotate}
       </label>
     </>}
-    {(["blur", "depth", "radius", "oval", "grayscale"] as const).map(key => {
-      const percent = key === "oval" || key === "grayscale";
+    {(["blur", "depth", "radius", "oval", "grayscale", "brightness", "contrast"] as const).map(key => {
+      const [min, max] = limits(key);
+      const percent = key === "brightness" || key === "contrast" || key === "oval" || key === "grayscale";
       if ((percent && !images) || (key === "radius" && !corners) ||
           (key === "depth" && effect !== "glass") || (key === "blur" && effect === "none")) return null;
       const value = values[0][key] ?? numbers[key];
       return <div key={key} className="contents">
         <span>{s[key]}</span>
-        <NumberField label={s[key]} min={0} max={key === "radius" ? 10000 : 100} value={value}
+        <NumberField label={s[key]} min={min} max={max} value={value}
           mixed={values.some(v => (v[key] ?? numbers[key]) !== value)} unit={percent ? STRINGS.properties.percent : STRINGS.properties.pixels}
           onCancel={cancel} onChange={(n, preview) => update({ [key]: n }, preview)} />
       </div>;

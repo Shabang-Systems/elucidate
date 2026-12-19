@@ -3,6 +3,7 @@ import { sourceMask } from "../api/media/pdf-mask-layout";
 import { useId } from "react";
 import { GradientPaint } from "./gradient";
 import { fontStack, resolvedFont } from "../api/media/document-fonts";
+import { imageColorMatrix } from "../api/media/image-color";
 import { ImageObject } from "./media/image";
 import { HtmlObject } from "./media/html";
 import { MathObject } from "./media/math";
@@ -60,7 +61,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
   const events = interactive ? "all" : "none";
   if (content?.kind === "image" || content?.kind === "html" || content?.kind === "math") {
     const oval = content.kind === "image" ? Math.min(1, Math.max(0, (style?.oval ?? 0) / 100)) : 0;
-    const grayscale = content.kind === "image" && style?.grayscale;
+    const matrix = content.kind === "image" && imageColorMatrix(style);
     const radius = style?.radius ?? 0;
     const corners = oval ? {
       rx: (1 - oval) * Math.min(radius, width / 2) + oval * width / 2,
@@ -70,11 +71,11 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
     return <g transform={`translate(${x} ${y})`}>
       {content.kind !== "math" && <rect {...corners} width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
       {clipped && <clipPath id={clip}><rect width={width} height={height} {...corners} /></clipPath>}
-      {!!grayscale && <filter id={clip+"-gray"} colorInterpolationFilters="sRGB">
-        <feColorMatrix type="saturate" values={String(1 - Math.min(100, Math.max(0, grayscale)) / 100)} />
+      {matrix && <filter id={clip+"-color"} colorInterpolationFilters="sRGB">
+        <feColorMatrix type="matrix" values={matrix.join(" ")} />
       </filter>}
       <g pointerEvents="none" clipPath={clipped ? `url(#${clip})` : undefined}
-        filter={grayscale ? `url(#${clip}-gray)` : undefined}>
+        filter={matrix ? `url(#${clip}-color)` : undefined}>
         {content.kind === "image" ? <ImageObject {...content} shear={draftShear ?? content.shear} tile={draftTile ?? content.tile} crop={draftCrop ?? content.crop} width={width} height={height} />
           : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
           : <MathObject artwork={content.artwork} source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}

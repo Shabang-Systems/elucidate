@@ -68,7 +68,9 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
   }
   if (picture) {
     if (preset === "ellipse") style.oval = 100;
-    if (picture.style?.grayscale) style.grayscale = picture.style.grayscale;
+    for (const key of ["grayscale", "brightness", "contrast"] as const) {
+      if (picture.style?.[key]) style[key] = picture.style[key];
+    }
     return [{ ...picture, style }];
   }
   const custom = child(props, "custGeom");

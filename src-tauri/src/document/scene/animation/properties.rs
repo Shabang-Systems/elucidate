@@ -56,7 +56,7 @@ impl Object {
             style["effectColor"] = style["fill"].clone();
         }
         if let Content::Image { transpose, .. } = self.content {
-            for key in ["oval", "grayscale"] {
+            for key in ["oval", "grayscale", "brightness", "contrast"] {
                 if style[key].is_null() {
                     style[key] = json!(0.);
                 }
@@ -122,6 +122,7 @@ impl Object {
     ) -> Result<Self, &'static str> {
         if sampling {
             for (key, min, max) in [
+                ("brightness", -100., 100.), ("contrast", -100., 100.),
                 ("oval", 0., 100.), ("grayscale", 0., 100.),
                 ("radius", 0., 10000.), ("blur", 0., 100.), ("depth", 0., 100.),
                 ("shadowOriginX", 0., 100.), ("shadowOriginY", 0., 100.),
