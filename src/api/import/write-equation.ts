@@ -127,6 +127,9 @@ function expression(parent: Element, element: Element, format: Format) {
     const [tag, ...slots] = bar ? ["bar", "e"] : accent ? ["acc", "e"] : args[name];
     const node = mathNode(parent, tag);
     const props = mathNode(node, tag + "Pr");
+    if (name === "mfrac" && /^0(?:pt|px|em|ex|%)?$/.test(element.getAttribute("linethickness") ?? "")) {
+      mathNode(props, "type", "noBar");
+    }
     if (accent) mathNode(props, "chr", accent[1]);
     if (bar) mathNode(props, "pos", name === "mover" ? "top" : "bot");
     lettering(mathNode(props, "ctrlPr"), format);

@@ -1045,6 +1045,33 @@ test("hyperlinks use the master link color without recoloring adjacent text", ()
   expect(new Palette(theme, node("master")).paint(node("rPr", {}, ink, link), "#000000")).toBe("#102030");
 });
 
+test("Office fractions retain their layout when the editable source is typeset", () => {
+  const token = (textContent: string) => Object.assign(node("t"), { textContent });
+  for (const [type, source] of [
+    ["bar", "\\frac{a}{b}"], ["noBar", "\\genfrac{}{}{0pt}{}{a}{b}"],
+    ["lin", "{a}/{b}"], ["skw", "{}^{a}\\!\\big/\\!{}_{b}"],
+  ]) {
+    const fraction = node("f", {}, node("fPr", {}, node("type", {"m:val":type})),
+      node("num", {}, token("a")), node("den", {}, token("b")));
+    expect(latex(fraction)).toBe(source);
+    expect(mathML(latex(fraction))).toMatch(/<mi>a<\/mi>[\s\S]*<mi>b<\/mi>/);
+  }
+  const body = node("txBody");
+  const root = node("math", {}, node("mfrac", {linethickness:"0pt"},
+    Object.assign(node("mi"), {textContent:"n"}), Object.assign(node("mi"), {textContent:"k"})));
+  writeEquation(body, {root, fill:"#0D1821", size:2400});
+  expect(latex(body.getElementsByTagNameNS("*","oMath")[0])).toBe("\\genfrac{}{}{0pt}{}{n}{k}");
+});
+
+test("Office left scripts precede their base and hidden degrees stay hidden", () => {
+  const part = (name: string, textContent: string) => node(name, {}, Object.assign(node("t"), {textContent}));
+  const isotope = node("sPre", {}, part("sub","6"), part("sup","14"), part("e","C"));
+  expect(latex(isotope)).toBe("{}_{6}^{14}{C}");
+  expect(mathML(latex(isotope))).toContain("<msubsup>");
+  const root = node("rad", {}, node("radPr", {}, node("degHide", {"m:val":"1"})), part("deg","3"), part("e","x"));
+  expect(latex(root)).toBe("\\sqrt{x}");
+});
+
 test("Office accents and bars keep their operands when equations are edited", () => {
   const token = (textContent: string) => Object.assign(node("mi"), { textContent });
   const mark = (textContent: string) => Object.assign(node("mo"), { textContent });

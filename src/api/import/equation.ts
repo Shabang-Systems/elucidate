@@ -36,6 +36,10 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
   const read = (part: Element | undefined) => latex(part, paint);
   const arg = (name: string) => read(child(node, name));
   const props = child(node, node.localName + "Pr");
+  const hidden = (name: string) => {
+    const flag = child(props, name + "Hide");
+    return !!flag && ["1", "true", "on"].includes(value(flag, "1"));
+  };
   const colored = (text: string, style = child(child(props, "ctrlPr"), "rPr")) => {
     const color = paint?.palette.paint(style, paint.fill);
     return color && color !== paint?.fill && color.length === 7 ? "{\\color{" + color + "}" + text + "}" : text;
@@ -74,8 +78,7 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       const symbol = value(child(props, "chr"), "∫");
       const placement = value(child(props, "limLoc"));
       const limits = placement === "undOvr" ? "\\limits" : placement === "subSup" ? "\\nolimits" : "";
-      const limit = (name: string) => ["1","true","on"].includes(value(child(props, name + "Hide"))) ? "" : arg(name);
-      const lower = limit("sub"), upper = limit("sup");
+      const lower = hidden("sub") ? "" : arg("sub"), upper = hidden("sup") ? "" : arg("sup");
       const op = operators.get(symbol) ?? "\\mathop{" + literal(symbol) + "}";
       const head = op + limits + (lower ? "_{" + lower + "}" : "") + (upper ? "^{" + upper + "}" : "");
       return colored(head) + " " + arg("e");
@@ -85,9 +88,21 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
     case "sSub": return "{"+arg("e")+"}_{"+arg("sub")+"}";
     case "sSup": return "{"+arg("e")+"}^{"+arg("sup")+"}";
     case "sSubSup": return "{"+arg("e")+"}_{"+arg("sub")+"}^{"+arg("sup")+"}";
-    case "f": return "\\frac{"+arg("num")+"}{"+arg("den")+"}";
+    case "sPre": {
+      const sub = arg("sub"), sup = arg("sup");
+      return "{}" + (sub ? "_{" + sub + "}" : "") + (sup ? "^{" + sup + "}" : "") + "{" + arg("e") + "}";
+    }
+    case "f": {
+      const num = arg("num"), den = arg("den");
+      switch (value(child(props, "type"))) {
+        case "noBar": return "\\genfrac{}{}{0pt}{}{" + num + "}{" + den + "}";
+        case "lin": return "{" + num + "}/{" + den + "}";
+        case "skw": return "{}^{" + num + "}\\!\\big/\\!{}_{" + den + "}";
+        default: return "\\frac{" + num + "}{" + den + "}";
+      }
+    }
     case "rad": {
-      const degree = arg("deg");
+      const degree = hidden("deg") ? "" : arg("deg");
       return "\\sqrt"+(degree ? "["+degree+"]" : "")+"{"+arg("e")+"}";
     }
     case "d": {

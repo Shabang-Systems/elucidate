@@ -188,6 +188,8 @@ For top-aligned wrapped text in one size of Calibri or Carlito, Elucidate can ad
 
 ## Editable equations
 
+Fraction bars, barless stacks, inline slashes and raised fractions stay distinct when you edit the LaTeX. A raised fraction uses a superscript and subscript around a slash, so spacing can differ. Left-hand indices stay before their base. Hidden root degrees and hidden operator limits stay out of the expression.
+
 Office Math accents stay attached to the expression beneath them. For example, a vector arrow becomes `\vec{v}` and a double dot over a subscripted variable becomes `\ddot{{x}_{i}}`. Editing the variable keeps the accent. Hats, tildes, checks, breves, acute and grave accents, single through quadruple dots, and bars above or below an expression also convert to editable LaTeX.
 
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
