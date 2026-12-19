@@ -1,6 +1,6 @@
 import { readAsset, saveAsset } from "./assets";
 import { CMapReaderFactory, StandardFontDataFactory } from "./pdf-fonts";
-import { getDocument, GlobalWorkerOptions, OPS, type OptionalContent, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import { AnnotationMode, getDocument, GlobalWorkerOptions, OPS, type OptionalContent, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import worker from "../../../vendor/pdfjs/pdf.worker.min.mjs?url";
 import { convexClip, type PdfClip } from "./pdf-clip";
 import type { Box, Content } from "../scene";
@@ -46,15 +46,15 @@ const imageOps = [
   OPS.paintImageXObjectRepeat,
 ];
 
-async function decodePage(page: Page, persist: boolean, layers: OptionalContent, images: ImageSources) {
-  const visibility = [true];
-  const { width, height, transform } = page.getViewport({ scale: 1 });
-  const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: 0 });
-  const items: Artwork[] = [];
-  const patternBase = new DOMMatrix(transform);
-  let state: Graphics = {
+// Each annotation starts a new stream. Its clip uses page coordinates,
+// while its artwork uses the fitted appearance matrix.
+function pageGraphics(viewport: DOMMatrix, appearance?: unknown[]): Graphics {
+  const [, rect, fit, matrix] = (appearance ?? []) as (number[] | undefined)[];
+  const transform = appearance ? viewport.multiply(new DOMMatrix(fit)).multiply(new DOMMatrix(matrix)) : viewport;
+  return {
     ...textDefaults,
-    transform: patternBase, patternBase,
+    transform, patternBase: transform,
+    clips: rect ? [boundsClip(viewport, rect)] : undefined,
     cap: 0,
     join: 0,
     miter: 10,
@@ -64,6 +64,15 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
     alpha: 1,
     strokeAlpha: 1,
   };
+}
+
+async function decodePage(page: Page, persist: boolean, layers: OptionalContent, images: ImageSources) {
+  const visibility = [true];
+  const { width, height, transform } = page.getViewport({ scale: 1 });
+  const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: AnnotationMode.ENABLE });
+  const items: Artwork[] = [];
+  const patternBase = new DOMMatrix(transform);
+  let state = pageGraphics(patternBase);
   const stack: Graphics[] = [];
   let clipping: number | undefined;
   const paths: Parameters<typeof appendPath>[0] = [];
@@ -75,11 +84,23 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
   const textPaints: ({ index: number; inverse: DOMMatrix; em: number; rise: number } | null)[] = [];
   for (let i = 0; i < fnArray.length; i++) {
     const op = fnArray[i];
+    const args = argsArray[i] ?? [];
     const start = items.length;
+    if (op === OPS.beginAnnotation) {
+      state = pageGraphics(patternBase, args);
+      stack.length = paths.length = 0;
+      visibility.length = 1;
+      pending = clipping = undefined;
+      formDepth = 1;
+      continue;
+    }
+    if (op === OPS.endAnnotation) {
+      formDepth = 0;
+      continue;
+    }
     if (op === OPS.paintFormXObjectBegin) formDepth++;
     if (op === OPS.paintFormXObjectEnd) formDepth--;
     let stencil: SoftMask | undefined;
-    const args = argsArray[i] ?? [];
     if (op === OPS.beginMarkedContent || op === OPS.beginMarkedContentProps) {
       const optional = op === OPS.beginMarkedContentProps && args[0] === "OC" && args[1];
       visibility.push(visibility[visibility.length - 1] && (!optional || layers.isVisible(args[1])));

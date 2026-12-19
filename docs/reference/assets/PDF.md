@@ -12,6 +12,8 @@ Revenue
 
 The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
 
+Visible annotation artwork, including highlights, shapes and free text, imports above the page content. You can move or edit it independently. Hidden annotations stay out of the scene. Only the visible artwork is editable. Comment threads, links and form actions do not become interactive slide controls.
+
 Unpainted areas show the slide background and any objects behind the PDF. White shapes are opaque unless their paint specifies transparency. A blend such as Multiply interacts with the artwork behind the page. Inside an isolated group, the blend uses the group’s own backdrop. To give a transparent page a paper background, place a white rectangle behind the page group.
 
 Text with a supported embedded font can retain a selectable text layer with separate fill and stroke colors, widths and opacities. A PDF can split differently styled words into separate text objects. A stroke-only text object imports with a transparent fill.

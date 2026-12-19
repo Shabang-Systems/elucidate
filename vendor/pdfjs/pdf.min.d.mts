@@ -1,5 +1,6 @@
 // Subset of the bundled pdfjs-dist 4.10.38 display API used by the importer.
 export const GlobalWorkerOptions: {workerSrc:string};
+export const AnnotationMode: { ENABLE: number };
 export const OPS: Record<string,number>;
 export const ImageKind: Record<string,number>;
 export type Objects = {has(id:string):boolean; get(id:string):unknown; get(id:string, resolve:(value:unknown)=>void):void};
