@@ -1,7 +1,23 @@
+import { percentage } from "./xml";
 import { motionPath, saveMotion, type Motion, type MotionKnot } from "../cels/motion";
 import type { Box, Point } from "../scene";
 
 const difference = (a: Point, b: Point, factor = 1) => ({ x: (a.x-b.x)*factor, y: (a.y-b.y)*factor });
+
+export function motionLine(start: Point, end: Point): MotionKnot[] | undefined {
+  if (![start.x, start.y, end.x, end.y].every(Number.isFinite)) return;
+  return [
+    { ...start, handle: difference(end, start, 1/3) },
+    { ...end, incoming: difference(start, end, 1/3), straight: true },
+  ];
+}
+
+export function motionPoint(point: Element, size: Pick<Box, "width" | "height">, origin: Point) {
+  return {
+    x: origin.x + percentage(point, "x", NaN) * size.width,
+    y: origin.y + percentage(point, "y", NaN) * size.height,
+  };
+}
 
 // DrawingML uses fractions of slide width and height. Lowercase commands
 // take offsets from the current knot, including both control points of c.
@@ -26,8 +42,8 @@ export function readMotionPath(path: string, size: Pick<Box, "width" | "height">
       start.handle = difference(controls[0], start);
       nodes.push({ ...end, incoming: difference(controls[1], end), independent: true });
     } else if (start.x !== end.x || start.y !== end.y) {
-      start.handle = difference(end, start, 1/3);
-      nodes.push({ ...end, incoming: difference(start, end, 1/3), straight: true });
+      const line = motionLine(start, end);
+      if (line) nodes.splice(-1, 1, ...line);
     }
   }
   return nodes.length >= 2 ? nodes : undefined;
@@ -51,6 +67,8 @@ export function motionTravel(nodes: MotionKnot[], size: Pick<Box, "width" | "hei
       last = p;
     }
     const length = lengths[count];
+    // A stationary target still owns a timed build. There is no distance to normalize.
+    if (length === 0 && nodes.length === 2 && b.straight) return saveMotion(nodes, [0, 1], previous);
     if (!length || !Number.isFinite(length)) return;
     distances.push(distances[i-1] + length);
     samples.push(lengths.map(n => n/length));

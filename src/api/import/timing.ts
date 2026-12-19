@@ -12,7 +12,7 @@ import { entrance, slideEffects, type Animation, type Change, type Keyframe, typ
 import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
-import { motionTravel, readMotionPath } from "./motion";
+import { motionLine, motionPoint, motionTravel, readMotionPath } from "./motion";
 import { child, first, num, percentage, timingNamespace } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
@@ -195,12 +195,22 @@ export function builds(data: Animation, page: Page, root: Element) {
       continue;
     }
     if (kind === "path") {
-      const path = first(node, "animMotion")?.getAttribute("path");
-      const nodes = path && readMotionPath(path, page.sheet);
-      if (!nodes) throw new Error("unsupported_motion_path");
-      const end = nodes[nodes.length - 1];
+      const move = first(node, "animMotion");
+      const path = move?.getAttribute("path")?.trim();
+      const curve = path ? readMotionPath(path, page.sheet) : undefined;
+      const from = child(move, "from"), to = child(move, "to"), by = child(move, "by");
+      const destination = to ?? by;
+      const origin = { x: 0, y: 0 };
       for (const { id, x, y } of layers) {
-        const previous = offsets.get(id) ?? { x: 0, y: 0 };
+        const previous = offsets.get(id) ?? origin;
+        let nodes = curve;
+        if (!path && destination) {
+          const { x, y } = from ? motionPoint(from, page.sheet, origin) : previous;
+          const start = { x, y, incoming: origin };
+          nodes = motionLine(start, motionPoint(destination, page.sheet, to ? origin : start));
+        }
+        if (!nodes) throw new Error("unsupported_motion_path");
+        const end = nodes[nodes.length - 1];
         const motion = motionTravel(nodes, page.sheet, previous);
         if (!motion) throw new Error("invalid_motion_path");
         step.changes[id] = combineEffect(step.changes[id], { x: (poses.get(id)?.x ?? x) + end.x, y: (poses.get(id)?.y ?? y) + end.y, motion, timing: travel });

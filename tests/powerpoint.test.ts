@@ -2997,3 +2997,29 @@ test("retiming a transform replaces its local delay, ramp and cycles exactly onc
   expect(frame.delay).toBe(.4);
   expect(data.transitions[frame.id].changes["9"].timing).toEqual(timing);
 });
+
+test("point moves chain from the prior pose and keep explicit starts editable", () => {
+  const data = structuredClone(emptyAnimation);
+  const slide = page("slide", ["a"]);
+  Object.assign(slide.sheet, { width: 800, height: 400 });
+  Object.assign(slide.sheet.items[0], { x: 100, y: 200 });
+  const moves = [
+    [node("by", {x:"25000", y:"-10%"})],
+    [node("by", {x:"-12500", y:"20000"})],
+    [node("to", {x:"0", y:"25%"})],
+    [node("from", {x:"10%", y:"0"}), node("by", {x:"20%", y:"25%"})],
+    [node("to", {x:"30%", y:"25%"})],
+  ];
+  builds(data, slide, node("timing", {}, ...moves.map(points =>
+    node("cTn", {nodeType:"clickEffect", presetClass:"path"}, node("animMotion", {origin:"layout"},
+      node("cBhvr", {}, node("cTn", {dur:"500"}), node("spTgt", {spid:"a"})), ...points)))));
+  const changes = data.sequences.slide.map(f => data.transitions[f.id].changes.a);
+  expect(changes.map(c => [c.x,c.y])).toEqual([[300,160],[200,240],[100,300],[340,300],[340,300]]);
+  expect(changes[4].timing?.duration).toBe(.5);
+  expect(motionOffset(changes[4].motion!, .5, "x")).toBe(0);
+  const { nodes } = motionPath({x:100,y:300}, {x:340,y:300}, changes[3].motion);
+  expect(nodes[0]).toMatchObject({x:180,y:200});
+  expect(nodes[1]).toMatchObject({x:340,y:300});
+  expect(motionOffset(changes[1].motion!, .5, "x")).toBeCloseTo(0);
+  expect(motionOffset(changes[3].motion!, .5, "y")).toBeCloseTo(-50);
+});

@@ -72,6 +72,12 @@ Import resolves theme colors for each slide. A slide can override its layout’s
 
 The resulting colors and gradient stops are editable in Elucidate. Changing a fill affects that object alone. Other objects that used the same PowerPoint theme color keep their imported values.
 
+## Motion paths
+
+Straight moves specified by endpoints become editable paths with two anchors. A move without an explicit starting point begins where the preceding build left the object. A relative move adds to that position. A target offset is measured from the original position. Horizontal percentages use slide width and vertical percentages use slide height.
+
+For example, moving right by 25% twice crosses half the slide. Setting a target offset of 25% on the second click keeps the object in place for the duration of that build.
+
 ## Grow and shrink
 
 A relative scale multiplies the current size. A target scale uses the original size. For example, a shape 100 units wide that grows to 150 units and then scales to a target of 80% ends up 80 units wide. A relative change of 80% would leave it 120 units wide.
