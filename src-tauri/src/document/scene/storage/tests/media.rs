@@ -231,12 +231,22 @@ fn local_import_fixture() {
             assert_eq!(scene.slides[id].notes.as_deref(), page["notes"].as_str());
         }
     }
+    if let Some(path) = std::env::var_os("ELUCIDATE_REOPENED_SCENE") {
+        let output = fs::File::create_new(path).unwrap();
+        serde_json::to_writer(output, scene).unwrap();
+    }
     for (id, object) in &source.objects {
-        if matches!(
-            object.content,
-            Content::Text { .. } | Content::Path { .. } | Content::Image { .. } | Content::Rectangle { .. }
-        ) {
-            assert_eq!(&scene.objects[id], object, "imported object {id}");
+        assert_eq!(&scene.objects[id], object, "imported object {id}");
+    }
+    for (owner, frames) in &expected.sequences {
+        for index in 1..=frames.len() {
+            for progress in [0., 0.01, 0.5, 0.99, 1.] {
+                let original = source.evaluate(owner, index, progress).unwrap();
+                let reopened = scene.evaluate(owner, index, progress).unwrap();
+                for (id, object) in &original.objects {
+                    assert_eq!(&reopened.objects[id], object, "{owner} build {index} at {progress}, object {id}");
+                }
+            }
         }
     }
     for actual in [&source.animation, &scene.animation] {
