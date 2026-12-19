@@ -53,11 +53,16 @@ export class Palette {
     // Resolve each role against the original theme so swapped accents stay distinct.
     this.colors = new Map(scheme);
     const override = child(slide, "clrMapOvr") ?? child(layout, "clrMapOvr");
-    const roles = child(override, "overrideClrMapping") ?? child(master, "clrMap");
+    const roles = override?.hasAttribute("bg1") ? override : child(override, "overrideClrMapping") ?? child(master, "clrMap");
     for (const {name, value} of roles?.attributes ?? []) {
       this.colors.set(name, scheme.get(value) ?? value);
     }
   }
+  scheme(role:string, fallback:string) {
+    const color = this.colors.get(role);
+    return color && /^[0-9a-f]{6}$/i.test(color) ? "#" + color.toUpperCase() : fallback;
+  }
+
   surface(node: Element | undefined, fallback: string, ref?: Element): { fill: string; gradient?: Gradient } {
     const index = num(ref, "idx");
     let fill = child(node, "gradFill");

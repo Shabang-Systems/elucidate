@@ -1,12 +1,13 @@
+import { Chart } from "./chart";
 import { reflectedContent } from "../selection";
-import { readDiagrams, type Diagram } from "./diagram";
+import { readGraphics, type Graphic } from "./graphics";
 import { Table } from "./table";
 import type { CellAddress } from "./table-grid";
 import { placeholderChain } from "./placeholder";
 import { artworkBox, artworkStamp } from "../media/math-artwork";
 import { rotatedOffset, type Space } from "./placement";
 import type { Layer } from "./deck";
-import type { Palette } from "./paint";
+import { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
 import { child, first, num, relationship, type Parts } from "./xml";
 import { shapeLayers } from "./shapes";
@@ -27,6 +28,7 @@ export class Drawing {
   readonly cells = new Map<string, CellAddress>();
   readonly spaces = new Map<string, Space>();
   readonly paragraphOffsets = new Map<string, number[]>();
+  readonly chartTargets = new Map<string, Chart["targets"]>();
   readonly diagramTargets = new Map<string, Map<string, Layer[]>>();
   readonly targets = new Map<string,Layer[]>();
   // Preserve the association for Morph even though the backing and label
@@ -36,7 +38,7 @@ export class Drawing {
   constructor(private theme:Element, private master:Element, private layout:Element, readonly palette:Palette,
     private pictures:Pick<Pictures, "save">, private links: Map<string,string>, private slide:number, private tableStyles?: Element,
     private inherited = false, private defaultTextStyle?: Element,
-    private diagrams?: Map<Element, Diagram>) {}
+    private graphics?: Map<Element, Graphic>) {}
 
   // IDs and relationships belong to one XML part. Shared artwork can
   // match across slides but cannot claim a slide animation target.
@@ -44,7 +46,7 @@ export class Drawing {
     const tree = first(source, "spTree");
     if (!tree) return [];
     const background = new Drawing(this.theme, this.master, this.layout, this.palette,
-      this.pictures, links, this.slide, this.tableStyles, true, this.defaultTextStyle, parts && await readDiagrams(source, links, parts));
+      this.pictures, links, this.slide, this.tableStyles, true, this.defaultTextStyle, parts && await readGraphics(source, links, parts));
     const layers = await background.layers(tree, matrix);
     for (const [i, layer] of layers.entries()) this.identities.set(layer.id, part + ":" + i);
     return layers;
@@ -59,8 +61,8 @@ export class Drawing {
         continue;
       }
       const grid = node.localName === "graphicFrame" ? first(node, "tbl") : undefined;
-      const diagram = this.diagrams?.get(node);
-      if (!diagram && !grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
+      const graphic = this.graphics?.get(node);
+      if (!graphic && !grid && !["sp","pic","grpSp","cxnSp"].includes(node.localName)) continue;
       const meta = first(node,"cNvPr")!;
       if (["1","true"].includes(meta.getAttribute("hidden") ?? "")) {
         // A hidden group can still own click triggers for any of its children.
@@ -79,7 +81,7 @@ export class Drawing {
         if (other) chain.push(other);
       }
       if (this.defaultTextStyle) chain.push(this.defaultTextStyle);
-      const xfrm = grid || diagram ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
+      const xfrm = grid || graphic ? child(node,"xfrm") : chain.map(n => child(child(n,"spPr") ?? child(n,"grpSpPr"),"xfrm")).find(Boolean);
       const off = child(xfrm,"off"), ext = child(xfrm,"ext");
       const x = num(off,"x"), y = num(off,"y"), w = num(ext,"cx"), h = num(ext,"cy");
       const rotation = num(xfrm,"rot")/60000;
@@ -99,13 +101,26 @@ export class Drawing {
           const identity = first(meta,"creationId")?.getAttribute("id") ?? meta.getAttribute("name");
           if (identity) this.identities.set(layer.id, [identity,cell.row,cell.column,cell.part].join(":"));
         }
-      } else if (diagram || node.localName === "grpSp") {
+      } else if (graphic || node.localName === "grpSp") {
         const base = child(xfrm,"chOff"), size = child(xfrm,"chExt");
         const group = crypto.randomUUID();
         const local = matrix.translate(x+w/2,y+h/2).rotate(rotation)
           .scale(flipped("flipH") ? -1 : 1,flipped("flipV") ? -1 : 1).translate(-w/2,-h/2)
           .scale(w/(num(size,"cx") || w || 1),h/(num(size,"cy") || h || 1)).translate(-num(base,"x"),-num(base,"y"));
-        if (diagram) {
+        if (graphic && "chart" in graphic) {
+          const palette = child(graphic.chart, "clrMapOvr")
+            ? new Palette(this.theme, this.master, this.palette.fonts, this.layout, graphic.chart) : this.palette;
+          const chart = new Chart(local, [...groups, group], palette);
+          layers = chart.layers(graphic.chart, w, h);
+          this.chartTargets.set(id, chart.targets);
+          const name = meta.getAttribute("name") ?? "";
+          const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;
+          if (identity) for (const [layer, point] of chart.targets) {
+            const role = layer.content.kind === "text" ? "label" : "mark";
+            this.identities.set(layer.id, [role,identity,point.series,point.category].join(":"));
+          }
+        } else if (graphic) {
+          const diagram = graphic;
           // Cached shapes often all use ID 0. Keep their target map local
           // and let the enclosing frame own the slide animation.
           // Diagram text carries its own styles, independent of slide placeholders.

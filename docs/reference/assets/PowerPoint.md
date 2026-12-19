@@ -8,6 +8,14 @@ Import keeps every slide in outline order. In a new deck with at least one visib
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## Pie and doughnut charts
+
+Import reads the values and category names saved inside a two-dimensional pie or doughnut chart. It groups the slices with the title, legend and data labels. Select an individual slice to edit its start angle, sweep and inner radius. Slices narrower than one degree use Bézier paths. Doughnuts with multiple series have a separate ring for each series.
+
+Builds that identify a series or category target the matching marks and their labels. Editing a label changes its text only. There is no live spreadsheet connection and changing a value in a label does not resize slices.
+
+Automatic spacing, legend placement and number formatting can differ. Charts without saved values and other chart types can be missing.
+
 ## SmartArt
 
 When the presentation includes a saved drawing of a diagram, import uses its shapes, pictures and text as an editable group. Each label can have its own position and rotation. A build aimed at the whole diagram applies to the group’s members. A build that identifies a saved shape or its associated data point can target just those layers.

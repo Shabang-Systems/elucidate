@@ -5,7 +5,7 @@ import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
 import type { Animation } from "../animation";
 import { Parts, child, first, num, relationship } from "./xml";
-import { readDiagrams } from "./diagram";
+import { readGraphics } from "./graphics";
 import { Drawing } from "./drawing";
 import { Palette } from "./paint";
 import { pictureLayer, Pictures } from "./picture";
@@ -39,7 +39,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const themeRoot = await parts.xml(theme), masterRoot = await parts.xml(master), layoutRoot = await parts.xml(layout);
     const palette = new Palette(themeRoot, masterRoot, fonts, layoutRoot, root);
     const drawing = new Drawing(themeRoot,masterRoot,layoutRoot,palette,pictures,links,pages.length+1,
-      tableStyles || undefined, false, child(presentation, "defaultTextStyle"), await readDiagrams(root, links, parts));
+      tableStyles || undefined, false, child(presentation, "defaultTextStyle"), await readGraphics(root, links, parts));
     const matrix = new DOMMatrix().scale(scale);
     const items: Page["sheet"]["items"] = [];
     // Hiding master shapes leaves the background fill visible.

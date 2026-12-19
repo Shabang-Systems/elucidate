@@ -54,7 +54,12 @@ export function builds(data: Animation, page: Page, root: Element) {
     const target = first(node,"spTgt");
     const shape = target?.getAttribute("spid") ?? "";
     const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
-    const targets = (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
+    const chart = child(child(target,"graphicEl"),"chart");
+    const marks = chart && page.drawing.chartTargets.get(shape);
+    const series = num(chart,"seriesIdx",-1), category = num(chart,"categoryIdx",-1);
+    const targets = marks && (series >= 0 || category >= 0)
+      ? Array.from(marks).filter(([,p]) => (series < 0 || series === p.series) && (category < 0 || category === p.category)).map(([layer]) => layer)
+      : (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
     const range = first(target,"pRg");
     const background = child(target,"bg");
     const kind = node.getAttribute("presetClass");

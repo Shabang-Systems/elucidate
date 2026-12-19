@@ -1,12 +1,17 @@
 import { child, first, relationship, type Parts } from "./xml";
 
-export type Diagram = { tree: Element; aliases: Map<string,string[]>; links: Map<string,string> };
+export type Graphic = { chart: Element } | { tree: Element; aliases: Map<string,string[]>; links: Map<string,string> };
 
 // The diagram model names its saved drawing using a relationship on the
 // enclosing slide or layout. Pictures inside that drawing have their own IDs.
-export async function readDiagrams(source: Element, links: Map<string,string>, parts: Pick<Parts, "xml" | "relations">) {
-  const diagrams = new Map<Element, Diagram>();
+export async function readGraphics(source: Element, links: Map<string,string>, parts: Pick<Parts, "xml" | "relations">) {
+  const graphics = new Map<Element, Graphic>();
   for (const frame of source.getElementsByTagNameNS("*", "graphicFrame")) {
+    const chart = links.get(relationship(first(frame, "chart"), "id") ?? "");
+    if (chart) {
+      graphics.set(frame, {chart:await parts.xml(chart)});
+      continue;
+    }
     const path = links.get(relationship(first(frame, "relIds"), "dm") ?? "");
     if (!path) continue;
     const model = await parts.xml(path);
@@ -42,7 +47,7 @@ export async function readDiagrams(source: Element, links: Map<string,string>, p
       shape.append(props);
       tree.insertBefore(shape, tree.firstElementChild);
     }
-    diagrams.set(frame, {tree, aliases, links:await parts.relations(drawing)});
+    graphics.set(frame, {tree, aliases, links:await parts.relations(drawing)});
   }
-  return diagrams;
+  return graphics;
 }

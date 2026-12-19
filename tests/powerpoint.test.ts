@@ -2523,7 +2523,7 @@ test("theme shade, tint and opacity modifiers apply in source order", () => {
   expect(palette.paint(node("solidFill", {}, red), "")).toBe("#404040");
 });
 
-import { readDiagrams } from "../src/api/import/diagram";
+import { readGraphics } from "../src/api/import/graphics";
 
 test("diagram shapes share a slide target but own their picture relationships and model identities", async () => {
   const links = new Map([["data","data.xml"],["cache","drawing.xml"],["image","slide.png"]]);
@@ -2536,7 +2536,7 @@ test("diagram shapes share a slide target but own their picture relationships an
     node("spPr", {}, node("blipFill", {}, node("blip", {"r:embed":"image"}))));
   const tree = node("spTree", {}, frame);
   const original = node("spTree", {}, image);
-  const diagrams = await readDiagrams(tree,links,{
+  const diagrams = await readGraphics(tree,links,{
     xml:async path => path === "data.xml" ? model : node("drawing", {}, original),
     relations:async path => new Map([["image",path+"/photo.png"]]),
   });
@@ -2563,4 +2563,61 @@ test("diagram shapes share a slide target but own their picture relationships an
     expect(effects[data.sequences.s[0].id]).toEqual([{node:"1",targets:[layers[1].id]}]);
   }
   expect(drawing.targets.get("4")).toEqual(layers);
+});
+
+import { Chart } from "../src/api/import/chart";
+
+const chartMatrix = { a:.0002,b:0,c:0,d:.0002,transformPoint:({x,y}: DOMPoint) => ({x:x*.0002,y:y*.0002}) } as DOMMatrix;
+const chartPoint = (idx:number, textContent:string) =>
+  node("pt",{idx:String(idx)},Object.assign(node("v"),{textContent}));
+
+test("a chart's local role map, point indices and click targets stay scoped to its frame", async () => {
+  const theme = node("theme",{},node("clrScheme",{},
+    node("dk1",{},node("srgbClr",{val:"000000"})),node("lt1",{},node("srgbClr",{val:"FFFFFF"})),
+    node("accent1",{},node("srgbClr",{val:"4472C4"}))));
+  const master = node("master",{},node("clrMap",{bg1:"dk1"}));
+  const row = node("ser",{},node("idx",{val:"3"}),
+    node("val",{},node("numCache",{},chartPoint(2,"5"),chartPoint(0,"95"))),
+    node("dPt",{},node("idx",{val:"2"}),node("spPr",{},node("solidFill",{},
+      node("schemeClr",{val:"bg1"},node("lumMod",{val:"85000"}))))));
+  const root = node("chartSpace",{},node("clrMapOvr",{bg1:"lt1"}),node("chart",{},node("plotArea",{},
+    node("doughnutChart",{},row,node("holeSize",{val:"50"}),node("dLbls",{},node("showPercent",{val:"1"}))))));
+  const tree = node("spTree",{},node("graphicFrame",{},node("cNvPr",{id:"7",name:"!!Revenue"}),node("chart",{"r:id":"rId3"}),
+    node("xfrm",{},node("ext",{cx:"4000000",cy:"3000000"}))));
+  const links = new Map([["rId3","chart.xml"]]);
+  const graphics = await readGraphics(tree,links,{xml:async path => {expect(path).toBe("chart.xml");return root;},relations:async()=>new Map()});
+  const palette = new Palette(theme,master);
+  const drawing = new Drawing(theme,master,node("layout"),palette,{save:async path=>({src:path})},links,1,undefined,false,undefined,graphics);
+  const matrix = {...chartMatrix,translate(){return this;},rotate(){return this;},scale(){return this;}} as DOMMatrix;
+  const layers = await drawing.layers(tree,matrix);
+  expect(layers).toMatchObject([
+    {x:100,y:0,width:600,height:600,content:{kind:"circle",arc:{start:270,sweep:342,ratio:50}},style:{fill:"#4472C4"}},
+    {content:{kind:"text",text:"95%"}},
+    {content:{kind:"circle",arc:{start:252,sweep:18,ratio:50}},style:{fill:"#D9D9D9"}},
+    {content:{kind:"text",text:"5%"}},
+  ]);
+  expect(palette.scheme("bg1","")).toBe("#000000");
+  expect(layers.map(l => drawing.identities.get(l.id))).toEqual([
+    "mark:!!Revenue:3:0","label:!!Revenue:3:0","mark:!!Revenue:3:2","label:!!Revenue:3:2",
+  ]);
+  expect(new Set(layers.map(item=>item.groups?.[0])).size).toBe(1);
+  const data = structuredClone(emptyAnimation);
+  const click = node("cTn",{id:"1",presetClass:"entr",presetID:"1",nodeType:"clickEffect"},
+    node("spTgt",{spid:"7"},node("graphicEl",{},node("chart",{categoryIdx:"2",seriesIdx:"3"}))));
+  const effects = builds(data,{sheet:{...page("s",[]).sheet,items:layers},drawing},node("timing",{},click));
+  expect(effects[data.sequences.s[0].id]).toEqual([{node:"1",targets:layers.slice(2).map(l=>l.id)}]);
+});
+
+test("pie slices below one degree use editable curves and doughnut rings retain independent totals", () => {
+  const palette = new Palette(node("theme"),node("master"));
+  const row = (a:string,b:string) => node("ser",{},node("val",{},node("numLit",{},chartPoint(0,a),chartPoint(1,b))));
+  const root = (plot:Element) => node("chartSpace",{},node("chart",{},node("plotArea",{},plot)));
+  const pie = new Chart(chartMatrix,["g"],palette).layers(root(node("pieChart",{},row("1","999"))),3e6,3e6);
+  expect(pie[0].content).toMatchObject({kind:"path",closed:true});
+  expect(pie[1].content).toMatchObject({kind:"circle",arc:{ratio:0,sweep:359.64}});
+  const rings = new Chart(chartMatrix,["g"],palette).layers(root(node("doughnutChart",{},
+    node("firstSliceAng",{val:"90"}),row("1","1"),row("0","8"))),3e6,3e6);
+  expect(rings).toHaveLength(3);
+  expect(rings[0]).toMatchObject({width:450,content:{arc:{start:0,sweep:180}}});
+  expect(rings[2]).toMatchObject({width:600,content:{arc:{start:0,sweep:360,ratio:75}}});
 });
