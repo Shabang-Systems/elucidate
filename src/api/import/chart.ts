@@ -1,4 +1,8 @@
+import { ChartFrame } from "./chart-frame";
+import type { ChartAxis } from "./chart-axis";
+import { BarLayout } from "./bar-layout";
 import { radial } from "../arc";
+import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import { defaultCircle, defaultText, defaultType, transparent } from "../style";
 import { chartOption, chartSeries } from "./chart-data";
@@ -32,7 +36,7 @@ export class Chart {
 
   private text(text:string, x:number, y:number, width:number, source?:Element, member?:Member) {
     const run = first(source,"rPr") ?? first(source,"defRPr");
-    const size = Math.min(1024,Math.max(1,num(run,"sz",source?.localName === "title" ? 1800 : 1200)*127*this.scale));
+    const size = Math.min(1024,Math.max(1,num(run,"sz",source?.localName === "title" ? 1800 : this.em/(127*this.scale))*127*this.scale));
     this.add({ x:x-width/2,y:y-size*.75,width,height:size*1.5,content:{kind:"text",text},
       style:{...defaultText,fill:this.palette.paint(run,this.ink),typography:{...defaultType,align:"center",size,
         face:run?.getAttribute("b")==="1" ? "bold" : "regular"}} },member);
@@ -45,6 +49,15 @@ export class Chart {
     const surface = this.palette.surface(props,this.palette.scheme(accent,"#3E7CB1"));
     const stroke = this.palette.paint(line,transparent);
     return {...defaultCircle,...surface,stroke,strokeWidth:stroke === transparent ? 0 : Math.min(100,num(line,"w",12700)*this.scale)};
+  }
+
+  private label(row:Series, pt:Series["data"][number], percent:number) {
+    const labels = row.labels;
+    if (!labels || chartOption(pt.label,"delete")) return "";
+    const value = (key:string) => chartOption(pt.label,key,chartOption(labels,key));
+    const lines = [value("showSerName") && row.name,value("showCatName") && pt.category,
+      value("showVal") && String(pt.value), value("showPercent") && Math.round(percent)+"%"].filter(Boolean);
+    return lines.join(child(labels,"separator")?.textContent ?? ", ");
   }
 
   private ring(plot:Element, row:Series, center:{x:number;y:number}, inner:number, outer:number) {
@@ -72,43 +85,57 @@ export class Chart {
         if (content) this.add({...box,content},member);
       }
       start += sweep;
-      const labels = row.labels;
-      if (!labels || chartOption(pt.label,"delete")) continue;
-      const value = (key:string) => chartOption(pt.label,key,chartOption(labels,key));
-      const lines = [value("showSerName") && row.name,value("showCatName") && pt.category,
-        value("showVal") && String(pt.value), value("showPercent") && Math.round(sweep/3.6)+"%"].filter(Boolean);
-      const label = lines.join(child(labels,"separator")?.textContent ?? ", ");
+      const label = this.label(row,pt,sweep/3.6);
       const anchor = radial(angle,inner ? (inner+outer)/2 : outer*.65);
-      if (label) this.text(label,cx+anchor.x,cy+anchor.y,Math.max(this.em*4,outer),pt.label ?? labels,member);
+      if (label) this.text(label,cx+anchor.x,cy+anchor.y,Math.max(this.em*4,outer),pt.label ?? row.labels,member);
+    }
+  }
+
+  private axis({source,ticks,horizontal,visible}:ChartAxis, box:Box) {
+    const grid = child(source,"majorGridlines");
+    const gridColor = this.palette.paint(first(grid,"ln"),"#D9D9D9");
+    const width = this.em*(source?.localName === "valAx" ? 3.2 : 5.7);
+    for (const tick of ticks) {
+      if (grid && gridColor !== transparent) {
+        const line = horizontal ? {x:tick.at,y:box.y,width:1,height:box.height} : {x:box.x,y:tick.at,width:box.width,height:1};
+        this.add({...line,content:{kind:"rectangle"},style:{...defaultCircle,fill:gridColor}});
+      }
+      if (!visible) continue;
+      if (horizontal) this.text(tick.label,tick.at,box.y+box.height+this.em*.85,width,source);
+      else this.text(tick.label,box.x-width/2-this.em*.3,tick.at,width,source);
     }
   }
 
   layers(root:Element, width:number, height:number) {
     const chart = child(root,"chart"), area = child(chart,"plotArea");
-    const plot = child(area,"doughnutChart") ?? child(area,"pieChart");
-    if (!plot || width <= 0 || height <= 0) return [];
+    const bars = child(area,"barChart");
+    const plot = bars ?? child(area,"doughnutChart") ?? child(area,"pieChart");
+    if (!chart || !area || !plot || width <= 0 || height <= 0) return [];
+    const defaults = first(child(root,"txPr"),"defRPr");
+    this.em = Math.min(1024,Math.max(1,num(defaults,"sz",1200)*127*this.scale));
+    this.ink = this.palette.paint(defaults,this.ink);
     const series = chartSeries(plot);
     const w = width*this.scale, h = height*this.scale;
-    const title = child(chart,"title");
-    const caption = Array.from(title?.getElementsByTagNameNS("*","t") ?? [], n => n.textContent).join("") || first(title,"v")?.textContent;
-    const legend = child(chart,"legend");
-    const position = child(legend,"legendPos")?.getAttribute("val") ?? "r";
-    const side = position === "l" || position === "r";
-    const space = legend && !chartOption(legend,"overlay") ? (side ? w*.22 : this.em*1.7) : 0;
-    const top = caption && !chartOption(title,"overlay") ? this.em*2.2 : 0;
-    const manual = child(child(area,"layout"),"manualLayout");
-    const x = num(child(manual,"x"),"val",position==="l" ? space/w : 0)*w;
-    const y = num(child(manual,"y"),"val",(top+(position==="t" ? space : 0))/h)*h;
-    const pw = num(child(manual,"w"),"val",1-(side ? space/w : 0))*w;
-    const ph = num(child(manual,"h"),"val",1-(top+(side ? 0 : space))/h)*h;
-    const vary = chartOption(plot,"varyColors",true);
+    const frame = new ChartFrame(chart,area,series,!!bars,w,h,this.em);
+    const {x,y,width:pw,height:ph} = frame.box;
+    const vary = chartOption(plot,"varyColors",!bars);
     const bg = this.palette.surface(child(root,"spPr"),transparent);
     if (bg.fill !== transparent || bg.gradient) this.add({x:0,y:0,width:w,height:h,content:{kind:"rectangle"},style:{...defaultCircle,...bg}});
-    if (caption) this.text(caption,w/2,this.em*1.1,w,title);
+    if (frame.caption) this.text(frame.caption,w/2,this.em*1.1,w,frame.title);
     const center = {x:x+pw/2,y:y+ph/2};
     const radius = Math.min(pw,ph)/2;
     if (!(radius > 0) || !series.length) return this.items;
-    if (plot.localName === "pieChart") this.ring(plot, series[0], center, 0, radius);
+    if (bars) {
+      const layout = new BarLayout(plot,series,area,frame.box,this.em);
+      this.axis(layout.value,layout.box);
+      this.axis(layout.category,layout.box);
+      for (const {row,pt,box,percent} of layout.bars) {
+        const member = {series:row.index,category:pt.idx};
+        this.add({...box,content:{kind:"rectangle"},style:this.paint(row,pt,vary)},member);
+        const label = this.label(row,pt,percent);
+        if (label) this.text(label,box.x+box.width/2,box.y+box.height/2,Math.max(box.width,this.em*3),pt.label ?? row.labels,member);
+      }
+    } else if (plot.localName === "pieChart") this.ring(plot, series[0], center, 0, radius);
     else {
       const hole = Math.max(0,Math.min(.9,num(child(plot,"holeSize"),"val",50)/100));
       const band = radius*(1-hole)/series.length;
@@ -117,16 +144,10 @@ export class Chart {
         this.ring(plot, row, center, Math.max(0,outer-band), outer);
       }
     }
-    if (legend) {
-      const row = series[0], n = row.data.length;
-      for (const [i, pt] of row.data.entries()) {
-        const slot = side ? w*.22 : w/n;
-        const left = side ? (position==="l" ? 0 : w-slot) : i*slot;
-        const cy = side ? h/2+(i-(n-1)/2)*this.em*1.5 : position==="t" ? top+this.em : h-this.em;
-        this.add({x:left+this.em*.25,y:cy-this.em*.3,width:this.em*.6,height:this.em*.6,
-          content:{kind:"rectangle"},style:this.paint(row,pt,vary)});
-        this.text(pt.category,left+(slot+this.em)/2,cy,Math.max(1,slot-this.em),legend);
-      }
+    for (const {row,pt,name,left,cy,slot} of frame.keys) {
+      this.add({x:left+this.em*.25,y:cy-this.em*.3,width:this.em*.6,height:this.em*.6,
+        content:{kind:"rectangle"},style:this.paint(row,pt,vary)});
+      if (name) this.text(name,left+(slot+this.em)/2,cy,Math.max(1,slot-this.em),frame.legend);
     }
     return this.items;
   }

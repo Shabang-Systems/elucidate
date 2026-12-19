@@ -32,7 +32,8 @@ export function chartSeries(plot: Element) {
       idx, value:Number(raw), category:categories.get(idx) ?? String(idx+1),
       style:styles.get(idx), label:overrides.get(idx),
     })).filter(pt => Number.isFinite(pt.value)).sort((a,b) => a.idx-b.idx);
-    return { series, index, order, name, labels, data };
+    const count = num(first(child(series,"cat"),"ptCount"),"val",num(first(child(series,"val"),"ptCount"),"val"));
+    return { series, index, order, name, labels, data, categories, count };
   }).sort((a,b) => a.order-b.order);
 }
 

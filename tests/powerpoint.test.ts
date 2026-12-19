@@ -2621,3 +2621,50 @@ test("pie slices below one degree use editable curves and doughnut rings retain 
   expect(rings[0]).toMatchObject({width:450,content:{arc:{start:0,sweep:180}}});
   expect(rings[2]).toMatchObject({width:600,content:{arc:{start:0,sweep:360,ratio:75}}});
 });
+
+import { BarLayout } from "../src/api/import/bar-layout";
+import { chartSeries } from "../src/api/import/chart-data";
+
+function barSeries(index:number, values:number[]) {
+  return node("ser",{},node("idx",{val:String(index)}),
+    node("tx",{},Object.assign(node("v"),{textContent:"Series "+index})),
+    node("cat",{},node("strLit",{},chartPoint(0,"April"),chartPoint(1,"May"))),
+    node("val",{},node("numLit",{},...values.map((v,i)=>chartPoint(i,String(v))))));
+}
+
+test("stacked columns keep independent positive and negative totals and clip at explicit bounds", () => {
+  const plot = node("barChart",{},node("grouping",{val:"stacked"}),barSeries(0,[6,-2]),barSeries(1,[4,5]),barSeries(2,[-4,-6]));
+  const area = node("plotArea",{},node("layout",{},node("manualLayout")),node("catAx"),
+    node("valAx",{},node("scaling",{},node("min",{val:"-5"}),node("max",{val:"10"})),node("majorUnit",{val:"5"})));
+  const layout = new BarLayout(plot,chartSeries(plot),area,{x:0,y:0,width:400,height:300},12);
+  expect(layout.value.ticks.map(t=>t.label)).toEqual(["-5","0","5","10"]);
+  expect(layout.category.ticks).toEqual([{at:100,label:"April"},{at:300,label:"May"}]);
+  expect(layout.bars.map(({box}) => [box.x,Math.round(box.y),Math.round(box.height)])).toEqual([
+    [60,80,120],[260,200,40],[60,0,80],[260,100,100],[60,200,80],[260,240,60],
+  ]);
+});
+
+test("normalized horizontal bars fill each category, reverse axis direction and preserve series targets", () => {
+  const plot = node("barChart",{},node("barDir",{val:"bar"}),node("grouping",{val:"percentStacked"}),
+    barSeries(0,[1,15]),barSeries(1,[3,5]));
+  const area = node("plotArea",{},plot,node("layout",{},node("manualLayout")),
+    node("catAx",{},node("scaling",{},node("orientation",{val:"maxMin"}))),node("valAx"));
+  const chart = new Chart(chartMatrix,["g"],new Palette(node("theme"),node("master")));
+  const layers = chart.layers(node("chartSpace",{},node("chart",{},area)),4e6,2e6);
+  const marks = Array.from(chart.targets.keys());
+  expect(marks.map(l=>[l.x,l.y,l.width,l.height])).toEqual([
+    [0,60,200,80],[0,260,600,80],[200,60,600,80],[600,260,200,80],
+  ]);
+  expect(layers.some(l=>l.content.kind==="text" && l.content.text==="100%")).toBe(true);
+  expect(chart.targets.get(marks[2])).toEqual({series:1,category:0});
+});
+
+test("clustered series fit the requested category gap and overlap without stacking", () => {
+  const plot = node("barChart",{},node("grouping",{val:"clustered"}),node("gapWidth",{val:"50"}),
+    node("overlap",{val:"50"}),barSeries(0,[1]),barSeries(1,[2]));
+  const area = node("plotArea",{},node("layout",{},node("manualLayout")),node("catAx"),node("valAx"));
+  const layout = new BarLayout(plot,chartSeries(plot),area,{x:0,y:0,width:200,height:200},12);
+  expect(layout.bars.map(({box})=>box)).toEqual([
+    {x:25,y:100,width:100,height:100},{x:75,y:0,width:100,height:200},
+  ]);
+});

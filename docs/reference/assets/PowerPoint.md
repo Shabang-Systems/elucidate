@@ -8,11 +8,19 @@ Import keeps every slide in outline order. In a new deck with at least one visib
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
-## Pie and doughnut charts
+## Charts
+
+### Bars and columns
+
+Two-dimensional bars and columns become grouped rectangles with editable axis labels, gridlines, data labels and legend entries. Import preserves category order, series order, clustering, overlap, gaps, stacking and percentage stacking. Positive and negative stacks start at zero and grow in opposite directions. A reversed axis reverses the displayed order. Explicit value limits clip the bars. When the source leaves the scale automatic, the available space determines the tick interval.
+
+### Pie and doughnut charts
 
 Import reads the values and category names saved inside a two-dimensional pie or doughnut chart. It groups the slices with the title, legend and data labels. Select an individual slice to edit its start angle, sweep and inner radius. Slices narrower than one degree use Bézier paths. Doughnuts with multiple series have a separate ring for each series.
 
-Builds that identify a series or category target the matching marks and their labels. Editing a label changes its text only. There is no live spreadsheet connection and changing a value in a label does not resize slices.
+### Editing and playback
+
+Builds that identify a series or category target the matching marks and their labels. Editing a label changes its text only. There is no live spreadsheet connection and changing a value in a label does not resize a bar or slice.
 
 Automatic spacing, legend placement and number formatting can differ. Charts without saved values and other chart types can be missing.
 
