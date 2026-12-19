@@ -2,7 +2,7 @@ import { projectedStyles } from "../api/morph/html";
 import { paintedBounds } from "./painted-bounds";
 import type { Box } from "../api/scene";
 import { fontFiles } from "../api/media/font-assets";
-import officeFonts from "../carlito.css?inline";
+import carlitoFonts from "../carlito.css?inline";
 import { htmlSource, sandboxHead } from "../components/media/html-source";
 import { dataUrl } from "../api/media/assets";
 
@@ -24,7 +24,7 @@ async function decode(svg: SVGSVGElement, width: number, height: number) {
 }
 
 export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>, bounds?: Box) {
-  const svg = await portableSlide(original, images, officeFonts);
+  const svg = await portableSlide(original, images, carlitoFonts);
   width = Math.max(1, width);
   height = Math.max(1, height);
   const image = await decode(svg, width, height);

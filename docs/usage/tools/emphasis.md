@@ -10,7 +10,7 @@ Advance beyond keyframe 0. Click an object to place the emphasis marker. Open th
 
 ## Behavior
 
-Choose Hue shift (−359° to 359°), Opacity (0–100%) or Blinks (1–1000). The initial values for these controls are 120°, 50% and one blink respectively. Use the marker’s removal control to clear emphasis and keep the motion. Deleting the entire transition link clears both.
+Choose Hue shift (−360° to 360°), Opacity (0–100%) or Blinks (1–1000). Positive angles turn clockwise and negative angles turn counterclockwise. Use 360° or −360° for a full turn. The initial values for these controls are 120°, 50% and one blink respectively. Use the marker’s removal control to clear emphasis and keep the motion. Deleting the entire transition link clears both.
 
 At 50% emphasis, an object that starts at 40% opacity dims to 20%. Check **Absolute opacity** to make it 50% opaque instead. The marker controls the interval. The object’s opacity property sets the value after the interval.
 

@@ -2,7 +2,8 @@ import { officeTrackingDelta } from "../src/api/import/tracking";
 import { defaultType } from "../src/api/style";
 import * as textMetrics from "../src/components/text-metrics";
 import { expect, spyOn, test } from "bun:test";
-import { loadOfficeFonts, officeBaseline, officeTextBox, placeTextBox } from "../src/api/import/text-placement";
+import { loadCarlito } from "../src/api/media/font-family";
+import { officeBaseline, officeTextBox, placeTextBox } from "../src/api/import/text-placement";
 
 const style = { size: 56, lineHeight: 114, align: "left", vertical: "top" } as const;
 const title = { x: 110, y: 80, width: 1698, height: 138 };
@@ -150,7 +151,7 @@ test("Office measurements wait for both italic faces on first use", async () => 
   let finish!: (faces: FontFace[]) => void;
   const pending = new Promise<FontFace[]>(resolve => { finish = resolve; });
   let ready = false;
-  const loading = loadOfficeFonts({ load: font => {
+  const loading = loadCarlito({ load: font => {
     requested.push(font);
     return font === "italic bold 16px Carlito" ? pending : Promise.resolve([]);
   } }).then(() => { ready = true; });

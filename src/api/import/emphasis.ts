@@ -76,7 +76,10 @@ export function writeHue(clock: Element, hue: number) {
   const channels = Array.from(colors, c => child(child(c, "by"), "hsl"));
   if (!channels.length || channels.some(c => !c)) return false;
   clock.setAttribute("presetID", hue === 120 ? "21" : hue === -120 ? "22" : "23");
-  for (const hsl of channels) hsl!.setAttribute("h", String(Math.round(hue * 60000)));
+  channels.forEach((hsl, i) => {
+    colors[i].setAttribute("dir", hue < 0 ? "ccw" : "cw");
+    hsl!.setAttribute("h", String(Math.round(hue * 60000)));
+  });
   return true;
 }
 

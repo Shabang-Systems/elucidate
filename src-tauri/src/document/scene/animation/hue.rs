@@ -33,7 +33,7 @@ pub(super) fn apply(target: &mut Value, timing: &Value, progress: f64) {
     let Some(hue) = timing["hue"].as_f64() else {
         return;
     };
-    let turn = hue.rem_euclid(360.) * progress;
+    let turn = hue * progress;
     let Some(style) = target.get_mut("style") else {
         return;
     };
@@ -47,8 +47,10 @@ pub(super) fn apply(target: &mut Value, timing: &Value, progress: f64) {
         .and_then(Value::as_array_mut)
     {
         for run in runs {
-            if let Some(fill) = run.get_mut("fill") {
-                rotate(fill, turn);
+            for key in ["fill", "stroke"] {
+                if let Some(value) = run.get_mut(key) {
+                    rotate(value, turn);
+                }
             }
         }
     }

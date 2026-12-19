@@ -3,6 +3,12 @@ const utf8 = new TextEncoder();
 const prefix = "fallback:";
 let measure: CanvasRenderingContext2D | undefined;
 
+// Measuring a run before its italic face loads can bake a fallback baseline into the deck.
+export function loadCarlito(fonts: Pick<FontFaceSet, "load">) {
+  return Promise.all(["normal", "bold", "italic", "italic bold"].map(face =>
+    fonts.load(`${face} 16px Carlito`)));
+}
+
 // Preserve the requested name when the local renderer needs Carlito.
 // FontFaceSet.check can report success for an unknown system family.
 export function portableFont(family: string) {

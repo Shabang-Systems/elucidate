@@ -149,8 +149,7 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       }
       const phase = emphasisTiming ? linkProgress(emphasisTiming, raw, span) : p;
       if (effect?.hue && item.style && phase > 0) {
-        // Office's complementary presets both travel clockwise, even for a negative endpoint.
-        const turn = ((effect.hue + 360) % 360) * phase;
+        const turn = effect.hue * phase;
         const { fill, stroke, typography } = item.style;
         item.style = { ...item.style, fill: rotateHue(fill, turn), stroke: rotateHue(stroke, turn) };
         if (typography?.runs) item.style.typography = { ...typography, runs: typography.runs.map(run =>

@@ -13,12 +13,6 @@ type Wrap = "fixed" | "none" | "auto" | "fallback";
 // Windows Calibri ascender in em units, also used for substituted equation labels.
 export const officeAscent = 1950 / 2048;
 
-// Measuring a run before its italic face loads can bake a fallback baseline into the deck.
-export function loadOfficeFonts(fonts: Pick<FontFaceSet, "load">) {
-  return Promise.all(["normal", "bold", "italic", "italic bold"].map(face =>
-    fonts.load(`${face} 16px Carlito`)));
-}
-
 // Percentage spacing advances by 1.2 em at 100%. Printed baselines
 // snap to whole points. Slide playback retains fractional advances.
 export function officeBaseline(type: Format, point: number, index: number, emoji = false, playback = false) {

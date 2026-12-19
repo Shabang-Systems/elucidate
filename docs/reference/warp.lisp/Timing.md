@@ -17,7 +17,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:cycles` | Positive cycle count. A fraction stops partway through the final cycle. For example, `:cycles 1.75` with linear easing and auto-reverse stops halfway back on the second pass. Later moves start there. For a whole-object fade, the visible fraction multiplies the object’s opacity. A halfway fade of an 80% opaque object leaves it visible at 40%. Other whole-object effects keep their sampled appearance until a later visibility change. For example, a wipe with half its travel remaining moves with the object. The mask is calculated from the effect and clock each time the deck opens. |
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
 | `:blinks` | Blink count from 0 to 1000 |
-| `:hue` | Hue shift in degrees from −360 to 360 |
+| `:hue` | Signed hue rotation from −360° to 360°. Positive angles turn clockwise. Negative angles turn counterclockwise. |
 | `:run-holds` | [Timed styles](#timed-styles) for successive sets of text runs on one link |
 | `:text-steps` | [Formatting steps](#formatting-steps) for text visibility, paragraph visibility or typography runs |
 | `:rgb` | Boolean RGB interpolation flag |

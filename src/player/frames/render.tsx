@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
 import { loadAssetFonts } from "../../api/media/document-fonts";
-import { loadOfficeFonts } from "../../api/import/text-placement";
+import { loadCarlito } from "../../api/media/font-family";
 import type { Scene } from "../../api/scene";
 import { configureStore } from "@reduxjs/toolkit";
 import { publish, setDesk, studioReducer } from "../../api/cels/studio";
@@ -14,7 +14,7 @@ import { recordedDeck } from "../sequence";
 import { FrameCapture } from "./capture";
 
 export async function renderFilm(deck: Scene) {
-  await Promise.all([loadOfficeFonts(document.fonts), loadAssetFonts(deck)]);
+  await Promise.all([loadCarlito(document.fonts), loadAssetFonts(deck)]);
   // Record one immutable deck, independent of editor selection, transient
   // style previews and edits made while a long export yields to the UI.
   const state = {

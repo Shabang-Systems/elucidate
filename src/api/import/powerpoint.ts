@@ -1,5 +1,5 @@
 import { readFontParts } from "./font-parts";
-import { loadOfficeFonts } from "./text-placement";
+import { loadCarlito } from "../media/font-family";
 import { readNotes } from "./notes";
 import type { Addresses } from "./original";
 import { JSZip } from "../../../vendor/export/pptxgen.mjs";
@@ -14,7 +14,7 @@ import { builds, connect, type Page } from "./timing";
 export async function decodePowerPoint(file: File, data: Animation, addresses: Addresses) {
   if (file.size > 256*1024*1024) throw new Error("deck_size");
   const parts = new Parts(await JSZip.loadAsync(await file.arrayBuffer()));
-  await loadOfficeFonts(document.fonts);
+  await loadCarlito(document.fonts);
   const pictures = new Pictures(parts);
   const path = await parts.presentation();
   const presentation = await parts.xml(path), rels = await parts.relations(path);

@@ -2651,7 +2651,13 @@ test("complementary and contrasting colors preserve relative hue on native round
   const data = structuredClone(emptyAnimation);
   builds(data,page("s",["9"]),root);
   expect(nativeBuilds(data,"s")).toEqual(steps);
-  expect(root.getElementsByTagNameNS("*","animClr")).toHaveLength(9);
+  const colors = Array.from(root.getElementsByTagNameNS("*","animClr"));
+  expect(colors).toHaveLength(9);
+  expect(colors[3].getAttribute("dir")).toBe("ccw");
+  for (const command of colors.slice(3,6)) command.setAttribute("dir","cw");
+  const clockwise = structuredClone(emptyAnimation);
+  builds(clockwise,page("s",["9"]),root);
+  expect(nativeBuilds(clockwise,"s")?.[1].effects[0].hue).toBe(240);
   expect(data.transitions.s?.changes["9"]).toBeUndefined();
   expect(rotateHue("#3E7CB1",120)).toBe("#B13E7C");
   expect(rotateHue("#B13E7C80",240)).toBe("#3E7CB180");

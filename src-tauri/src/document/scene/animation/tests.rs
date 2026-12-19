@@ -1026,9 +1026,9 @@ fn office_rgb_tracks_hold_color_and_release_transparency() {
 }
 
 #[test]
-fn complementary_paint_turns_clockwise_and_inherits_the_previous_build() {
+fn signed_hue_turns_inherit_the_previous_build() {
     let (mut scene, [first, second, third]) = demo();
-    for (key, hue) in [(first, 120), (second, -120), (third, 180)] {
+    for (key, hue) in [(first, 120), (second, -120), (third, 360)] {
         scene
             .animation
             .transitions
@@ -1044,9 +1044,11 @@ fn complementary_paint_turns_clockwise_and_inherits_the_previous_build() {
         scene.evaluate("s", i, t).unwrap().objects["a"].properties()["style"]["fill"].clone()
     };
     assert_eq!(color(1, 1.), "#B13E7C");
-    assert_eq!(color(2, 0.5), "#7CB13E");
+    assert_eq!(color(2, 0.5), color(1, 0.5));
     assert_eq!(color(2, 1.), "#3E7CB1");
     assert_eq!(color(3, 0.), "#3E7CB1");
+    assert_eq!(color(3, 1. / 3.), "#B13E7C");
+    assert_eq!(color(3, 1.), "#3E7CB1");
 }
 
 #[test]

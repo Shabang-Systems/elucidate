@@ -8,7 +8,7 @@ import { useCel } from "./use-cel";
 
 const s = STRINGS.animation;
 const choices = {
-  hue: { initial: 120, min: -359, max: 359, unit: STRINGS.properties.degrees, scale: 1 },
+  hue: { initial: 120, min: -360, max: 360, unit: STRINGS.properties.degrees, scale: 1 },
   temporaryOpacity: { initial: .5, min: 0, max: 100, unit: STRINGS.properties.percent, scale: 100 },
   blinks: { initial: 1, min: 1, max: 1000, unit: undefined, scale: 1 },
 };

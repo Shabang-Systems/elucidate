@@ -212,7 +212,13 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (reverse) travel.autoReverse = true;
     const rest = linkProgress(travel, 1, duration);
     if (hsl) {
-      const hue = num(hsl, "h") / 60000;
+      // DrawingML describes a destination and a direction. Store signed travel.
+      const angle = num(hsl, "h");
+      const direction = color?.getAttribute("dir") === "ccw" ? -1 : 1;
+      const circle = 360 * 60000;
+      const remainder = angle * direction % circle;
+      const distance = remainder || (angle ? circle : 0);
+      const hue = direction * (distance < 0 ? distance + circle : distance) / 60000;
       for (const {id} of layers) {
         step.changes[id] = combineEffect(step.changes[id], {timing: {...travel, hue}});
       }
