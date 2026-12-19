@@ -49,7 +49,10 @@ video = json.loads(metadata)["streams"][0]
 width, height = video["width"], video["height"]
 writer = csv.writer(sys.stdout)
 fields = ["frame", "slide", "build", "progress", "mean_abs_rgb", "changed_pixels", "max_channel_error"]
-motion_fields = ["reference_motion", "capture_motion", "shared_motion"]
+motion_fields = [
+    "reference_motion", "capture_motion", "shared_motion",
+    "reference_change", "capture_change", "motion_error",
+]
 writer.writerow(fields + (motion_fields if args.motion else []))
 previous = None
 with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
@@ -62,20 +65,28 @@ with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
         with Image.open(directory / f"{frame}.png") as image:
             if image.size != (width, height):
                 raise ValueError(f"Unexpected capture size {image.size} at frame {frame}")
-            capture = np.asarray(image.convert("RGB"), np.int16)
+            rgb = image.convert("RGB")
+            capture = np.asarray(rgb, np.int16)
         delta = np.abs(capture - reference)
         row = [*sample, delta.mean(), np.any(delta, axis=2).sum(), delta.max()]
         if args.motion:
-            # Filter compression noise and compare changes in each rendering
-            # independently so static glyph differences do not hide a small build.
+            # Compare signed changes over small regions too. A slow fade can
+            # stay below the threshold on every refresh. Average both sources
+            # identically so static differences cancel between samples.
+            movie_tiles = np.asarray(Image.fromarray(reference).reduce(6), np.int16)
+            stage_tiles = np.asarray(rgb.reduce(6), np.int16)
             if previous is None:
                 row.extend([""] * len(motion_fields))
             else:
-                before, prior_capture = previous
+                before, prior_capture, before_tiles, prior_tiles = previous
                 expected = np.any(np.abs(reference - before) > 60, axis=2)
                 actual = np.any(np.abs(capture - prior_capture) > 60, axis=2)
                 row.extend([expected.sum(), actual.sum(), (expected & actual).sum()])
-            previous = reference.astype(np.int16), capture
+                movie_change = movie_tiles - before_tiles
+                stage_change = stage_tiles - prior_tiles
+                row.extend([np.abs(movie_change).mean(), np.abs(stage_change).mean(),
+                            np.abs(movie_change - stage_change).mean()])
+            previous = reference.astype(np.int16), capture, movie_tiles, stage_tiles
         writer.writerow(row)
     if decoder.wait():
         raise subprocess.CalledProcessError(decoder.returncode, command)
