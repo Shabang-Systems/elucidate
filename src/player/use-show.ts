@@ -123,7 +123,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     const tick = (time: number) => {
       let fraction = running ? cueProgress(current, deadline.current, time) : 1;
       if (frames && running && frames.length > 1) {
-        displayed.current = nextFrame(frames, displayed.current, fraction);
+        displayed.current = nextFrame(frames, displayed.current, fraction, !!take);
         fraction = displayed.current / (frames.length - 1);
       }
       if (fraction === 1 && automatic) {
@@ -148,7 +148,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [current, running, next, advance, review, black, options.length, editing, projector]);
+  }, [current, running, next, advance, review, black, options.length, editing, projector, take]);
   const endDelay = deck.animation?.endDelays?.[current.owner];
   useEffect(() => {
     if (editing || running || review || black || options.length || endDelay === undefined) return;

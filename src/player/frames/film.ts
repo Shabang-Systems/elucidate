@@ -40,8 +40,13 @@ export function frameIndex(length: number, progress: number) {
 
 // A slow refresh may consume a hold, but never skip a distinct pose.
 // Both presenter and audience use the same cursor.
-export function nextFrame(frames: readonly number[], prior: number, progress: number) {
-  const target = frameIndex(frames.length, progress);
+export function nextFrame(frames: readonly number[], prior: number, progress: number, recording = false) {
+  // Live motion rounds every pose to the nearest refresh. Waiting for the
+  // exact deadline only on the last pose doubles the penultimate hold when
+  // the refresh lands just short. Cuts and recording keep strict deadlines.
+  const last = frames.length - 1;
+  const target = !recording && last > 1 && (1 - progress) * last <= .5
+    ? last : frameIndex(frames.length, progress);
   while (prior + 1 < target && frames[prior + 1] === frames[prior]) prior++;
   return Math.min(prior + 1, target);
 }

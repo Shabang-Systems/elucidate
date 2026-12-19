@@ -470,6 +470,21 @@ test("video preserves blackout, skip to end, route and back navigation", () => {
     .toEqual([1,1,1,null,null,null,2,2,2,3,3,3]);
 });
 
+test("live motion stays on cadence when refreshes fall just before the deadline", () => {
+  const frames = Array.from({ length: 43 }, (_, i) => i);
+  const cue = { ...beginning(deck), duration: .7 };
+  let shown = 0;
+  for (let i = 1; i <= 42; i++) {
+    const fraction = cueProgress(cue, 700, i * 1000 / 60 - 4);
+    shown = nextFrame(frames, shown, fraction);
+    expect(shown).toBe(i);
+  }
+  expect(nextFrame(frames, 41, .98)).toBe(41);
+  expect(nextFrame(frames, 40, .999)).toBe(41);
+  expect(nextFrame(frames, 41, .999, true)).toBe(41);
+  expect(nextFrame(frames, 41, 1, true)).toBe(42);
+});
+
 test("a late refresh can pass identical holds but never a distinct pose", () => {
   const frames = [0, 0, 0, 1, 2, 2, 3];
   let shown = 0;

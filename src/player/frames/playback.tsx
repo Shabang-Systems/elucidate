@@ -1,4 +1,4 @@
-import { memo, useContext, useId, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useContext, useId, useLayoutEffect, useRef } from "react";
 import type { Stage } from "../stage";
 import { Recorded, clipKey, frameIndex, type Film } from "./film";
 
@@ -61,24 +61,38 @@ export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, c
   const screen = useRef<HTMLDivElement>(null);
   const prior = useRef<number>(undefined);
   const prefix = useId().replace(/:/g, "") + "-";
+  // The viewport belongs to the screen, independent of the playing clip.
+  // ResizeObserver supplies its dimensions before paint, including in a popup.
+  const viewport = useRef<DOMRectReadOnly>(undefined);
+  const page = useRef<typeof target>(undefined);
+  const fit = useCallback(() => {
+    const box = viewport.current;
+    if (!box || !page.current) return;
+    const { width, height } = page.current;
+    const scale = Math.min(box.width / width, box.height / height);
+    const host = screen.current!;
+    host.style.width = width + "px";
+    host.style.height = height + "px";
+    host.style.transform = "translate(-50%,-50%) scale(" + scale + ")";
+  }, []);
+  useLayoutEffect(() => {
+    const box = screen.current!.parentElement!;
+    const view = box.ownerDocument.defaultView!;
+    const resize = new view.ResizeObserver(([entry]) => {
+      viewport.current = entry.contentRect;
+      fit();
+    });
+    resize.observe(box);
+    return () => resize.disconnect();
+  }, [fit]);
   useLayoutEffect(() => {
     const host = screen.current!;
-    const box = host.parentElement!;
-    let page: typeof target | undefined;
-    const fit = () => {
-      if (!page) return;
-      const { width, height } = page;
-      const scale = Math.min(box.clientWidth / width, box.clientHeight / height);
-      host.style.width = width + "px";
-      host.style.height = height + "px";
-      host.style.transform = "translate(-50%,-50%) scale(" + scale + ")";
-    };
     const show = (fraction: number) => {
       const index = frameIndex(frames.length, fraction);
       // A delayed cut may hold a page with a different aspect ratio.
       const surface = index === 0 && frames.length > 1 ? opening : target;
-      if (page !== surface) {
-        page = surface;
+      if (page.current?.width !== surface.width || page.current.height !== surface.height) {
+        page.current = surface;
         fit();
       }
       const frame = frames[index];
@@ -86,16 +100,12 @@ export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, c
       prior.current = frame;
     };
     show(progress);
-    const view = box.ownerDocument.defaultView!;
-    const resize = new view.ResizeObserver(fit);
-    resize.observe(box);
     // The cover, next slide and navigation thumbnails always stay settled.
     if (progress < 1) projector.screens.add(show);
     return () => {
-      resize.disconnect();
       projector.screens.delete(show);
     };
-  }, [projector, frames, progress, prefix, opening, target]);
+  }, [projector, frames, progress, prefix, opening, target, fit]);
   return <div className="relative size-full overflow-hidden">
     <div ref={screen} className="absolute left-1/2 top-1/2"/>
   </div>;
