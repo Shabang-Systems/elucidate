@@ -1,3 +1,4 @@
+import { visualLines } from "../list";
 import { renderedFont } from "../media/font-family";
 import { measureTextHeight, naturalTextSize } from "../../components/text-metrics";
 import type { Box } from "../scene";
@@ -69,13 +70,16 @@ export function officeTextBox(box: Box, type: Typography, text: string, scale: n
   // Smaller runs share the base font's baseline within a single label.
   // Across rows their different line boxes make the last marker unreliable.
   const mixedSize = type.runs?.some(mark => mark.size && mark.size !== type.size);
-  const sharedMetrics = !(mixedSize && text.includes("\n")) &&
+  // The baseline probe sits on the final visual row. Keep soft breaks in
+  // the measured string so nested list continuations retain their indent.
+  const explicitRows = visualLines(text).split("\n").length;
+  const sharedMetrics = !(mixedSize && explicitRows > 1) &&
     (font === "Carlito" || font === "Calibri") &&
     !type.runs?.some(mark => (mark.size && mark.size > type.size) || (mark.font && renderedFont(mark.font) !== font));
   if (writing && !sharedMetrics) return box;
   const natural = naturalTextSize(text, type, sharedMetrics);
   if (mixedSize && natural.width > box.width && wrap !== "none") natural.baseline = undefined;
-  const lines = sharedMetrics ? text.split("\n").length : 1;
+  const lines = sharedMetrics ? explicitRows : 1;
   const point = 12700 * scale;
   const emoji = sharedMetrics && !mixedSize && lines === 1 &&
     /\p{Emoji_Presentation}(?!\uFE0E)|\p{Emoji}\uFE0F/u.test(text);

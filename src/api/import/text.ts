@@ -1,5 +1,5 @@
 import { portableFont, renderedFont } from "../media/font-family";
-import { pageField } from "../page-number";
+import { expandPageText, pageField } from "../page-number";
 import { officeAscent, officeTextBox } from "./text-placement";
 import type { MathLabel } from "./math-label";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
@@ -169,8 +169,13 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
   const automatic = font === substituteFont ? "auto" : "fallback";
-  const bounds = officeTextBox(area, type, text.split(pageField).join(String(slide)), scale,
+  // Measure the displayed number and its neighboring runs together. Keep
+  // the macro offsets in the editable text, including after line fitting.
+  const display = expandPageText(text, type.runs, slide);
+  const measured = display.runs === type.runs ? type : { ...type, runs: display.runs };
+  const bounds = officeTextBox(area, measured, display.text, scale,
     wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
+  type.lineHeight = measured.lineHeight;
   const style = { ...defaultText, fill, stroke, strokeWidth, typography: type };
   return { ...bounds, content: { kind: "text", text }, style };
 }

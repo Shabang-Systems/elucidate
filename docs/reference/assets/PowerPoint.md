@@ -174,6 +174,8 @@ Each part can contain a raw font or an uncompressed Embedded OpenType envelope u
 
 ## Fitted text
 
+A manual line break inside a bullet adds a row to the measured box. Both rows stay together for paragraph builds. A slide number inside a label uses its displayed digits for measurement. Text after the number keeps its own formatting when the number changes.
+
 For text boxes using normal AutoFit, import applies the saved font scale to each run and subtracts the saved line spacing reduction from percentage spacing. For example, 25 pt text scaled to 92% becomes 23 pt. With 100% single spacing and a 20% reduction, the editor shows a line height of 96% because single spacing starts at 120% of the font size. Fixed point spacing keeps its explicit distance.
 
 The resulting text remains editable. When a PowerPoint export replaces AutoFit with explicit sizes after a formatting edit, it writes the reduced spacing too.

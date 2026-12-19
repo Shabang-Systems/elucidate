@@ -1,3 +1,4 @@
+import type { TextRun } from "./style";
 import { replaceRuns } from "./text-runs";
 import { createSelector } from "@reduxjs/toolkit";
 import type { Scene } from "./scene";
@@ -8,21 +9,25 @@ export const pageField = "{{{page}}}";
 
 // Expand fields from right to left so later rich text keeps its original
 // offsets until each replacement. The first character styles the number.
-export function expandPageField(item: Scene["objects"][string], number: number | null | undefined) {
-  const { content, style } = item;
-  if (content.kind !== "text" || !content.text.includes(pageField)) return item;
+export function expandPageText(text: string, runs: TextRun[] | undefined, number: number | null | undefined) {
   const value = String(number || "\u00a0");
-  const display = { ...item, content: { ...content, text: content.text.split(pageField).join(value) } };
-  const type = style?.typography;
-  if (style && type?.runs?.length) {
-    let runs = type.runs;
-    for (let at = content.text.lastIndexOf(pageField); at >= 0; at = at ? content.text.lastIndexOf(pageField, at - 1) : -1) {
+  if (runs?.length) {
+    for (let at = text.lastIndexOf(pageField); at >= 0; at = at ? text.lastIndexOf(pageField, at - 1) : -1) {
       const mark = runs.find(run => run.start <= at && at < run.end);
       runs = replaceRuns(runs, at, at + pageField.length, value.length,
         mark ? [{ ...mark, start: at, end: at + value.length }] : []);
     }
-    display.style = { ...style, typography: { ...type, runs } };
   }
+  return { text: text.split(pageField).join(value), runs };
+}
+
+export function expandPageField(item: Scene["objects"][string], number: number | null | undefined) {
+  const { content, style } = item;
+  if (content.kind !== "text" || !content.text.includes(pageField)) return item;
+  const type = style?.typography;
+  const { text, runs } = expandPageText(content.text, type?.runs, number);
+  const display = { ...item, content: { ...content, text } };
+  if (style && type && runs !== type.runs) display.style = { ...style, typography: { ...type, runs } };
   return display;
 }
 
