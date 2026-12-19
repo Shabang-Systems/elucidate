@@ -66,7 +66,11 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
     const value = guide?.getAttribute("fmla")?.trim().match(/^val\s+([+-]?\d+)$/)?.[1];
     style.radius = Math.min(width,height) * Math.max(0, Math.min(.5, Number(value ?? 16667)/100000));
   }
-  if (picture) return [{ ...picture, style }];
+  if (picture) {
+    if (preset === "ellipse") style.oval = 100;
+    if (picture.style?.grayscale) style.grayscale = picture.style.grayscale;
+    return [{ ...picture, style }];
+  }
   const custom = child(props, "custGeom");
   const paths = child(custom, "pathLst")?.children;
   const coordinates = custom && geometryGuides(custom, width/scale, height/scale);

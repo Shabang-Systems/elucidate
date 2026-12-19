@@ -1,6 +1,31 @@
 use super::*;
 
 #[test]
+fn image_effects_keep_the_shared_asset_and_interpolate_after_reopen() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Image\n[[file:assets/p.png]]\n** Image\n[[file:assets/p.png]]\n** Keyframe\n");
+    let base = f.0.history.current().scene.clone();
+    let owner = &base.order[0];
+    let id = &base.object_order[0];
+    let other = &base.object_order[1];
+    let initial = base.evaluate_at(owner, 0, 1., &f.0.positions).unwrap();
+    let style = json!({"fill":"#00000000","stroke":"#00000000","strokeWidth":0,"oval":100,"grayscale":80});
+    f.edit(json!({"type":"pose","owner":owner,"index":1,
+        "edit":{"type":"setStyle","styles":{(id):style}}}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let scene = &restored.history.current().scene;
+    for (progress, oval, gray) in [(0., 0., 0.), (0.5, 50., 40.), (1., 100., 80.)] {
+        let pose = scene.evaluate_at(owner, 1, progress, &restored.positions).unwrap();
+        let paint = json!(pose.objects[id].style);
+        assert_eq!(paint["oval"].as_f64().unwrap_or_default(), oval);
+        assert_eq!(paint["grayscale"].as_f64().unwrap_or_default(), gray);
+        assert_eq!(pose.objects[id].content, base.objects[id].content);
+        assert_eq!(pose.objects[other].style, initial.objects[other].style);
+    }
+}
+
+#[test]
 fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
     let mut f = Fixture::new();
     f.replace("slides.org","* Media\n** Image\n[[file:assets/still.png]]\n** HTML\n#+BEGIN_SRC html\n<p>Hello</p>\n#+END_SRC\n** Math\n#+begin_src latex\nx^2\n#+end_src\n");

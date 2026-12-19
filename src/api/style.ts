@@ -66,6 +66,8 @@ export type ObjectStyle = {
   blend?: typeof blends[number];
   effect?: typeof effects[number];
   radius?: number;
+  oval?: number;
+  grayscale?: number;
   blur?: number;
   effectColor?: string;
   shadowX?: number;

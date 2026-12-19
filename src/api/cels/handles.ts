@@ -45,7 +45,7 @@ export function limits(path: string): [number, number] {
   if (key === "letterSpacing") return [-1024, 1024];
   if (key === "miterLimit") return [1, 10000];
   if (key === "radius") return [0, 10000];
-  if (key === "blur" || key === "depth" || key === "strokeWidth") return [0, 100];
+  if (key === "oval" || key === "grayscale" || key === "blur" || key === "depth" || key === "strokeWidth") return [0, 100];
   if (key === "lineHeight") return [50, 500];
   if (key === "size") return [1, 1024];
   if (key === "bulletGap") return [0, 1024];

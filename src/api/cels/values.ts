@@ -25,6 +25,10 @@ export function assignField(root: Fields, path: string, value: unknown) {
 // Keyframe snapshots include defaults that an untouched object may omit.
 export function animationStyle(saved: ObjectStyle, content?: Content) {
   const style = { radius: 0, blur: 12, depth: 18, ...saved };
+  if (content?.kind === "image") {
+    style.oval ??= 0;
+    style.grayscale ??= 0;
+  }
   if (style.effect === "shadow" || style.effect === "glow") style.effectColor = effectInk(style);
   if (style.effect === "shadow") {
     Object.assign(style, shadowStyle(style));

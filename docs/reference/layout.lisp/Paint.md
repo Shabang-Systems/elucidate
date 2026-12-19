@@ -8,6 +8,8 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:stroke-join` | `"round"`, `"miter"` or `"bevel"`. Paths default to round and rectangles to miter. |
 | `:miter-limit` | Ratio of miter length to stroke width, at least 1. Defaults to 10. A longer point becomes a bevel. |
 | `:radius` | 0–10000 |
+| `:oval` | Image outline, 0–100 percent. Zero keeps the corner radius. At 100 the ellipse fills the box. Defaults to 0. |
+| `:grayscale` | Image desaturation, 0–100 percent. Zero keeps the source colors. At 100 only shades of gray remain. Defaults to 0. |
 | `:blend` | `normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity` |
 | `:effect` | `none glass blur shadow glow` |
 | `:blur :depth` | 0–100 each |

@@ -2339,6 +2339,23 @@ test("complementary and contrasting colors preserve relative hue on native round
 import { pictureCrop, pictureLayer } from "../src/api/import/picture";
 import { mixCrop } from "../src/api/morph/image";
 
+test("oval and grayscale are independent picture settings on a shared asset", async () => {
+  const palette = new Palette(node("theme"), node("master"));
+  const box = {x:0,y:0,width:320,height:180};
+  const pictures = {save:async (src:string) => ({src})};
+  const links = new Map([["rId4","assets/photo.png"]]);
+  for (const oval of [true,false]) for (const gray of [true,false]) {
+    const blip = node("blip", {"r:embed":"rId4"}, ...(gray ? [node("grayscl")] : []));
+    const fill = node("blipFill", {}, blip, node("srcRect", {l:"10%"}));
+    const picture = await pictureLayer(fill, box, links, pictures);
+    const shape = node("pic", {}, fill, node("spPr", {}, node("prstGeom", {prst:oval ? "ellipse" : "rect"})));
+    const [layer] = shapeLayers(shape, box, palette, 1, picture);
+    expect(layer.content).toMatchObject({kind:"image",src:"assets/photo.png",crop:[.1,0,0,0]});
+    expect(layer.style?.oval ?? 0).toBe(oval ? 100 : 0);
+    expect(layer.style?.grayscale ?? 0).toBe(gray ? 100 : 0);
+  }
+});
+
 test("picture fills resolve the owning part and compose source crop with destination offsets", async () => {
   const box = { x:0, y:0, width:320, height:180 };
   const pictures = {save:async (path: string) => ({src:path})};

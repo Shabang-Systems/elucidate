@@ -81,6 +81,10 @@ pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) radius: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    oval: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    grayscale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     blur: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     effect_color: Option<String>,
@@ -304,7 +308,7 @@ impl Object {
                 .flatten()
                 .any(|v| !(v.abs() < 90.))
             || style.radius.is_some_and(|r| !(0.0..=10000.0).contains(&r))
-            || [style.depth, style.blur, style.shadow_origin_x, style.shadow_origin_y]
+            || [style.depth, style.blur, style.oval, style.grayscale, style.shadow_origin_x, style.shadow_origin_y]
                 .into_iter()
                 .flatten()
                 .any(|v| !(0.0..=100.0).contains(&v))
@@ -370,6 +374,8 @@ impl From<&Content> for Style {
             blend: None,
             effect: None,
             radius: None,
+            oval: None,
+            grayscale: None,
             blur: None,
             effect_color: None,
             shadow_x: None,

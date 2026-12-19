@@ -30,6 +30,7 @@ export const STRINGS = {
     failed: "Couldn’t export the deck. Check the deck assets and destination.",
   },
   appearance: {
+    oval: "Oval", grayscale: "Grayscale",
     strokeJoin: "Join", miterLimit: "Miter limit", miter: "Miter", round: "Round", bevel: "Bevel",
     blend: "Blend", effect: "Effect", radius: "Radius", depth: "Refraction", blur: "Blur",
     effectColor: "Color", shadowX: "Offset X", shadowY: "Offset Y",

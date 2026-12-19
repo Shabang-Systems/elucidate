@@ -2,6 +2,7 @@ import { pictureExtent, tileExtent, type TileSize } from "./tile-size";
 import { inkInsets } from "../media/math-artwork";
 import { labelBoundary, type MathLabel } from "./math-label";
 import type { Box, ImageCrop, ImageTile } from "../scene";
+import { defaultCircle, transparent } from "../style";
 import type { Artwork } from "../media/pdf";
 import { applySvgOpacity } from "./svg-paint";
 import { svgMask } from "./svg-geometry";
@@ -87,6 +88,7 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
   }
   return {
     ...box, opacity: pictureOpacity(blip),
+    ...(child(blip, "grayscl") && { style: { ...defaultCircle, fill: transparent, grayscale: 100 } }),
     content: { kind:"image" as const, src:asset.src, crop, ...(tile && { tile }),
       ...(mirror?.some(Boolean) && { mirror }) },
   };

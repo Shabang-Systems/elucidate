@@ -59,15 +59,27 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
   const { x, y, width, height } = preview?.box ?? item;
   const events = interactive ? "all" : "none";
   if (content?.kind === "image" || content?.kind === "html" || content?.kind === "math") {
+    const oval = content.kind === "image" ? Math.min(1, Math.max(0, (style?.oval ?? 0) / 100)) : 0;
+    const grayscale = content.kind === "image" && style?.grayscale;
+    const radius = style?.radius ?? 0;
+    const corners = oval ? {
+      rx: (1 - oval) * Math.min(radius, width / 2) + oval * width / 2,
+      ry: (1 - oval) * Math.min(radius, height / 2) + oval * height / 2,
+    } : { rx: style?.radius };
+    const clipped = !!(radius || oval);
     return <g transform={`translate(${x} ${y})`}>
-      {content.kind !== "math" && <rect rx={style?.radius} width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
-      {!!style?.radius && <clipPath id={clip}><rect width={width} height={height} rx={style.radius} /></clipPath>}
-      <g pointerEvents="none" clipPath={style?.radius ? `url(#${clip})` : undefined}>
+      {content.kind !== "math" && <rect {...corners} width={width} height={height} fill={style?.fill ?? transparent} pointerEvents="none" />}
+      {clipped && <clipPath id={clip}><rect width={width} height={height} {...corners} /></clipPath>}
+      {!!grayscale && <filter id={clip+"-gray"} colorInterpolationFilters="sRGB">
+        <feColorMatrix type="saturate" values={String(1 - Math.min(100, Math.max(0, grayscale)) / 100)} />
+      </filter>}
+      <g pointerEvents="none" clipPath={clipped ? `url(#${clip})` : undefined}
+        filter={grayscale ? `url(#${clip}-gray)` : undefined}>
         {content.kind === "image" ? <ImageObject {...content} shear={draftShear ?? content.shear} tile={draftTile ?? content.tile} crop={draftCrop ?? content.crop} width={width} height={height} />
           : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
           : <MathObject artwork={content.artwork} source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}
       </g>
-      <rect rx={style?.radius} data-object={id} width={width} height={height} fill="none" stroke={style?.stroke}
+      <rect {...corners} data-object={id} width={width} height={height} fill="none" stroke={style?.stroke}
         strokeWidth={style?.strokeWidth} className="cursor-move" pointerEvents={events} />
     </g>;
   }
