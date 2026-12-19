@@ -153,6 +153,7 @@ export function Relationship({ link }: { link: Connection }) {
         <NumberField
           key={k}
           label={s[k]}
+          step={k === "factor" ? 0.1 : 1}
           icon={s[k]}
           min={-1e6}
           max={1e6}

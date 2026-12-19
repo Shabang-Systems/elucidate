@@ -55,7 +55,7 @@ export function BackgroundField({ id }: { id: string }) {
         {STRINGS.animation.endAfter}
       </label>
       {delay !== undefined && <NumberField label={STRINGS.animation.endAfter} min={0} max={86400}
-        unit={STRINGS.animation.seconds} value={delay} onChange={(n, live) => { if (!live) setDelay(n); }} />}
+        step={0.1} unit={STRINGS.animation.seconds} value={delay} onChange={(n, live) => { if (!live) setDelay(n); }} />}
     </>}
     {!animate && <label className="col-span-2 flex cursor-pointer items-center gap-2 property-label">
       <input type="checkbox" className="accent-tool-active" checked={!!numbers.length} onChange={() => {

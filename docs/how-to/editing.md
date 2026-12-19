@@ -22,7 +22,7 @@ Press <kbd>Shift</kbd>+<kbd>Enter</kbd> inside a bullet or numbered item to star
 | Pan without changing tools | Hold <kbd>Space</kbd> and drag in Design. |
 | Nudge a selection | Press an arrow key for one slide unit. Hold Shift for ten. |
 | Duplicate in place and move the copy | Hold Option on Mac or Alt on Windows while dragging. Add Shift to constrain the direction. |
-| Edit a number | Drag horizontally over the field. Hold Shift for tenths, or click to type. |
+| Edit a number | Drag horizontally over the field. Hold Shift for finer steps, or click to type. For example, drag Duration from 0.6 to 0.7 seconds, then Shift-drag to 0.75. |
 | Resize a group without scaling text and strokes | Drag a selection handle with **Select**. Hold Shift to keep the aspect ratio. |
 | Scale a group including text and strokes | Press <kbd>K</kbd> and drag a handle. |
 | Reopen a tool family | Right-click the tool with the small corner triangle, or drag from it and release over a choice. |

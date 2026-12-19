@@ -19,6 +19,7 @@ type Props = {
   label: string;
   mixed?: boolean;
   wholeSteps?: boolean;
+  step?: 1 | 0.1;
   onCancel?: () => void;
   icon?: ReactNode;
   unit?: string;
@@ -28,13 +29,22 @@ type Props = {
   onChange: (value: number, preview: boolean) => void;
 };
 
-export function NumberField({ mixed, wholeSteps, onCancel, label, icon, unit, value, min, max, onChange }: Props) {
+export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon, unit, value, min, max, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   // Limit display precision without changing geometry on focus and blur.
   const display = mixed ? "" : String(truncate(value));
   const clamp = (n: number) => Math.min(max, Math.max(min, truncate(n)));
+  const advance = (origin: number, steps: number, precise: boolean) => {
+    if (!steps) return origin;
+    // Count in hundredths so resting on a tenth never skips a stop.
+    const ticks = Math.round(truncate(origin) * 100);
+    const stride = step * 100;
+    if (precise && !wholeSteps) return clamp((ticks + steps * stride / 10) / 100);
+    const base = steps > 0 ? Math.floor(ticks / stride) : Math.ceil(ticks / stride);
+    return clamp((base + steps) * stride / 100);
+  };
   const scrub = (event: PointerEvent<HTMLDivElement>, preview: boolean) => {
     const d = drag.current;
     if (!d) return;
@@ -53,12 +63,7 @@ export function NumberField({ mixed, wholeSteps, onCancel, label, icon, unit, va
       if (!preview) input.current?.focus();
       return;
     }
-    // Snap fractional values to the next integer in the direction of travel.
-    // Returning to the starting interval restores the exact original value.
-    const base = steps > 0 ? Math.floor(d.origin) : Math.ceil(d.origin);
-    const next = steps === 0 ? d.origin : clamp(d.fine && !wholeSteps
-      ? (Math.round(truncate(d.origin) * 100) + steps * 10) / 100
-      : base + steps);
+    const next = advance(d.origin, steps, d.fine);
     if (next !== d.last) {
       d.last = next;
       if (!d.fine) hapticTick();
@@ -98,7 +103,7 @@ export function NumberField({ mixed, wholeSteps, onCancel, label, icon, unit, va
         }
         if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
-          setDraft(String(clamp((Number(draft) || value) + (event.key === "ArrowUp" ? 1 : -1))));
+          setDraft(String(advance(draft?.trim() && Number.isFinite(Number(draft)) ? Number(draft) : value, event.key === "ArrowUp" ? 1 : -1, event[fine])));
         }
       }}
       onBlur={event => {

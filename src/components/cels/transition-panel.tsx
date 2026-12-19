@@ -69,7 +69,7 @@ export function TransitionPanel({ at, anchor }: { at: number; anchor?: Anchor })
     </div>
     <div className="timing-fields">
       <span className="text-control-muted">{s.delay}</span>
-      <NumberField label={s.delay} unit={s.seconds} min={0} max={86400} value={draft ?? frame.delay}
+      <NumberField label={s.delay} step={0.1} unit={s.seconds} min={0} max={86400} value={draft ?? frame.delay}
         onChange={(value, preview) => {
           setDraft(preview ? value : undefined);
           if (!preview) update({ delay: value });

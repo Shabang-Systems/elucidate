@@ -83,7 +83,7 @@ In Design or Animate, click **−** in the upper-right corner of the properties 
 
 ### Placement and alignment
 
-X and Y set position. Width and height set dimensions. Rotation uses degrees and opacity uses percent. Click a number to type or drag it horizontally. Hold Shift for fine adjustment. Align one item to its slide or several to the selection. For items inside a frame, sizing rules govern the box. The **Transform** row replaces **Alignment** and keeps flip, rotation and stacking available. A slide selection exposes opacity separately from the background.
+X and Y set position. Width and height set dimensions. Rotation uses degrees and opacity uses percent. Click a number to type or drag it horizontally. Drag or use the up and down arrows to adjust seconds and relationship factors by 0.1, or by 0.01 with Shift. Other numeric fields step by 1 or by 0.1 with Shift. Whole counts stay integral. Align one item to its slide or several to the selection. For items inside a frame, sizing rules govern the box. The **Transform** row replaces **Alignment** and keeps flip, rotation and stacking available. A slide selection exposes opacity separately from the background.
 
 | Operation | Selection behavior |
 | --- | --- |

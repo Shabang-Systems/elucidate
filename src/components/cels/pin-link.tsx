@@ -56,7 +56,7 @@ export function PinRelationship({ link }: { link: Connection }) {
   return <>
     <label className="flex items-center gap-2"><input className="accent-tool-active" type="checkbox"
       checked={link.factor === undefined} onChange={e => update({factor:e.target.checked ? undefined : 1})}/>{s.reversible}</label>
-    {link.factor !== undefined && <NumberField icon={s.factor} label={s.factor} min={-1e6} max={1e6} value={link.factor}
+    {link.factor !== undefined && <NumberField step={0.1} icon={s.factor} label={s.factor} min={-1e6} max={1e6} value={link.factor}
       onChange={(factor, live) => { if (!live && factor) update({ factor }); }}/>}
     <NumberField icon={s.offset} label={s.offset} min={-1e6} max={1e6} value={link.offset}
       onChange={(offset, live) => { if (!live) update({ offset }); }}/>
