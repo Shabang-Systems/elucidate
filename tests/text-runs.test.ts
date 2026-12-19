@@ -63,3 +63,15 @@ test("a timing change skips unedited words and preserves authored limits and gra
   expect(spanOffsets(text,"character",spans)).toEqual([2,3,8,10,11,12,13,14]);
   expect(spanOffsets(text,"character",spans,{unit:"word",offsets:[8,11,14],interval:.5})).toEqual([8,10,11,12,13,14]);
 });
+
+test("explicit zero tracking stays distinct from an inherited gap across edits and stagger timing", () => {
+  const type = { ...defaultType, letterSpacing: 2 };
+  const runs = replaceRuns([], 0, 0, 6, [
+    { start: 0, end: 2, letterSpacing: 2 },
+    { start: 2, end: 4, letterSpacing: 0 },
+    { start: 4, end: 6, letterSpacing: -1 },
+  ]);
+  expect(selectionType(type, runs, 2, 4).letterSpacing).toBe(0);
+  expect(changedRunSpans({ ...defaultText, typography: type }, { typography: { ...type, runs } }, 6))
+    .toEqual([{ start: 2, end: 6 }]);
+});

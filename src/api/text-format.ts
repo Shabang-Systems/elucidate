@@ -16,7 +16,7 @@ export function toggleFormat(type: Typography, format: TextFormat, on: boolean):
 }
 
 // A whole-box action replaces only its own overrides, preserving other emphasis.
-export function clearOverrides(type: Typography, ...keys: (TextFormat | "casing" | "fill" | "stroke" | "strokeWidth" | "size" | "font")[]) {
+export function clearOverrides(type: Typography, ...keys: (TextFormat | "casing" | "fill" | "stroke" | "strokeWidth" | "size" | "letterSpacing" | "font")[]) {
   if (!type.runs?.some(run => keys.some(key => run[key] !== undefined))) return {};
   const runs = type.runs.flatMap(run => {
     const next = { ...run };

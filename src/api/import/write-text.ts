@@ -39,7 +39,7 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
     const spacing = property(property(paragraph, "pPr", []), "lnSpc", []);
     property(spacing, "spcPct", []).setAttribute("val", String(Math.round(format.type.lineHeight * 100000 / 120)));
   }
-  const tracking = format && textTracking(format.type);
+  const hadSpacing = format?.previous?.runs?.some(run => run.letterSpacing !== undefined);
   let start = 0;
   for (const [index, run] of runs.entries()) {
     const text = child(run, "t");
@@ -71,7 +71,8 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
           writeFill(line, width ? color : transparent);
         }
         writeFill(props, part.fill ?? format.fill);
-        if (tracking !== undefined && tracking !== format.previous?.letterSpacing) {
+        const tracking = part.letterSpacing ?? textTracking(type);
+        if (hadSpacing || part.letterSpacing !== undefined || tracking !== format.previous?.letterSpacing) {
           props.setAttribute("spc", String(Math.round(tracking / (127 * scale))));
         }
         if (part.font || type.font !== format.previous?.font || format.previous?.runs?.some(r => r.font)) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",

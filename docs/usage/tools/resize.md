@@ -6,7 +6,7 @@ Design · Animate · <kbd>K</kbd>
 
 ## Scale artwork as a unit
 
-Drag a handle to scale artwork, including font sizes, strokes and corner radii. For a tiled picture, the tile size and offset scale together so the same number of repeats stays visible. With Select, enlarging the box reveals more repeats. Shift preserves the aspect ratio. Alt or Option resizes from the center.
+Drag a handle to scale artwork, including font sizes, letter spacing, strokes and corner radii. For a tiled picture, the tile size and offset scale together so the same number of repeats stays visible. With Select, enlarging the box reveals more repeats. Shift preserves the aspect ratio. Alt or Option resizes from the center.
 
 ## Behavior
 

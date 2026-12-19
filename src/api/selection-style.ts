@@ -59,9 +59,8 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
         ...patch.typography, ...(patch.typography.face ? clearOverrides(type, "bold", "italic") : {}),
       };
       const typography = { ...type, ...change };
-      if (change.font !== undefined) Object.assign(typography, clearOverrides(typography, "font"));
-      if (change.size !== undefined) Object.assign(typography, clearOverrides(typography, "size"));
-      if (change.casing !== undefined) Object.assign(typography, clearOverrides(typography, "casing"));
+      const fields = (["font", "size", "casing", "letterSpacing"] as const).filter(key => change[key] !== undefined);
+      if (fields.length) Object.assign(typography, clearOverrides(typography, ...fields));
       if (change.font && objects[id].pdf) typography.font = chosenFont(objects[id], change.font);
       if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };
     } else {

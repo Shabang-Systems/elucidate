@@ -4,7 +4,7 @@ import { replaceRuns, runType, selectionType, textParts, type Marks } from "../a
 import type { TextRun, Typography } from "../api/style";
 import { renderRuns } from "./text-metrics";
 
-export type TextPaint = Pick<Marks, "fill" | "stroke" | "strokeWidth">;
+export type TextPaint = Pick<Marks, "fill" | "stroke" | "strokeWidth" | "letterSpacing">;
 export type PaintRange = { id: string; start: number; end: number; parts: TextRun[] };
 export type InlineFormat = TextFormat | { casing: Typography["casing"] } |
   { range: PaintRange; paint: TextPaint; preview: boolean };

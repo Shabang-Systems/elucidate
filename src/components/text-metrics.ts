@@ -87,6 +87,7 @@ export function layoutRuns(text: string, type: Typography, offset = 0, depth = 0
 export function runFont(type: Typography, marks: Marks & { indent?: number }): CSSProperties {
   const face = runType(type, marks);
   return { ...fontFace(face),
+    ...(marks.letterSpacing !== undefined && { letterSpacing: marks.letterSpacing + "px" }),
     ...(marks.indent && { marginLeft: marks.indent + "px" }),
     ...(marks.stroke && { WebkitTextStrokeColor: marks.stroke }),
     ...(marks.strokeWidth !== undefined && { WebkitTextStrokeWidth: marks.strokeWidth + "px" }),

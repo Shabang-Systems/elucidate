@@ -220,6 +220,8 @@ Keep the PPTX and JSON files together. An unchanged export can reuse the package
 
 Reordering intact shapes or groups keeps their native IDs and timing targets. A label and its backing shape can share one ID. Keep them together in the stack. Deleting a whole shape can preserve the rest of the slide if no animation or connector references it. Splitting a group across other layers or removing a target can require rebuilding the deck. A preserved package can still include unused media after deleting a picture.
 
+Letter spacing can vary within a single text box. Select a word and adjust **Letter spacing** to edit that range. PowerPoint stores the adjustment in hundredths of a point. Converting between slide units and points can round the value.
+
 List text inherits formatting at each of the nine paragraph levels. Local settings take precedence over layout, master and presentation defaults. A first paragraph with explicit `buNone` suppresses inherited bullets. Each text box shares the first paragraph’s marker style, font, alignment and gap. Mixed marker styles and irregular indents can change on import. PowerPoint stores the marker placement as a hanging indent, so **Auto** can reopen as a fixed alignment.
 
 Pictures with rectangular or rounded corners retain their crop, fill, outline and corner radius as editable properties. PPTX stores the radius in increments of one hundred-thousandth of the shorter side, up to half that side. A round trip can shift the curve slightly.

@@ -74,12 +74,13 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const runs: TextRun[] = [];
   for (const { start, end, paint: span } of spans) {
     if (start >= text.length) continue;
-    if (span.spacing !== paint.spacing || span.anchor !== paint.anchor) return;
+    if (span.anchor !== paint.anchor) return;
     const ink = svgColor(span.fill, span.fillAlpha, span.color);
     const em = span.fontSize * scale;
     if (!ink || !(em >= 1 && em <= 1024)) return;
     const run: TextRun = { start, end: Math.min(end, text.length) };
     if (ink !== fill) run.fill = ink;
+    if (span.spacing !== paint.spacing) run.letterSpacing = span.spacing * scale;
     if (em !== size) run.size = em;
     if (span.family !== paint.family) run.font = portableFont(span.family);
     if (span.bold !== paint.bold) run.bold = span.bold;

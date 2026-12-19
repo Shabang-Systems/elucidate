@@ -2636,14 +2636,16 @@ test("native lettering retains the requested families for substituted base text 
   const paragraph = node("p", {}, run);
   run.before = piece => paragraph.insertBefore(piece as Element, run);
   run.remove = () => { paragraph.removeChild(run); };
-  const type = { ...defaultType, font:"fallback:Heading", runs:[
-    {start:2,end:4,font:"fallback:Caption",kerning:false}, {start:4,end:6,font:"system:Arial"},
+  const type = { ...defaultType, font:"fallback:Heading", letterSpacing:1.5, runs:[
+    {start:2,end:4,font:"fallback:Caption",kerning:false,letterSpacing:0}, {start:4,end:6,font:"system:Arial",letterSpacing:-1},
   ] };
   expect(writeLine(paragraph,"abcdef",0,{scale:2/12700,type,fill:"#000000"})).toBe(true);
   const families = Array.from(paragraph.getElementsByTagNameNS("*","latin"), face => face.getAttribute("typeface"));
   expect(families).toEqual(["Heading","Caption","Arial"]);
   const thresholds = Array.from(paragraph.getElementsByTagNameNS("*","rPr"), run => run.getAttribute("kern"));
   expect(thresholds).toEqual(["0", "400000", "0"]);
+  const spacing = Array.from(paragraph.getElementsByTagNameNS("*","rPr"), run => run.getAttribute("spc"));
+  expect(spacing).toEqual(["75", "0", "-50"]);
 });
 
 test("a scaled hollow label outlines each native run without outlining the box", () => {
@@ -4159,6 +4161,9 @@ test("SVG labels keep their baseline, anchor and local rotation as editable text
     x:89,y:128,width:62,height:30,rotation:0,content:{kind:"text",text:"Test"},
     style:{typography:{size:24,align:"center",face:"boldItalic",letterSpacing:2}},
   });
+  const spans = [{ start: 1, end: 3, paint: { ...paint, spacing: -.25 } }];
+  expect(svgText("Test",origin,matrix,box,paint,spans,[],measure)?.style?.typography?.runs)
+    .toEqual([{ start: 1, end: 3, letterSpacing: -.5 }]);
   const full = [{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
   const mask = {contours:[full],evenOdd:true};
   expect(svgText("Test",origin,matrix,box,paint,[],[mask],measure)?.content.kind).toBe("text");
@@ -4491,6 +4496,14 @@ test("Office measures displayed page fields and list continuations without chang
     expect(measure.mock.calls[0][1].runs).toEqual([{ start: 4, end: 10, size: 84 }]);
     expect(label.style?.typography?.runs).toEqual([{ start: 12, end: 18, size: 84 }]);
     expect(label.content).toMatchObject({ text: "p." + pageField + " ABCDE" });
+
+    const wide = run("wide"), tight = run("tight");
+    wide.children[0].setAttribute("spc", "100");
+    tight.children[0].setAttribute("spc", "-50");
+    const spaced = read(node("p", {}, wide, run("none"), tight));
+    expect(spaced.style?.typography).toMatchObject({ letterSpacing: 2, runs: [
+      { start: 4, end: 8, letterSpacing: 0 }, { start: 8, end: 13, letterSpacing: -1 },
+    ] });
 
     const bullet = node("pPr", {}, node("buChar", { char: "•" }));
     const continued = read(node("p", {}, bullet, run("AB"), node("br"), run("CD")));

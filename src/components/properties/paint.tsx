@@ -1,7 +1,8 @@
 import { GradientField } from "./gradient";
 import { transparent } from "../../api/style";
-import { formatSelection, type PaintRange, type TextPaint } from "../inline-editor";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useInlineRange } from "./use-inline-range";
+import type { TextPaint } from "../inline-editor";
+import { useMemo } from "react";
 import { PenLine } from "lucide-react";
 import { useAppSelector } from "../../api/store";
 import { pageColors } from "../../api/page-colors";
@@ -21,32 +22,17 @@ type Props = {
 };
 
 export function PaintFields({ parents, fills, boxes, values, update, clearPreview }: Props) {
-  const editing = useAppSelector(state => state.slides.viewport.selection.editing);
-  const [range, setRange] = useState<PaintRange>();
-  const previewing = useRef(false);
-  useEffect(() => {
-    if (!editing) return;
-    const sync = (event: Event) => setRange((event as CustomEvent<PaintRange>).detail);
-    document.addEventListener("elucidate:text-paint", sync);
-    return () => {
-      document.removeEventListener("elucidate:text-paint", sync);
-      setRange(undefined);
-      previewing.current = false;
-    };
-  }, [editing]);
-  const selected = range?.id === editing && range?.parts.length ? range : undefined;
+  const { selected, apply, cancel } = useInlineRange();
   const inks = selected ? selected.parts.map(part => ({ ...values[0], ...part })) : values;
   const value = inks[0];
   const mixed = mixedKeys(inks);
   const changeInk = (paint: TextPaint, preview = false) => {
     if (!selected) return update(paint, preview);
-    previewing.current = preview;
     if (paint.stroke && !mixed.has("strokeWidth") && !value.strokeWidth) paint = { ...paint, strokeWidth: 1 };
-    formatSelection(selected.id, { range: selected, paint, preview });
+    apply(paint, preview);
   };
   const cancelInk = () => {
-    if (previewing.current && selected) formatSelection(selected.id, { range: selected, paint: {}, preview: true });
-    previewing.current = false;
+    cancel();
     clearPreview();
   };
   const objects = useAppSelector(state => state.slides.objects);

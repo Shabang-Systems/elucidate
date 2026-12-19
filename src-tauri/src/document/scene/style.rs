@@ -162,7 +162,7 @@ pub(super) struct Typography {
     pub(super) size: f64,
     line_height: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    letter_spacing: Option<f64>,
+    pub(super) letter_spacing: Option<f64>,
     align: String,
     vertical: String,
     casing: String,
@@ -245,6 +245,8 @@ pub(crate) struct TextRun {
     pub(super) stroke_width: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) size: Option<f64>,
+    #[serde(rename = "letterSpacing", skip_serializing_if = "Option::is_none")]
+    pub(super) letter_spacing: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     bold: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -336,6 +338,7 @@ impl Object {
                         && r.fill.as_deref().is_none_or(valid_color)
                         && r.stroke.as_deref().is_none_or(valid_color)
                         && r.stroke_width.is_none_or(|n| (0.0..=100.0).contains(&n))
+                        && r.letter_spacing.is_none_or(f64::is_finite)
                         && r.size.is_none_or(|n| (1.0..=1024.0).contains(&n))
                 })
                     && t.runs.windows(2).all(|w| w[0].end <= w[1].start)

@@ -1,14 +1,15 @@
-import { defaultType, type ObjectStyle, type TextRun, type Typography } from "./style";
+import { textTracking, defaultType, type ObjectStyle, type TextRun, type Typography } from "./style";
 import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 
 export type Marks = Omit<TextRun, "start" | "end">;
 const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough", "kerning"];
 
-const attributes = [...formats, "casing", "fill", "stroke", "strokeWidth", "size", "font"] as const;
+const attributes = [...formats, "casing", "fill", "stroke", "strokeWidth", "letterSpacing", "size", "font"] as const;
 
 export function runType(base: Typography, marks: Marks): Typography {
-  let type = marks.font || marks.size || marks.casing ? {
-    ...base, casing: marks.casing ?? base.casing, font: marks.font ?? base.font, size: marks.size ?? base.size,
+  let type = marks.font || marks.size || marks.casing || marks.letterSpacing !== undefined ? {
+    ...base, letterSpacing: marks.letterSpacing ?? base.letterSpacing,
+    casing: marks.casing ?? base.casing, font: marks.font ?? base.font, size: marks.size ?? base.size,
   } : base;
   for (const key of formats) {
     const value = marks[key];
@@ -52,7 +53,7 @@ export function textParts(runs: TextRun[] = [], start: number, end: number) {
 function resolvedMarks(style: ObjectStyle, run: TextRun): Marks {
   const type = style.typography ?? defaultType;
   const marks: Marks = {
-    font: type.font, size: type.size, casing: type.casing,
+    font: type.font, size: type.size, letterSpacing: textTracking(type), casing: type.casing,
     fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth,
   };
   for (const key of formats) marks[key] = hasFormat(type, key);
@@ -85,7 +86,7 @@ export function selectionType(base: Typography, runs: TextRun[], start: number, 
   const parts = textParts(runs, start, end);
   return formats.reduce((type, key) => ({
     ...type, ...toggleFormat(type, key, parts.every(part => part[key] ?? hasFormat(base, key))),
-  }), { ...base, casing: parts[0]?.casing ?? base.casing, font: parts[0]?.font ?? base.font, size: parts[0]?.size ?? base.size });
+  }), runType(base, parts[0] ?? {}));
 }
 
 // Both typing and formatting replace one interval. Split touching runs and

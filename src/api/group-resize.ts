@@ -75,7 +75,9 @@ export function transformSelection(scene: Scene, edit: GroupResize | SelectionTr
       const style = o.style ?? defaultText;
       const t = style.typography!;
       o.style = { ...style, typography: { ...t, size: Math.max(1, Math.min(1024, t.size * scale)),
+        ...(t.letterSpacing && { letterSpacing: Math.max(-1024, Math.min(1024, t.letterSpacing * scale)) }),
         runs: t.runs?.map(run => ({ ...run,
+          ...(run.letterSpacing && { letterSpacing: Math.max(-1024, Math.min(1024, run.letterSpacing * scale)) }),
           ...(run.size && { size: Math.max(1, Math.min(1024, run.size * scale)) }),
           ...(run.strokeWidth && { strokeWidth: Math.min(100, run.strokeWidth * scale) }),
         })),

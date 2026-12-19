@@ -11,6 +11,7 @@ export type TextRun = {
   stroke?: string;
   strokeWidth?: number;
   size?: number;
+  letterSpacing?: number;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;

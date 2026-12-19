@@ -1,3 +1,4 @@
+import { defaultText, defaultType } from "../src/api/style";
 import { breadcrumbGrab } from "../src/api/selection";
 import { expect, test } from "bun:test";
 import { groupCommands, parentSelection, selectGroups } from "../src/api/groups";
@@ -80,7 +81,10 @@ test("cursor resize stretches child boxes, Shift constrains geometry, and K also
     const scene = structuredClone(emptyScene);
     scene.objectOrder = ["label", "edge"];
     const box = { parent: null, x: 10, y: 20, width: 100, height: 50, groups: ["row"] };
-    scene.objects.label = { ...box, content: { kind: "text", text: "Title" } };
+    scene.objects.label = { ...box, content: { kind: "text", text: "Title" },
+      style: { ...defaultText, typography: { ...defaultType, letterSpacing: 1, runs: [
+        { start: 1, end: 3, letterSpacing: -.25 },
+      ] } } };
     scene.objects.edge = { ...box, x: 110, content: { kind: "rectangle" },
       style: { fill: "#FFFFFF", stroke: "#0D1821", strokeWidth: 4, typography: null } };
     editScene(scene, { type: "edit", payload: {
@@ -91,7 +95,10 @@ test("cursor resize stretches child boxes, Shift constrains geometry, and K also
     expect(scene.objects.label.width).toBe(200);
     expect(scene.objects.label.height).toBe(mode === "cursor" ? 50 : 100);
     expect(scene.objects.edge.style?.strokeWidth).toBe(mode === "scale" ? 8 : 4);
-    expect(scene.objects.label.style?.typography?.size ?? 48).toBe(mode === "scale" ? 96 : 48);
+    const scale = mode === "scale" ? 2 : 1;
+    expect(scene.objects.label.style?.typography).toMatchObject({
+      size: 48 * scale, letterSpacing: scale, runs: [{ start: 1, end: 3, letterSpacing: -.25 * scale }],
+    });
   }
 });
 

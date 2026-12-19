@@ -1,3 +1,4 @@
+import { useInlineRange } from "./use-inline-range";
 import type { ReactNode } from "react";
 import { AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignLeft, AlignRight,
   AlignStartHorizontal, ArrowLeftRight, ArrowUpDown, Type } from "lucide-react";
@@ -15,6 +16,8 @@ const s = STRINGS.properties;
 type Props = { children: ReactNode; mixed: ReadonlySet<keyof Typography>; clearPreview: () => void; value: Typography; update: (patch: Partial<Typography>, preview?: boolean) => void };
 
 export function TypographyFields({ children, mixed, value, update, clearPreview }: Props) {
+  const { selected, apply, cancel } = useInlineRange();
+  const spacing = selected?.parts.map(part => part.letterSpacing ?? textTracking(value));
   return <section aria-label={s.typography} className="grid grid-cols-1 gap-2">
     <h2 className="font-semibold">{s.typography}</h2>
     <div className="min-w-0">
@@ -38,9 +41,10 @@ export function TypographyFields({ children, mixed, value, update, clearPreview 
           mixed={mixed.has("lineHeight")} value={value.lineHeight} onChange={(lineHeight, preview) => update({ lineHeight }, preview)} />
       </div>
       <div className="min-w-0">
-        <NumberField onCancel={clearPreview} icon={<ArrowLeftRight size={14} />} label={s.letterSpacing} unit={s.pixels}
-          min={-1024} max={1024} mixed={mixed.has("letterSpacing")} value={textTracking(value)}
-          onChange={(letterSpacing, preview) => update({ letterSpacing }, preview)} />
+        <NumberField onCancel={selected ? cancel : clearPreview} icon={<ArrowLeftRight size={14} />} label={s.letterSpacing} unit={s.pixels}
+          min={-1024} max={1024} mixed={spacing ? spacing.some(n => n !== spacing[0]) : mixed.has("letterSpacing")}
+          value={spacing?.[0] ?? textTracking(value)}
+          onChange={(letterSpacing, preview) => selected ? apply({ letterSpacing }, preview) : update({ letterSpacing }, preview)} />
       </div>
       <div className="col-span-2 grid grid-cols-2 gap-2">
         {children}

@@ -104,7 +104,10 @@ impl Scene {
                 style.radius = style.radius.map(|r| (r * sx).min(10000.));
                 if let Some(t) = &mut style.typography {
                     t.size = (t.size * sx).clamp(1., 1024.);
+                    t.letter_spacing = t.letter_spacing.map(|n| (n * sx).clamp(-1024., 1024.));
                     for run in &mut t.runs {
+                        run.letter_spacing =
+                            run.letter_spacing.map(|n| (n * sx).clamp(-1024., 1024.));
                         run.size = run.size.map(|n| (n * sx).clamp(1., 1024.));
                         run.stroke_width = run.stroke_width.map(|n| (n * sx).min(100.));
                     }

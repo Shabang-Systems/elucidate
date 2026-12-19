@@ -110,15 +110,16 @@ fn org_emphasis_and_layout_colors_can_be_edited_independently() {
     let mut f = Fixture::new();
     f.replace("slides.org", "* Slide\n** Text\nInitial\n");
     let id = f.0.history.current().scene.object_order[0].clone();
-    f.edit(json!({"type":"setText","id":id,"text":"New words","runs":[{"start":4,"end":9,"italic":true,"fill":"#B9314F"}]}));
+    f.edit(json!({"type":"setText","id":id,"text":"New words","runs":[{"start":4,"end":9,"letterSpacing":-1.25,"italic":true,"fill":"#B9314F"}]}));
     let files = Files::read(&f.0.root).unwrap();
     assert!(files.org.contains("New /words/"));
     assert!(files.lisp.contains("#B9314F"));
+    assert!(files.lisp.contains(":letter-spacing -1.25"));
     f.replace("slides.org", &files.org.replace("/words/", "*words*"));
     let scene = &f.0.history.current().scene;
     assert_eq!(
         json!(scene.objects[&id])["style"]["typography"]["runs"],
-        json!([{"start":4,"end":9,"bold":true,"fill":"#B9314F"}])
+        json!([{"start":4,"end":9,"letterSpacing":-1.25,"bold":true,"fill":"#B9314F"}])
     );
 }
 

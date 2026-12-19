@@ -1,4 +1,4 @@
-import type { ObjectStyle, TextRun, Typography } from "../style";
+import { textTracking, type ObjectStyle, type TextRun, type Typography } from "../style";
 import { hasFormat } from "../text-format";
 import { runType, textParts } from "../text-runs";
 
@@ -16,6 +16,7 @@ export function richText(text: string, type: Typography, paint: ObjectStyle, sta
     span.dataset.strokeWidth = String(part.strokeWidth ?? paint.strokeWidth);
     span.style.webkitTextStroke = span.dataset.strokeWidth + "px " + span.dataset.stroke;
     span.style.textTransform = face.casing === "small-caps" || face.casing === "normal" ? "none" : face.casing;
+    span.style.letterSpacing = textTracking(face) + "px";
     span.style.fontKerning = face.kerning === false ? "none" : "normal";
     span.style.fontVariantCaps = face.casing === "small-caps" ? "small-caps" : "normal";
     span.style.fontFamily = face.font;
@@ -44,6 +45,7 @@ export function pastedRuns(html: string, text: string, offset: number) {
     if (strokeWidth !== undefined && !(strokeWidth >= 0 && strokeWidth <= 100)) return;
     const value = span.textContent ?? "";
     const style = span.style;
+    const spacing = style.letterSpacing.endsWith("px") ? parseFloat(style.letterSpacing) : undefined;
     const size = Number(style.fontSize.replace(/px$/, ""));
     if (!font?.trim() || /[\x00-\x1f\x7f-\x9f]/.test(font) || new TextEncoder().encode(font).length > 1024 ||
         !fill || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(fill) || !(size >= 1 && size <= 1024) ||
@@ -52,6 +54,7 @@ export function pastedRuns(html: string, text: string, offset: number) {
       ...(stroke && { stroke }), ...(strokeWidth !== undefined && { strokeWidth }),
       casing: style.fontVariantCaps === "small-caps" ? "small-caps" :
         style.textTransform === "uppercase" || style.textTransform === "lowercase" ? style.textTransform : "normal",
+      ...(spacing !== undefined && Math.abs(spacing) <= 1024 && { letterSpacing: spacing }),
       ...(style.fontKerning && { kerning: style.fontKerning !== "none" }),
       bold: style.fontWeight === "bold" || Number(style.fontWeight) >= 600,
       italic: style.fontStyle === "italic", underline: style.textDecorationLine.includes("underline"),
