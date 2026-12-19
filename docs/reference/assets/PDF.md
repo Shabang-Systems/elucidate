@@ -12,6 +12,8 @@ Revenue
 
 The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
 
+When you edit a single line of basic Latin text, Elucidate keeps the PDF’s custom spacing in unchanged portions of the label. Replacing a digit with another of the same width keeps the following characters in place. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
+
 Visible annotation artwork, including highlights, shapes and free text, imports above the page content. You can move or edit it independently. Hidden annotations stay out of the scene. Only the visible artwork is editable. Comment threads, links and form actions do not become interactive slide controls.
 
 When you place artwork over a PDF annotation and export to PDF, the new artwork stays on top. Elucidate draws the annotation’s saved appearance into the page before drawing your additions. If the annotation has no saved appearance, export can render the whole page as an image. Exporting every build keeps earlier pages free of artwork introduced later.

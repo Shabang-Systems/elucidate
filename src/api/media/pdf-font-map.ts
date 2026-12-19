@@ -79,6 +79,10 @@ export function unicodeFont({ data, toFontChar, toUnicode }: Embedded) {
     }
   }
   if (!chars.size) return;
+  // Browsers may shape NBSP using the ordinary space. Subset fonts
+  // often contain just one of the two codes for their blank glyph.
+  if (chars.has(160) && !chars.has(32)) chars.set(32, chars.get(160)!);
+  if (chars.has(32) && !chars.has(160)) chars.set(160, chars.get(32)!);
   // A single platform 3 / encoding 10 format 12 subtable covers all planes.
   const start = (data.length + 3) & ~3;
   const output = new Uint8Array(start + 28 + chars.size * 12);

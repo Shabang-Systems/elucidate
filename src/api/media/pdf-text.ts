@@ -81,11 +81,21 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
       if (typeof d === "string" && d) paths.push({ d, x, y });
       else complete = false;
     };
-    for (const glyph of args[0] as (Glyph | number)[]) {
+    const glyphs = args[0] as (Glyph | number)[];
+    // TJ numbers adjust the next origin, sometimes standing in for an
+    // entire space. Keep those positions in em units with the page cache.
+    let positions: number[] | undefined = state.size && glyphs.some(g => typeof g === "number") ? [] : undefined;
+    for (const glyph of glyphs) {
       if (typeof glyph === "number") {
+        if (glyph < -200 && !text.endsWith(" ")) {
+          positions?.push(advance / state.size);
+          text += " ";
+        }
         advance -= (glyph * state.size) / 1000;
-        if (glyph < -200 && !text.endsWith(" ")) text += " ";
       } else {
+        // Multi-character glyphs cannot be indexed by character after an edit.
+        if (glyph.unicode.length !== 1) positions = undefined;
+        positions?.push(advance / state.size);
         const start = paths.length;
         if (glyph.unicode.trim() && state.size) {
           const position = advance / state.size;
@@ -102,7 +112,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         }
         text += glyph.unicode.replace(/[\x00-\x1f\x7f-\x9f]/g, "\ufffd");
         const width = glyph.width * (state.font.fontMatrix?.[0] ?? 0.001);
-        if (glyph.unicode === " " || (glyph.unicode.length === 1 && !glyph.accent && paths.length === start + 1)) {
+        if (glyph.unicode === " " || glyph.unicode === "\u00a0" || (glyph.unicode.length === 1 && !glyph.accent && paths.length === start + 1)) {
           alphabet.set(glyph.unicode, { width, d: paths[start]?.d ?? "" });
         }
         advance += width * state.size + state.spacing + (glyph.isSpace ? state.word : 0);
@@ -153,7 +163,9 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         .multiply(basis)
         .scale((state.scale * state.size) / size, state.size / size);
       const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} 0 ${pdfBaseline})`;
+      positions?.push(advance / state.size);
       pageGlyphs(page).set(items.length, {
+        positions,
         transform,
         alphabet,
         spacing: state.spacing / state.size,

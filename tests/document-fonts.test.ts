@@ -57,3 +57,14 @@ test("a missing family keeps its editable name while the renderer uses the bundl
     expect(portableFont(invalid)).toBe("Carlito");
   }
 });
+
+test("edited PDF labels keep adjusted advances and gaps inferred from positioning", () => {
+  const alphabet = new Map(["A", "B", "C"].map(d => [d, { d, width: .5 }]));
+  const source = { ...run, text: "AB C", positions: [.125, .5, 1, 1.75, 2.25], alphabet };
+  expect(displayGlyphs(source, "CB C")?.paths.map(p => p.x)).toEqual([.125, .5, 1.75]);
+  expect(displayGlyphs(source, "ACB C")?.paths.map(p => p.x)).toEqual([.125, .5, 1, 2.25]);
+  expect(displayGlyphs(source, "A C")?.paths.map(p => p.x)).toEqual([.125, 1.25]);
+  expect(displayGlyphs(source, "AB D")).toBeUndefined();
+  alphabet.set("\u00a0", { d: "", width: .25 });
+  expect(displayGlyphs(source, "AB\u00a0 C")?.paths.map(p => p.x)).toEqual([.125, .5, 2]);
+});
