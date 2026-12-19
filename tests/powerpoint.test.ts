@@ -2864,3 +2864,27 @@ test("SVG pictures preserve inherited fills and cubic handles and reject partial
     expect(svgPaths(node("svg", {}, paths, extra), box, identity, [])).toBe(false);
   }
 });
+
+test("SVG primitives share the picture coordinate system and clamp rounded corners", () => {
+  const box = { x: 20, y: 30, width: 500, height: 500 };
+  const scale = { transformPoint: ({x, y}: DOMPoint) => ({x: x / 100, y: y / 100}) } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const shapes = node("svg", {},
+    node("rect", { x: "10px", y: "10", width: "80", height: "40", ry: "50" }),
+    node("ellipse", { cx: "50", cy: "30", rx: "40", ry: "20" }),
+    node("circle", { cx: "50", cy: "50", r: "30" }),
+    node("rect", { width: "100", height: "100" }),
+    node("polygon", { points: "10,20 40,50 50,10" }),
+    node("polyline", { points: "10 20 40 50 50 10" }));
+  expect(svgPaths(shapes, box, scale, layers)).toBe(true);
+  expect(layers).toHaveLength(6);
+  for (const layer of layers) expect(layer).toMatchObject(box);
+  expect(layers[0].content).toEqual(layers[1].content);
+  expect(layers[4].content).toEqual(layers[5].content);
+  const circle = layers[2].content;
+  if (circle.kind !== "path") throw new Error("Expected an editable circle");
+  expect(circle.nodes.map(k => [k.x,k.y])).toEqual([[.5,.2],[.8,.5],[.5,.8],[.2,.5]]);
+  expect(svgPaths(node("circle", {r:"30%"}), box, scale, [])).toBe(false);
+  expect(svgPaths(node("rect", {width:"1",height:"2",rx:"-1"}), box, scale, [])).toBe(false);
+  expect(svgPaths(node("polygon", {points:"0 0 1 2 3"}), box, scale, [])).toBe(false);
+});

@@ -10,7 +10,7 @@ Import into an existing deck keeps its pinned markers. If every source slide is 
 
 ## SVG pictures
 
-A rectangular SVG picture with a matching view box and solid hexadecimal fills can become editable Bézier paths. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
+A rectangular SVG picture with a matching view box and solid hexadecimal fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
 For SVGs with gradients, text, clipping, strokes or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
