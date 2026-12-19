@@ -23,3 +23,5 @@ Open solid lines keep their flat, round or square ends. Changing either end upda
 Within an isolated transparency group, objects blend with each other before the group's opacity and blend mode apply to the result. The source PDF supplies the group boundaries. If you move an unrelated object between group members in the stacking order, the objects on either side blend separately.
 
 When you move text on an imported PDF page, PDF export can keep the original glyphs, spacing and surrounding artwork. Moving a word that has its own text object leaves the following words and lines in place, even when they share a running text position. The page must retain its size and the other imported objects must stay unchanged. This also works with raw, ASCIIHex, ASCII85 and run-length encoded inline images. Text inside a reusable form, vertical writing and pages with unsupported inline image encodings use the regular artwork renderer. Those pages may lose selectable text on export.
+
+A solid one-pixel image mask imports as a filled rectangle. You can move or recolor each copy independently. A skewed mask becomes an editable path.

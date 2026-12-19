@@ -140,6 +140,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
       clipping = undefined;
       paths.length = 0;
     } else if (op >= OPS.beginText && op <= OPS.showText) await textOperator(page, items, state, op, args);
+    else if (op === OPS.paintSolidColorImageMask) await paintPath(items, [], state, op);
     else if (op === OPS.shadingFill || op === OPS.paintImageMaskXObject)
       stencil = await paintShading(page, items, state, op, args, persist);
     else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);

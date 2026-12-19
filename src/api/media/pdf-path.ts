@@ -58,6 +58,11 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
 }
 
 export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number) {
+  // A fully painted one-pixel stencil fills the transformed image square.
+  if (op === OPS.paintSolidColorImageMask) {
+    appendPath(paths, state.transform, [OPS.rectangle], [0, 0, 1, 1]);
+    op = OPS.fill;
+  }
   const dashed = state.dash?.[0].some(length => length > 0);
   if (op !== OPS.fill && op !== OPS.eoFill && (dashed || state.clips?.length)) {
     const t = state.transform;

@@ -87,3 +87,18 @@ test("a transparent PDF fill does not erase a visible outline when editing", asy
   await paintPath(items,[{nodes,closed:true}],state,OPS.fillStroke);
   expect(items[0]).toMatchObject({opacity:1,style:{fill:"#11223300",stroke:"#44556680",strokeWidth:3}});
 });
+
+test("a solid PDF stencil paints a transformed rectangle in the current fill", async () => {
+  const items: Artwork[] = [];
+  const transform = {
+    a: 20, b: 0, c: 0, d: -10,
+    transformPoint: ({ x, y }: { x: number; y: number }) => ({ x: 5 + 20 * x, y: 12 - 10 * y }),
+  };
+  const state = { transform, fill: "#112233", alpha: 0.7 } as Graphics;
+  await paintPath(items, [], state, OPS.paintSolidColorImageMask);
+  expect(items).toHaveLength(1);
+  expect(items[0]).toMatchObject({
+    x: 5, y: 2, width: 20, height: 10, opacity: 0.7,
+    content: { kind: "rectangle" }, style: { fill: "#112233" },
+  });
+});
