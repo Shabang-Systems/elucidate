@@ -678,6 +678,10 @@ impl Scene {
                 Ok(Change::Paste)
             }
             Edit::ImportSlides { pages, animation } if !pages.is_empty() => {
+                if self.order.is_empty() {
+                    self.animation.start = animation.start;
+                    self.animation.ends = animation.ends;
+                }
                 for (index, page) in pages.into_iter().enumerate() {
                     let origin = page.origin;
                     if !origin.valid()

@@ -24,6 +24,7 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
   const stylePart = await parts.related(path, "tableStyles");
   const tableStyles = stylePart && await parts.xml(stylePart);
   const pages: Page[] = [];
+  let last: Page | undefined;
   for (const ref of first(presentation,"sldIdLst")?.children ?? []) {
     const key = rels.get(relationship(ref, "id") ?? "");
     if (!key) throw new Error("invalid_part");
@@ -70,10 +71,16 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
       width:1920,height,x:0,y:0,items,background, ...(notes && { notes }), ...(gradient && { gradient })};
     const page = {sheet,drawing,transition:first(root,"transition")};
     addresses[sheet.id] = { part: key, shape: "", effects: builds(data, page, root) };
-    if (pages.length) connect(data,pages[pages.length-1],page,pages.length);
     pages.push(page);
+    // Keep hidden slides in the outline, but take both Morph endpoints
+    // and the advance clock from consecutive slides in the actual show.
+    if (["0", "false", "off"].includes(root.getAttribute("show") ?? "")) continue;
+    if (last) connect(data, last, page, pages.length - 1);
+    else if (pages.length > 1) data.start = sheet.id;
+    last = page;
   }
-  const last = pages[pages.length - 1];
+  // With no connectors the player would otherwise follow outline order.
+  if (last && !Object.keys(data.slideLinks ?? {}).length && last !== pages[pages.length - 1]) data.ends = [last.sheet.id];
   if (last?.transition?.hasAttribute("advTm")) {
     data.endDelays = { [last.sheet.id]: num(last.transition, "advTm")/1000 };
   }

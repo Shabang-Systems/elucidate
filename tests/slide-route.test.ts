@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { emptyAnimation, type Animation, type SlideLink } from "../src/api/animation";
 import { routeMarkers, toggleMarker } from "../src/api/slide-route";
 import { beginning, successors } from "../src/player/sequence";
-import { emptyScene } from "../src/api/scene";
+import { editScene, emptyScene } from "../src/api/scene";
 
 const order = ["a", "b", "c", "d", "e"];
 function routes(...pairs: string[]): Animation {
@@ -119,4 +119,17 @@ test("the show includes every reachable branch once and retains links through a 
   expect(show.order).toEqual(["d","a","b","c","e"]);
   expect(successors(show,beginning(show)).map(c=>c.owner)).toEqual(["a","b"]);
   expect(show.animation?.slideLinks?.cd.from).toBe("c");
+});
+
+test("imported endpoints drive playback without removing hidden slides or taking over an existing show", () => {
+  const deck = structuredClone(emptyScene);
+  const pages = order.map(id => ({ id, name:id, ...box, items:[] }));
+  editScene(deck, { type:"edit", payload:{ type:"importSlides", pages,
+    animation:{...routes(),start:"b",ends:["b"]} } });
+  expect(deck.order).toEqual(order);
+  expect(showDeck(deck).order).toEqual(["b"]);
+  editScene(deck, { type:"edit", payload:{ type:"importSlides",
+    pages:[{id:"f",name:"f",...box,items:[]}], animation:{...routes(),start:"f",ends:["f"]} } });
+  expect(deck.order).toEqual([...order,"f"]);
+  expect(showDeck(deck).order).toEqual(["b"]);
 });

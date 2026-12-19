@@ -45,7 +45,7 @@ export async function chooseImport() {
     const edit = await decodeDeck(file, base, addresses);
     dispatch(editScene(edit));
     await dispatch(settled());
-    const first = getState().slides.slides[edit.pages[0].id];
+    const first = getState().slides.slides[edit.animation.start ?? edit.pages[0].id];
     if (!first) throw new Error("import_rejected");
     if (!base.order.length && !base.objectOrder.length && /\.pptx$/i.test(file.name)) {
       const { archive } = await import("./original");

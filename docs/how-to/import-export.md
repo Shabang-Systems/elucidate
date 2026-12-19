@@ -18,6 +18,8 @@ Letters drawn as outlines remain paths. An embedded font subset may lack charact
 
 **PPTX.** Elucidate converts slides and builds into editable deck objects and keyframes locally. You can edit, play and export HTML without PowerPoint. Start with an empty deck if you plan to export the edited slides back to PowerPoint. Keep the original file when comparing complex effects or fonts. If another editor created the PPTX, you can leave its internal filenames intact. Elucidate follows the links in the file to find slides, layouts, themes and embedded pictures. External media stays offline.
 
+To bring a hidden slide into a show, connect it between the two slides that currently skip it. Check the Start and End markers, then open Practice to verify the route. The slide keeps its notes and keyframes.
+
 To change which object covers another, select the whole shape or group and use **Bring to front** or **Send to back**. Keep labels with their shapes to preserve [native animation targets](../reference/assets/PowerPoint.md#original-presentation-and-index). Remove sensitive media from the original presentation before importing it. Deleting a picture can leave its file inside a PPTX export.
 
 To change capitalization, select the words in a text box and choose **Case**. Original case, uppercase and small caps remain editable in PPTX. PowerPoint has no lowercase switch, so the exported copy contains editable lowercase letters. The original spelling stays in Elucidate.

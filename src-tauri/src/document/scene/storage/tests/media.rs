@@ -302,3 +302,26 @@ fn source_crop_stays_in_layout_without_replacing_the_org_link() {
         assert!(serde_json::from_value::<Content>(bad).is_err());
     }
 }
+
+#[test]
+fn importing_a_route_preserves_markers_on_reopen_and_append() {
+    let mut f = Fixture::new();
+    let mut visible = Vec::new();
+    for x in [0, 2000] {
+        let hidden = Uuid::new_v4().to_string();
+        let id = Uuid::new_v4().to_string();
+        f.edit(json!({"type":"importSlides","animation":{
+            "sequences":{},"transitions":{},"introduced":{},"start":id,"ends":[id]},
+            "pages":[
+                {"id":hidden,"x":x,"y":0,"width":640,"height":480,"items":[]},
+                {"id":id,"x":x+700,"y":0,"width":640,"height":480,"items":[]}
+            ]}));
+        visible.push(id);
+        let loaded = Session::open(f.0.root.clone(), 800.);
+        assert_eq!(loaded.issue, None);
+        let scene = &loaded.history.current().scene;
+        assert_eq!(scene.order.len(), visible.len() * 2);
+        assert_eq!(scene.animation.start.as_ref(), Some(&visible[0]));
+        assert_eq!(scene.animation.ends, visible[..1]);
+    }
+}

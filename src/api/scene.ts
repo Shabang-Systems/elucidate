@@ -65,6 +65,7 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
   if (payload.type === "paste") return applyPaste(state, payload.fragment);
   if (libraryEdit(payload)) return editLibrary(state, payload);
   if (payload.type === "importSlides") {
+    const empty = !state.order.length;
     for (const [page, { id, items, pdf, ...slide }] of payload.pages.entries()) {
       state.order.push(id);
       state.slides[id] = { ...slide, children: items.map(item => item.id) };
@@ -73,7 +74,10 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
         state.objects[key] = { ...item, parent: id, ...(pdf && { pdf, pdfPage: page + 1, pdfIndex: index }) };
       }
     }
-    const animation = state.animation ??= structuredClone(payload.animation);
+    const { start, ends, ...tracks } = payload.animation;
+    const animation = state.animation ??= structuredClone<Animation>(tracks);
+    if (empty && start) animation.start = start;
+    if (empty && ends) animation.ends = ends;
     Object.assign(animation.sequences, payload.animation.sequences);
     Object.assign(animation.transitions, payload.animation.transitions);
     Object.assign(animation.introduced, payload.animation.introduced);

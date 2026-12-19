@@ -2,6 +2,12 @@
 
 Import into an empty deck can preserve the source under `assets/<first-slide-uuid>.pptx` with a neighboring JSON index. The index records source identities for writing compatible changes back. Treat it as importer-owned data. Playback uses the converted [scene](../api.md#scene) and [animation](../warp.lisp/index.md).
 
+## Hidden slides
+
+Import keeps every slide in outline order. In a new deck with at least one visible slide, the show starts on the first visible slide and connects visible slides directly. Morph uses those two slides as its endpoints. The last visible slide supplies the final automatic delay. When just one slide is visible, an End marker prevents playback from continuing into hidden slides.
+
+Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
+
 ## Embedded fonts
 
 When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. PDF export embeds a subset of each face used for [selectable text](../../how-to/import-export.md). A subset contains only the glyphs used in the export. Native PPTX export can include the original font parts.
