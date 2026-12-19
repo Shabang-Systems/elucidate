@@ -47,3 +47,14 @@ Inspect the numbered PNGs at the movie's original dimensions. The CSV reports th
 Add `--motion` to the comparison command to check small reveals and cuts. For each pair of consecutive samples, the CSV counts pixels where any colour channel changed by more than 60 out of 255 in the movie, the capture and both. The first row has no previous sample. A large reference change with little capture activity can flag a missed effect. This diagnostic can miss subtle fades. Compare consecutive settled poses to isolate click effects, or sample every frame to inspect motion.
 
 Check `coverage.json` for missing settled poses and timed cues with no intermediate samples. The test follows a single linear route and rejects branches and cycles. It checks the requested poses independently of wall-clock playback. Verify click handling, timing and dropped frames separately in the exported player.
+
+## Measure live playback
+
+Run the exported HTML offline in one browser at a time. The optional cue limit defaults to 500 and includes the opening slide. The test finishes any automatic sequence in progress, takes the first branch and rejects cycles.
+
+```sh
+node tests/visual/live.mjs webkit talk.html 16
+node tests/visual/live.mjs chromium talk.html 16
+```
+
+The test opens the presenter window, keeps the audience at 1920 × 1080 and advances 150 ms after each manual stop. Each output row reports the 95th percentile and longest gaps in milliseconds between DOM updates to the current stage within a cue. Compare slide and build numbers across windows. Intentional holds can produce long gaps. These timestamps measure browser updates, so they cannot prove that a display showed every frame or detect tearing.
