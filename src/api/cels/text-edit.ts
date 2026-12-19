@@ -7,50 +7,70 @@ import { textOffsets } from "./text-steps";
 // Each gap between matching spans records its old bounds and new end.
 type Replacement = { start: number; tail: number; end: number };
 
+// Coordinates of unmatched intervals in the old and new sequences.
+function editGaps(left: string[], right: string[]) {
+  const gaps: {old: number; next: number; x: number; y: number}[] = [];
+  let i = 0;
+  while (i < left.length && left[i] === right[i]) i++;
+  let a = left.length, b = right.length;
+  while (a > i && b > i && left[a-1] === right[b-1]) { a--; b--; }
+  let j = i, old = i, next = i;
+  const record = (x: number, y: number) => {
+    if (x > old || y > next) gaps.push({ old, next, x, y });
+    old = x + 1;
+    next = y + 1;
+  };
+  // Bound the common subsequence table for large pastes. A simple insertion
+  // or deletion needs only the prefix and suffix above.
+  const width = b - j + 1, cells = (a - i + 1) * width;
+  if (i < a && j < b && cells <= 1_000_000) {
+    const lengths = new Uint16Array(cells);
+    for (let x = a - 1; x >= i; x--) {
+      for (let y = b - 1; y >= j; y--) {
+        const k = (x - i) * width + y - j;
+        lengths[k] = left[x] === right[y]
+          ? 1 + lengths[k + width + 1] : Math.max(lengths[k + width], lengths[k + 1]);
+      }
+    }
+    let k = 0;
+    while (i < a && j < b) {
+      if (left[i] === right[j]) {
+        record(i, j);
+        i++;
+        j++;
+        k += width + 1;
+      } else if (lengths[k + width] >= lengths[k + 1]) { i++; k += width; }
+      else { j++; k++; }
+    }
+  }
+  record(a, b);
+  return gaps;
+}
+
 export class TextEdit {
+  private readonly sources: (number | undefined)[] = [];
   private readonly gaps: Replacement[] = [];
   readonly frames = new Set<string>();
 
   constructor(animation: Animation, id: string, base: string, private readonly before: string, private readonly after: string) {
     const left = segments(before, "grapheme"), right = segments(after, "grapheme");
-    let i = 0;
-    while (i < left.length && left[i].segment === right[i]?.segment) i++;
-    let a = left.length, b = right.length;
-    while (a > i && b > i && left[a-1].segment === right[b-1].segment) { a--; b--; }
-    let j = i, old = i, next = i;
-    const record = (x: number, y: number) => {
-      if (x > old || y > next) this.gaps.push({
+    for (const {old, x, y} of editGaps(left.map(g => g.segment), right.map(g => g.segment))) {
+      this.gaps.push({
         start: left[old]?.index ?? before.length,
         tail: left[x]?.index ?? before.length,
         end: right[y]?.index ?? after.length,
       });
-      old = x + 1;
-      next = y + 1;
-    };
-    // Bound the common subsequence table for large pastes. A simple insertion
-    // or deletion needs only the prefix and suffix above.
-    const width = b - j + 1, cells = (a - i + 1) * width;
-    if (i < a && j < b && cells <= 1_000_000) {
-      const lengths = new Uint16Array(cells);
-      for (let x = a - 1; x >= i; x--) {
-        for (let y = b - 1; y >= j; y--) {
-          const k = (x - i) * width + y - j;
-          lengths[k] = left[x].segment === right[y].segment
-            ? 1 + lengths[k + width + 1] : Math.max(lengths[k + width], lengths[k + 1]);
-        }
-      }
-      let k = 0;
-      while (i < a && j < b) {
-        if (left[i].segment === right[j].segment) {
-          record(i, j);
-          i++;
-          j++;
-          k += width + 1;
-        } else if (lengths[k + width] >= lengths[k + 1]) { i++; k += width; }
-        else { j++; k++; }
-      }
     }
-    record(a, b);
+    // A replacement keeps the corresponding build. Additional rows have
+    // no source, so a new bullet starts visible throughout the track.
+    const rows = before.split("\n"), revised = after.split("\n");
+    let row = 0;
+    for (const {old, next, x, y} of editGaps(rows, revised)) {
+      while (row < old) this.sources.push(row++);
+      for (let n = next; n < y; n++) this.sources.push(row < x ? row++ : undefined);
+      row = x;
+    }
+    while (row < rows.length) this.sources.push(row++);
     for (const [key, transition] of Object.entries(animation.transitions)) {
       const patch = transition.changes[id];
       if (patch && ((patch.content as {text?: string} | undefined)?.text ?? base) === before) this.frames.add(key);
@@ -81,6 +101,8 @@ export class TextEdit {
   }
 
   apply(patch: Change, updateRuns: boolean) {
+    const rows = patch.paragraphs;
+    if (rows?.length) patch.paragraphs = this.sources.map(i => i === undefined ? 1 : rows[i] ?? 1);
     const type = (patch.style as { typography?: { runs?: TextRun[] } })?.typography;
     if (updateRuns && type?.runs) {
       type.runs = type.runs.flatMap(run => {

@@ -9,80 +9,104 @@ struct Replacement {
 
 pub(super) struct TextEdit<'a> {
     length: usize,
+    sources: Vec<Option<usize>>,
     gaps: Vec<Replacement>,
     after: &'a str,
+}
+
+// Coordinates of unmatched intervals in the old and new sequences.
+fn edit_gaps(
+    left: &[&str],
+    right: &[&str],
+) -> Vec<(std::ops::Range<usize>, std::ops::Range<usize>)> {
+    let prefix = left.iter().zip(right).take_while(|(x, y)| x == y).count();
+    let suffix = left[prefix..]
+        .iter()
+        .rev()
+        .zip(right[prefix..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let (a, b) = (left.len() - suffix, right.len() - suffix);
+    let mut gaps = Vec::new();
+    let mut i = prefix;
+    let mut j = prefix;
+    let (mut old, mut new) = (prefix, prefix);
+    let mut record = |x: usize, y: usize| {
+        if x > old || y > new {
+            gaps.push((old..x, new..y));
+        }
+        (old, new) = (x + 1, y + 1);
+    };
+    // Same bounded common subsequence and tie break as the preview.
+    let width = b - j + 1;
+    let cells = (a - i + 1).saturating_mul(width);
+    if i < a && j < b && cells <= 1_000_000 {
+        let mut lengths = vec![0u16; cells];
+        for x in (i..a).rev() {
+            for y in (j..b).rev() {
+                let k = (x - i) * width + y - j;
+                lengths[k] = if left[x] == right[y] {
+                    1 + lengths[k + width + 1]
+                } else {
+                    lengths[k + width].max(lengths[k + 1])
+                };
+            }
+        }
+        let mut k = 0;
+        while i < a && j < b {
+            if left[i] == right[j] {
+                record(i, j);
+                i += 1;
+                j += 1;
+                k += width + 1;
+            } else if lengths[k + width] >= lengths[k + 1] {
+                i += 1;
+                k += width;
+            } else {
+                j += 1;
+                k += 1;
+            }
+        }
+    }
+    record(a, b);
+    gaps
 }
 
 impl<'a> TextEdit<'a> {
     pub fn new(before: &str, after: &'a str) -> Self {
         let left: Vec<_> = before.graphemes(true).collect();
         let right: Vec<_> = after.graphemes(true).collect();
-        let prefix = left.iter().zip(&right).take_while(|(x, y)| x == y).count();
-        let suffix = left[prefix..]
-            .iter()
-            .rev()
-            .zip(right[prefix..].iter().rev())
-            .take_while(|(x, y)| x == y)
-            .count();
-        let (a, b) = (left.len() - suffix, right.len() - suffix);
-        let mut gaps = Vec::new();
-        let mut i = prefix;
-        let mut j = prefix;
-        let units = |glyphs: &[&str]| {
-            glyphs
-                .iter()
-                .map(|g| g.encode_utf16().count())
-                .sum::<usize>()
+        let offsets = |glyphs: &[&str]| {
+            let mut units = vec![0];
+            for g in glyphs {
+                units.push(units.last().unwrap() + g.encode_utf16().count());
+            }
+            units
         };
-        let mut start = units(&left[..prefix]);
-        let mut new_start = start;
-        let mut old = prefix;
-        let mut new = prefix;
-        // Emit a gap before each matched grapheme and before the shared suffix.
-        let mut record = |x: usize, y: usize| {
-            let tail = start + units(&left[old..x]);
-            let end = new_start + units(&right[new..y]);
-            if x > old || y > new {
-                gaps.push(Replacement { start, tail, end });
-            }
-            let matched = left.get(x).map_or(0, |g| g.encode_utf16().count());
-            (start, new_start) = (tail + matched, end + matched);
-            (old, new) = (x + 1, y + 1);
-        };
-        // Same bounded common subsequence and tie break as the preview.
-        let width = b - j + 1;
-        let cells = (a - i + 1).saturating_mul(width);
-        if i < a && j < b && cells <= 1_000_000 {
-            let mut lengths = vec![0u16; cells];
-            for x in (i..a).rev() {
-                for y in (j..b).rev() {
-                    let k = (x - i) * width + y - j;
-                    lengths[k] = if left[x] == right[y] {
-                        1 + lengths[k + width + 1]
-                    } else {
-                        lengths[k + width].max(lengths[k + 1])
-                    };
-                }
-            }
-            let mut k = 0;
-            while i < a && j < b {
-                if left[i] == right[j] {
-                    record(i, j);
-                    i += 1;
-                    j += 1;
-                    k += width + 1;
-                } else if lengths[k + width] >= lengths[k + 1] {
-                    i += 1;
-                    k += width;
-                } else {
-                    j += 1;
-                    k += 1;
-                }
-            }
+        let before_units = offsets(&left);
+        let after_units = offsets(&right);
+        let gaps = edit_gaps(&left, &right)
+            .into_iter()
+            .map(|(old, new)| Replacement {
+                start: before_units[old.start],
+                tail: before_units[old.end],
+                end: after_units[new.end],
+            })
+            .collect();
+        let rows: Vec<_> = before.split('\n').collect();
+        let revised: Vec<_> = after.split('\n').collect();
+        let mut sources = Vec::with_capacity(revised.len());
+        let mut row = 0;
+        for (old, new) in edit_gaps(&rows, &revised) {
+            sources.extend((row..old.start).map(Some));
+            row = old.end;
+            let mut replaced = old;
+            sources.extend(new.map(|_| replaced.next()));
         }
-        record(a, b);
+        sources.extend((row..rows.len()).map(Some));
         Self {
-            length: before.encode_utf16().count(),
+            length: *before_units.last().unwrap(),
+            sources,
             gaps,
             after,
         }
@@ -100,6 +124,20 @@ impl<'a> TextEdit<'a> {
     }
 
     pub fn apply(&self, patch: &mut Value, update_runs: bool) {
+        if let Some(rows) = patch.get_mut("paragraphs").and_then(Value::as_array_mut)
+            && !rows.is_empty()
+        {
+            *rows = self
+                .sources
+                .iter()
+                .map(|index| {
+                    index
+                        .and_then(|i| rows.get(i))
+                        .cloned()
+                        .unwrap_or_else(|| json!(1.))
+                })
+                .collect();
+        }
         if update_runs
             && let Some(runs) = patch
                 .pointer_mut("/style/typography/runs")

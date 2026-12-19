@@ -20,6 +20,8 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 The full-width button below rotation and opacity shows **Visible** or **Hidden**. When only some selected objects are visible, click **Hide all** to hide the selection. Click **Hidden** to show it again. In Design, **Visible** changes the whole visibility track from the object’s introduction. In Animate, it changes the current pose and carries forward to the next visibility change. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
 
+In Design, inserting a bullet above an animated list keeps the existing bullets on their original clicks. The new bullet starts visible. Replacing the wording of a bullet keeps its reveal. Deleting a bullet removes its visibility settings and keeps the keyframe. A wrapped line or soft line break stays part of the same bullet.
+
 In Design, you can edit both sides of an animated phrase in one pass. If you change “Go red fox!” to “See red fox now!”, the formatting and timing on “red fox” stay with those words. Editing inside a staggered phrase recalculates its word or character starts. With fewer than two units the stagger is removed. A whole-box reveal includes new words at either end. A keyframe with its own different wording keeps its own text ranges.
 
 ### Copy and paste

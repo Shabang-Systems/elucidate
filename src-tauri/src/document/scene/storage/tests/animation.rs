@@ -875,3 +875,32 @@ fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
         );
     }
 }
+
+#[test]
+fn design_keeps_paragraph_builds_with_their_text_through_reopen() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Text\nCheap\nVerify\nTrain\n** Keyframe: First :click:\n** Keyframe: Second :click:\n");
+    let base = f.0.history.current().scene.clone();
+    let owner = &base.order[0];
+    let text = &base.object_order[0];
+    let frames = &base.animation.sequences[owner];
+    let mut data = json!(&base.animation);
+    for (id, rows) in [(owner, [0, 0, 0]), (&frames[0].id, [1, 0, 0]), (&frames[1].id, [1, 1, 0])] {
+        data["transitions"][id] = json!({"changes":{(text):{"paragraphs":rows}}});
+    }
+    f.edit(json!({"type":"animate","animation":data}));
+    f.0.remember([(owner.clone(), frames[0].id.clone())].into()).unwrap();
+    for (wording, expected) in [
+        ("Overview\nCheap\nVerify\nTrain", [[1.,0.,0.,0.],[1.,1.,0.,0.],[1.,1.,1.,0.]]),
+        ("Overview\nVerify\nTrain\nExtra", [[1.,0.,0.,1.],[1.,0.,0.,1.],[1.,1.,0.,1.]]),
+    ] {
+        f.edit(json!({"type":"setText","id":text,"text":wording}));
+        let restored = Session::open(f.0.root.clone(), 800.);
+        assert_eq!(restored.issue, None);
+        let scene = &restored.history.current().scene;
+        for (index, rows) in expected.iter().enumerate() {
+            let pose = scene.evaluate_at(owner, index, 1., &restored.positions).unwrap();
+            assert_eq!(pose.objects[text].playback.paragraphs, *rows);
+        }
+    }
+}

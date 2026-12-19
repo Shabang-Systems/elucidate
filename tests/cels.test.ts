@@ -881,3 +881,24 @@ test("Design includes words added to the ends of a whole-label reveal", () => {
   expect(final.animation!.transitions.reveal.changes.t.timing?.textSteps)
     .toEqual({unit:"word",offsets:[0,4,8,12,16],interval:.25,backwards:true});
 });
+
+test("Design inserts visible paragraphs without taking the clicks of existing bullets", () => {
+  const slide = browserEdit(document(), {type:"addObject", id:"t", origin:{x:60,y:90}, width:300,height:100,
+    content:{kind:"text",text:"Cheap\nVerify\nTrain"}});
+  const animation = structuredClone(emptyAnimation);
+  entrance(animation,"s").changes.t = {paragraphs:[0,0,0]};
+  insertCel(animation,"s",0,false,"first").changes.t = {paragraphs:[1,0,0]};
+  insertCel(animation,"s",1,false,"second").changes.t = {paragraphs:[1,1,0]};
+  insertCel(animation,"s",2,false,"third").changes.t = {paragraphs:[1,1,1]};
+  const other = insertCel(animation,"s",3,false,"other");
+  other.changes.t = {content:{text:"Different\nwords"},paragraphs:[0,1]};
+  const pose = {owner:"s", index:1};
+  const updated = browserEdit({...slide,animation}, {type:"setText",id:"t",text:"Overview\nCheap\nVerify\nTrain"}, {s:"first"}, pose);
+  for (let index = 0; index <= 3; index++) {
+    expect(previewScene(updated,{owner:"s",index}).objects.t.paragraphs).toEqual([1,Number(index>0),Number(index>1),Number(index>2)]);
+  }
+  const revised = browserEdit(updated,{type:"setText",id:"t",text:"Overview\nVerify\nTrain\nExtra"}, {s:"first"}, pose);
+  expect(revised.animation!.transitions.first.changes.t.paragraphs).toEqual([1,0,0,1]);
+  expect(revised.animation!.transitions.second.changes.t.paragraphs).toEqual([1,1,0,1]);
+  expect(revised.animation!.transitions.other).toEqual(other);
+});
