@@ -2,7 +2,7 @@ import { dataUrl } from "../../api/media/assets";
 import { animatedPaint } from "../../api/morph/html";
 import { sandboxHead, htmlSource } from "../../components/media/html-source";
 import { fontFiles } from "../../api/media/font-assets";
-import type { Artwork, Film } from "./film";
+import type { Artwork, Film, FrameAttributes } from "./film";
 
 const carlito = import.meta.glob<string>("../../../vendor/carlito/*.woff2", {
   query: "?inline", import: "default", eager: true,
@@ -11,7 +11,8 @@ const carlito = import.meta.glob<string>("../../../vendor/carlito/*.woff2", {
 // Record the stage's vector output. Equal subtrees share one entry even across
 // different slides. A player can jump to any frame without replaying its prefix.
 export class FrameCapture {
-  readonly film: Film = { nodes: [], clips: {}, images: [], pages: [] };
+  readonly film: Film = { nodes: [], values: [], clips: {}, images: [], pages: [] };
+  private readonly values = new Map<string, number>();
   private readonly ids = new Map<string, number>();
   private readonly families = new Set<string>();
   private readonly urls = new Map<string, number>();
@@ -30,21 +31,29 @@ export class FrameCapture {
     return index;
   }
 
-  record(node: Node): number {
+  record(node: Node, outlined = false): number {
     let art: Artwork;
     if (!(node instanceof Element)) art = node.textContent ?? "";
     else {
-      const attrs: Record<string,string> = {};
+      const attrs: FrameAttributes = {};
       for (const {name, value} of node.attributes) {
         if (name === "srcdoc") continue;
+        if ((name === "d" || name === "style") && value.length >= 64) {
+          const index = this.values.get(value) ?? this.values.size;
+          this.values.set(value, index);
+          attrs[name] = index;
+          continue;
+        }
         attrs[name] = name === "href" && /^(blob:|data:)/.test(value)
           ? "image/" + this.image(value) : value;
       }
-      if (attrs.style?.includes("font-family") && (node instanceof HTMLElement || node instanceof SVGElement)) {
+      // Outlined PDF glyphs retain a transparent copy for text selection.
+      outlined ||= node.localName === "foreignObject" && attrs.opacity === "0";
+      if (!outlined && attrs.style !== undefined && (node instanceof HTMLElement || node instanceof SVGElement)) {
         for (const name of node.style.fontFamily.split(",")) this.families.add(name.trim().replace(/^["']|["']$/g, ""));
       }
       art = { tag: node.localName, svg: node instanceof SVGElement, attrs,
-        children: Array.from(node.childNodes, child => this.record(child)) };
+        children: Array.from(node.childNodes, child => this.record(child, outlined)) };
       if (node instanceof HTMLIFrameElement) {
         const page = sandboxHead + (htmlSource.get(node) ?? "");
         const known = this.film.pages.indexOf(page);
@@ -87,6 +96,7 @@ export class FrameCapture {
       const { family, weight, style } = face;
       (this.film.fonts ??= []).push({ family, weight, style, url });
     }
+    this.film.values = Array.from(this.values.keys());
     await Promise.all(this.pending);
     return this.film;
   }

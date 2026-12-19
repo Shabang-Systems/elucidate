@@ -22,8 +22,9 @@ export function draw(parent: Element, slot: number, film: Film, id: number, prio
     ? doc.createElementNS("http://www.w3.org/2000/svg", art.tag) : doc.createElement(art.tag);
   if (prev) for (const key in prev.attrs) if (!(key in art.attrs)) node.removeAttribute(key);
   for (const key in art.attrs) {
-    let value = art.attrs[key];
-    if (prev?.attrs[key] === value) continue;
+    const attribute = art.attrs[key];
+    if (prev?.attrs[key] === attribute) continue;
+    let value = typeof attribute === "number" ? film.values[attribute] : attribute;
     if (key === "id") value = prefix + value;
     else if (key === "href" && value.startsWith("image/")) {
       value = film.images[Number(value.slice(6))];

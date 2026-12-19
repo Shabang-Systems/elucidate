@@ -592,7 +592,7 @@ test("jump preparation decodes only distinct images visible in the destination p
   const cue = beginning(deck);
   const film: Film = {
     clips: { [clipKey(cue)]: [0, 4], "link/z": [4, 0] },
-    images: ["old", "chart", "logo"], pages: [],
+    images: ["old", "chart", "logo"], pages: [], values: [],
     nodes: [
       {tag:"image", svg:true, attrs:{href:"image/0"}, children:[]},
       {tag:"image", svg:true, attrs:{href:"image/1"}, children:[]},
@@ -626,7 +626,7 @@ test("recorded playback waits for the selected branch and releases pictures from
     const images = ["current", "middle", "left", "missing"];
     const film: Film = {
       clips: {"b/1":[0], "link/y":[0,1,1,2], "link/z":[0,3]},
-      images, pages: [],
+      images, pages: [], values: [],
       nodes: images.map((_, i) => ({tag:"image", svg:true, attrs:{href:"image/"+i}, children:[]})),
     };
     const projector = {film, originals: images, pictures:new Map(), screens:new Set<(progress:number)=>void>()};

@@ -2,10 +2,13 @@ import { createContext } from "react";
 import type { Scene } from "../../api/scene";
 import { beginning, buildsLeft, successors, type Cue } from "../sequence";
 
+// Long paths and styles can reference the film's shared values by index.
+export type FrameAttributes = Record<string, string | number> & { id?: string; href?: string };
+
 export type Artwork = string | {
   tag: string;
   svg: boolean;
-  attrs: Record<string, string>;
+  attrs: FrameAttributes;
   children: number[];
   page?: number;
   styles?: [number, string][];
@@ -13,6 +16,7 @@ export type Artwork = string | {
 
 export type Film = {
   nodes: Artwork[];
+  values: string[];
   clips: Record<string, number[]>;
   images: string[];
   pages: string[];
