@@ -2,7 +2,7 @@
 import "./entry.js";
 import { TeX } from "mathjax-full/js/input/tex.js";
 
-const input = new TeX({ packages: ["base", "ams", "physics", "color", "newcommand"] });
+const input = new TeX({ packages: ["base", "ams", "physics", "color", "newcommand", "enclose", "cancel"] });
 const commands = new Set();
 for (const { item } of input.configuration.handlers.get("macro")._configuration) {
   for (const key of item.map.keys()) {

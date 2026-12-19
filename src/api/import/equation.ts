@@ -10,6 +10,14 @@ export const operators = new Map([
   ["⨁", "\\bigoplus"], ["⨂", "\\bigotimes"], ["⨀", "\\bigodot"], ["⨄", "\\biguplus"],
 ]);
 
+// Office hides individual sides and enables individual strikes. MathML
+// lists the visible marks instead, in any order.
+export const enclosureMarks = [
+  ["hideTop", "top"], ["hideBot", "bottom"], ["hideLeft", "left"], ["hideRight", "right"],
+  ["strikeH", "horizontalstrike"], ["strikeV", "verticalstrike"],
+  ["strikeBLTR", "updiagonalstrike"], ["strikeTLBR", "downdiagonalstrike"],
+] as const;
+
 // MathML uses spacing marks where Office Math uses combining characters.
 export const accents = [
   ["^", "\u0302", "hat"], ["~", "\u0303", "tilde"], ["→", "\u20d7", "vec"],
@@ -82,10 +90,16 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
     }
     case "borderBox": {
       const base = arg("e");
-      if (!["Top", "Bot", "Left", "Right"].some(side => enabled("hide" + side))) {
-        return colored("\\boxed{" + base + "}");
-      }
-      return base;
+      const marks = enclosureMarks.filter(([flag]) => enabled(flag) !== flag.startsWith("hide"))
+        .map(([,mark]) => mark);
+      if (!marks.length) return base;
+      const notation = marks.join(" ");
+      const command = notation === "top bottom left right" ? "boxed"
+        : notation === "updiagonalstrike" ? "cancel"
+        : notation === "downdiagonalstrike" ? "bcancel"
+        : notation === "updiagonalstrike downdiagonalstrike" ? "xcancel"
+        : "enclose{" + notation + "}";
+      return colored("\\" + command + "{" + base + "}");
     }
     case "phant": {
       const top = enabled("zeroAsc"), bottom = enabled("zeroDesc");

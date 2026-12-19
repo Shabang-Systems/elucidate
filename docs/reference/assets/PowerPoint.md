@@ -196,7 +196,7 @@ For top-aligned wrapped text in one size of Calibri or Carlito, Elucidate can ad
 
 ## Editable equations
 
-A four-sided equation border becomes `\boxed{x}`. The outline stays open around the expression as you edit it. Partial borders and strike marks can be lost on edit.
+A four-sided equation border becomes `\boxed{x}`. The outline stays open around the expression as you edit it. Partial borders and strikes keep their direction. For example, `\enclose{bottom right horizontalstrike}{x}` draws the bottom and right edges and crosses out **x** horizontally. The four edges and four strike directions can be combined. A single rising diagonal uses `\cancel`, a falling one uses `\bcancel`, and both together use `\xcancel`.
 
 Invisible terms keep their spacing. For example, `a\hphantom{w}b` leaves a gap the width of **w** between **a** and **b**. Use `\vphantom` for height only or `\phantom` for both dimensions. Visible terms can use `\smash` to ignore their height or `\rlap` to occupy zero width. These commands export as editable Office Math when the slide supports editable export.
 

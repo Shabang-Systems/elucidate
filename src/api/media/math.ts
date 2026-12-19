@@ -24,7 +24,7 @@ export function equation(source: string) {
   const { x, y, width, height } = svg.viewBox.baseVal;
   if (!(width > 0 && height > 0)) throw new Error("invalid_math");
   const glyphs: Glyph[] = [];
-  for (const node of svg.querySelectorAll<SVGGraphicsElement>("path,rect,text")) {
+  for (const node of svg.querySelectorAll<SVGGraphicsElement>("path,rect,line,text")) {
     let matrix = new DOMMatrix();
     let color: string | undefined, clip: Box | undefined;
     for (
@@ -53,7 +53,16 @@ export function equation(source: string) {
     }
     matrix.preMultiplySelf(new DOMMatrix().translate(-x, -y));
     let path = node.getAttribute("d") ?? "";
-    if (node.localName === "rect") {
+    if (node.localName === "line") {
+      // MathJax draws enclosure sides and cancellation strokes with flat caps.
+      const x = Number(node.getAttribute("x1")), y = Number(node.getAttribute("y1"));
+      const dx = Number(node.getAttribute("x2")) - x, dy = Number(node.getAttribute("y2")) - y;
+      const width = Number(node.getAttribute("stroke-width")), length = Math.hypot(dx, dy);
+      if (!length || !width) continue;
+      matrix.translateSelf(x, y).rotateSelf(Math.atan2(dy, dx) * 180 / Math.PI);
+      matrix.scaleSelf(length, width);
+      path = "M0 -.5H1V.5H0Z";
+    } else if (node.localName === "rect") {
       matrix.translateSelf(Number(node.getAttribute("x")), Number(node.getAttribute("y")));
       const w = Number(node.getAttribute("width")), h = Number(node.getAttribute("height"));
       const stroke = Number(node.getAttribute("stroke-width"));

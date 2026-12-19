@@ -1,3 +1,4 @@
+import 'mathjax-full/js/input/tex/cancel/CancelConfiguration.js';
 import 'mathjax-full/js/input/tex/physics/PhysicsConfiguration.js';
 import {mathjax} from 'mathjax-full/js/mathjax.js';
 import {SerializedMmlVisitor} from 'mathjax-full/js/core/MmlTree/SerializedMmlVisitor.js';
@@ -12,7 +13,7 @@ import 'mathjax-full/js/input/tex/newcommand/NewcommandConfiguration.js';
 const adaptor=liteAdaptor();
 RegisterHTMLHandler(adaptor);
 function equation(source){
- const input = new TeX({packages:['base','ams','physics','color','newcommand'],maxMacros:1000,maxBuffer:8192,formatError:(_,error)=>{throw error;}});
+ const input = new TeX({packages:['base','ams','physics','color','newcommand','enclose','cancel'],maxMacros:1000,maxBuffer:8192,formatError:(_,error)=>{throw error;}});
  return mathjax.document('',{InputJax:input,OutputJax:new SVG({fontCache:'none'})});
 }
 export function typeset(source){

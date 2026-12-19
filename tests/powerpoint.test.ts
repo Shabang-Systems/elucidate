@@ -1163,7 +1163,29 @@ test("Office equation boxes and invisible spacing survive a native equation rewr
   expect(latex(node("phant", {}, term))).toBe("x");
   expect(latex(node("phant", {}, node("phantPr", {}, node("show", {"m:val":"off"}), node("zeroDesc")), term)))
     .toBe("\\smash[b]{\\phantom{x}}");
-  expect(latex(node("borderBox", {}, node("borderBoxPr", {}, node("hideTop")), term))).toBe("x");
+  expect(latex(node("borderBox", {}, node("borderBoxPr", {}, node("hideTop")), term)))
+    .toBe("\\enclose{bottom left right}{x}");
+});
+
+test("all combinations of Office equation borders and strikes retain their visible marks", () => {
+  const flags = ["hideTop", "hideBot", "hideLeft", "hideRight", "strikeH", "strikeV", "strikeBLTR", "strikeTLBR"];
+  const marks = ["top", "bottom", "left", "right", "horizontalstrike", "verticalstrike", "updiagonalstrike", "downdiagonalstrike"];
+  const x = Object.assign(node("t"), { textContent: "x" });
+  for (let mask = 0; mask < 256; mask++) {
+    const active = flags.filter((_, i) => !!(mask & (1 << i)) !== (i < 4));
+    const props = node("borderBoxPr", {}, ...active.map(flag => node(flag, {"m:val":"on"})));
+    const source = latex(node("borderBox", {}, props, node("e", {}, x)));
+    const notation = mathML(source).match(/<menclose notation="([^"]+)"/)?.[1];
+    const expected = marks.filter((_, i) => mask & (1 << i));
+    expect(notation === "box" ? marks.slice(0, 4) : notation?.split(" ") ?? []).toEqual(expected);
+    if (!notation) continue;
+    const body = node("txBody");
+    const root = node("math", {}, node("menclose", {notation}, Object.assign(node("mi"), { textContent: "x" })));
+    writeEquation(body, {root, fill:"#0D1821", size:2400});
+    const written = body.getElementsByTagNameNS("*","borderBoxPr")[0];
+    expect(Array.from(written.children, c => c.localName)).toEqual([...active, "ctrlPr"]);
+    expect(latex(body.getElementsByTagNameNS("*","oMath")[0])).toBe(source);
+  }
 });
 
 test("Office accents and bars keep their operands when equations are edited", () => {

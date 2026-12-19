@@ -8,6 +8,10 @@ Design · <kbd>M</kbd>
 
 Edit LaTeX source with a live preview. For example, `E = {\color{#B9314F}m}c^2` colors only the mass. Double-click a formula to edit it.
 
+Use `\boxed{x}` to frame a result. To cancel a term, type `\cancel{x}` for a rising slash, `\bcancel{x}` for a falling slash, or `\xcancel{x}` for both.
+
+For a partial frame, try `\enclose{left bottom}{x+1}`. Combine any of `top`, `bottom`, `left`, `right`, `horizontalstrike`, `verticalstrike`, `updiagonalstrike` and `downdiagonalstrike` inside the first pair of braces.
+
 ## Behavior
 
 The tool shares a corner menu with [Text](text.md). Check the preview before pressing **OK**. Escape closes the source dialog. A math object retains its source so you can revise it after resizing.

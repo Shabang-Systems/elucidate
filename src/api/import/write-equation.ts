@@ -1,4 +1,4 @@
-import { accents, alphabets, operators } from "./equation";
+import { accents, alphabets, enclosureMarks, operators } from "./equation";
 import { equationLabel, equationLines } from "./equation-lines";
 import { mathML } from "../../../vendor/mathjax/tex.js";
 import { equation } from "../media/math";
@@ -108,9 +108,15 @@ function expression(parent: Element, element: Element, format: Format) {
     }
     return;
   }
-  if (name === "menclose" && element.getAttribute("notation") === "box") {
+  if (name === "menclose") {
+    const marks = new Set(element.getAttribute("notation")?.split(/\s+/));
+    if (marks.has("box")) for (const side of ["top", "bottom", "left", "right"]) marks.add(side);
     const box = mathNode(parent, "borderBox");
-    lettering(mathNode(mathNode(box, "borderBoxPr"), "ctrlPr"), format);
+    const props = mathNode(box, "borderBoxPr");
+    for (const [flag, mark] of enclosureMarks) {
+      if (marks.has(mark) !== flag.startsWith("hide")) mathNode(props, flag, "1");
+    }
+    lettering(mathNode(props, "ctrlPr"), format);
     parent = mathNode(box, "e");
   } else if (name === "mphantom" || name === "mpadded") {
     const phantom = mathNode(parent, "phant");
