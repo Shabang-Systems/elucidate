@@ -199,7 +199,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (channel || format) {
       const paint = channel ? page.drawing.palette.paint(child(color, "to"), "") : undefined;
       if (channel && !paint) throw new Error("invalid_animation_color");
-      const marks = format ?? { fill: paint };
+      const marks = format?.font ? { font: page.drawing.palette.font(format.font) } : format ?? { fill: paint };
       for (const {id, content, style: base} of layers) {
         // Spin and emphasis can run on their own clocks. Keep the switch
         // instant even when its sibling was read first and reverses later.

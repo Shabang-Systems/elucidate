@@ -13,14 +13,19 @@ export const paintChannels = [
 // setup switches (fill.on, stroke.on), which do not format the label.
 export function textEmphasis(action: Element): Marks | undefined {
   const name = first(action, "attrName")?.textContent;
-  const value = child(action, "to")?.firstElementChild?.getAttribute("val")?.toLowerCase();
-  if (!value) return;
+  const raw = child(action, "to")?.firstElementChild?.getAttribute("val")?.trim();
+  if (!raw) return;
+  if (name === "style.fontFamily") return { font: raw };
+  const value = raw.toLowerCase();
   if (name === "style.fontWeight" && ["bold","normal","400","700"].includes(value))
     return { bold: value === "bold" || value === "700" };
   if (name === "style.fontStyle" && ["italic","normal"].includes(value))
     return { italic: value === "italic" };
-  if (name === "style.textDecorationUnderline" && ["true","false","1","0"].includes(value))
-    return { underline: value === "true" || value === "1" };
+  if (["true","false","1","0"].includes(value)) {
+    const enabled = value === "true" || value === "1";
+    if (name === "style.textDecorationUnderline") return { underline: enabled };
+    if (name === "style.textDecorationLineThrough") return { strikethrough: enabled };
+  }
 }
 
 // Keep boundaries even when two adjacent runs now share a color. Each

@@ -3947,6 +3947,36 @@ test("embedded workbook ranges restore missing series without replacing cached v
   expect(chartSeries(plot)[0].data).toEqual([]);
 });
 
+test("font and strike switches use the theme and preserve other inline marks", () => {
+  const slide = page("s", ["label"]);
+  const label = slide.sheet.items[0];
+  label.content = {kind:"text", text:"AB"};
+  const theme = node("theme",{},node("majorFont",{},node("latin",{typeface:"Heading Family"})));
+  const fonts = new Map([["heading family","font:assets/head.ttf#Heading Family"]]);
+  Object.assign(slide.drawing, {palette:new Palette(theme,node("master"),fonts)});
+  const action = (name:string, value:string) =>
+    node("cTn",{nodeType:"clickEffect",presetClass:"emph"},
+      node("set",{},node("cBhvr",{},
+        node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:"300"}))),
+        node("spTgt",{spid:"label"},node("charRg",{st:"1",end:"1"})),
+        Object.assign(node("attrName"),{textContent:name})),
+        node("to",{},node("strVal",{val:value}))));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,node("timing",{},
+    action("style.fontFamily","+mj-lt"),
+    action("style.textDecorationLineThrough","1"),
+    action("style.fontFamily","Missing Mixed Case"),
+    action("style.textDecorationLineThrough","false")));
+  const changes = data.sequences.s.map(frame => data.transitions[frame.id].changes.label);
+  expect(data.sequences.s.map(frame => frame.delay)).toEqual([.3,.3,.3,.3]);
+  const part = {start:1,end:2,font:fonts.get("heading family")};
+  expect(changes[0].style).toEqual({typography:{runs:[part]}});
+  expect(changes[1].style).toEqual({typography:{runs:[{...part,strikethrough:true}]}});
+  expect(changes[3].style).toEqual({typography:{runs:[
+    {...part,font:"fallback:Missing Mixed Case",strikethrough:false},
+  ]}});
+});
+
 test("text switches retain previous runs, action delays and visibility across unknown emphasis clicks", () => {
   const slide = page("s", ["box","label"]);
   const label = slide.sheet.items[1];

@@ -1,4 +1,4 @@
-import { portableFont, renderedFont } from "../media/font-family";
+import { renderedFont } from "../media/font-family";
 import { expandPageText, pageField } from "../page-number";
 import { officeAscent, officeTextBox } from "./text-placement";
 import type { MathLabel } from "./math-label";
@@ -36,11 +36,8 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   };
 }
 
-function readFont(runs: (Element | undefined)[], theme: Element, palette: Palette) {
-  const latin = attr(runs.map(r => child(r,"latin")),"typeface") ?? "+mn-lt";
-  const family = latin.startsWith("+") ? child(first(theme,latin.startsWith("+mj")?"majorFont":"minorFont"),"latin")?.getAttribute("typeface") : latin;
-  const name = family || "Calibri";
-  return palette.fonts.get(name.toLowerCase()) ?? portableFont(name);
+function readFont(runs: (Element | undefined)[], palette: Palette) {
+  return palette.font(attr(runs.map(r => child(r, "latin")), "typeface") ?? "+mn-lt");
 }
 
 export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
@@ -65,7 +62,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, stroke, strokeWidth, bold, italic, underline, strikethrough } = base;
-  const font = readFont(runs, theme, palette);
+  const font = readFont(runs, palette);
   const substituteFont = renderedFont(font);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
@@ -86,7 +83,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
     const source = para.find(node => child(node, "buFont") || child(node, "buFontTx"));
     const family = child(source, "buFont")?.getAttribute("typeface");
     if (family && !family.startsWith("+")) {
-      type.bulletFont = palette.fonts.get(family.toLowerCase()) ?? portableFont(family);
+      type.bulletFont = palette.font(family);
     }
   }
   const indent = attr(para, "indent");
@@ -159,7 +156,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       const inherited = [props, ...row.defaults, ...cellStyles];
       const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
-      const currentFont = readFont(inherited, theme, palette);
+      const currentFont = readFont(inherited, palette);
       if (currentFont !== font) overrides.push(["font", currentFont]);
       if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
     }

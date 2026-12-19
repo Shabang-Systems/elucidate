@@ -1,3 +1,4 @@
+import { portableFont } from "../media/font-family";
 import { drawingColor } from "./drawing-color";
 import { child, first, num, percentage } from "./xml";
 import { transparent, type ObjectStyle, type Gradient } from "../style";
@@ -5,7 +6,7 @@ import { transparent, type ObjectStyle, type Gradient } from "../style";
 export class Palette {
   private colors: Map<string,string>;
   private styles?: Element;
-  constructor(theme: Element, master: Element, readonly fonts = new Map<string, string>(), layout?: Element, slide?: Element) {
+  constructor(private theme: Element, master: Element, readonly fonts = new Map<string, string>(), layout?: Element, slide?: Element) {
     this.styles = first(theme, "fmtScheme");
     const scheme = new Map<string,string>();
     for (const c of first(theme, "clrScheme")?.children ?? []) {
@@ -21,6 +22,14 @@ export class Palette {
       this.colors.set(name, scheme.get(value) ?? value);
     }
   }
+  font(latin: string) {
+    const family = latin.startsWith("+")
+      ? child(first(this.theme, latin.startsWith("+mj") ? "majorFont" : "minorFont"), "latin")?.getAttribute("typeface")
+      : latin;
+    const name = family || "Calibri";
+    return this.fonts.get(name.toLowerCase()) ?? portableFont(name);
+  }
+
   scheme(role:string, fallback:string) {
     const color = this.colors.get(role);
     return color && /^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color) ? "#" + color.toUpperCase() : fallback;
