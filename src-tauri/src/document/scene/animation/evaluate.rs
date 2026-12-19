@@ -358,6 +358,7 @@ impl Animation {
                         value.clone_from(old);
                         continue;
                     }
+                    let fraction = t;
                     let t = transition.map_or(t, |step| step.progress(id, t, span));
                     let t = change.map_or(t, |patch| super::motion::progress(&patch["motion"], t));
                     let mut sample = mix(old, value, t);
@@ -366,7 +367,15 @@ impl Animation {
                         let progress = phase.unwrap_or(t);
                         if progress > 0. {
                             super::hue::apply(&mut sample, timing, progress);
-                            if progress < 1. && let Some(alpha) = timing["temporaryOpacity"].as_f64() {
+                        }
+                        // The hold spans repeat boundaries and the reversal peak.
+                        if let Some(alpha) = timing["temporaryOpacity"].as_f64()
+                            && let Some(step) = transition
+                            && fraction > 0. && fraction < 1.
+                        {
+                            let field = if marker.is_some() { "emphasisTiming" } else { "timing" };
+                            let local = fraction * span - step.link_offset(id, field);
+                            if local >= 0. && step.link_duration(id, field) - local > 1e-9 {
                                 sample["opacity"] = json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
                             }
                         }

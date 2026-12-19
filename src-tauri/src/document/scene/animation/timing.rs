@@ -7,7 +7,7 @@ fn cubic(a: f64, b: f64, u: f64) -> f64 {
 }
 
 impl Transition {
-    fn link_duration(&self, id: &str, field: &str) -> f64 {
+    pub(super) fn link_duration(&self, id: &str, field: &str) -> f64 {
         let patch = self.changes.get(id).unwrap_or(&Value::Null);
         let timing = &patch[field];
         let ease = timing["ease"].as_str().unwrap_or(&self.ease);

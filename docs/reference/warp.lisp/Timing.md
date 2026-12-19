@@ -35,7 +35,7 @@ Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the o
  :emphasis-timing (:ease "linear" :offset 0.2 :duration 0.4 :temporary-opacity 0.5))
 ```
 
-The object moves to X = 500 over one second. Between 0.2 and 0.6 seconds it uses half its starting opacity.
+The object moves to X = 500 over one second. At 0.2 seconds it switches to half its starting opacity. At 0.6 seconds it restores the original opacity. Repeats, reversals and spring overshoot leave this hold uninterrupted.
 
 ## Formatting steps
 

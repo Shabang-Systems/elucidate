@@ -1338,6 +1338,26 @@ fn image_shear_keys_leave_the_source_and_previous_build_unchanged() {
 }
 
 #[test]
+fn temporary_opacity_holds_through_turns_and_repeats() {
+    let (mut scene, [one, two, _]) = demo();
+    let marker = json!({"ease":"linear", "duration":1, "offset":0.25,
+        "autoReverse":true, "cycles":2, "temporaryOpacity":0.4});
+    for (key, patch) in [
+        (one, json!({"timing":marker})),
+        (two, json!({"x":300, "timing":{"ease":"linear","duration":2}, "emphasisTiming":marker})),
+    ] {
+        scene.animation.transitions.entry(key).or_default().changes.insert("a".into(), patch);
+    }
+    for (index, span) in [(1, 1.25), (2, 2.)] {
+        for time in [0., 0.125, 0.25, 0.5, 0.75, 1., 1.25] {
+            let sample = scene.evaluate("s", index, time / span).unwrap();
+            let expected = if (0.25..1.25).contains(&time) { 0.4 } else { 1. };
+            assert_eq!(sample.objects["a"].properties()["opacity"], expected);
+        }
+    }
+}
+
+#[test]
 fn temporary_emphasis_and_motion_have_independent_intervals() {
     let (mut scene, [first, second, _]) = demo();
     for (key, x, movement, marker) in [(first, 300, 1., 0.), (second, 500, 0., 1.)] {

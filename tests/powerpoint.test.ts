@@ -3973,6 +3973,40 @@ test("text switches retain previous runs, action delays and visibility across un
   expect(label.style.typography.runs).toEqual([blue]);
 });
 
+import { poseTracks } from "../src/api/cels/pose-tracks";
+
+test("delayed text switches keep their own start during spin and temporary opacity in either XML order", () => {
+  for (const spin of [true, false]) for (const first of [true, false]) {
+    const slide = page("s", ["label"]);
+    const label = slide.sheet.items[0];
+    label.content = {kind:"text", text:"Heading"};
+    label.style = {...defaultCircle, typography:defaultType};
+    const target = node("spTgt", {spid:"label"});
+    const mark = node("cTn", {presetClass:"emph", nodeType:first ? "clickEffect" : "withEffect"},
+      node("set", {}, node("cBhvr", {}, node("cTn", {dur:"1"}, node("stCondLst", {}, node("cond", {delay:"300"}))),
+        target, Object.assign(node("attrName"), {textContent:"style.fontWeight"})),
+      node("to", {}, node("strVal", {val:"bold"}))));
+    const action = node("cBhvr", {}, node("cTn", {dur:"500",autoRev:"1"}), target,
+      Object.assign(node("attrName"), {textContent:spin ? "r" : "style.opacity"}));
+    const effect = node("cTn", {presetClass:"emph", presetID:spin ? "8" : "9", nodeType:first ? "withEffect" : "clickEffect"},
+      spin ? node("animRot", {by:"5400000"}, action) : node("anim", {}, action, node("strVal", {val:"0.3"})));
+    const animation = structuredClone(emptyAnimation);
+    builds(animation, slide, node("timing", {}, ...(first ? [mark,effect] : [effect,mark])));
+    const step = animation.transitions[animation.sequences.s[0].id];
+    expect(playbackDuration(step)).toBe(1);
+    expect(step.changes.label.timing).toMatchObject({ease:"cut",offset:.3});
+    const scene = {...emptyScene, animation, order:["s"], objectOrder:["label"],
+      objects:{label:{...label,parent:"s"}}} as Scene;
+    const pose = poseTracks(scene,{owner:"s",index:1});
+    for (const time of [.1,.29,.3,.5,.9,1]) {
+      const item = pose(time).objects.label;
+      expect(!!item.style?.typography?.runs?.[0]?.bold).toBe(time >= .3);
+      if (spin) expect(item.rotation).toBeCloseTo(180 * Math.min(time,1-time));
+      else expect(item.opacity ?? 1).toBe(time === 1 ? 1 : .3);
+    }
+  }
+});
+
 test("iterated text formatting preserves mixed runs and uses the entire link clock", () => {
   const slide = page("s", ["box","label"]);
   const label = slide.sheet.items[1];

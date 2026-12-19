@@ -201,8 +201,12 @@ export function builds(data: Animation, page: Page, root: Element) {
       if (channel && !paint) throw new Error("invalid_animation_color");
       const marks = format ?? { fill: paint };
       for (const {id, content, style: base} of layers) {
-        // A set changes the run at its start. Do not cut short a simultaneous move.
-        let timing: Timing = format ? step.changes[id]?.timing ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
+        // Spin and emphasis can run on their own clocks. Keep the switch
+        // instant even when its sibling was read first and reverses later.
+        const prior = step.changes[id];
+        const shared = prior?.timing && !prior.timing.spin && (!emphasisKind(prior.timing) || prior.motion || prior.stretch)
+          ? prior.timing : undefined;
+        let timing: Timing = format ? shared ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
         const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
         if (channel && (!channel.text || (!range && !stagger))) style[channel.field] = paint;
         if ((channel?.text || format) && content.kind === "text") {

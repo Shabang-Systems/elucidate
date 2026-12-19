@@ -2,7 +2,7 @@ import { steppedRuns } from "./text-steps";
 import type { TextRun } from "../style";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
-import { intervalSteps, linkProgress, linkTiming, playbackDuration } from "./timing";
+import { activeOpacity, intervalSteps, linkProgress, linkTiming, playbackDuration } from "./timing";
 import { groupCenters } from "./group-motion";
 import { motionOffset, motionProgress } from "./motion";
 import { interpolateLine } from "./line";
@@ -106,8 +106,11 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
     for (const [id, { timing: _timing, emphasisTiming, rotationTiming, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
       const waiting = _timing?.offset && raw < 1 && raw * span < _timing.offset;
       if (waiting && !rotationTiming && !emphasisTiming) continue;
-      const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
-      if (!emphasisTiming && !rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
+      const timing = linkTiming(t, id);
+      const p = motionProgress(motion, linkProgress(timing, raw, span));
+      const effect = emphasisTiming ?? timing;
+      const alpha = activeOpacity(effect, raw, span);
+      if (alpha === undefined && !emphasisTiming && !rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
@@ -120,7 +123,6 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
           item.style = { ...item.style, typography: { ...item.style.typography, runs } };
         }
       }
-      const effect = emphasisTiming ?? _timing;
       const phase = emphasisTiming ? linkProgress(emphasisTiming, raw, span) : p;
       if (effect?.hue && item.style && phase > 0) {
         // Office's complementary presets both travel clockwise, even for a negative endpoint.
@@ -131,9 +133,7 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
           ({ ...run, ...(run.fill && { fill: rotateHue(run.fill, turn) }),
             ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
-      if (effect?.temporaryOpacity !== undefined && phase > 0 && phase < 1) {
-        item.opacity = (start.opacity ?? 1) * effect.temporaryOpacity;
-      }
+      if (alpha !== undefined) item.opacity = (start.opacity ?? 1) * alpha;
       if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
         const end = { ...start, ...mergeFields(properties(start), change) };
         Object.assign(item, interpolateLine(start, end, p));

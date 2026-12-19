@@ -3,7 +3,7 @@ import { revealMask } from "../api/cels/flight";
 import { Appearance } from "./animation/appearance";
 import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
-import { linkProgress } from "../api/cels/timing";
+import { activeOpacity, linkProgress } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { isolationRuns } from "../api/media/pdf-mask-layout";
@@ -156,11 +156,11 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       }
       const marker = transition?.changes[id]?.emphasisTiming ?? timing;
       if (transition && group && marker?.temporaryOpacity !== undefined) {
-        const p = linkProgress(marker, transition.progress, transition.duration);
-        if (p > 0 && p < 1) {
+        const alpha = activeOpacity(marker, transition.progress, transition.duration);
+        if (alpha !== undefined) {
           const last = composites[composites.length-1];
           if (last?.group === group && last.end === index) last.end++;
-          else composites.push({ group, start: index, end: index+1, opacity: marker.temporaryOpacity });
+          else composites.push({ group, start: index, end: index+1, opacity: alpha });
           item = { ...item, opacity: before.get(id)?.opacity ?? 1 };
         }
       }

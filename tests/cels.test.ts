@@ -7,7 +7,7 @@ import { emptyScene } from "../src/api/scene";
 import { setEmphasis, insertCel, removeCel, showAt, showGroupAt, showThroughout, splitCel, toggleParagraph } from "../src/api/cels/author";
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
-import { animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
+import { activeOpacity, animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
 import { assignField, mergeFields } from "../src/api/cels/values";
 import { solveWidgets } from "../src/api/cels/solve";
 import { defaultCircle, defaultText, defaultType } from "../src/api/style";
@@ -901,4 +901,11 @@ test("Design inserts visible paragraphs without taking the clicks of existing bu
   expect(revised.animation!.transitions.first.changes.t.paragraphs).toEqual([1,0,0,1]);
   expect(revised.animation!.transitions.second.changes.t.paragraphs).toEqual([1,1,0,1]);
   expect(revised.animation!.transitions.other).toEqual(other);
+});
+
+test("opacity spans the full marker even at cycle boundaries and spring overshoots", () => {
+  const marker = { ease:"spring", offset:.2, duration:.4, temporaryOpacity:0, cycles:2, autoReverse:true };
+  expect([0,.1,.2,.3,.4,.5,.599,.6,.7,1].map(t => activeOpacity(marker,t,1)))
+    .toEqual([undefined,undefined,0,0,0,0,0,undefined,undefined,undefined]);
+  expect(activeOpacity({...marker,ease:"cut"},.3,1)).toBeUndefined();
 });
