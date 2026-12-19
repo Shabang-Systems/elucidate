@@ -9,6 +9,18 @@ export const paintChannels = [
   { attribute: "style.color", field: "fill", text: true, preset: 3, enable: [] },
 ] as const;
 
+// Set commands wrap the destination in a color variant. An animated
+// color holds the same DrawingML color directly under its destination.
+export function paintDestination(command?: Element) {
+  if (!command) return;
+  const to = child(command, "to");
+  const target = command.localName === "set" ? child(to, "clrVal") : to;
+  if (!target) return;
+  const name = first(command, "attrName")?.textContent;
+  const channel = paintChannels.find(c => c.attribute === name);
+  if (channel) return { channel, target };
+}
+
 // Text switches use a discrete set action. Shape paint can also contain
 // setup switches (fill.on, stroke.on), which do not format the label.
 export function textEmphasis(action: Element): Marks | undefined {
@@ -34,13 +46,14 @@ export function emphasisActions(node: Element) {
   if (node.getAttribute("presetClass") !== "emph") return [];
   const count = node.getElementsByTagNameNS("*", "cBhvr").length;
   const sets = Array.from(node.getElementsByTagNameNS("*", "set"));
-  if (sets.length === count) return sets.filter(textEmphasis);
+  const switches = sets.filter(action => textEmphasis(action) || paintDestination(action));
+  if (sets.length === count) return switches;
   // Explicit color destinations can target different layers and clocks.
   // Relative hue commands together represent one rotation of the object.
   const colors = Array.from(node.getElementsByTagNameNS("*", "animClr"));
   if (colors.length && colors.length + sets.length === count &&
       colors.every(color => child(color, "to"))) {
-    return [...colors, ...sets.filter(textEmphasis)];
+    return [...colors, ...switches];
   }
   if (count < 2 || sets.length) return [];
   const transforms = ["animScale", "animRot"].flatMap(tag => Array.from(node.getElementsByTagNameNS("*", tag)));

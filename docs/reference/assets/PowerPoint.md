@@ -174,6 +174,8 @@ If a range covers only part of a row, visibility builds for that label use [inli
 
 ## Animated text formatting
 
+An instant color switch uses **Cut**. Shape fill and outline switches change the shape. Text color switches apply to the targeted characters, so a whole label can turn blue and one word can turn red later on the same click. Earlier formatting, such as bold, stays in place.
+
 A font family, bold, italic, underline or strikethrough switch changes the targeted text on its build. Font changes use the slide theme and embedded fonts just like the original text. A switch can affect a full label, a paragraph or a character range. The other characters and the shape behind the label keep their styles.
 
 When one effect sets several text styles, they share a click. Overlapping ranges combine their styles. Separate labels can have different delays. Switches on the same label with different start times use [timed styles](../warp.lisp/Timing.md#timed-styles).

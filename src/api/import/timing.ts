@@ -8,7 +8,7 @@ import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { linkProgress, setLinkTiming } from "../cels/timing";
 import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
-import { paintChannels, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
+import { paintDestination, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
@@ -152,9 +152,9 @@ export function builds(data: Animation, page: Page, root: Element) {
   for (const [index, track] of tracks.entries()) {
     const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
     const color = kind === "emph" ? effectCommand(action, "animClr") : undefined;
-    const attribute = first(color, "attrName")?.textContent;
-    const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
     const set = kind === "emph" && !color ? effectCommand(action, "set") : undefined;
+    const destination = paintDestination(color ?? set);
+    const channel = destination?.channel;
     const format = set && textEmphasis(set);
     const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
       : range || format ? targets?.filter(layer => layer.content.kind === "text")
@@ -196,7 +196,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       const local = child(behavior, "cTn");
       return Math.max(max, num(local, "dur") / clockSpeed(local));
     }, 1);
-    const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(scale || spin));
+    const transform = !!hsl || (!!channel && !set) || kind === "path" || (kind === "emph" && !!(scale || spin));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
     const reverse = (repeatable || blink) && [node, clock].some(clockReverses);
     const local = clockRepeats(clock);
@@ -235,7 +235,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         textSteps: { unit: kind, offsets, interval: gap / span, backwards } };
     };
     if (channel || format) {
-      const paint = channel ? page.drawing.palette.paint(child(color, "to"), "") : undefined;
+      const paint = destination ? page.drawing.palette.paint(destination.target, "") : undefined;
       if (channel && !paint) throw new Error("invalid_animation_color");
       const marks = format?.font ? { font: page.drawing.palette.font(format.font) } : format ?? { fill: paint };
       for (const {id, content, style: base} of layers) {
@@ -244,17 +244,20 @@ export function builds(data: Animation, page: Page, root: Element) {
         const prior = step.changes[id];
         const shared = prior?.timing && !prior.timing.spin && (!emphasisKind(prior.timing) || prior.motion || prior.stretch)
           ? prior.timing : undefined;
-        let timing: Timing = format ? shared ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
+        let timing: Timing = set ? shared ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
         const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
-        if (channel && (!channel.text || (!range && !stagger))) style[channel.field] = paint;
+        // Discrete text colors share the same snapshots as bold and italic.
+        // A whole-label switch can precede another switch on just one word.
+        const inlineStyle = range || set || stagger;
+        if (channel && (!channel.text || !inlineStyle)) style[channel.field] = paint;
         if ((channel?.text || format) && content.kind === "text") {
           const runs = textRuns.get(id) ?? base?.typography?.runs ?? [];
           let next: TextRun[] | undefined;
           const [from, to] = textBuildSpan(range, page.drawing.textPositions.get(id), content.text);
-          if (range || format || stagger) {
+          if (inlineStyle) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
-            if (format && !stagger) {
+            if (set && !stagger) {
               const last = switchTimes.get(id);
               if (last !== undefined && wait > last && shared && !shared.textSteps &&
                   (shared.ease === "cut" || shared.runHolds)) {
@@ -269,7 +272,7 @@ export function builds(data: Animation, page: Page, root: Element) {
             }
             if (stagger) {
               switchTimes.delete(id);
-              timing = textTiming(format ? { ...travel, ease: "linear" } : timing, content.text, from, to);
+              timing = textTiming(set ? { ...travel, ease: "linear" } : timing, content.text, from, to);
             }
           } else if (runs.some(run => run.fill)) {
             next = runs.map(run => run.fill ? { ...run, fill: paint } : run);
