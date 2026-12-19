@@ -69,6 +69,17 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
         <rect x={x} y={y} width={width} height={height} fill="black" opacity={fade.blackout} />
       </>;
     }
+    const { opacity, background, gradient } = fade.after[0];
+    // A translucent destination cannot cover the outgoing page by itself.
+    // Sum weighted, premultiplied pages before compositing onto the stage.
+    if ((opacity ?? 1) < 1 || background?.length === 9 || (gradient && gradient.kind !== "none")) {
+      return <g style={{ isolation: "isolate" }}>
+        <g opacity={1 - fade.dissolve}><SceneLayer items={fade.before} zoom={props.zoom} ghost /></g>
+        <g opacity={fade.dissolve} style={{ mixBlendMode: "plus-lighter" }}>
+          <SceneLayer items={fade.after} zoom={props.zoom} ghost />
+        </g>
+      </g>;
+    }
     // Composite the two opaque pages once. Fading each object independently
     // leaks the background through coincident shapes and overlapping ink.
     return <>

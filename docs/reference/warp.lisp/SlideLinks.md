@@ -22,4 +22,6 @@ Kind accepts `fade morph push cover pull wipe split blinds checker comb randomBa
 
 The transition menu defaults to `:ease "quadratic"` for Push, `:ease "glide"` for Morph and `:ease "linear"` for other timed effects except a direct Fade. A direct Fade uses `:ease "bezier"` with `:curve (0.3642 0 0.6358 1)`. Cut has zero duration unless it passes through black.
 
+Fade blends the two complete slides, including transparent backgrounds and gradients. With `:through-black t`, the outgoing slide fades to solid black before the incoming slide appears.
+
 Morph pairs matching pictures independently of the speed curve. Older links with `:ease "morph"` are rewritten on first open as `:effect (:kind "morph")` and `:ease "glide"`. Choosing a whole-slide effect keeps existing pairs for the next time you choose Morph. See [route defaults and numbering](../animation.md#slide-routes).

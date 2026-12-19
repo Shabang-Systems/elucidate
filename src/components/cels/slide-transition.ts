@@ -35,7 +35,7 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   }
   const motion: SceneTransition = { before, after, timings, progress, duration, morphs, changes: step.changes };
   const a = before[0], b = after[0];
-  if (kind !== "morph" && (kind !== "fade" || (b.opacity ?? 1) === 1)) {
+  if (kind !== "morph") {
     const effect = route.effect && resolvedEffect(route.effect);
     if (effect?.kind === "cut") {
       motion.dissolve = t >= 1 ? 1 : 0;
@@ -51,7 +51,7 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
   const background = `color-mix(in srgb, ${a.background ?? "var(--color-slide)"} ${100*(1-t)}%, ${b.background ?? "var(--color-slide)"})`;
   // Only unmatched objects use this envelope. Linked pairs take their
   // individual clocks from motion.timings and the original endpoint poses.
-  const staged = kind === "morph" && route.stagedFade;
+  const staged = route.stagedFade;
   const outgoing = staged ? Math.max(0, 1 - 3*t) : 1-t;
   const incoming = staged ? Math.max(0, 3*t - 2) : t;
   const sample = [
