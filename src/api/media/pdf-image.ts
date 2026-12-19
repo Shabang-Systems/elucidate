@@ -1,5 +1,5 @@
 import { ImageKind, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
-import { clipPixels, imageClip } from "./pdf-image-clip";
+import { clipGeometry, imageClip } from "./pdf-image-clip";
 import { rasterSource } from "./pdf-raster";
 import type { Artwork, Graphics } from "./pdf";
 
@@ -64,9 +64,9 @@ export async function paintImage(
     const visible = imageClip(inverse, state.clips ?? []);
     if (!visible) continue;
     const { left, bottom, right, top, edges, masks } = visible;
-    // Repeated placements share the unmasked source. A mask belongs to a
-    // placement, so never draw it onto the shared bitmap or atlas.
-    const separate = op === OPS.paintInlineImageXObjectGroup || masks.length > 0;
+    // Each placement keeps its own vector clips. Only atlas entries
+    // require extracting a separate bitmap from the decoded source.
+    const separate = op === OPS.paintInlineImageXObjectGroup;
     let sourceImage = separate ? undefined : asset;
     if (!sourceImage) {
       let raster = canvas;
@@ -76,7 +76,6 @@ export async function paintImage(
         raster.width = w;
         raster.height = h;
         const target = raster.getContext("2d")!;
-        if (masks.length) clipPixels(target, inverse, masks);
         target.drawImage(canvas, x, y, w, h, 0, 0, w, h);
       }
       sourceImage = await rasterSource(raster, persist);
@@ -91,11 +90,10 @@ export async function paintImage(
     const shift = -(m.a * m.c + m.b * m.d) / axis * (top - bottom);
     const w = axis * (right - left) + Math.abs(shift), h = Math.abs(det) / axis * (top - bottom);
     if (!w || !h) continue;
+    const box = { x: center.x - w / 2, y: center.y - h / 2, width: w, height: h };
     items.push({
-      x: center.x - w / 2,
-      y: center.y - h / 2,
-      width: w,
-      height: h,
+      ...box,
+      ...(masks.length && { clipMasks: masks.map(mask => ({ ...box, ...clipGeometry(mask) })) }),
       rotation: (Math.atan2(m.b, m.a) * 180) / Math.PI,
       opacity: state.alpha,
       ...(sourceImage.raster && { raster: sourceImage.raster }),

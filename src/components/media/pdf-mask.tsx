@@ -42,7 +42,7 @@ export function PdfMask(props: Props) {
   return <>
     <mask id={id} style={{ maskType: "alpha" }}>
       <g style={{ transform: drag ? "translate(var(--drag-x), var(--drag-y))" : undefined }}>
-        {"path" in mask ? <path transform={transform.toString()} d={mask.path} fill="white" /> :
+        {"path" in mask ? <path transform={transform.toString()} d={mask.path} fillRule={mask.evenOdd ? "evenodd" : "nonzero"} fill="white" /> :
           <image transform={transform.toString()} href={mask.url} x={mask.x} y={mask.y}
             width={mask.width} height={mask.height} preserveAspectRatio="none" />}
       </g>

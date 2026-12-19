@@ -18,7 +18,7 @@ import { patternCell, renderTile, type TilePaint } from "./pdf-tile";
 import { paintImage } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
-export type Artwork = Box & { tileMask?: SoftMask; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+export type Artwork = Box & { clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
 type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;

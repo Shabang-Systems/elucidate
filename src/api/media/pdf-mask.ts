@@ -1,7 +1,7 @@
 import { CanvasGraphics, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import type { Box } from "../scene";
 
-export type SoftMask = Box & ({ url: string } | { path: string });
+export type SoftMask = Box & ({ url: string } | { path: string; evenOdd?: boolean });
 
 // Replay one bounded paint with the page's resources. For a soft mask,
 // a white pass through its transfer function exposes the resulting alpha.

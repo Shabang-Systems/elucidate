@@ -27,6 +27,14 @@ export function imageClip(inverse: DOMMatrix, clips: PdfClip[]) {
   return { left, bottom, right, top, edges, masks };
 }
 
+export function clipGeometry(mask: PdfClip) {
+  const paths = "points" in mask ? [mask.points] : mask.contours;
+  return {
+    path: paths.map(nodes => pathData(nodes, true)).join(""),
+    evenOdd: "evenOdd" in mask && mask.evenOdd,
+  };
+}
+
 // Apply each mask in page coordinates. One compound path per mask preserves
 // holes, while successive clip operations intersect nested graphics states.
 export function clipPixels(ctx: CanvasRenderingContext2D, inverse: DOMMatrix, masks: PdfClip[]) {
@@ -34,9 +42,8 @@ export function clipPixels(ctx: CanvasRenderingContext2D, inverse: DOMMatrix, ma
   ctx.setTransform(width, 0, 0, -height, 0, height);
   ctx.transform(inverse.a, inverse.b, inverse.c, inverse.d, inverse.e, inverse.f);
   for (const mask of masks) {
-    const paths = "points" in mask ? [mask.points] : mask.contours;
-    const data = paths.map(nodes => pathData(nodes, true)).join("");
-    ctx.clip(new Path2D(data), "evenOdd" in mask && mask.evenOdd ? "evenodd" : "nonzero");
+    const { path, evenOdd } = clipGeometry(mask);
+    ctx.clip(new Path2D(path), evenOdd ? "evenodd" : "nonzero");
   }
   ctx.resetTransform();
 }

@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import { convexClip } from "../src/api/media/pdf-clip";
-import { clipPixels, imageClip } from "../src/api/media/pdf-image-clip";
+import { paintComposite } from "../src/api/media/pdf-graphics";
+import type { Artwork, Graphics } from "../src/api/media/pdf";
+import type { MaskLayer } from "../src/api/media/pdf-mask-layout";
+import { clipGeometry, clipPixels, imageClip } from "../src/api/media/pdf-image-clip";
 
 const box = [{ x: 0,y: 0 }, { x: 8,y: 0 }, { x: 8,y: 8 }, { x: 0,y: 8 }];
 const rect = convexClip(box, true)!;
@@ -19,6 +22,25 @@ test("image masks retain top-left rectangular crops and reject disjoint placemen
   expect(clip?.masks).toEqual([diamond, triangle]);
   const outside = convexClip(box.map(p => ({...p, x:p.x+12})), true)!;
   expect(imageClip(inverse, [diamond, rect, outside])).toBeUndefined();
+});
+
+test("repeated pictures keep separate vector clips alongside their transparency mask", () => {
+  const bounds = { x:0, y:0, width:8, height:8 };
+  const content = { kind:"image", src:"assets/shared.png" } as const;
+  const state = { mask:{ ...bounds, url:"alpha" } } as Graphics;
+  const hole = [{ x:2,y:2 }, { x:6,y:2 }, { x:6,y:6 }, { x:2,y:6 }];
+  const clips = [{ contours:[box,hole], evenOdd:true }, convexClip(box.slice(0,3), false)!];
+  const masks = new Map<number, MaskLayer>();
+  const image: Artwork = { ...bounds, content, clipMasks:clips.map(c => ({ ...bounds, ...clipGeometry(c) })) };
+  paintComposite(state, image, masks, 0);
+  paintComposite(state, { ...bounds, content }, masks, 1);
+  expect(image.clipMasks).toBeUndefined();
+  expect(masks.get(0)?.masks).toEqual([
+    state.mask,
+    { ...bounds, path:"M0 0L8 0L8 8L0 8ZM2 2L6 2L6 6L2 6Z", evenOdd:true },
+    { ...bounds, path:"M0 0L8 0L8 8Z", evenOdd:false },
+  ]);
+  expect(masks.get(1)?.masks).toEqual([state.mask]);
 });
 
 test("each compound PDF mask is a single canvas clip with its own fill rule", () => {

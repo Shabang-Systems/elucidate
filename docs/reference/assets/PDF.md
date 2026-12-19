@@ -44,6 +44,8 @@ A uniform solid stroke keeps its centerline anchors, join and miter limit when i
 
 A solid one-pixel image mask imports as a filled rectangle. You can move or recolor each copy independently. A skewed mask becomes an editable path. Small one-bit stencils of up to 65,536 pixels use a vector mask when the PDF requests sharp edges. The mask stays attached to the editable shape when you move, rotate or recolor it. Larger stencils and those that request interpolation use a bitmap mask.
 
-To replace an extracted picture, change its image link in `slides.org` and keep the `:PDF:` link to the source page. The replacement keeps its box and crop. When you reopen the deck, Elucidate checks the picture against the original before reusing the PDF page for display or export. If the page preview cannot render, the editor draws the individual objects.
+A rectangular clip aligned with the picture becomes a crop. Curved or angled edges and cutouts stay sharp when you enlarge the picture. Each copy can have a different outline, even if the copies share an image file. The source PDF supplies these outlines.
+
+To replace an extracted picture, change its image link in `slides.org` and keep the `:PDF:` link to the source page. The replacement keeps its box, crop and clipping outlines. When you reopen the deck, Elucidate checks the picture against the original before reusing the PDF page for display or export. If the page preview cannot render, the editor draws the individual objects.
 
 In a knockout group, a later shape clears earlier paint where they overlap. Setting the later shape to 0% opacity still clears that area. Hide the shape to reveal the earlier paint. A nested group counts as one shape. Elucidate draws pages containing knockout groups from their editable objects even before your first edit.

@@ -192,7 +192,7 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
       items.push({
         ...box, opacity, raster: source.raster,
         content: { kind: "image", src: source.src, tile },
-        ...(rectangle !== "aligned" && { tileMask: { ...box, path: pathData(nodes, true) } }),
+        ...(rectangle !== "aligned" && { clipMasks: [{ ...box, path: pathData(nodes, true) }] }),
       });
       continue;
     }
