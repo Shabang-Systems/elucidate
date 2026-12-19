@@ -1,3 +1,4 @@
+import { applyTextVisibility } from "../src/api/import/text-visibility";
 import { shadowGeometry } from "../src/api/shadow";
 import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
 import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
@@ -1779,6 +1780,50 @@ test("character-targeted builds leave neighboring labels and the shape backgroun
   const changes = ["s", ...data.sequences.s.map(f => f.id)].map(id => data.transitions[id].changes);
   expect(changes.map(c => c["9"].paragraphs)).toEqual([[1,0,1,1],[1,1,1,1],[1,0,0,1],[1,1,0,1]]);
   expect(changes.every(c => !c.box && c["9"].show === undefined)).toBe(true);
+});
+
+test("a partial entrance restores original ink without revealing later words", () => {
+  const root = node("sld"), slide = page("s", ["9"]);
+  const label = slide.sheet.items[0];
+  label.content = {kind:"text",text:"A red fox"};
+  label.style = { ...defaultCircle, fill:"#000000", strokeWidth:0, typography:{...defaultType, runs:[
+    {start:2,end:5,fill:"#FF000080",bold:true,stroke:"#110000",strokeWidth:2},
+  ]}};
+  writeBuilds(root, [true,true,false].map(show => ({
+    delay:0,automatic:false,effects:[{target:"9",period:500,filter:"fade",show}],
+  })), new Map([["9",9]]));
+  const clicks = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(n => n.getAttribute("nodeType") === "clickEffect");
+  for (const [index, st] of [2,6].entries()) {
+    for (const target of clicks[index].getElementsByTagNameNS("*","spTgt")) {
+      target.append(node("txEl",{},node("charRg",{st:String(st),end:String(st+2)})));
+    }
+  }
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const changes = ["s", ...data.sequences.s.map(f => f.id)].map(id => data.transitions[id].changes["9"]);
+  expect(changes.every(c => !c.paragraphs && c.show === undefined)).toBe(true);
+  expect(changes[1].timing?.rgb).toBe(true);
+  const runs = changes.map(c => (c.style as typeof label.style)!.typography!.runs!);
+  expect(runs[0][1]).toMatchObject({bold:true,fill:"#FF000000",stroke:"#11000000"});
+  expect(runs[1][1]).toMatchObject({bold:true,fill:"#FF000080",stroke:"#110000"});
+  expect(runs[1].at(-1)).toMatchObject({start:6,end:9,fill:"#00000000"});
+  expect(runs[2].at(-1)).toMatchObject({end:9,fill:"#000000"});
+  expect(runs[3].every(r => r.fill?.endsWith("00"))).toBe(true);
+});
+
+test("reversed inline exits leave the previous mask intact when the ink changes", () => {
+  const layer = page("s", ["9"]).sheet.items[0];
+  layer.content = {kind:"text",text:"abcd"};
+  const data = structuredClone(emptyAnimation);
+  data.sequences.s = ["hide","paint"].map(id => ({id,name:"",automatic:false,delay:0}));
+  data.transitions.hide = {duration:1,changes:{"9":{timing:{ease:"linear",autoReverse:true}}},connect:[],disconnect:[],morphs:[]};
+  data.transitions.paint = {duration:1,changes:{"9":{style:{fill:"#123456"}}},connect:[],disconnect:[],morphs:[]};
+  applyTextVisibility(data, "s", layer, [
+    {frame:"hide",from:0,to:2,show:false}, {frame:"paint",from:1,to:3,show:true},
+  ]);
+  expect(data.transitions.paint.changes["9"].style).toMatchObject({
+    typography:{runs:[{start:0,end:4,fill:"#123456"}]},
+  });
 });
 
 test("whole text exits allow later paragraph entrances and whole entrances restore hidden rows", () => {

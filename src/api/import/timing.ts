@@ -2,7 +2,8 @@ import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
-import { characterSpan, paragraphSpan } from "./paragraphs";
+import { applyTextVisibility, type TextBuild } from "./text-visibility";
+import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
@@ -78,6 +79,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   let frame: Keyframe | undefined;
   const textRuns = new Map<string, TextRun[]>();
   const paragraphs = new Set<string>();
+  const inline = new Map<Layer, TextBuild[]>();
   const visibleAtStart = new Set<string>();
   const angles = new Map(page.drawing.targetAngles);
   const poses = new Map<string, TransformPose>();
@@ -104,7 +106,16 @@ export function builds(data: Animation, page: Page, root: Element) {
       // A whole-label exit must not mask a later paragraph entrance.
       // Resolve all targets first so both use the same row visibility.
       if (range && (kind === "entr" || kind === "exit")) {
-        for (const layer of targets ?? []) if (layer.content.kind === "text") paragraphs.add(layer.id);
+        for (const layer of targets ?? []) {
+          if (layer.content.kind !== "text") continue;
+          paragraphs.add(layer.id);
+          if (range.localName !== "charRg") continue;
+          const { text } = layer.content;
+          const [from, to] = characterSpan(range, page.drawing.textPositions.get(layer.id), text.length);
+          const startsRow = !from || text[from-1] === "\n" || /^\t+$/.test(text.slice(text.lastIndexOf("\n", from-1)+1, from));
+          const endsRow = to === text.length || text[to] === "\n" || text[to-1] === "\n";
+          if (from < to && !(startsRow && endsRow)) inline.set(layer, []);
+        }
       }
       return {node, clock, type:node.getAttribute("nodeType"), wait, target, shape, targets, range, background, kind};
     });
@@ -197,15 +208,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         if ((channel?.text || format) && content.kind === "text") {
           const runs = textRuns.get(id) ?? base?.typography?.runs ?? [];
           let next: TextRun[] | undefined;
-          let from = 0, to = content.text.length;
-          const positions = page.drawing.textPositions.get(id);
-          if (range?.localName === "charRg") {
-            [from, to] = characterSpan(range, positions, to);
-          } else if (range) {
-            const rows = content.text.split("\n");
-            const [start, end] = paragraphSpan(range, positions, rows);
-            [from, to] = rowRange(rows, start, end);
-          }
+          const [from, to] = textBuildSpan(range, page.drawing.textPositions.get(id), content.text);
           if (range || format || stagger) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
@@ -319,7 +322,8 @@ export function builds(data: Animation, page: Page, root: Element) {
     const flight = preset === 2 && !filter
       ? Object.keys(flightPresets).find(key => flightPresets[key] === num(node, "presetSubtype"))
       : undefined;
-    for (const {id,content} of layers) {
+    for (const layer of layers) {
+      const {id,content} = layer;
       if (blink) {
         step.changes[id] = combineEffect(step.changes[id], {timing:{...travel,ease:"linear",blinks:repeat}});
         continue;
@@ -340,6 +344,15 @@ export function builds(data: Animation, page: Page, root: Element) {
       const effect = transformName ?? zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (paragraphs.has(id) && content.kind === "text") {
         const lines = content.text.split("\n");
+        const builds = inline.get(layer);
+        if (builds) {
+          const [from, to] = textBuildSpan(range, page.drawing.textPositions.get(id), content.text);
+          if (from >= to) continue;
+          builds.push({ frame: frame.id, from, to, show });
+          const timing = textTiming({ ...baseTiming, rgb: true }, content.text, from, to);
+          step.changes[id] = combineEffect(step.changes[id], {timing});
+          continue;
+        }
         const rows = step.changes[id]?.paragraphs ?? lines.map(():number => -1);
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
@@ -362,6 +375,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
     }
   }
+  for (const [layer, builds] of inline) applyTextVisibility(data, owner, layer, builds);
   // A later paragraph entrance must already be hidden on preceding builds.
   for (const id of paragraphs) {
     const initial = data.transitions[owner]?.changes[id]?.paragraphs;

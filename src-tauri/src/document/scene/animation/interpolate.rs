@@ -119,16 +119,38 @@ pub(super) fn mix_rgb_paint(
     }
 }
 
+// CSS color-mix uses premultiplied channels in both sRGB and Oklab.
+// Transparent ink must not tint the visible end of a fade.
+fn paint_weights(a: &str, b: &str, t: f64) -> (f64, Option<u8>) {
+    if a.len() == 7 && b.len() == 7 {
+        return (t, None);
+    }
+    let alpha = |s: &str| {
+        s.get(7..9)
+            .map_or(255., |v| f64::from(u8::from_str_radix(v, 16).unwrap()))
+    };
+    let left = alpha(a) * (1. - t);
+    let right = alpha(b) * t;
+    let opacity = left + right;
+    let weight = if opacity > 0. { right / opacity } else { t };
+    (weight, Some(opacity.round() as u8))
+}
+
 fn mix_rgb(start: &Value, end: &Value, t: f64) -> Option<Value> {
     let (a, b) = (start.as_str()?, end.as_str()?);
-    if !valid_color(a) || !valid_color(b) || a.len() != 7 || b.len() != 7 {
+    if !valid_color(a) || !valid_color(b) {
         return None;
     }
+    let (weight, alpha) = paint_weights(a, b, t);
     let [r, g, b] = [1, 3, 5].map(|i| {
         let channel = |s: &str| f64::from(u8::from_str_radix(&s[i..i + 2], 16).unwrap());
-        (channel(a) * (1. - t) + channel(b) * t).round() as u8
+        (channel(a) * (1. - weight) + channel(b) * weight).round() as u8
     });
-    Some(json!(format!("#{r:02X}{g:02X}{b:02X}")))
+    let mut color = format!("#{r:02X}{g:02X}{b:02X}");
+    if let Some(alpha) = alpha {
+        color.push_str(&format!("{alpha:02X}"));
+    }
+    Some(json!(color))
 }
 
 pub(super) fn default_tracking(typography: &Value) -> Value {
@@ -151,8 +173,9 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
             json!(a.as_f64().unwrap() * (1. - t) + b.as_f64().unwrap() * t)
         }
         (Value::String(a), Value::String(b)) if valid_color(a) && valid_color(b) => {
-            let from = lab(if a.len() == 9 { b } else { a });
-            let to = lab(if b.len() == 9 { a } else { b });
+            let (t, alpha) = paint_weights(a, b, t);
+            let from = lab(a);
+            let to = lab(b);
             let [l, m, s] = [
                 [1., 0.39633778, 0.21580376],
                 [1., -0.10556135, -0.06385417],
@@ -174,9 +197,8 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     .round() as u8
             });
             let mut color = format!("#{r:02X}{g:02X}{b8:02X}");
-            if a.len() == 9 || b.len() == 9 {
-                let alpha = if a.len() == 9 { t } else { 1. - t };
-                color.push_str(&format!("{:02X}", (alpha * 255.).round() as u8));
+            if let Some(alpha) = alpha {
+                color.push_str(&format!("{alpha:02X}"));
             }
             Value::String(color)
         }

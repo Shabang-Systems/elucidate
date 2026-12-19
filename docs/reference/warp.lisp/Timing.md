@@ -58,6 +58,8 @@ A link can switch the formatting of successive characters or words without addin
 
 For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit uses `:show nil` and `:disappear "fade"`. When changing individual paragraphs, supply `:paragraphs` and use offsets relative to the full text, including preceding rows and newlines. Unchanged rows stay in place. A bullet moves with its first unit.
 
+When a color includes an alpha byte, both RGB and Oklab blend the opacity and weight each color by its opacity. Fading from transparent red to solid blue produces translucent blue at the midpoint.
+
 With `:rgb t`, inline fill and stroke colors blend over the time left after the last unit starts. Each unit gets the same duration. For example, with three words, a two-second linear link and `:interval 0.25`, the words start at 0, 0.5 and 1 second. Each takes one second to reach its target color. At maximum spacing the colors switch instantly. The intermediate splits do not change the stored run list.
 
 Use the complete destination run list, including unchanged formatting. The player uses the stored boundaries, so update them when rewriting the text. Omit `:text-steps` for a simultaneous switch.

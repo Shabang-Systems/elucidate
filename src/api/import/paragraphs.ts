@@ -1,3 +1,4 @@
+import { rowRange } from "../cels/text-steps";
 import { pageField } from "../page-number";
 import { child, num } from "./xml";
 
@@ -64,7 +65,7 @@ export function characterSpan(range: Element, positions: TextPositions | undefin
   ];
 }
 
-export function paragraphSpan(range: Element, positions: TextPositions | undefined, rows: string[]) {
+export function paragraphSpan(range: Element, positions: TextPositions | undefined, rows: string[]): [number, number] {
   const count = rows.length;
   if (range.localName === "charRg") {
     // Visibility belongs to rows. Count a paragraph separator with the
@@ -78,4 +79,11 @@ export function paragraphSpan(range: Element, positions: TextPositions | undefin
   const offsets = positions?.rows;
   const from = num(range, "st"), to = num(range, "end") + 1;
   return offsets ? [offsets[from] ?? count, offsets[to] ?? count] : [from, Math.min(count, to)];
+}
+
+export function textBuildSpan(range: Element | undefined, positions: TextPositions | undefined, text: string): [number, number] {
+  if (!range) return [0, text.length];
+  if (range.localName === "charRg") return characterSpan(range, positions, text.length);
+  const rows = text.split("\n");
+  return rowRange(rows, ...paragraphSpan(range, positions, rows));
 }

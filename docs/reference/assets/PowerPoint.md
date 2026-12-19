@@ -156,7 +156,9 @@ When a move and an emphasis effect on one object start or finish at different ti
 
 When a text box has both whole-box and paragraph builds, whole-box entrances reveal every paragraph and exits hide every paragraph. A later build can reveal just one paragraph. For example, hide a list, reveal the second item, then reveal the whole list. The second item stays visible while its neighbors appear. Manual line breaks stay with their paragraph.
 
-When an entrance or exit identifies text by character positions, it affects the rows touched by the range. The shape behind the text stays visible. A range ending at a paragraph break leaves the next row alone. A partial row still animates as a whole row.
+An entrance or exit can identify text by character positions. A range covering complete rows uses paragraph visibility. A range ending at a paragraph break leaves the next row alone.
+
+If a range covers only part of a row, visibility builds for that label use [inline fill and stroke colors](../layout.lisp/Typography.md) with transparency. The letters keep their space and the background stays visible. An entrance restores each character’s color. A later whole-label exit also hides those characters. Motion effects on partial rows use a fade.
 
 ## Animated text formatting
 

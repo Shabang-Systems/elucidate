@@ -935,6 +935,26 @@ fn compound_paths_subdivide_each_loop_without_bridging_the_gap() {
 }
 
 #[test]
+fn rgb_text_fades_interpolate_alpha_without_tinting_visible_ink() {
+    let style = json!({"fill":"#FFFFFF", "typography":{"runs":[
+        {"start":0,"end":2,"fill":"#FF000000"},
+        {"start":2,"end":4,"fill":"#00FF0080"}
+    ]}});
+    let target = json!({"typography":{"runs":[
+        {"start":0,"end":2,"fill":"#0000FF"},
+        {"start":2,"end":4,"fill":"#00000000"}
+    ]}});
+    let mut sample = target.clone();
+    super::interpolate::mix_rgb_paint(&style, &target, &mut sample, 0.5, &serde_json::Value::Null);
+    assert_eq!(sample["typography"]["runs"][0]["fill"], "#0000FF80");
+    assert_eq!(sample["typography"]["runs"][1]["fill"], "#00FF0040");
+    let solid = json!("#00FF0080");
+    let clear = json!("#FF000000");
+    assert_eq!(super::interpolate::mix(&solid, &clear, 0.5), "#00FF0040");
+    assert_eq!(super::interpolate::mix(&clear, &solid, 0.5), "#00FF0040");
+}
+
+#[test]
 fn office_rgb_tracks_hold_color_and_release_transparency() {
     let (mut scene, [one, two, _]) = demo();
     scene
