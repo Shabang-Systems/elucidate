@@ -1,4 +1,5 @@
 import { memo, useCallback, useContext, useId, useLayoutEffect, useRef } from "react";
+import { alignLayers } from "./layers";
 import type { Stage } from "../stage";
 import { Recorded, clipKey, frameIndex, type Film } from "./film";
 
@@ -48,8 +49,10 @@ export function draw(parent: Element, slot: number, film: Film, id: number, prio
     }
     return;
   }
+  const previous = prev && art.tag === "svg"
+    ? alignLayers(node, film, prev.children, art.children) : prev?.children;
   while (node.childNodes.length > art.children.length) node.lastChild!.remove();
-  art.children.forEach((next, i) => draw(node, i, film, next, prev?.children[i], prefix));
+  art.children.forEach((next, i) => draw(node, i, film, next, previous?.[i], prefix));
 }
 
 export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, cue, progress = 1 }) {

@@ -45,6 +45,7 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   const moveArtwork = mode === "move" && leftMath && rightMath
     && leftMath.artwork?.stamp === artworkStamp(leftMath.source, from.style?.fill ?? defaultText.fill)
     && rightMath.artwork?.stamp === artworkStamp(rightMath.source, to.style?.fill ?? defaultText.fill);
+  let transform = `rotate(${angle} ${x} ${y})`;
   let body: ReactNode;
   // Keep both HTML documents mounted across the first and last ticks.
   if (mode !== "crossfade" && from.content?.kind === "html" && to.content?.kind === "html") {
@@ -76,7 +77,9 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
         (to.paragraphs ?? []).every((value,i) => value === (from.paragraphs?.[i] ?? 1)))) {
     const sx = mix(from.width, to.width, t) / from.width;
     const sy = mix(from.height, to.height, t) / from.height;
-    body = <g transform={`translate(${x} ${y}) scale(${sx} ${sy}) translate(${-start.x} ${-start.y})`}>{source}</g>;
+    // Keep the same artwork mounted at both ends of the move.
+    transform += ` translate(${x} ${y}) scale(${sx} ${sy}) translate(${-start.x} ${-start.y})`;
+    body = source;
   } else if (mode === "crossfade" || (mode === "move" && !(a && b))) {
     // Resizing one equation can change its preview margins independently
     // of the editable box. Bring both copies of its ink to the same bounds.
@@ -96,7 +99,7 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
   else body = <OutlineMorph morph={morph} progress={t}
     from={a ? { ...from, content: { kind: "text", text: left } } : from}
     to={b ? { ...to, content: { kind: "text", text: right } } : to} />;
-  return <g pointerEvents="none" opacity={mix(from.opacity ?? 1, to.opacity ?? 1, t)} transform={`rotate(${angle} ${x} ${y})`}>
+  return <g pointerEvents="none" opacity={mix(from.opacity ?? 1, to.opacity ?? 1, t)} transform={transform}>
     {body}
   </g>;
 }

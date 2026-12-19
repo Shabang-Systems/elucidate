@@ -137,7 +137,7 @@ The dot beside the timer is red during a transition, including its delay, and gr
 
 Open the HTML file in a text editor to see the Elucidate wordmark and a short description at the top. The source comments explain what each bundled component does and include its license. The player controls use system fonts.
 
-The HTML file includes pre-rendered vector frames for every slide, build and connection. The player embeds the document fonts used by those frames, including PDF fonts used in edited text. System fonts still depend on the playback device.
+The HTML file includes pre-rendered vector frames for every slide, build and connection. When a picture moves past another layer, the player can keep the same picture on screen as their stacking order changes. The player embeds the document fonts used by those frames, including PDF fonts used in edited text. System fonts still depend on the playback device.
 
 Motion is sampled at 60 frames per second. During live playback the player rounds the final pose to the nearest sample, just as it does for the preceding poses. Delayed cuts and recordings keep their exact deadlines.
 
