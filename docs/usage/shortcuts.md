@@ -73,6 +73,7 @@
 | I | [Visibility](tools/visibility.md) |
 | A · M · C | Handle · Measure · Connect |
 | E · U | Emphasis · Bend |
+| Option/Alt-drag a motion waypoint | Split the path into departure and landing points for a [jump](tools/bend.md#make-an-object-jump) |
 | Left · Right | With nothing selected, previous · next keyframe. Right at the end adds a keyframe |
 | Shift+Right | With nothing selected, insert a keyframe after the current keyframe |
 | Enter | Toggle the current transition’s trigger |

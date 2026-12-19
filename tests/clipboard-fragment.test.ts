@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { captureFragment, preparePaste, applyPaste } from "../src/api/clipboard/fragment";
 import { emptyAnimation, entrance } from "../src/api/animation";
+import { moveWaypoint, saveMotion } from "../src/api/cels/motion";
 import { defaultLayout } from "../src/api/frame";
 import type { Scene } from "../src/api/scene";
 
@@ -135,4 +136,19 @@ test("the clipboard carries slide-local placement across decks of different size
   const { fragment, ids } = preparePaste(target, await decodeSelection(json), { x: 0, y: 0 }, "two");
   expect(fragment.objects[ids[0]]).toMatchObject({ parent: "two", x: 210, y: 20 });
   expect(fragment).not.toHaveProperty("sourceSlide");
+});
+
+test("copying a slide across decks preserves the jump and its timing in slide coordinates", () => {
+  const source = deck();
+  const jump = moveWaypoint([{ x:10, y:20 }, { x:90, y:20 }, { x:150, y:20 }], [0,.4,1], 1,
+    { x:90, y:70 }, { separate:true, drop:true, radius:6 });
+  const motion = saveMotion(jump.nodes, jump.times);
+  entrance(source.animation!, "later").changes.b = { x:150, motion };
+  const target: Scene = { order:[], slides:{}, objectOrder:[], objects:{} };
+  const { fragment } = preparePaste(target, captureFragment(source, ["one"]), {x:2000,y:300}, null);
+  applyPaste(target,fragment);
+  const slide = target.order[0];
+  const frame = target.animation!.sequences[slide][0].id;
+  const id = target.objectOrder.find(key => target.objects[key].content.kind === "rectangle")!;
+  expect(target.animation!.transitions[frame].changes[id].motion).toEqual(motion);
 });

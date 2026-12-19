@@ -207,6 +207,7 @@ export const STRINGS = {
     lock: "Lock", unlock: "Unlock",
     measurePreview: "{distance} · {angle}°",
     lockMeasure: "Lock distance or angle to constrain the endpoints", motion: "Motion path",
+    splitWaypoint: "Option/Alt-drag to create a jump", joinWaypoint: "Drag onto the other end to reconnect",
     next: "Add keyframe", remove: "Remove keyframe", click: "On click", automatic: "Automatic",
     play: "Play", pause: "Pause", ghosts: "Show shadows",
     group: "Group", frame: "Keyframe", transition: "Transition", textTransition: "Text transition",

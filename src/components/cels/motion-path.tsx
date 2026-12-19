@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BendStroke } from "../bend-stroke";
 import { pathData, type Knot } from "../../api/path";
-import { motionDestination, motionPath, saveMotion } from "../../api/cels/motion";
+import { motionDestination, motionPath, moveWaypoint, saveMotion } from "../../api/cels/motion";
 import { motionTravel } from "../../api/cels/motion-travel";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
@@ -22,16 +22,20 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
   const end = motionDestination(previous, item, slide, patch);
   const { nodes, times } = motionPath(start, end, patch?.motion);
   const path = pathData(draft ?? nodes, false);
-  const update = (next: Knot[], drop: boolean) => {
+  const update = (next: Knot[], drop: boolean, clock = times) => {
     if (drop) {
       const paced = patch?.motion && "nodes" in patch.motion && patch.motion.nodes.some(n => n.pace);
       const travel = paced && slide ? motionTravel(next, slide, start) : undefined;
-      change(item.id, { motion: travel ?? saveMotion(next, times, start), unlinked: false });
+      change(item.id, { motion: travel ?? saveMotion(next, clock, start), unlinked: false });
     }
     setDraft(drop ? undefined : next);
   };
   const controls = <g data-cel-control="" onClick={e => e.stopPropagation()}>
     <PathAnchors motion id={item.id} zoom={zoom} nodes={nodes} visible={draft ?? nodes}
+      onWaypoint={(index, point, drop, separate) => {
+        const edited = moveWaypoint(nodes, times, index, point, { separate, radius: 6 / zoom, drop });
+        update(edited.nodes, drop, edited.times);
+      }}
       cancel={() => setDraft(undefined)} change={(i, node, drop) => {
         const next: Knot[] = nodes.slice();
         next[i] = node;

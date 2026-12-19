@@ -83,3 +83,31 @@ export function motionOffset(motion: Motion, p: number, axis: keyof Point) {
   return a[axis] * u*u*(1+2*t) + b[axis] * t*t*(1+2*u)
     + 3*u*t*(u*a.handle[axis] + t*b.incoming[axis]);
 }
+
+// A jump has two positions at one time. Keep the incoming tangent on
+// departure and the outgoing tangent on landing, including when rejoined.
+export function moveWaypoint(nodes: MotionKnot[], times: number[], index: number,
+  point: Point, { separate, radius, drop }: { separate: boolean; radius: number; drop: boolean }) {
+  const next = nodes.slice(), clock = times.slice();
+  const saved = nodes[index];
+  const partner = saved.move ? index - 1 : nodes[index + 1]?.move ? index + 1 : index;
+  const other = nodes[partner];
+  const distance = Math.hypot(point.x - other.x, point.y - other.y);
+  if (partner !== index && distance <= radius) {
+    const first = Math.min(index, partner);
+    const last = first + 1;
+    // Keep the captured dot mounted until release, even at the final waypoint.
+    if (!drop) {
+      next[index] = { ...saved, x: other.x, y: other.y };
+      return { nodes: next, times: clock };
+    }
+    next.splice(first, 2, { x: other.x, y: other.y, incoming: incoming(nodes[first]),
+      handle: nodes[last].handle, independent: true });
+    clock.splice(last, 1);
+  } else if (partner === index && separate && distance > radius) {
+    next[index] = { ...saved, incoming: incoming(saved), handle: undefined };
+    next.splice(index + 1, 0, { ...point, handle: saved.handle, incoming: { x: 0, y: 0 }, move: true });
+    clock.splice(index + 1, 0, times[index]);
+  } else next[index] = { ...saved, x: point.x, y: point.y };
+  return { nodes: next, times: clock };
+}

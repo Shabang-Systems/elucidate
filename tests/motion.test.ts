@@ -2,7 +2,7 @@ import { mergeFields } from "../src/api/cels/values";
 import { expect, test } from "bun:test";
 import { beginBend, pullAnchor, splitSegment } from "../src/api/bend";
 import { motionTravel } from "../src/api/cels/motion-travel";
-import { motionDestination, motionOffset, motionPath, motionProgress, saveMotion } from "../src/api/cels/motion";
+import { motionDestination, motionOffset, motionPath, motionProgress, moveWaypoint, saveMotion } from "../src/api/cels/motion";
 import { incoming } from "../src/api/path";
 
 test("subdividing a curved movement keeps every sampled position and time", () => {
@@ -98,5 +98,30 @@ test("a changed anchor count keeps the old contour and reaches the new contour c
     expect(nodes[6].x).toBeCloseTo(0.04375, 8);
     expect(mergeFields(start, end, 0)).toEqual(start);
     expect(mergeFields(start, end, 1)).toEqual(end);
+  }
+});
+
+test("splitting a waypoint keeps both tangents and rejoins from either side without retiming", () => {
+  const start = { x: 0, y: 0 }, end = { x: 400, y: 0 };
+  const knot = { x: 120, y: 0, handle: { x: 60, y: 10 }, incoming: { x: -40, y: 10 } };
+  const landing = { x: 240, y: 90 };
+  const options = { separate: true, radius: 6, drop: true };
+  const split = moveWaypoint([start, knot, end], [0, .3, 1], 1, landing, options);
+  const motion = saveMotion(split.nodes, split.times);
+  const { nodes, times } = motionPath(start, end, motion);
+  expect(times).toEqual([0, .3, .3, 1]);
+  expect(nodes[1].incoming).toEqual(knot.incoming);
+  expect(nodes[2]).toMatchObject({ ...landing, move: true, handle: knot.handle });
+  expect(motionOffset(motion, .29999, "y")).toBeCloseTo(0);
+  expect(motionOffset(motion, .30001, "y")).toBeCloseTo(90);
+  for (const index of [1, 2]) {
+    const target = nodes[3-index];
+    const near = { x: target.x + 4, y: target.y };
+    const preview = moveWaypoint(nodes, times, index, near, { ...options, drop: false });
+    expect(preview.nodes).toHaveLength(4);
+    expect(preview.nodes[index].x).toBe(target.x);
+    const joined = moveWaypoint(nodes, times, index, near, { ...options, separate: false });
+    expect(joined.times).toEqual([0, .3, 1]);
+    expect(joined.nodes[1]).toEqual({ ...knot, x: target.x, y: target.y, independent: true });
   }
 });

@@ -6,18 +6,22 @@ import { DragDot } from "./ui/drag-dot";
 
 type Props = {
   id: string; zoom: number; nodes: Knot[]; visible: Knot[]; motion?: boolean; line?: boolean;
+  onWaypoint?: (index: number, point: Point, drop: boolean, separate: boolean) => void;
   change: (index: number, node: Knot, drop: boolean) => void; cancel: () => void;
 };
 
-export function PathAnchors({ id, zoom, nodes, visible, motion, line, change, cancel }: Props) {
+export function PathAnchors({ id, zoom, nodes, visible, motion, line, onWaypoint, change, cancel }: Props) {
+  const original = nodes;
   if (visible.length !== nodes.length) nodes = visible;
   return <>
     {visible.map(({ x, y, handle }, index) => {
       const saved = nodes[index];
       const fixed = motion && (index === 0 || index === nodes.length - 1);
-      const move = (delta: Point, drop: boolean, constrain: boolean) => {
-        const end = { x: saved.x + delta.x / zoom, y: saved.y + delta.y / zoom };
-        change(index, { ...saved, ...lineTip(saved, end, constrain) }, drop);
+      const move = (delta: Point, drop: boolean, constrain: boolean, separate: boolean) => {
+        const base = onWaypoint ? original[index] : saved;
+        const end = lineTip(base, { x: base.x + delta.x / zoom, y: base.y + delta.y / zoom }, constrain);
+        if (onWaypoint) onWaypoint(index, end, drop, separate);
+        else change(index, { ...saved, ...end }, drop);
       };
       return <g key={index} transform={`translate(${x} ${y}) scale(${1 / zoom})`}>
         {[-1, 1].map(sign => {
@@ -56,7 +60,9 @@ export function PathAnchors({ id, zoom, nodes, visible, motion, line, change, ca
             handle: smooth ? undefined : { x: length * Math.cos(angle), y: length * Math.sin(angle) },
           }, true);
         }}>
-          <DragDot id={id} label={STRINGS.editor.anchor} x={0} y={0} marked onDrag={move} onCancel={() => cancel()} />
+          <DragDot id={id} waypoint={!!onWaypoint} label={onWaypoint
+            ? saved.move || nodes[index+1]?.move ? STRINGS.animation.joinWaypoint : STRINGS.animation.splitWaypoint
+            : STRINGS.editor.anchor} x={0} y={0} marked onDrag={move} onCancel={() => cancel()} />
         </g>}
       </g>;
     })}

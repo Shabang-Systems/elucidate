@@ -7,22 +7,24 @@ type Props = Point & {
   id: string;
   marked?: boolean;
   tangent?: boolean;
+  waypoint?: boolean;
   onDrag: (delta: Point, drop: boolean, constrain: boolean, separate: boolean) => void;
   onCancel: () => void;
 };
 
-export function DragDot({ id, x, y, label, marked, tangent, onDrag, onCancel }: Props) {
+export function DragDot({ id, x, y, label, marked, tangent, waypoint, onDrag, onCancel }: Props) {
   const start = useRef<(Point & { separate: boolean }) | null>(null);
   return <g transform={`translate(${x} ${y})`}>
     <circle r={4} className="stroke-object-focus fill-handle" />
     {marked && <circle r={1.7} className="fill-object-focus" />}
     <circle data-object={id} aria-label={label} r={6} fill="transparent" pointerEvents="all" className="cursor-crosshair"
       onPointerDownCapture={event => {
-        if (event.button !== 0 || (!tangent && event[SHORTCUTS.components.canvas.duplicate])) return;
+        if (event.button !== 0 || (!tangent && !waypoint && event[SHORTCUTS.components.canvas.duplicate])) return;
         event.stopPropagation();
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        start.current = { x: event.clientX, y: event.clientY, separate: event[SHORTCUTS.components.canvas.separateTangent] };
+        const keys = SHORTCUTS.components.canvas;
+        start.current = { x: event.clientX, y: event.clientY, separate: event[waypoint ? keys.splitWaypoint : keys.separateTangent] };
       }}
       onPointerMove={event => {
         if (start.current) onDrag({ x: event.clientX - start.current.x, y: event.clientY - start.current.y }, false, event[SHORTCUTS.components.canvas.constrainLine], start.current.separate);

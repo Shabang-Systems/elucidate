@@ -59,7 +59,7 @@ export const SHORTCUTS = /** @type {const} */ ({
       toggleSelection: "shiftKey",
       resizeFromCenter: "altKey",
       duplicate: "altKey",
-      pullAnchor: "altKey", separateTangent: "altKey",
+      pullAnchor: "altKey", separateTangent: "altKey", splitWaypoint: "altKey",
       bypassDragSnap: "shiftKey",
       bypassSnap: "altKey",
     },
