@@ -181,3 +181,13 @@ test("substitute tracking fits the Office advance grid and scales with the slide
   const runs = [{ start:0, end:1, letterSpacing:1 }];
   expect(officeTrackingDelta({...type,runs}, "n n", scale, widths)).toBe(0);
 });
+
+test("tracking measures displayed case without shifting source run boundaries", () => {
+  const widths = new Map([["regular", new Map([["S", 941], ["n", 1076]])]] as const);
+  const type = { ...defaultType, font: "Carlito", size: 36, casing: "uppercase" } as const;
+  const mixed = { ...type, runs: [{ start: 1, end: 2, casing: "lowercase" as const }] };
+  const scale = 2 / 12700;
+  const delta = officeTrackingDelta(mixed, "ßN", scale, widths);
+  expect(3 * delta + (941 * 2 + 1076) * 36 / 2048).toBeCloseTo(16.5 * 2 + 19);
+  expect(delta).toBeCloseTo(officeTrackingDelta({ ...type, casing: "normal" }, "SSn", scale, widths));
+});

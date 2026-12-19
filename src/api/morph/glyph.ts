@@ -1,3 +1,4 @@
+import { displayCase } from "../text-format";
 import { markerType } from "../list";
 import { fontStack } from "../media/document-fonts";
 import { textTracking, type Typography } from "../style";
@@ -57,7 +58,7 @@ export function glyphContours(run: Run, body: Typography, resolution = 128) {
   ctx.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${type.size}px ${fontStack(type.font)}`;
   ctx.fontKerning = type.kerning === false ? "none" : "normal";
   ctx.letterSpacing = textTracking(body) + "px";
-  const text = type.casing === "uppercase" ? run.text.toUpperCase() : type.casing === "lowercase" ? run.text.toLowerCase() : run.text;
+  const text = displayCase(run.text, type.casing);
   const metrics = ctx.measureText(text);
   const ascent = metrics.fontBoundingBoxAscent ?? type.size * 0.9;
   const descent = metrics.fontBoundingBoxDescent ?? type.size * 0.2;

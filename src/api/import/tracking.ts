@@ -1,3 +1,4 @@
+import { displayCase } from "../text-format";
 import { runType, textParts } from "../text-runs";
 import { renderedFont } from "../media/font-family";
 import type { Typography } from "../style";
@@ -13,10 +14,10 @@ export function officeTrackingDelta(type: Typography, text: string, scale: numbe
   const grid = 12700 * scale / 8;
   let total = 0, count = 0;
   for (const part of textParts(type.runs, 0, text.length)) {
-    const { face, size } = runType(type, part);
+    const { face, size, casing } = runType(type, part);
     let widths = cache.get(face);
     let context: CanvasRenderingContext2D | null = null;
-    for (const char of text.slice(part.start, part.end)) {
+    for (const char of displayCase(text.slice(part.start, part.end), casing)) {
       // Skip control characters, combining marks and scripts that may need a
       // different fallback or contextual shaping.
       if (!/[\x20-\x7e\u00a0-\u00ff\u2010-\u2027]/u.test(char)) continue;

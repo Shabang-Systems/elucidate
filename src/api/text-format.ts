@@ -2,6 +2,11 @@ import type { Typography } from "./style";
 
 export type TextFormat = "bold" | "italic" | "underline" | "strikethrough" | "kerning";
 
+// Resolve case after slicing each run. One source character can display as several letters.
+export function displayCase(text: string, casing: Typography["casing"]) {
+  return casing === "uppercase" ? text.toUpperCase() : casing === "lowercase" ? text.toLowerCase() : text;
+}
+
 export function hasFormat(type: Typography, format: TextFormat) {
   if (format === "bold" || format === "italic") return type.face === format || type.face === "boldItalic";
   return format === "kerning" ? type.kerning !== false : !!type[format];

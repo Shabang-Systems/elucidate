@@ -140,7 +140,7 @@ A relative scale multiplies the current size. A target scale uses the original s
 
 ## Letter spacing
 
-When a requested font is unavailable, the editor can use Carlito to display the label. PowerPoint rounds individual character widths. When a label uses Carlito throughout and shares one tracking value, Elucidate measures each run at its own size, weight and slant. It distributes the difference across the label as editable letter spacing. A long title can therefore have a small nonzero spacing value even when the original tracking was zero.
+When a requested font is unavailable, the editor can use Carlito to display the label. PowerPoint rounds individual character widths. When a label uses Carlito throughout and shares one tracking value, Elucidate measures each run at its own size, weight and slant. For all-caps text, it measures the displayed capitals and keeps the original spelling for editing. It distributes the difference across the label as editable letter spacing. A long title can therefore have a small nonzero spacing value even when the original tracking was zero.
 
 This adjustment covers Latin text and common punctuation. Labels with separate font, size or spacing overrides keep their original tracking. When writing PowerPoint paragraphs, Elucidate subtracts the adjustment so it does not accumulate on reimport.
 
