@@ -1,4 +1,5 @@
-import { textOffsets } from "../../api/cels/text-steps";
+import type { Item } from "../scene";
+import { rowRange, textOffsets } from "../../api/cels/text-steps";
 import { selectGroups } from "../../api/groups";
 import { useAppSelector } from "../../api/store";
 import { useState } from "react";
@@ -31,21 +32,26 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
   </svg>;
 }
 
-export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: string; emphasis?: boolean }) {
+export function LinkTiming({ id, routeId, emphasis, before, after }: { id: string; before?: Item; after?: Item; routeId?: string; emphasis?: boolean }) {
   const { transition, modify } = useCel(undefined, routeId);
   const groups = useAppSelector(selectGroups);
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const patch = transition?.changes[id];
   const paint = patch?.style as {fill?: string; stroke?: string; background?: string; typography?: { runs?: {fill?: string; stroke?: string}[] }} | undefined;
-  const content = useAppSelector(state => state.slides.objects[id]?.content);
+  const saved = useAppSelector(state => state.slides.objects[id]?.content);
+  const content = (patch?.show === false ? before : after)?.content ?? saved;
   const text = content?.kind === "text" ? content.text : "";
   const [spin, setSpin] = useState(false);
   const rotation = spin && patch?.rotationTiming;
   const marker = emphasis && patch?.emphasisTiming;
   const timing = marker || rotation || linkTiming(transition, id);
   const steps = timing.textSteps;
-  const range = text.slice(steps?.offsets[0], steps?.offsets[steps.offsets.length - 1]);
+  const changed = patch?.paragraphs?.flatMap((value, row) => value === (before?.paragraphs?.[row] ?? 1) ? [] : [row]);
+  const [from, to] = steps ? [steps.offsets[0], steps.offsets[steps.offsets.length - 1]] : changed?.length
+    ? rowRange(text.split("\n"), changed[0], changed[changed.length - 1] + 1) : [0, text.length];
+  const range = text.slice(from, to);
+  const canStep = paint?.typography?.runs || (patch?.show !== undefined && !timing.flash) || !!changed?.length;
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
@@ -101,7 +107,7 @@ export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: st
           {Object.entries(s.flashes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>}
-    {!emphasis && !rotation && paint?.typography?.runs && text && <>
+    {!emphasis && !rotation && canStep && text && <>
       <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.format}</span>
         <select className="control" value={steps?.unit ?? ""} onChange={event => {
@@ -111,7 +117,7 @@ export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: st
             update(next);
             return;
           }
-          const offsets = textOffsets(text, unit, steps?.offsets[0], steps?.offsets[steps.offsets.length - 1]);
+          const offsets = textOffsets(text, unit, from, to);
           if (offsets.length < 3) return;
           update({ ...timing, ease: timing.ease === "cut" ? "linear" : timing.ease,
             textSteps: { unit, offsets, interval: 1 / (offsets.length - 1), backwards: steps?.backwards } });

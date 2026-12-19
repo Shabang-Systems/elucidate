@@ -8,7 +8,7 @@ import type { Item } from "../scene";
 
 // A native layout probe resolves soft wrapping and alignment once at each end.
 // Group visual runs separately from logical units, since a paragraph can wrap.
-export function textRuns(item: Item, text: string, unit: Morph["unit"], positioned = false) {
+export function textRuns(item: Item, text: string, unit: Morph["unit"] | number[], positioned = false) {
   const type = paint(item).typography ?? defaultType;
   const height = measureTextHeight(text, item.width, type);
   const gap = Math.max(0, item.height - height);
@@ -47,7 +47,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
   };
   const markerBox = markerProbe ? markerProbe() : normal;
   const metrics = new Map(Array.from(probes, ([key, measure]) => [key, measure()]));
-  const fragments = new Map<number, Fragment>();
+  const fragments = new Map<number, Fragment & { paragraph: number }>();
   const words = unit === "word" || unit === "custom";
   const tokens = words ? segments(text, "word") : [];
   const widths = new Map<string, number>();
@@ -68,8 +68,15 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
       const metric = metrics.get(nodes[piece].key) ?? normal;
       const y = top + rect.y - metric.inset;
       const baseline = y + metric.baseline;
-      const key = unit === "textbox" ? 0 : unit === "line" ? Math.round(baseline * 8) : unit === "paragraph" ? paragraph : words ? word : index;
-      const part: Fragment = fragments.get(key) ?? { text: "", runs: [], markers: [] };
+      // Stored text steps use UTF-16 starts, including punctuation and
+      // whitespace. Keep unchanging rows outside the active range separate.
+      if (Array.isArray(unit)) {
+        if (index < unit[0] || index >= unit[unit.length - 1]) continue;
+        while (unit[word + 1] <= index) word++;
+      }
+      const key = Array.isArray(unit) || words ? word : unit === "textbox" ? 0 :
+        unit === "line" ? Math.round(baseline * 8) : unit === "paragraph" ? paragraph : index;
+      const part = fragments.get(key) ?? { paragraph, text: "", runs: [], markers: [] };
       const last = part.runs[part.runs.length - 1];
       const x = item.x + rect.x;
       // Keep the marker with its first visible word without changing text matching or manual indices.

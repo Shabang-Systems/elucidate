@@ -2,7 +2,7 @@ import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
 import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
 import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
 import { svgText, readSvgRuns } from "../src/api/import/svg-text";
-import { stepProgress, steppedRuns, textOffsets } from "../src/api/cels/text-steps";
+import { revealRuns, stepProgress, steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
 import type { Artwork } from "../src/api/media/pdf";
@@ -3955,4 +3955,57 @@ test("color builds overlap each word or grapheme on a single editable link", () 
     expect(runs[1]).toMatchObject({...mark,fill:"color-mix(in srgb, #0000FF 50%, #FF0000)"});
     expect(runs[backwards ? 0 : 2].fill).toBe("#000000");
   }
+});
+
+test("word fades keep preceding rows fixed, overlap in place and reverse the exit", () => {
+  const slide = page("s", ["9"]);
+  const label = slide.sheet.items[0];
+  const text = "Stay\nGo by train";
+  label.content = { kind:"text", text };
+  const style = { ...defaultCircle, fill:"#112233", typography:{...defaultType,
+    runs:[{ start:8, end:10, fill:"#336699", bold:true }] } };
+  const data = structuredClone(emptyAnimation);
+  const root = node("sld");
+  writeBuilds(root, [true,false].map(show => ({
+    automatic:false, delay:0, effects:[{target:"9", paragraph:1, show, period:1000, filter:"fade"}],
+  })), new Map([["9",9]]));
+  for (const clock of Array.from(root.getElementsByTagNameNS("*","cTn"))) {
+    const kind = clock.getAttribute("presetClass");
+    if (kind === "entr" || kind === "exit") clock.append(node("iterate",
+      {type:"wd", backwards:kind === "exit" ? "1" : "0"},node("tmAbs",{val:"500"})));
+  }
+  builds(data,slide,root);
+  expect(data.sequences.s).toHaveLength(2);
+  expect(data.transitions.s.changes["9"].paragraphs).toEqual([1,0]);
+  for (const [i, key] of data.sequences.s.entries()) {
+    const change = data.transitions[key.id].changes["9"];
+    expect(change.timing).toMatchObject({duration:2,textSteps:{unit:"word",offsets:[5,8,11,16],interval:.25,backwards:!!i}});
+    const runs = revealRuns(text, style, [1,i], change, change.timing!.textSteps!, .5);
+    expect(runs[0]).toEqual({start:0,end:5});
+    expect(runs[1]).toEqual({start:5,end:8});
+    const wipe = { ...change, appear:"wipeRight", disappear:"wipeRight" };
+    const settled = revealRuns(text, style, [1,i], wipe, change.timing!.textSteps!, .5);
+    const moving = revealRuns(text, style, [1,i], wipe, change.timing!.textSteps!, .5, 1);
+    expect(settled[1].fill).toBeUndefined();
+    expect(settled[2].fill).toBe("transparent");
+    expect(moving[1].fill).toBe("transparent");
+    expect(moving[2].fill).toEqual(style.typography?.runs?.[0]?.fill);
+    expect(runs[2]).toMatchObject({start:8,end:10,bold:true,fill:"color-mix(in srgb, #336699 50%, transparent)"});
+    expect(runs[runs.length-1]).toEqual({start:11,end:16,fill:"transparent"});
+  }
+});
+
+test("one-character clicks stagger on grapheme boundaries without changing the text box", () => {
+  const slide = page("s", ["9"]);
+  const text = "á🌳B";
+  slide.sheet.items[0].content = {kind:"text", text};
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, node("timing",{},node("cTn",{nodeType:"clickEffect",presetClass:"entr",presetID:"1"},
+    node("iterate",{type:"lt"},node("tmAbs",{val:"100"})),
+    node("set",{},node("cBhvr",{},node("cTn",{dur:"1"}),node("spTgt",{spid:"9"}))))));
+  const change = data.transitions[data.sequences.s[0].id].changes["9"];
+  expect(change).toMatchObject({show:true, appear:"instant", timing:{ease:"linear",textSteps:{offsets:[0,2,4,5]}}});
+  expect(change.timing!.duration).toBeCloseTo(.201);
+  expect(revealRuns(text,defaultCircle,undefined,change,change.timing!.textSteps!,.25).map(run=>run.fill))
+    .toEqual([undefined,"transparent","transparent"]);
 });

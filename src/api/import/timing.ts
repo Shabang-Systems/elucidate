@@ -1,4 +1,4 @@
-import { textOffsets } from "../cels/text-steps";
+import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
@@ -169,15 +169,25 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
+    const iterate = child(node, "iterate") ?? child(clock, "iterate");
+    const unit = iterate?.getAttribute("type");
+    const gap = child(iterate, "tmAbs")
+      ? num(child(iterate, "tmAbs"), "val") / 1000 / clockSpeed(node)
+      : duration * percentage(child(iterate, "tmPct"), "val");
+    const stagger = gap > 0 && (unit === "lt" || unit === "wd");
+    const textTiming = (base: Timing, text: string, from = 0, to = text.length): Timing => {
+      if (!stagger) return base;
+      const kind = unit === "lt" ? "character" : "word";
+      const offsets = textOffsets(text, kind, from, to);
+      if (offsets.length < 3) return base;
+      const backwards = ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "");
+      const span = duration + (offsets.length - 2) * gap;
+      return { ...base, ease: base.ease === "cut" ? "linear" : base.ease, duration: span,
+        textSteps: { unit: kind, offsets, interval: gap / span, backwards } };
+    };
     if (channel || format) {
       const paint = channel ? page.drawing.palette.paint(child(color, "to"), "") : undefined;
       if (channel && !paint) throw new Error("invalid_animation_color");
-      const iterate = child(node, "iterate") ?? child(clock, "iterate");
-      const unit = iterate?.getAttribute("type");
-      const gap = child(iterate, "tmAbs")
-        ? num(child(iterate, "tmAbs"), "val") / 1000 / clockSpeed(node)
-        : duration * percentage(child(iterate, "tmPct"), "val");
-      const stagger = gap > 0 && (unit === "lt" || unit === "wd");
       const marks = format ?? { fill: paint };
       const chars = first(target, "charRg");
       for (const {id, content, style: base} of layers) {
@@ -192,8 +202,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (range) {
             const rows = content.text.split("\n");
             const [start, end] = paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length);
-            from = rows.slice(0, start).join("\n").length + Number(start > 0);
-            to = rows.slice(0, end).join("\n").length;
+            [from, to] = rowRange(rows, start, end);
           } else if (chars) {
             from = Math.max(0, num(chars, "st"));
             to = Math.min(to, num(chars, "end") + 1);
@@ -201,16 +210,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (range || chars || format || stagger) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
-            if (stagger) {
-              const kind = unit === "lt" ? "character" : "word";
-              const offsets = textOffsets(content.text, kind, from, to);
-              if (offsets.length > 2) {
-                const span = duration + (offsets.length - 2) * gap;
-                const backwards = ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "");
-                timing = { ...travel, ...(format ? { ease: "linear" as const } : { rgb: true }), duration: span,
-                  textSteps: { unit: kind, offsets, interval: gap / span, backwards } };
-              }
-            }
+            if (stagger) timing = textTiming(format ? { ...travel, ease: "linear" } : timing, content.text, from, to);
           } else if (runs.some(run => run.fill)) {
             next = runs.map(run => run.fill ? { ...run, fill: paint } : run);
           }
@@ -336,11 +336,12 @@ export function builds(data: Animation, page: Page, root: Element) {
         });
         continue;
       }
-      const timing = duration <= .001 || instant ? { ...travel, ease: "cut" } : travel;
+      const baseTiming = duration <= .001 || instant ? { ...travel, ease: "cut" } : travel;
       const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
       const effect = transformName ?? zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (paragraphs.has(id) && content.kind === "text") {
-        const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
+        const lines = content.text.split("\n");
+        const rows = step.changes[id]?.paragraphs ?? lines.map(():number => -1);
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
         const [firstRow, limit] = range
@@ -351,11 +352,13 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (!show) visibleAtStart.add(row);
           rows[i]=Number(show);
         }
+        const timing = stagger ? textTiming(baseTiming, content.text, ...rowRange(lines, firstRow, limit)) : baseTiming;
         step.changes[id] = combineEffect(step.changes[id], { paragraphs:[...rows], timing,
           ...(timing.ease !== "cut" ? { [show ? "appear" : "disappear"]: effect } : {})});
       } else {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
+        const timing = content.kind === "text" ? textTiming(baseTiming, content.text) : baseTiming;
         step.changes[id] = combineEffect(step.changes[id], {show,timing,[show?"appear":"disappear"]:effect});
       }
     }

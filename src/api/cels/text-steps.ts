@@ -1,6 +1,12 @@
-import type { TextSteps } from "../animation";
+import { textParts } from "../text-runs";
+import type { Change, TextSteps } from "../animation";
 import { segments } from "../morph/fragments";
-import type { TextRun } from "../style";
+import type { ObjectStyle, TextRun } from "../style";
+
+// The newline before the first affected row belongs to the preceding row.
+export function rowRange(rows: string[], first: number, limit: number): [number, number] {
+  return [rows.slice(0, first).join("\n").length + Number(first > 0), rows.slice(0, limit).join("\n").length];
+}
 
 // Store UTF-16 boundaries with the clock so every player uses the same breaks.
 export function textOffsets(text: string, unit: TextSteps["unit"], from = 0, to = text.length) {
@@ -30,4 +36,48 @@ export function steppedRuns(before: TextRun[], after: TextRun[], steps: TextStep
     ...left.filter(r => r.start < boundary).map(r => ({ ...r, end: Math.min(r.end, boundary) })),
     ...right.filter(r => r.end > boundary).map(r => ({ ...r, start: Math.max(r.start, boundary) })),
   ];
+}
+
+export function inlineReveal(effect?: string) {
+  return !effect || effect === "fade" || effect === "instant" || effect === "typewriter";
+}
+
+// Keep the native line boxes, kerning and marker gutter throughout a reveal.
+// The sampled color spans are transient and never enter the saved typography.
+export function revealRuns(text: string, style: ObjectStyle, before: number[] | undefined,
+  change: Change, steps: TextSteps, progress: number, movingUnit?: number) {
+  const runs: TextRun[] = [];
+  const offsets = steps.offsets;
+  let unit = -1, row = 0, newline = text.indexOf("\n");
+  for (const part of textParts(style.typography?.runs, 0, text.length)) {
+    for (let start = part.start; start < part.end;) {
+      while (offsets[unit + 1] <= start) unit++;
+      if (newline >= 0 && start > newline) {
+        row++;
+        newline = text.indexOf("\n", start);
+      }
+      const end = Math.min(part.end, offsets[unit + 1] ?? Infinity, newline < 0 ? Infinity : newline + 1);
+      const from = change.paragraphs ? before?.[row] ?? 1 : Number(change.show === false);
+      const to = change.paragraphs ? change.paragraphs[row] ?? 1 : Number(change.show !== false);
+      const effect = to < from ? change.disappear : change.appear;
+      const timed = unit >= 0 && unit < offsets.length - 1;
+      const local = timed ? stepProgress(steps, unit, progress) : progress;
+      const phase = effect === "instant" || effect === "typewriter" ? Number(local >= .5) : local;
+      let alpha = from + (to - from) * phase;
+      // Moving units get their own transform. Keep settled units in one layer.
+      if (movingUnit !== undefined) alpha = Number(unit === movingUnit && from !== to);
+      else if (timed && !inlineReveal(effect)
+        && from !== to && local > 0 && local < 1) alpha = 0;
+      const run = { ...part, start, end };
+      if (alpha < 1) {
+        for (const key of ["fill", "stroke"] as const) {
+          if (key === "stroke" && !(part.strokeWidth ?? style.strokeWidth)) continue;
+          run[key] = alpha <= 0 ? "transparent" : `color-mix(in srgb, ${part[key] ?? style[key]} ${alpha * 100}%, transparent)`;
+        }
+      }
+      runs.push(run);
+      start = end;
+    }
+  }
+  return runs;
 }

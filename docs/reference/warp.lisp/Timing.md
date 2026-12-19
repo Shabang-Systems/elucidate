@@ -18,7 +18,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
 | `:blinks` | Blink count from 0 to 1000 |
 | `:hue` | Hue shift in degrees from −360 to 360 |
-| `:text-steps` | [Formatting steps](#formatting-steps) for a change to typography runs |
+| `:text-steps` | [Formatting steps](#formatting-steps) for text visibility, paragraph visibility or typography runs |
 | `:rgb` | Boolean RGB interpolation flag |
 | `:temporary-opacity` | Transient opacity in 0–1 |
 | `:flash` | Flash direction, `in` or `out` |
@@ -55,6 +55,8 @@ A link can switch the formatting of successive characters or words without addin
 | `:offsets` | Increasing nonnegative UTF-16 indices for the start of each unit and the exclusive end of the last one. Include at least two units and keep each grapheme intact. |
 | `:interval` | Positive fraction of link progress between switches. For N units, the maximum is 1 / (N − 1). |
 | `:backwards` | Optional Boolean. Defaults to `nil`. |
+
+For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit uses `:show nil` and `:disappear "fade"`. When changing individual paragraphs, supply `:paragraphs` and use offsets relative to the full text, including preceding rows and newlines. Unchanged rows stay in place. A bullet moves with its first unit.
 
 With `:rgb t`, inline fill and stroke colors blend over the time left after the last unit starts. Each unit gets the same duration. For example, with three words, a two-second linear link and `:interval 0.25`, the words start at 0, 0.5 and 1 second. Each takes one second to reach its target color. At maximum spacing the colors switch instantly. The intermediate splits do not change the stored run list.
 

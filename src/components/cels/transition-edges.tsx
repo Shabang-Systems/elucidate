@@ -87,7 +87,7 @@ export function TransitionEdges({ items, before, zoom }: { items: Map<string, It
         }
         if (from.id === to.id) (t.changes[to.id] ??= {}).unlinked = true;
       })}>
-      <LinkTiming id={to.id} />
+      <LinkTiming id={to.id} before={from} after={to} />
       {to.content && <AppearanceFields id={to.id} />}
       {(text || html || link) && <MorphFields morph={morph} update={patch => modify((_, t) => {
         const current = t.morphs.find(m => m.to === to.id);

@@ -51,7 +51,7 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
     {controls}
   </g>;
   return <SelectableEdge orientMarker path={path} start={start} end={end} zoom={zoom} controls={controls}
-    label={STRINGS.animation.motion} fields={<><LinkTiming id={item.id} /><AppearanceFields id={item.id} /></>}
+    label={STRINGS.animation.motion} fields={<><LinkTiming id={item.id} before={previous} after={item} /><AppearanceFields id={item.id} /></>}
     remove={() => modify((_, step) => {
       const patch = step.changes[item.id] ??= {};
       patch.unlinked = true;

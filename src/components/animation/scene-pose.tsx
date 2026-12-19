@@ -52,6 +52,11 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
         source={<SceneObject item={from} zoom={zoom} ghost />} target={<SceneObject item={to} zoom={zoom} ghost />} />;
       return motion ? <g transform={`translate(${motionOffset(motion, progress, "x")} ${motionOffset(motion, progress, "y")})`}>{body}</g> : body;
     }
+    if (timing?.textSteps && item.content?.kind === "text" && progress > 0 && progress < 1 &&
+        (visibility || (from.show !== false && change?.paragraphs))) {
+      return <ParagraphBuild item={item} before={from} after={to} page={page}
+        change={change} progress={progress} zoom={zoom} steps={timing.textSteps} />;
+    }
     if (visibility) {
       const entering = from.show === false;
       // Text content is discrete. Use the visible wording throughout a
