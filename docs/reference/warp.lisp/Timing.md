@@ -75,6 +75,8 @@ To make **Go** bold, then italic too, then leave it underlined, use one change o
 
 Each hold supplies the complete list of [text runs](../types/TextRun.md) until the link reaches that fraction of eased progress. The first hold starts when the link starts. Here the second starts at 0.2 seconds. At 0.8 seconds the destination runs take over. Use strictly increasing fractions above zero ending at 1. Choose either `:run-holds` or `:text-steps` on a link.
 
+A run can use a document font just for part of an animation. Keep the source font or PDF in `assets/` even if neither keyframe uses it. Copying the animation to another deck carries the file with it. HTML export embeds the font for offline playback.
+
 In Animate, open the link and look for **Format → Timed styles**. Adjust **Switch** percentages for the intermediate changes. **Duration** sets the end of the last hold. Choosing **Together**, **Character** or **Word** replaces the custom timing.
 
 ## Formatting steps

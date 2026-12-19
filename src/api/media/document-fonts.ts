@@ -44,8 +44,11 @@ export function fontReferences(objects: Scene["objects"], animation: Scene["anim
     collect(object.style?.typography ?? undefined);
   }
   for (const transition of Object.values(animation?.transitions ?? {}))
-    for (const change of Object.values(transition.changes))
+    for (const change of Object.values(transition.changes)) {
       collect((change.style as { typography?: import("../style").Typography } | undefined)?.typography);
+      // A timed style can use a face absent from both settled poses.
+      for (const hold of change.timing?.runHolds ?? []) collect(hold);
+    }
   return [...sources].sort();
 }
 
