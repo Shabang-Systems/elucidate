@@ -14,6 +14,12 @@ Import into an existing deck keeps its pinned markers. If every source slide is 
 
 Two-dimensional bars and columns become grouped rectangles with editable axis labels, gridlines, data labels and legend entries. Import preserves category order, series order, clustering, overlap, gaps, stacking and percentage stacking. Positive and negative stacks start at zero and grow in opposite directions. A reversed axis reverses the displayed order. Explicit value limits clip the bars. When the source leaves the scale automatic, the available space determines the tick interval.
 
+### Lines and areas
+
+Two-dimensional line charts import as editable paths with separate markers and labels. Smooth lines use Bézier handles. A gap in the data can break the path, connect the neighboring points or drop to zero, according to the chart’s blank-cell setting. Stacked area charts close each band along the preceding series. Percentage stacks use each category’s total.
+
+A continuous line normally stays one path. If the show builds by category, the importer splits the path at the data points. Each category then controls its marker, label and the segment ending at that point. Select a segment to edit its knots independently.
+
 ### Pie and doughnut charts
 
 Import reads the values and category names saved inside a two-dimensional pie or doughnut chart. It groups the slices with the title, legend and data labels. Select an individual slice to edit its start angle, sweep and inner radius. Slices narrower than one degree use Bézier paths. Doughnuts with multiple series have a separate ring for each series.
@@ -22,7 +28,7 @@ Import reads the values and category names saved inside a two-dimensional pie or
 
 Builds that identify a series or category target the matching marks and their labels. Editing a label changes its text only. There is no live spreadsheet connection and changing a value in a label does not resize a bar or slice.
 
-Automatic spacing, legend placement and number formatting can differ. Charts without saved values and other chart types can be missing.
+Automatic spacing, legend placement, curve smoothing, marker shapes and number formatting can differ. Charts without saved values and other chart types can be missing.
 
 ## SmartArt
 

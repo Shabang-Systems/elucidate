@@ -2622,7 +2622,7 @@ test("pie slices below one degree use editable curves and doughnut rings retain 
   expect(rings[2]).toMatchObject({width:600,content:{arc:{start:0,sweep:360,ratio:75}}});
 });
 
-import { BarLayout } from "../src/api/import/bar-layout";
+import { CategoryLayout } from "../src/api/import/category-layout";
 import { chartSeries } from "../src/api/import/chart-data";
 
 function barSeries(index:number, values:number[]) {
@@ -2636,7 +2636,7 @@ test("stacked columns keep independent positive and negative totals and clip at 
   const plot = node("barChart",{},node("grouping",{val:"stacked"}),barSeries(0,[6,-2]),barSeries(1,[4,5]),barSeries(2,[-4,-6]));
   const area = node("plotArea",{},node("layout",{},node("manualLayout")),node("catAx"),
     node("valAx",{},node("scaling",{},node("min",{val:"-5"}),node("max",{val:"10"})),node("majorUnit",{val:"5"})));
-  const layout = new BarLayout(plot,chartSeries(plot),area,{x:0,y:0,width:400,height:300},12);
+  const layout = new CategoryLayout(plot,chartSeries(plot),area,{x:0,y:0,width:400,height:300},12);
   expect(layout.value.ticks.map(t=>t.label)).toEqual(["-5","0","5","10"]);
   expect(layout.category.ticks).toEqual([{at:100,label:"April"},{at:300,label:"May"}]);
   expect(layout.bars.map(({box}) => [box.x,Math.round(box.y),Math.round(box.height)])).toEqual([
@@ -2663,8 +2663,63 @@ test("clustered series fit the requested category gap and overlap without stacki
   const plot = node("barChart",{},node("grouping",{val:"clustered"}),node("gapWidth",{val:"50"}),
     node("overlap",{val:"50"}),barSeries(0,[1]),barSeries(1,[2]));
   const area = node("plotArea",{},node("layout",{},node("manualLayout")),node("catAx"),node("valAx"));
-  const layout = new BarLayout(plot,chartSeries(plot),area,{x:0,y:0,width:200,height:200},12);
+  const layout = new CategoryLayout(plot,chartSeries(plot),area,{x:0,y:0,width:200,height:200},12);
   expect(layout.bars.map(({box})=>box)).toEqual([
     {x:25,y:100,width:100,height:100},{x:75,y:0,width:100,height:200},
   ]);
+});
+
+function seriesChart(plot: Element, blanks = "gap", crossing = "midCat") {
+  const area = node("plotArea",{},node("layout",{},node("manualLayout")),plot,
+    node("catAx",{},node("delete")),node("valAx",{},node("delete"),node("crossBetween",{val:crossing}),
+      node("scaling",{},node("min",{val:"0"}),node("max",{val:"10"}))));
+  return node("chartSpace",{},node("chart",{},area,node("dispBlanksAs",{val:blanks})));
+}
+
+test("line chart empty cells can break, span, or fall to zero while retaining category positions", () => {
+  const row = node("ser",{},node("val",{},node("numLit",{},node("ptCount",{val:"5"}),
+    chartPoint(0,"2"),chartPoint(1,"5"),chartPoint(3,"8"),chartPoint(4,"4"))));
+  const plot = node("lineChart",{},row);
+  for (const [blanks,expected] of [
+    ["gap",[[[0,160],[100,100]],[[300,40],[400,120]]]],
+    ["span",[[[0,160],[100,100],[300,40],[400,120]]]],
+    ["zero",[[[0,160],[100,100],[200,200],[300,40],[400,120]]]],
+  ] as const) {
+    const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+    const layers = chart.layers(seriesChart(plot,blanks),2e6,1e6);
+    expect(layers.map(l=>l.content.kind === "path" && worldKnots(l.content,l).map(p=>[p.x,Math.round(p.y)]))).toEqual(expected);
+  }
+});
+
+test("stacked areas close along the preceding series with independently editable boundaries", () => {
+  const plot = node("areaChart",{},node("grouping",{val:"stacked"}),barSeries(0,[2,3]),barSeries(1,[4,2]));
+  const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+  const layers = chart.layers(seriesChart(plot),2e6,1e6);
+  expect(layers).toHaveLength(2);
+  const upper = layers[1];
+  expect(upper.content).toMatchObject({kind:"path",closed:true});
+  expect(upper.content.kind === "path" && worldKnots(upper.content,upper).map(p=>[p.x,Math.round(p.y)]))
+    .toEqual([[0,80],[400,100],[400,140],[0,160]]);
+});
+
+test("a chart category build targets one line segment and its marker, leaving adjacent segments untouched", async () => {
+  const plot = node("lineChart",{},node("marker",{val:"1"}),node("smooth",{val:"1"}),barSeries(0,[2,5,8,4]));
+  const chart = seriesChart(plot,"span","between");
+  const click = node("cTn",{id:"9",presetClass:"entr",presetID:"1",nodeType:"clickEffect"},
+    node("spTgt",{spid:"8"},node("graphicEl",{},node("chart",{categoryIdx:"2",seriesIdx:"0"}))));
+  const tree = node("spTree",{},node("graphicFrame",{},node("cNvPr",{id:"8"}),node("chart",{"r:id":"rId8"}),
+    node("xfrm",{},node("ext",{cx:"2000000",cy:"1000000"}))));
+  const root = node("sld",{},tree,click);
+  const links = new Map([["rId8","chart.xml"]]);
+  const graphics = await readGraphics(root,links,{xml:async()=>chart,relations:async()=>new Map()});
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme,master,node("layout"),new Palette(theme,master),{save:async path=>({src:path})},links,1,undefined,false,undefined,graphics);
+  const matrix = {...chartMatrix,translate(){return this;},rotate(){return this;},scale(){return this;}} as DOMMatrix;
+  const layers = await drawing.layers(tree,matrix);
+  expect(layers).toHaveLength(7);
+  const line = layers[1];
+  expect(line.content.kind==="path" && worldKnots(line.content,line).map(p=>p.x)).toEqual([150,250]);
+  const data = structuredClone(emptyAnimation);
+  const effects = builds(data,{sheet:{...page("s",[]).sheet,items:layers},drawing},root);
+  expect(effects[data.sequences.s[0].id]).toEqual([{node:"9",targets:[line.id,layers[5].id]}]);
 });

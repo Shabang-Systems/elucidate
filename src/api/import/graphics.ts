@@ -1,15 +1,20 @@
 import { child, first, relationship, type Parts } from "./xml";
 
-export type Graphic = { chart: Element } | { tree: Element; aliases: Map<string,string[]>; links: Map<string,string> };
+export type Graphic = { chart: Element; split:boolean } | { tree: Element; aliases: Map<string,string[]>; links: Map<string,string> };
 
 // The diagram model names its saved drawing using a relationship on the
 // enclosing slide or layout. Pictures inside that drawing have their own IDs.
 export async function readGraphics(source: Element, links: Map<string,string>, parts: Pick<Parts, "xml" | "relations">) {
   const graphics = new Map<Element, Graphic>();
+  const split = new Set<string>();
+  for (const target of source.getElementsByTagNameNS("*","spTgt")) {
+    const member = child(child(target,"graphicEl"),"chart");
+    if (Number(member?.getAttribute("categoryIdx") ?? -1) >= 0) split.add(target.getAttribute("spid") ?? "");
+  }
   for (const frame of source.getElementsByTagNameNS("*", "graphicFrame")) {
     const chart = links.get(relationship(first(frame, "chart"), "id") ?? "");
     if (chart) {
-      graphics.set(frame, {chart:await parts.xml(chart)});
+      graphics.set(frame, {chart:await parts.xml(chart),split:split.has(first(frame,"cNvPr")?.getAttribute("id") ?? "")});
       continue;
     }
     const path = links.get(relationship(first(frame, "relIds"), "dm") ?? "");

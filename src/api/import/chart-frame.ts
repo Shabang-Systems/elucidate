@@ -12,7 +12,7 @@ export class ChartFrame {
   readonly legend?: Element;
   readonly keys: {row:Series; pt:Series["data"][number]; name:string; left:number; cy:number; slot:number}[] = [];
 
-  constructor(chart:Element, area:Element, series:Series[], bars:boolean, w:number, h:number, em:number) {
+  constructor(chart:Element, area:Element, series:Series[], cartesian:boolean, w:number, h:number, em:number) {
     const title = child(chart,"title");
     const caption = Array.from(title?.getElementsByTagNameNS("*","t") ?? [], n => n.textContent).join("") || first(title,"v")?.textContent;
     const legend = child(chart,"legend");
@@ -30,7 +30,7 @@ export class ChartFrame {
     this.legend = legend;
     this.box = {x,y,width:pw,height:ph};
     if (legend && series.length) {
-      const keys = bars ? series.map(row=>({row,pt:row.data[0],name:row.name}))
+      const keys = cartesian ? series.map(row=>({row,pt:row.data[0],name:row.name}))
         : series[0].data.map(pt=>({row:series[0],pt,name:pt.category}));
       const n = keys.length;
       for (const [i, {row,pt,name}] of keys.entries()) {

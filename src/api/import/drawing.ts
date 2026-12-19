@@ -111,12 +111,12 @@ export class Drawing {
           const palette = child(graphic.chart, "clrMapOvr")
             ? new Palette(this.theme, this.master, this.palette.fonts, this.layout, graphic.chart) : this.palette;
           const chart = new Chart(local, [...groups, group], palette);
-          layers = chart.layers(graphic.chart, w, h);
+          layers = chart.layers(graphic.chart, w, h, graphic.split);
           this.chartTargets.set(id, chart.targets);
           const name = meta.getAttribute("name") ?? "";
           const identity = name.startsWith("!!") ? name : first(meta,"creationId")?.getAttribute("id") ?? name;
           if (identity) for (const [layer, point] of chart.targets) {
-            const role = layer.content.kind === "text" ? "label" : "mark";
+            const role = point.role ?? (layer.content.kind === "text" ? "label" : "mark");
             this.identities.set(layer.id, [role,identity,point.series,point.category].join(":"));
           }
         } else if (graphic) {

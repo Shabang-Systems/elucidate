@@ -1,6 +1,7 @@
+import { ChartTrace, chartMarker } from "./chart-trace";
 import { ChartFrame } from "./chart-frame";
 import type { ChartAxis } from "./chart-axis";
-import { BarLayout } from "./bar-layout";
+import { CategoryLayout } from "./category-layout";
 import { radial } from "../arc";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
@@ -11,7 +12,7 @@ import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 
-type Member = { series:number; category:number };
+type Member = { series:number; category:number; role?: "trace" | "marker" };
 type Series = ReturnType<typeof chartSeries>[number];
 
 export class Chart {
@@ -106,29 +107,39 @@ export class Chart {
     }
   }
 
-  layers(root:Element, width:number, height:number) {
+  layers(root:Element, width:number, height:number, split = false) {
     const chart = child(root,"chart"), area = child(chart,"plotArea");
-    const bars = child(area,"barChart");
-    const plot = bars ?? child(area,"doughnutChart") ?? child(area,"pieChart");
+    const cartesian = child(area,"barChart") ?? child(area,"lineChart") ?? child(area,"areaChart");
+    const plot = cartesian ?? child(area,"doughnutChart") ?? child(area,"pieChart");
     if (!chart || !area || !plot || width <= 0 || height <= 0) return [];
     const defaults = first(child(root,"txPr"),"defRPr");
     this.em = Math.min(1024,Math.max(1,num(defaults,"sz",1200)*127*this.scale));
     this.ink = this.palette.paint(defaults,this.ink);
-    const series = chartSeries(plot);
+    const blanks = child(chart,"dispBlanksAs")?.getAttribute("val") ?? "gap";
+    const series = chartSeries(plot,blanks);
     const w = width*this.scale, h = height*this.scale;
-    const frame = new ChartFrame(chart,area,series,!!bars,w,h,this.em);
+    const frame = new ChartFrame(chart,area,series,!!cartesian,w,h,this.em);
     const {x,y,width:pw,height:ph} = frame.box;
-    const vary = chartOption(plot,"varyColors",!bars);
+    const vary = chartOption(plot,"varyColors",!cartesian);
     const bg = this.palette.surface(child(root,"spPr"),transparent);
     if (bg.fill !== transparent || bg.gradient) this.add({x:0,y:0,width:w,height:h,content:{kind:"rectangle"},style:{...defaultCircle,...bg}});
     if (frame.caption) this.text(frame.caption,w/2,this.em*1.1,w,frame.title);
     const center = {x:x+pw/2,y:y+ph/2};
     const radius = Math.min(pw,ph)/2;
     if (!(radius > 0) || !series.length) return this.items;
-    if (bars) {
-      const layout = new BarLayout(plot,series,area,frame.box,this.em);
+    if (cartesian) {
+      const layout = new CategoryLayout(plot,series,area,frame.box,this.em);
       this.axis(layout.value,layout.box);
       this.axis(layout.category,layout.box);
+      for (const [row,samples] of layout.traces) {
+        const trace = new ChartTrace(plot,row,samples,this.palette,this.scale,blanks,split);
+        for (const {art,category} of trace.paths) this.add(art,{series:row.index,category,role:"trace"});
+        for (const {art,category} of trace.markers) this.add(art,{series:row.index,category,role:"marker"});
+        for (const {pt,x,y,percent} of samples) {
+          const label = this.label(row,pt,percent);
+          if (label) this.text(label,x,y-this.em,this.em*5,pt.label ?? row.labels,{series:row.index,category:pt.idx});
+        }
+      }
       for (const {row,pt,box,percent} of layout.bars) {
         const member = {series:row.index,category:pt.idx};
         this.add({...box,content:{kind:"rectangle"},style:this.paint(row,pt,vary)},member);
@@ -145,7 +156,15 @@ export class Chart {
       }
     }
     for (const {row,pt,name,left,cy,slot} of frame.keys) {
-      this.add({x:left+this.em*.25,y:cy-this.em*.3,width:this.em*.6,height:this.em*.6,
+      if (plot.localName === "lineChart") {
+        const line = child(child(row.series,"spPr"),"ln");
+        const fill = this.palette.paint(line,this.palette.scheme("accent"+(1+row.index%6),"#3E7CB1"));
+        const height = Math.max(1,num(line,"w",28575)*this.scale);
+        if (fill !== transparent) this.add({x:left,y:cy-height/2,width:this.em,height,
+          content:{kind:"rectangle"},style:{...defaultCircle,fill}});
+        const marker = chartMarker(plot,row,undefined,left+this.em/2,cy,this.palette,this.scale);
+        if (marker) this.add(marker);
+      } else this.add({x:left+this.em*.25,y:cy-this.em*.3,width:this.em*.6,height:this.em*.6,
         content:{kind:"rectangle"},style:this.paint(row,pt,vary)});
       if (name) this.text(name,left+(slot+this.em)/2,cy,Math.max(1,slot-this.em),frame.legend);
     }

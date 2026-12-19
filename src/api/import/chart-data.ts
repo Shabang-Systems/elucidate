@@ -18,13 +18,19 @@ function indexed(source: Element | undefined, name: string) {
   return byIndex;
 }
 
-export function chartSeries(plot: Element) {
+export function chartSeries(plot: Element, blanks = "gap") {
   return Array.from(plot.children).filter(el => el.localName === "ser").map((series, i) => {
     const index = num(child(series,"idx"),"val",i);
     const order = num(child(series,"order"),"val",i);
     const name = first(child(series,"tx"),"v")?.textContent ?? "";
     const categories = points(child(series,"cat") ?? child(series,"xVal"));
     const values = points(child(series,"val") ?? child(series,"yVal"));
+    const count = num(first(child(series,"cat"),"ptCount"),"val",num(first(child(series,"val"),"ptCount"),"val"));
+    if (blanks === "zero" && (plot.localName === "lineChart" || plot.localName === "areaChart")) {
+      // Do not allocate arbitrarily many blank cells from a declared cache size.
+      const end = Math.min(32000, Math.max(count,categories.size,values.size));
+      for (let idx=0;idx<end;idx++) if (!values.has(idx)) values.set(idx,"0");
+    }
     const styles = indexed(series,"dPt");
     const labels = child(series,"dLbls") ?? child(plot,"dLbls");
     const overrides = indexed(labels,"dLbl");
@@ -32,7 +38,6 @@ export function chartSeries(plot: Element) {
       idx, value:Number(raw), category:categories.get(idx) ?? String(idx+1),
       style:styles.get(idx), label:overrides.get(idx),
     })).filter(pt => Number.isFinite(pt.value)).sort((a,b) => a.idx-b.idx);
-    const count = num(first(child(series,"cat"),"ptCount"),"val",num(first(child(series,"val"),"ptCount"),"val"));
     return { series, index, order, name, labels, data, categories, count };
   }).sort((a,b) => a.order-b.order);
 }
