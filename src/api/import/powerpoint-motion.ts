@@ -1,3 +1,4 @@
+import { textEmphasis } from "./emphasis";
 import { child, first, percentage } from "./xml";
 import { flightEdges } from "../cels/flight";
 import { objectEffects } from "../cels/object-effects";
@@ -35,6 +36,7 @@ export function clockSpeed(clock: Element | undefined) {
 export function effectClocks(node: Element) {
   const kind = node.getAttribute("presetClass");
   const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
+  const set = first(node, "set");
   let actions = behaviors;
   if (kind === "entr" || kind === "exit") {
     // Fly and zoom split position and size across simultaneous axis commands.
@@ -43,12 +45,15 @@ export function effectClocks(node: Element) {
       Array.from(node.getElementsByTagNameNS("*", tag), action => child(action, "cBhvr"))
         .filter(behavior => behavior !== undefined));
     // A standalone visibility set owns its own delay.
-    if (!actions.length && behaviors.length === 1 && first(node, "set")) actions = behaviors;
+    if (!actions.length && behaviors.length === 1 && set) actions = behaviors;
     if (!actions.length) return [];
   } else if (kind === "emph" && first(node, "animClr")) {
     actions = Array.from(node.getElementsByTagNameNS("*", "animClr"), c => child(c, "cBhvr")).filter(b => b !== undefined);
-  } else if (kind !== "emph" || !["9", "35"].includes(node.getAttribute("presetID") ?? "")) {
-    if (behaviors.length !== 1 || !["animMotion", "animRot", "animScale"].some(tag => first(node, tag))) return [];
+  } else {
+    const marker = kind === "emph" && ["9", "35"].includes(node.getAttribute("presetID") ?? "");
+    const format = kind === "emph" && set && textEmphasis(set);
+    const transform = ["animMotion", "animRot", "animScale"].some(tag => first(node, tag));
+    if (!marker && (behaviors.length !== 1 || !(format || transform))) return [];
   }
   const leader = child(actions[0], "cTn");
   if (!leader) return [];

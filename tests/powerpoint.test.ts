@@ -3529,3 +3529,39 @@ test("embedded workbook ranges restore missing series without replacing cached v
   expect(series.data.map(p => [p.idx,p.category,p.value])).toEqual([[0,"Northwest",0],[2,"South",5]]);
   expect(chartSeries(plot)[0].data).toEqual([]);
 });
+
+test("text switches retain previous runs, action delays and visibility across unknown emphasis clicks", () => {
+  const slide = page("s", ["box","label"]);
+  const label = slide.sheet.items[1];
+  label.content = {kind:"text", text:"A\nBC"};
+  const blue = {start:2,end:3,fill:"#0000FF"};
+  label.style = {...defaultCircle, typography:{...defaultType,runs:[blue]}};
+  slide.drawing.targets.set("box",slide.sheet.items);
+  const action = (attribute:string, value:string, ...targets:Element[]) =>
+    node("cTn",{nodeType:"clickEffect",presetClass:"emph"},
+      node("set",{},node("cBhvr",{},
+        node("cTn",{dur:"indefinite"},node("stCondLst",{},node("cond",{delay:"200"}))),
+        node("spTgt",{spid:"box"},...targets), Object.assign(node("attrName"),{textContent:attribute})),
+        node("to",{},node("strVal",{val:value}))));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,node("timing",{},
+    action("style.fontWeight","bold",node("pRg",{st:"1",end:"1"})),
+    action("style.textDecorationUnderline","true",node("charRg",{st:"3",end:"3"})),
+    action("style.unknown","true"),
+    action("style.fontStyle","italic"),
+    action("style.fontWeight","normal")));
+  const steps = data.sequences.s.map(frame => data.transitions[frame.id].changes);
+  expect(data.transitions.s?.changes.label).toBeUndefined();
+  expect(data.transitions.s?.changes.box).toBeUndefined();
+  expect(data.sequences.s[0].delay).toBe(.2);
+  expect(steps.map(Object.keys)).toEqual([["label"],["label"],[],["label"],["label"]]);
+  expect(steps[0].label.timing?.ease).toBe("cut");
+  expect(steps[1].label.style).toEqual({typography:{runs:[
+    {...blue,bold:true}, {start:3,end:4,bold:true,underline:true},
+  ]}});
+  expect(steps[4].label.style).toEqual({typography:{runs:[
+    {start:0,end:2,italic:true,bold:false}, {...blue,italic:true,bold:false},
+    {start:3,end:4,italic:true,bold:false,underline:true},
+  ]}});
+  expect(label.style.typography.runs).toEqual([blue]);
+});

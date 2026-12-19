@@ -1,4 +1,4 @@
-import { textParts } from "../text-runs";
+import { textParts, type Marks } from "../text-runs";
 import type { TextRun } from "../style";
 import { child, first } from "./xml";
 
@@ -9,12 +9,26 @@ export const paintChannels = [
   { attribute: "style.color", field: "fill", text: true, preset: 3, enable: [] },
 ] as const;
 
+// Text switches use a discrete set action. Shape paint can also contain
+// setup switches (fill.on, stroke.on), which do not format the label.
+export function textEmphasis(action: Element): Marks | undefined {
+  const name = first(action, "attrName")?.textContent;
+  const value = child(action, "to")?.firstElementChild?.getAttribute("val")?.toLowerCase();
+  if (!value) return;
+  if (name === "style.fontWeight" && ["bold","normal","400","700"].includes(value))
+    return { bold: value === "bold" || value === "700" };
+  if (name === "style.fontStyle" && ["italic","normal"].includes(value))
+    return { italic: value === "italic" };
+  if (name === "style.textDecorationUnderline" && ["true","false","1","0"].includes(value))
+    return { underline: value === "true" || value === "1" };
+}
+
 // Keep boundaries even when two adjacent runs now share a color. Each
 // needs its own starting ink while the transition is in progress.
-export function paintTextRange(runs: TextRun[], from: number, to: number, fill: string) {
+export function formatTextRange(runs: TextRun[], from: number, to: number, marks: Marks) {
   return [
     ...runs.filter(run => run.start < from).map(run => ({ ...run, end: Math.min(run.end, from) })),
-    ...textParts(runs, from, to).map(part => ({ ...part, fill })),
+    ...textParts(runs, from, to).map(part => ({ ...part, ...marks })),
     ...runs.filter(run => run.end > to).map(run => ({ ...run, start: Math.max(run.start, to) })),
   ];
 }

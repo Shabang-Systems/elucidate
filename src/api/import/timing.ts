@@ -6,7 +6,7 @@ import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
-import { paintChannels, paintTextRange } from "./emphasis";
+import { paintChannels, formatTextRange, textEmphasis } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
@@ -75,7 +75,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
   const effects: EffectMap = {};
   let frame: Keyframe | undefined;
-  const textPaints = new Map<string, TextRun[]>();
+  const textRuns = new Map<string, TextRun[]>();
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
   const angles = new Map(page.drawing.targetAngles);
@@ -113,8 +113,10 @@ export function builds(data: Animation, page: Page, root: Element) {
     const color = kind === "emph" ? first(node, "animClr") : undefined;
     const attribute = first(color, "attrName")?.textContent;
     const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
+    const set = kind === "emph" && !color ? first(node,"set") : undefined;
+    const format = set && textEmphasis(set);
     const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
-      : range ? targets?.filter(layer => layer.content.kind === "text")
+      : range || format ? targets?.filter(layer => layer.content.kind === "text")
       : background ? targets?.filter(layer => layer.content.kind !== "text") : targets;
     const hold = !target && (type === "clickEffect" || type === "afterEffect") &&
       node.getAttribute("dur") === "0" && !child(node, "childTnLst");
@@ -166,15 +168,16 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
-    if (channel) {
-      const paint = page.drawing.palette.paint(child(color, "to"), "");
-      if (!paint) throw new Error("invalid_animation_color");
+    if (channel || format) {
+      const paint = channel ? page.drawing.palette.paint(child(color, "to"), "") : undefined;
+      if (channel && !paint) throw new Error("invalid_animation_color");
+      const marks = format ?? { fill: paint };
       const chars = first(target, "charRg");
       for (const {id, content, style: base} of layers) {
         const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
-        if (!channel.text || (!range && !chars)) style[channel.field] = paint;
-        if (channel.text && content.kind === "text") {
-          const runs = textPaints.get(id) ?? base?.typography?.runs ?? [];
+        if (channel && (!channel.text || (!range && !chars))) style[channel.field] = paint;
+        if ((channel?.text || format) && content.kind === "text") {
+          const runs = textRuns.get(id) ?? base?.typography?.runs ?? [];
           let next: TextRun[] | undefined;
           if (range) {
             const rows = content.text.split("\n");
@@ -182,20 +185,24 @@ export function builds(data: Animation, page: Page, root: Element) {
             const from = rows.slice(0, start).join("\n").length + Number(start > 0);
             const to = rows.slice(0, end).join("\n").length;
             if (from >= to) continue;
-            next = paintTextRange(runs, from, to, paint);
+            next = formatTextRange(runs, from, to, marks);
           } else if (chars) {
             const from = Math.max(0, num(chars, "st")), to = Math.min(content.text.length, num(chars, "end") + 1);
             if (from >= to) continue;
-            next = paintTextRange(runs, from, to, paint);
+            next = formatTextRange(runs, from, to, marks);
+          } else if (format) {
+            next = formatTextRange(runs, 0, content.text.length, format);
           } else if (runs.some(run => run.fill)) {
             next = runs.map(run => run.fill ? { ...run, fill: paint } : run);
           }
           if (next) {
             style.typography = { runs: next };
-            if (!reverse) textPaints.set(id, next);
+            if (!reverse) textRuns.set(id, next);
           }
         }
-        step.changes[id] = combineEffect(step.changes[id], { style, timing: { ...travel, rgb: true } });
+        // A set changes the run at its start. Do not cut short a simultaneous move.
+        const timing = format ? step.changes[id]?.timing ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
+        step.changes[id] = combineEffect(step.changes[id], { style, timing });
       }
       continue;
     }
@@ -283,6 +290,9 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
+    // An unrecognized emphasis still owns its click, but it must never
+    // turn into an entrance and hide the target on earlier builds.
+    if (kind === "emph" && !blink) continue;
     const filter = first(node, "animEffect")?.getAttribute("filter");
     const subtype = num(node, "presetSubtype");
     const transformName = kind === "entr" || kind === "exit" ? Object.keys(movementPresets).find(name =>

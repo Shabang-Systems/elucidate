@@ -126,6 +126,12 @@ When a move and an emphasis effect on one object start or finish at different ti
 
 When a text box has both whole-box and paragraph builds, whole-box entrances reveal every paragraph and exits hide every paragraph. A later build can reveal just one paragraph. For example, hide a list, reveal the second item, then reveal the whole list. The second item stays visible while its neighbors appear. Manual line breaks stay with their paragraph.
 
+## Animated text formatting
+
+A bold, italic or underline switch changes the targeted text on its build. It can affect a full label, a paragraph or a character range. The other characters and the shape behind the label keep their styles. You can edit the resulting formatting in Animate. A switch applies to the range at once, including when the original effect staggered individual letters.
+
+An unsupported emphasis keeps its click in the sequence and leaves the object visible if it was already visible.
+
 ## Animated text color
 
 A font color effect can target the whole label, a range of characters or one or more paragraphs. A manual line break stays inside its paragraph. Each word starts from its own color and keeps its other formatting. Later builds inherit the resulting colors unless the effect reverses.
