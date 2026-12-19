@@ -360,6 +360,8 @@ export function builds(data: Animation, page: Page, root: Element) {
           const start = { x, y, incoming: origin };
           nodes = motionLine(start, motionPoint(destination, page.sheet, to ? origin : start));
         }
+        // An empty path still occupies its clock and holds the preceding pose.
+        if (!nodes && move && !path && !destination) nodes = motionLine(previous, previous);
         if (!nodes) throw new Error("unsupported_motion_path");
         const end = nodes[nodes.length - 1];
         const motion = motionTravel(nodes, page.sheet, previous);

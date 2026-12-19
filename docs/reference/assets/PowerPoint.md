@@ -130,6 +130,8 @@ The resulting colors and gradient stops are editable in Elucidate. Changing a fi
 
 ## Motion paths
 
+An empty motion path holds the object at its previous position for the duration of the effect. A second Move command in a path starts a new segment at a different position. The object jumps across the gap without spending any of the build’s time on it. Use [Bend](../../usage/tools/bend.md) to adjust the segments.
+
 Straight moves specified by endpoints become editable paths with two anchors. A move without an explicit starting point begins where the preceding build left the object. A relative move adds to that position. A target offset is measured from the original position. Horizontal percentages use slide width and vertical percentages use slide height.
 
 For example, moving right by 25% twice crosses half the slide. Setting a target offset of 25% on the second click keeps the object in place for the duration of that build.

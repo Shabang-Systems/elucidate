@@ -910,7 +910,7 @@ test("native list paragraphs preserve every marker and hanging indent in slide u
 });
 
 import { motionTravel } from "../src/api/cels/motion-travel";
-import { readMotionPath } from "../src/api/import/motion";
+import { readMotionPath, writeMotionPath } from "../src/api/import/motion";
 import { motionOffset, motionProgress, motionPath } from "../src/api/cels/motion";
 
 test("PowerPoint paths retain absolute offsets across clicks without hiding their targets", () => {
@@ -943,6 +943,37 @@ test("PowerPoint paths retain absolute offsets across clicks without hiding thei
   slide.drawing.targets.set("9", slide.sheet.items);
   builds(again, slide, xml);
   expect(again.sequences.slide.map(f => again.transitions[f.id].changes.a)).toEqual([a,b,c]);
+});
+
+test("an empty path holds the preceding position and consumes its full click", () => {
+  const data = structuredClone(emptyAnimation);
+  const slide = page("s", ["a"]);
+  Object.assign(slide.sheet, { width:1000, height:500 });
+  const paths = ["M 0 0 L 0.15 0 E", "", "   "];
+  builds(data, slide, node("timing", {}, ...paths.map(path => node("cTn", {nodeType:"clickEffect",presetClass:"path"},
+    node("animMotion", {path}, node("cBhvr", {}, node("cTn", {dur:"1000"}), node("spTgt", {spid:"a"})))))));
+  const changes = data.sequences.s.map(f => data.transitions[f.id].changes.a);
+  expect(changes).toHaveLength(3);
+  for (const hold of changes.slice(1)) {
+    expect(hold).toMatchObject({x:changes[0].x,y:changes[0].y,timing:{duration:1}});
+    expect(motionOffset(hold.motion!, .5, "x")).toBe(0);
+  }
+});
+
+test("a second move skips the gap and preserves both editable segments on export", () => {
+  const size = { width:1000, height:500 };
+  const start = {x:0,y:0}, end = {x:200,y:150};
+  const knots = readMotionPath("M 0 0 L 0.1 0 m 0 0.3 l 0.1 0 E", size)!;
+  const motion = motionTravel(knots, size, start)!;
+  expect(motion.nodes.map(n => n.at)).toEqual([0,.5,.5,1]);
+  for (const p of [.499, .501]) {
+    expect(150*p + motionOffset(motion,p,"y")).toBeCloseTo(p < .5 ? 0 : 150);
+  }
+  expect(motionPath(start,end,motion).nodes[2]).toMatchObject({move:true,x:100,y:150});
+  expect(writeMotionPath(start,end,size,motion)).toBe("M 0 0 L 0.1 0 M 0.1 0.3 L 0.2 0.3 E");
+  const terminal = motionTravel(readMotionPath("M 0 0 L 0.1 0 M 0.2 0.3 E", size)!,size,start)!;
+  expect(motionOffset(terminal,1,"y")).toBe(0);
+  expect(readMotionPath("M 0 0 m 0.2 0.3 E",size)?.map(n=>n.x)).toEqual([200,200]);
 });
 
 test("a partial curved path holds its bend before a second path and survives rebuild", () => {

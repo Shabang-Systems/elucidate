@@ -6,6 +6,7 @@ At is a fraction from zero to one. X and Y are offsets from straight travel. Pac
 | --- | --- |
 | `:x` | `number` |
 | `:y` | `number` |
+| `:move` | `t` or `nil` |
 | `:pace` | List of `number` |
 | `:independent` | `t` or `nil` |
 | `:at` | `number` |

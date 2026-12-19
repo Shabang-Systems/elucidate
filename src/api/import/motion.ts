@@ -24,14 +24,15 @@ export function motionPoint(point: Element, size: Pick<Box, "width" | "height">,
 export function readMotionPath(path: string, size: Pick<Box, "width" | "height">) {
   const tokens = path.match(/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[^\s,]/g) ?? [];
   const nodes: MotionKnot[] = [];
-  let repeat = "", stationary = false;
+  let repeat = "", stationary = false, landing = false;
   for (let i = 0; i < tokens.length;) {
     const command = Number.isFinite(Number(tokens[i])) ? repeat : tokens[i++];
     const op = command.toUpperCase();
     repeat = op === "M" ? (command === "M" ? "L" : "l") : op === "Z" ? "" : command;
     if (op === "E") break;
+    landing = op === "M";
     const start = nodes[nodes.length - 1];
-    if ((!start && op !== "M") || (start && op === "M") || !["M","L","C","Z"].includes(op)) return;
+    if ((!start && op !== "M") || !["M","L","C","Z"].includes(op)) return;
     const relative = command !== op && start;
     const point = () => ({
       x: Number(tokens[i++]) * size.width + (relative ? relative.x : 0),
@@ -41,6 +42,11 @@ export function readMotionPath(path: string, size: Pick<Box, "width" | "height">
     const end = op === "Z" ? { x: nodes[0].x, y: nodes[0].y } : point();
     if ([...controls, end].some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return;
     if (!start) nodes.push({ ...end, incoming: { x: 0, y: 0 } });
+    else if (op === "M") {
+      // Consecutive moves have no intervening travel. Keep only the last landing.
+      if (nodes.length === 1 || start.move) Object.assign(start, end);
+      else nodes.push({ ...end, move: true, incoming: { x: 0, y: 0 } });
+    }
     // A loop can finish where it started. Only discard it if neither
     // control point leaves the knot, so no zero-length pace table is needed.
     else if (end.x === start.x && end.y === start.y &&
@@ -55,7 +61,7 @@ export function readMotionPath(path: string, size: Pick<Box, "width" | "height">
     }
   }
   if (nodes.length >= 2) return nodes;
-  return stationary ? motionLine(nodes[0], nodes[0]) : undefined;
+  return stationary || landing ? motionLine(nodes[0], nodes[0]) : undefined;
 }
 
 // Carry the sampled offset into the next command, even when a repeat
@@ -79,6 +85,10 @@ export function writeMotionPath(start: Point, end: Point, size: Pick<Box, "width
   const commands = ["M", point(nodes[0])];
   for (let i = 1; i < nodes.length; i++) {
     const a = nodes[i-1], b = nodes[i];
+    if ("move" in b && b.move) {
+      commands.push("M", point(b));
+      continue;
+    }
     const straight = (["x", "y"] as const).every(k =>
       Math.abs(3*a.handle[k] - (b[k]-a[k])) < 1e-7 && Math.abs(3*b.incoming[k] + (b[k]-a[k])) < 1e-7);
     if (straight) commands.push("L", point(b));

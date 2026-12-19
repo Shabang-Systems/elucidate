@@ -21,7 +21,8 @@ export function PathAnchors({ id, zoom, nodes, visible, motion, line, change, ca
       };
       return <g key={index} transform={`translate(${x} ${y}) scale(${1 / zoom})`}>
         {[-1, 1].map(sign => {
-          if (sign < 0 ? saved.straight : nodes[index + 1]?.straight) return null;
+          const segment = sign < 0 ? saved : nodes[index + 1];
+          if (segment?.straight || segment?.move) return null;
           const offset = sign < 0 ? incoming(visible[index]) : handle;
           const base = sign < 0 ? incoming(saved) : saved.handle;
           if (!offset || !base || (!base.x && !base.y)) return null;
@@ -46,7 +47,8 @@ export function PathAnchors({ id, zoom, nodes, visible, motion, line, change, ca
           event.stopPropagation();
           if (line) return;
           const smooth = handle?.x || handle?.y || incoming(saved);
-          const before = nodes[index - 1] ?? saved, after = nodes[index + 1] ?? saved;
+          const before = saved.move ? saved : nodes[index - 1] ?? saved;
+          const after = nodes[index + 1]?.move ? saved : nodes[index + 1] ?? saved;
           const angle = Math.atan2(after.y - before.y, after.x - before.x);
           const length = Math.min(32 / zoom, Math.hypot(after.x - before.x, after.y - before.y) / 6 || 32 / zoom);
           change(index, {

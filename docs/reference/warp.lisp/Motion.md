@@ -8,7 +8,8 @@ Motion displaces an object from straight travel between the source and destinati
   (:at 1 :x 0 :y 0 :handle (:x 0 :y 0) :incoming (:x 0 :y -120)))))
 ```
 
-- `:at` increases strictly from 0 to 1 over at least two nodes.
+- `:at` runs from 0 to 1 over at least two nodes. Each timed segment must end later than it starts.
+- `:move t` starts a new segment without traversing the gap. The landing node must have the same positive `:at` as its predecessor. For example, two nodes at 0.5 with `:move t` on the second make the object jump halfway through linear playback.
 - `:x :y` are displacements in logical units at this time fraction.
 - `:handle :incoming` are required X/Y vectors relative to the node, in displacement space.
 - `:independent` optionally separates the two tangents.

@@ -8,6 +8,11 @@ export function motionTravel(nodes: MotionKnot[], size: Pick<Box, "width" | "hei
   const distances = [0], samples: number[][] = [];
   for (let i = 1; i < nodes.length; i++) {
     const a = nodes[i-1], b = nodes[i];
+    if (b.move) {
+      distances.push(distances[i-1]);
+      samples.push([]);
+      continue;
+    }
     const into = incoming(b);
     const count = b.straight ? 1 : 48;
     const lengths = [0];

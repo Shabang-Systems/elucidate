@@ -4,7 +4,7 @@ import type { Box, Point } from "../scene";
 import { incoming } from "../path";
 
 export type MotionKnot = Knot & { independent?: boolean };
-type Waypoint = Point & { pace?: number[]; independent?: boolean; at: number; handle: Point; incoming: Point };
+type Waypoint = Point & { move?: boolean; pace?: number[]; independent?: boolean; at: number; handle: Point; incoming: Point };
 export type Motion = Point | { nodes: Waypoint[] };
 
 // A repeat can stop anywhere on the curve. Hit testing and Bend both
@@ -30,6 +30,7 @@ export function motionPath(start: Point, end: Point, motion?: Motion) {
   if (motion && "nodes" in motion) {
     const times = motion.nodes.map(n => n.at);
     const nodes = motion.nodes.map((n, i) => ({
+      ...(n.move && { move: true }),
       independent: n.independent,
       x: start.x + dx * n.at + n.x, y: start.y + dy * n.at + n.y,
       handle: offset(n.handle, ((times[i+1] ?? 1) - n.at) / 3),
@@ -50,6 +51,7 @@ export function saveMotion(knots: MotionKnot[], times: number[], start: Point = 
   const dx = end.x - start.x, dy = end.y - start.y;
   const relative = (p: Point | undefined, t: number) => ({ x: (p?.x ?? 0) - dx*t, y: (p?.y ?? 0) - dy*t });
   return { nodes: knots.map((node, i) => ({
+    ...(node.move && { move: true }),
     ...(node.independent && { independent: true }),
     at: times[i], x: node.x - start.x - dx*times[i], y: node.y - start.y - dy*times[i],
     handle: relative(node.handle, ((times[i+1] ?? 1) - times[i])/3),
@@ -73,6 +75,7 @@ export function motionProgress(motion: Motion | undefined, p: number) {
 export function motionOffset(motion: Motion, p: number, axis: keyof Point) {
   if (!("nodes" in motion)) return 2 * p * (1 - p) * motion[axis];
   const nodes = motion.nodes;
+  if (p >= 1) return nodes[nodes.length - 1][axis];
   let i = 1;
   while (i < nodes.length - 1 && nodes[i].at < p) i++;
   const a = nodes[i-1], b = nodes[i];

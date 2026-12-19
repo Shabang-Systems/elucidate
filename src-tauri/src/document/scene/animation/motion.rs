@@ -7,6 +7,7 @@ pub(super) fn valid(nodes: &Value) -> bool {
     };
     let point = |p: &Value| ["x", "y"].iter().all(|k| p[*k].as_f64().is_some());
     nodes.len() >= 2
+        && nodes[0]["move"] != true
         && nodes[0]["at"].as_f64() == Some(0.)
         && nodes.last().unwrap()["at"].as_f64() == Some(1.)
         && nodes.iter().all(|n| {
@@ -26,11 +27,18 @@ pub(super) fn valid(nodes: &Value) -> bool {
                             })
                     })
                 })
+                && n.get("move").is_none_or(Value::is_boolean)
                 && n.get("independent").is_none_or(Value::is_boolean)
         })
-        && nodes
-            .windows(2)
-            .all(|pair| pair[0]["at"].as_f64() < pair[1]["at"].as_f64())
+        && nodes.windows(2).all(|pair| {
+            let a = pair[0]["at"].as_f64();
+            let b = pair[1]["at"].as_f64();
+            if pair[1]["move"] == true {
+                a == b && a != Some(0.)
+            } else {
+                a < b
+            }
+        })
 }
 
 // Invert the distance table of an imported cubic without introducing
@@ -83,6 +91,9 @@ fn offset(motion: &Value, progress: f64, axis: &str) -> Option<f64> {
     let Some(nodes) = motion["nodes"].as_array() else {
         return Some(2. * progress * (1. - progress) * motion[axis].as_f64()?);
     };
+    if progress >= 1. {
+        return nodes.last()?[axis].as_f64();
+    }
     let i = nodes
         .partition_point(|n| n["at"].as_f64().is_some_and(|at| at < progress))
         .max(1)

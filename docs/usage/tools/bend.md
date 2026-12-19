@@ -6,7 +6,7 @@ Design · Animate · <kbd>U</kbd>
 
 ## Change curve geometry
 
-Adjust a path segment or tangent. Option or Alt allows independent tangent adjustment. Double-click a path with Select to expose its knots. In Animate, Bend can also edit the path of motion.
+Adjust a path segment or tangent. Option or Alt allows independent tangent adjustment. Double-click a path with Select to expose its knots. In Animate, Bend can also edit the path of motion. If the path has a gap, drag the anchors on either side to change where the object leaves one segment and lands on the next.
 
 ## Behavior
 

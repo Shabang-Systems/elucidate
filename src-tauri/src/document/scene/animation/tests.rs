@@ -672,6 +672,25 @@ fn motion_waypoints_sample_local_cubics_and_reject_duplicate_times() {
 }
 
 #[test]
+fn motion_contours_jump_without_spending_time_between_them() {
+    let zero = json!({"x":0,"y":0});
+    let mut path = json!({"nodes":[
+        {"at":0,"x":0,"y":0,"incoming":zero,"handle":zero},
+        {"at":0.5,"x":0,"y":0,"incoming":zero,"handle":zero},
+        {"at":0.5,"x":0,"y":80,"incoming":zero,"handle":zero,"move":true},
+        {"at":1,"x":0,"y":80,"incoming":zero,"handle":zero}
+    ]});
+    assert!(super::motion::valid(&path["nodes"]));
+    for (time, y) in [(0.499, 0.), (0.501, 80.), (1., 80.)] {
+        let mut target = json!({"x":0,"y":0});
+        super::motion::apply_offset(&mut target, &path, time);
+        assert!((target["y"].as_f64().unwrap() - y).abs() < 1e-10);
+    }
+    path["nodes"][2]["at"] = json!(0.6);
+    assert!(!super::motion::valid(&path["nodes"]));
+}
+
+#[test]
 fn inserted_path_anchors_interpolate_in_both_directions() {
     let start = json!({"kind":"path","closed":true,"nodes":[
         {"x":0,"y":0,"handle":{"x":0.3,"y":0.3}},
