@@ -4,7 +4,7 @@ import { paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
-import { movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
+import { transformClock, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels, paintTextRange } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
@@ -13,7 +13,7 @@ import type { Layer, Sheet } from "./deck";
 import type { Drawing } from "./drawing";
 import { appearanceFilters } from "./filters";
 import { motionTravel, readMotionPath } from "./motion";
-import { child, first, num, timingNamespace } from "./xml";
+import { child, first, num, percentage, timingNamespace } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
 
@@ -51,9 +51,14 @@ export function builds(data: Animation, page: Page, root: Element) {
   const offsets = new Map<string, { x: number; y: number }>();
   const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
-    .map(node => ({node, type:node.getAttribute("nodeType"), wait:num(first(child(node,"stCondLst"),"cond"),"delay")}));
+    .map(node => {
+      const clock = transformClock(node);
+      const wait = num(first(child(node,"stCondLst"),"cond"),"delay")
+        + num(first(child(clock,"stCondLst"),"cond"),"delay");
+      return {node, clock, type:node.getAttribute("nodeType"), wait};
+    });
   let earliest = 0;
-  for (const [index, {node, type, wait}] of tracks.entries()) {
+  for (const [index, {node, clock, type, wait}] of tracks.entries()) {
     const target = first(node,"spTgt");
     const shape = target?.getAttribute("spid") ?? "";
     const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
@@ -88,7 +93,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     const spin = first(node, "animRot");
     if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && layers?.length && { spin: true }), targets: layers?.map(layer => layer.id) ?? [] });
     if (!layers?.length) continue;
-    const repeat = num(node,"repeatCount",1000)/1000;
+    const repeat = num(node,"repeatCount",1000)/1000 * (num(clock,"repeatCount",1000)/1000);
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
@@ -96,9 +101,10 @@ export function builds(data: Animation, page: Page, root: Element) {
     const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
     const preset = num(node,"presetID");
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
-    const reverse = repeatable && ["1","true"].includes(node.getAttribute("autoRev") ?? "");
+    const reverse = repeatable && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
-    const a = num(node, "accel") / 100000, b = num(node, "decel") / 100000;
+    const a = percentage(clock, "accel", percentage(node, "accel"));
+    const b = percentage(clock, "decel", percentage(node, "decel"));
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
@@ -152,14 +158,17 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
-    const by = child(first(node, "animScale"), "by");
-    if (kind === "emph" && by) {
-      const factor: Growth = [num(by, "x", 100000)/100000, num(by, "y", 100000)/100000];
-      if (factor.some(n => n <= 0)) throw new Error("invalid_animation_scale");
+    const scale = first(node, "animScale");
+    const targetSize = child(scale, "to");
+    const size = targetSize ?? child(scale, "by");
+    if (kind === "emph" && size) {
+      const factor: Growth = [percentage(size, "x", 1), percentage(size, "y", 1)];
+      if (factor.some(n => !Number.isFinite(n) || n <= 0)) throw new Error("invalid_animation_scale");
       const items = layers.map(layer => poses.get(layer.id) ?? layer);
       const pivot = scalePivot(items);
       for (const [i, {id}] of layers.entries()) {
-        const box = scaledBox(items[i], pivot, factor);
+        const [sx, sy] = poses.get(id)?.stretch ?? [1,1];
+        const box = scaledBox(items[i], pivot, targetSize ? [factor[0]/sx, factor[1]/sy] : factor);
         if (!reverse) poses.set(id, { ...items[i], ...box });
         const offset = offsets.get(id);
         if (offset) { box.x += offset.x; box.y += offset.y; }

@@ -1,3 +1,4 @@
+import { child, first } from "./xml";
 import { flightEdges } from "../cels/flight";
 import { objectEffects } from "../cels/object-effects";
 import { zoomEffects } from "../cels/zoom";
@@ -21,3 +22,13 @@ export const zoomPresets: Readonly<Record<string, ZoomPreset>> = {
   zoomCenter: { ...zoomEffects.zoomCenter, enter: 528, exit: 544, expression: "0" },
   zoomBottom: { ...zoomEffects.zoomBottom, enter: 36, exit: 20, expression: "(6*min(max(ppt_w*ppt_h,.3),1)-7.4)/-.7" },
 };
+
+// A single transform has one local clock. Composite presets can have
+// several independent clocks, so none describes the whole effect.
+export function transformClock(node: Element) {
+  const kind = node.getAttribute("presetClass");
+  if (kind !== "emph" && kind !== "path") return;
+  const behaviors = node.getElementsByTagNameNS("*", "cBhvr");
+  if (behaviors.length === 1 && ["animMotion", "animRot", "animScale"].some(tag => first(node, tag)))
+    return child(behaviors[0], "cTn");
+}

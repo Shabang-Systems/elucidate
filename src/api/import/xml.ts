@@ -21,6 +21,12 @@ export function num(node: Element | undefined, attr: string, fallback = 0, names
   return value && Number.isFinite(Number(value)) ? Number(value) : fallback;
 }
 
+export function percentage(node: Element | undefined, attr: string, fallback = 0) {
+  const value = node?.getAttribute(attr);
+  if (!value) return fallback;
+  return value.endsWith("%") ? Number(value.slice(0,-1))/100 : Number(value)/100000;
+}
+
 // Resolve internal package parts only. Hyperlinks and external image targets
 // never enter the asset loader.
 export class Parts {

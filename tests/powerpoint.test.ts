@@ -2950,3 +2950,50 @@ test("SVG inline paint wins over attributes, inherits opacity and can clear pare
   expect(applyPaint(paint, "stroke-dasharray", "5% 2")).toBe(false);
   expect(await svgPaths(node("path", { style:"filter:url(#a)", d:"M0 0H1V1Z" }), box, matrix, [])).toBe(false);
 });
+
+test("target-size builds stay visible and keep child timing on the ordinary scale track", () => {
+  const slide = page("s", ["a", "b"]);
+  const data = structuredClone(emptyAnimation);
+  const timing = node("timing", {},
+    node("cTn", { nodeType:"clickEffect", presetClass:"emph", presetID:"6" },
+      node("animScale", {}, node("cBhvr", {}, node("cTn",{dur:"500"}), node("spTgt",{spid:"a"})),
+        node("by",{x:"150000",y:"200000"}))),
+    node("cTn", { nodeType:"clickEffect", presetClass:"emph", presetID:"6" },
+      node("stCondLst", {}, node("cond",{delay:"100"})),
+      node("animScale", {}, node("cBhvr", {},
+        node("cTn",{dur:"200",decel:"100000",autoRev:"1",repeatCount:"2000"},
+          node("stCondLst",{},node("cond",{delay:"600"}))), node("spTgt",{spid:"a"})),
+        node("from",{x:"150000",y:"200000"}), node("to",{x:"80%",y:"100000"}))),
+    node("cTn", { nodeType:"withEffect", presetClass:"emph", presetID:"8" },
+      node("animRot", {by:"5400000"}, node("cBhvr",{},node("cTn",{dur:"400"}),node("spTgt",{spid:"b"})))),
+    node("cTn", { nodeType:"clickEffect", presetClass:"emph", presetID:"6" },
+      node("animScale", {}, node("cBhvr", {}, node("cTn",{dur:"300"}), node("spTgt",{spid:"a"})),
+        node("by",{x:"200%",y:"50%"}))));
+  builds(data,slide,timing);
+  expect(data.transitions.s?.changes.a?.show).toBeUndefined();
+  const [first,second,third] = data.sequences.s.map(frame => data.transitions[frame.id]);
+  expect(first.changes.a.stretch).toEqual([1.5,2]);
+  expect(second.changes.a).toMatchObject({ x:10, y:0, width:80, height:40, stretch:[.8,1],
+    timing:{offset:.7, duration:.8, autoReverse:true, cycles:2, ease:"smooth", ramp:[0,1]} });
+  expect(playbackDuration(second)).toBeCloseTo(1.5);
+  for (const [time, progress] of [[.4,0],[.8,.8125],[.9,1],[1.1,0],[1.3,1],[1.5,0]])
+    expect(linkProgress(second.changes.a.timing,time/1.5,1.5)).toBeCloseTo(progress);
+  expect(third.changes.a.stretch).toEqual([3,1]);
+});
+
+test("retiming a transform replaces its local delay, ramp and cycles exactly once", () => {
+  const slide = page("s", ["9"]);
+  const xml = node("sld", {}, node("cTn", {id:"3", nodeType:"clickEffect", presetClass:"emph", presetID:"6"},
+    node("stCondLst", {}, node("cond", {delay:"100"})),
+    node("animScale", {}, node("cBhvr", {},
+      node("cTn", {id:"4",dur:"200",autoRev:"1",repeatCount:"2000",decel:"100000"},
+        node("stCondLst", {}, node("cond", {delay:"600"}))), node("spTgt", {spid:"9"})),
+      node("to", {x:"80000", y:"100000"}))));
+  const timing = {duration:.9, ease:"linear" as const, cycles:3};
+  expect(writeTiming(xml, {effects:new Map([["3", {delay:.4, timing}]])})).toBe(true);
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, xml);
+  const [frame] = data.sequences.s;
+  expect(frame.delay).toBe(.4);
+  expect(data.transitions[frame.id].changes["9"].timing).toEqual(timing);
+});

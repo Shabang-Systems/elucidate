@@ -1,3 +1,4 @@
+import { transformClock } from "./powerpoint-motion";
 import { writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
 import { legDuration, writeCycles, writePeriod } from "./write-clock";
@@ -232,9 +233,12 @@ export function writeTiming(root: Element, edit: SlideEdit) {
       condition.setAttribute("delay", automatic ? "0" : "indefinite");
       node.setAttribute("nodeType", automatic ? "afterEffect" : "clickEffect");
     }
+    const clock = transformClock(node);
+    const local = clock && startCondition(clock);
     if (delay !== undefined) {
-      const condition = startCondition(node);
+      const condition = startCondition(node) ?? local;
       if (!condition) return false;
+      local?.setAttribute("delay", "0");
       condition.setAttribute("delay", milliseconds(delay));
     }
     if (visibility) {
@@ -256,6 +260,8 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     if (!writePeriod(node, legDuration(timing), !transform)) return false;
     if (!transform && hue !== undefined && !writeHue(node, hue)) return false;
     if (opacityEffect && opacity !== undefined && !writeOpacity(node, opacity)) return false;
+    // The edited link already includes the local cycles and ramp.
+    for (const attr of ["repeatCount", "autoRev", "accel", "decel"]) clock?.removeAttribute(attr);
     writeCycles(node, timing);
     const [a,b] = timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : [0,0];
     node.setAttribute("accel", String(Math.round(a * 100000)));

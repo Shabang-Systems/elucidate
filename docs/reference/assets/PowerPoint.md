@@ -72,6 +72,12 @@ Import resolves theme colors for each slide. A slide can override its layout’s
 
 The resulting colors and gradient stops are editable in Elucidate. Changing a fill affects that object alone. Other objects that used the same PowerPoint theme color keep their imported values.
 
+## Grow and shrink
+
+A relative scale multiplies the current size. A target scale uses the original size. For example, a shape 100 units wide that grows to 150 units and then scales to a target of 80% ends up 80 units wide. A relative change of 80% would leave it 120 units wide.
+
+For a single scale, rotation or motion path, the effect and action delays add together. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
+
 ## Animated text color
 
 A font color effect can target the whole label, a range of characters or one or more paragraphs. A manual line break stays inside its paragraph. Each word starts from its own color and keeps its other formatting. Later builds inherit the resulting colors unless the effect reverses.
