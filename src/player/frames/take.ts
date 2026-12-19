@@ -8,7 +8,6 @@ export type Take = { at: number; cue: Cue; deadline: number; black: boolean }[];
 export function* timeline(clips: Film["clips"], take: Take, stop: number) {
   if (!take.length) return;
   const start = take[0].at;
-  const count = Math.max(1, frameAtOrAfter(stop - start));
   const events = take.map(({at, cue, deadline, black}) => {
     // Rounding both boundaries independently can drop the last moving
     // pose when the click and duration fall between different ticks.
@@ -21,6 +20,11 @@ export function* timeline(clips: Film["clips"], take: Take, stop: number) {
       black,
     };
   });
+  // Stop is exclusive, but the last accepted event and a completed
+  // animation's endpoint each need a sample, even with zero end delay.
+  const last = events[events.length - 1];
+  const completed = take[take.length - 1].deadline <= stop;
+  const count = Math.max(frameAtOrAfter(stop - start), last.at + 1, completed ? last.end + 1 : 0);
   let index = 0;
   for (let i = 0; i < count; i++) {
     while (index + 1 < events.length && events[index + 1].at <= i) index++;

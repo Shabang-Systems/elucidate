@@ -516,6 +516,26 @@ test("video resamples every motion frame through a stalled display and a delayed
   expect(samples.at(-1)?.frame).toBe(120);
 });
 
+test("an immediate stop after a final cut or blackout keeps the last accepted change", () => {
+  const cue = beginning(deck);
+  const opening = { cue, at: 0, deadline: 0, black: false };
+  const cut = { ...opening, cue: { ...cue, index: 1, automatic: true }, at: 101 };
+  const clips = { "b/0": [0], "b/1": [1] };
+  for (const black of [false, true]) {
+    const video = Array.from(timeline(clips, [opening, { ...cut, black }], 102));
+    expect(video.map(sample => sample.frame)).toEqual([0, 0, 0, 0, 0, 0, 0, black ? null : 1]);
+    expect(video.at(-1)?.count).toBe(8);
+  }
+});
+
+test("a stop at the animation deadline includes its endpoint but an early stop does not", () => {
+  const cue = { ...beginning(deck), duration: .1 };
+  const clips = { "b/0": [0, 1, 2, 3, 4, 5, 6] };
+  const take = [{ cue, at: 1000, deadline: 1100, black: false }];
+  expect(Array.from(timeline(clips, take, 1100), s => s.frame)).toEqual(clips["b/0"]);
+  expect(Array.from(timeline(clips, take, 1099), s => s.frame)).toEqual([0, 1, 2, 3, 4, 5]);
+});
+
 test("video preserves blackout, skip to end, route and back navigation", () => {
   const cue = {...beginning(deck), link:"z", duration:1};
   const event = {cue, at:0, deadline:1000, black:false};
