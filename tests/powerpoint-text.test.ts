@@ -1,7 +1,8 @@
 import { officeTrackingDelta } from "../src/api/import/tracking";
 import { defaultType } from "../src/api/style";
-import { expect, test } from "bun:test";
-import { fittedLineHeight, loadOfficeFonts, officeBaseline, placeTextBox } from "../src/api/import/text-placement";
+import * as textMetrics from "../src/components/text-metrics";
+import { expect, spyOn, test } from "bun:test";
+import { loadOfficeFonts, officeBaseline, officeTextBox, placeTextBox } from "../src/api/import/text-placement";
 
 const style = { size: 56, lineHeight: 114, align: "left", vertical: "top" } as const;
 const title = { x: 110, y: 80, width: 1698, height: 138 };
@@ -10,7 +11,7 @@ const metrics = { width: 1751, height: 63.84, baseline: 51 };
 test("a two-line heading keeps its authored width and aligns its first baseline", () => {
   const box = placeTextBox(title, style, metrics, "auto", 2, () => 130);
   expect(box.width).toBe(title.width);
-  expect(box.y + metrics.baseline).toBe(130);
+  expect(box.y + metrics.baseline).toBeCloseTo(129.528);
   expect(box.height).toBe(138);
 });
 
@@ -52,21 +53,27 @@ test("single-line emoji labels reserve the fallback descent before rounding", ()
   expect(wrapped.y + metrics.baseline - title.y).toBe(50);
 });
 
-test("wrapped spacing only changes when the paragraph improves and the fit survives export", () => {
-  for (const point of [1, 2, 8/3]) {
-    const caption = { ...style, size: 11 * point, lineHeight: 120 };
-    // A fit through the endpoints drifts across the middle of a long caption.
-    for (const rows of [3, 4, 18]) expect(fittedLineHeight(caption, point, rows)).toBe(120);
-    expect(fittedLineHeight(caption, point, 8)).toBe(120);
-    const heading = { ...style, size: 28 * point };
-    const pair = fittedLineHeight(heading, point, 2);
-    expect(pair).toBeCloseTo(100 * 31 / 28);
-    expect(fittedLineHeight({ ...heading, lineHeight: pair }, point, 2)).toBeCloseTo(pair);
-    const fitted = fittedLineHeight(heading, point, 4);
-    expect(fitted).toBeCloseTo(100 * 95 / (3 * 28));
-    expect(fittedLineHeight({ ...heading, lineHeight: fitted }, point, 4)).toBeCloseTo(fitted);
-    const unstable = { ...style, size: 11 * point, lineHeight: 113 };
-    expect(fittedLineHeight(unstable, point, 38)).toBe(113);
+test("wrapping keeps authored percentage spacing regardless of row count and slide scale", () => {
+  const natural = spyOn(textMetrics, "naturalTextSize");
+  const block = spyOn(textMetrics, "measureTextHeight");
+  try {
+    for (const point of [1, 2, 8/3]) {
+      const heading = { ...defaultType, ...style, font: "Carlito", size: 28 * point };
+      const line = 31.92 * point;
+      natural.mockReturnValue({ ...metrics, height: line, baseline: 25.5 * point });
+      for (const rows of [2, 4, 8]) {
+        block.mockReturnValue(rows * line);
+        const box = { ...title, height: rows * line };
+        const area = officeTextBox(box, heading, "Wrapped title", point / 12700, "fixed", "read");
+        expect(heading.lineHeight).toBe(114);
+        expect((area.y - title.y) / point + 25.5).toBeCloseTo(24.764);
+        const restored = officeTextBox(area, heading, "Wrapped title", point / 12700, "fixed", "write");
+        expect(restored.y).toBeCloseTo(title.y);
+      }
+    }
+  } finally {
+    natural.mockRestore();
+    block.mockRestore();
   }
 });
 

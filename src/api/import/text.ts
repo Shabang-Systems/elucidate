@@ -196,13 +196,12 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
   const automatic = font === substituteFont ? "auto" : "fallback";
   // Measure the displayed number and its neighboring runs together. Keep
-  // the macro offsets in the editable text, including after line fitting.
+  // the original run offsets in the editable text.
   const display = expandPageText(text, type.runs, slide);
   const measured = display.runs === type.runs ? type : { ...type, runs: display.runs };
   type.letterSpacing = measured.letterSpacing = base.letterSpacing + officeTrackingDelta(measured, display.text, scale);
   const bounds = officeTextBox(area, measured, display.text, scale,
     wrap === "none" ? "none" : fixed ? "fixed" : automatic, exact > 0 ? "read-exact" : "read");
-  type.lineHeight = measured.lineHeight;
   const style = { ...defaultText, fill, stroke, strokeWidth, typography: type };
   return { ...bounds, content: { kind: "text", text }, style };
 }

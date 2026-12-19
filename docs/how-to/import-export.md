@@ -32,7 +32,7 @@ To edit a PowerPoint paragraph that contains manual line breaks, change the word
 
 To adjust fixed PowerPoint line spacing, select the text box and edit **Line height**. Elucidate shows the spacing as a percentage of the font size. For example, 36 pt spacing on 20 pt text appears as 180%. When exporting edits to the original paragraph, Elucidate converts the percentage back to points. One text box shares the first paragraph’s line height. In a Calibri or Carlito box with a uniform font size, manual breaks and wrapped lines both count toward vertical alignment. A blank line reserves a full row.
 
-For top-aligned text with percentage spacing that wraps within a line, check **Line height** after import. PowerPoint rounds each baseline to a whole point. Elucidate uses one editable line height. It adjusts percentage spacing by up to half a point per line when that brings the paragraph closer overall and the spacing survives a PPTX round trip. Individual lines can still differ slightly. Fixed point spacing stays unchanged.
+For wrapped titles, check **Line height** before adjusting the text box. A PowerPoint setting of 95% appears as 114% in Elucidate because PowerPoint’s single spacing is 1.2 times the font size. Resizing the box changes the line breaks and keeps the same spacing.
 
 To change a logo or other artwork inherited from a PowerPoint master or layout, select it on the slide you want to change. Each slide has its own editable copy. When you export a slide with edited background artwork, its inherited objects become local shapes behind the slide content. Other slides keep their own artwork. Hidden background graphics and sample placeholder text stay out of the canvas.
 

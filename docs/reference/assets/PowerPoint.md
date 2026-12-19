@@ -218,7 +218,7 @@ Text outlines remain editable on PPTX export, including hollow letters with a tr
 
 For a single-line Calibri or Carlito label, smaller text in the same font shares the main text’s baseline. Mixed-size paragraphs keep their original line spacing. A single line in one size that includes emoji reserves extra space below the baseline. At 28 pt and 95% spacing, a top-aligned label with emoji has its baseline 24 pt below the top inset. Carlito aligns color emoji with the surrounding letters. Joined emoji stay together, and a text presentation selector keeps the ordinary baseline. The emoji design depends on the system font.
 
-For top-aligned wrapped text in one size of Calibri or Carlito, Elucidate can adjust percentage line spacing to match PowerPoint’s rounded baselines. A two-line title uses the distance between those baselines. For example, 28 pt text at 95% spacing can have baselines at 25 and 56 pt. The imported **Line height** is then 31 ÷ 28, or about 110.7%. Longer paragraphs also take the middle rows into account. Fixed point spacing stays unchanged.
+Wrapped text keeps the authored percentage spacing. At 28 pt and 95% spacing, the distance between lines is 28 × 1.2 × 0.95 = 31.92 pt. Elucidate shows **Line height** as 114%. PowerPoint can round individual baselines to whole points in print, so a printed copy may differ slightly from playback. Fixed point spacing stays unchanged.
 
 ## Editable equations
 
