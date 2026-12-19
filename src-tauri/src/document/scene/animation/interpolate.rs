@@ -206,7 +206,7 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     continue;
                 }
                 if let Some(old) = a.get(k) {
-                    if matches!(k.as_str(), "crop" | "tile" | "shear") {
+                    if matches!(k.as_str(), "crop" | "tile" | "shear" | "gradient") {
                         result.insert(k.clone(), mix(old, v, t.clamp(0., 1.)));
                     } else if k == "nodes"
                         && start["kind"] == "path"
@@ -265,7 +265,13 @@ pub(super) fn merge(base: &mut Value, patch: &Value) {
         }
     } else if let (Some(map), Some(fields)) = (base.as_object_mut(), patch.as_object()) {
         for (field, value) in fields {
-            merge(map.entry(field).or_insert(Value::Null), value);
+            // A complete ramp replaces the prior geometry. Keep accepting
+            // sparse edits to individual stops in hand-authored tracks.
+            if field == "gradient" && value["kind"].is_string() && value["color"].is_string() {
+                map.insert(field.clone(), value.clone());
+            } else {
+                merge(map.entry(field).or_insert(Value::Null), value);
+            }
         }
     } else {
         *base = patch.clone();

@@ -145,7 +145,11 @@ impl Transition {
         if previous == object {
             return;
         }
-        if let Some(mut patch) = changes(&previous.properties(), &object.properties()) {
+        let destination = object.properties();
+        if let Some(mut patch) = changes(&previous.properties(), &destination) {
+            if patch.pointer("/style/gradient").is_some() {
+                patch["style"]["gradient"] = destination["style"]["gradient"].clone();
+            }
             let fields = patch.as_object_mut().unwrap();
             for field in ["parent", "frame", "groups"] {
                 fields.remove(field);

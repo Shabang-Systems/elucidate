@@ -23,3 +23,5 @@ An [image](../slides.org/Image.md) change such as `(:content (:shear -0.25))` mo
 For example, `(:frame-offset (40 -12))` moves a child 40 units right and 12 up from its computed slot. The default is `(0 0)`. The slot stays reserved, so siblings keep their positions. Moving the parent carries the child with it.
 
 The evaluated object must satisfy the same geometry and style rules as the [base layer](../layout.lisp/Entries.md). `:unlinked t` disables interpolation for that destination. A [motion path](Motion.md) changes the route between positions.
+
+A gradient with both `:kind` and `:color` replaces the whole gradient. For example, `(:gradient (:kind "linear" :color "#112233" :angle 15))` discards an earlier radial focal point. Use `(:gradient null)` to remove the gradient. Inside an object's `:style`, a partial change such as `(:gradient (:angle 45))` preserves the other gradient properties.

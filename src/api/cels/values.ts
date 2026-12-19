@@ -60,9 +60,12 @@ export function propertyValue(item: Scene["objects"][string], path: string) {
 
 export function changedFields(a: Fields, b: Fields): Change {
   const patch: Change = {};
+  if (a.gradient && !("gradient" in b)) patch.gradient = null;
   for (const [key, value] of Object.entries(b)) {
     if (a[key] === value || ["id", "groups", "children", "frame", "parent", "name", "kind"].includes(key)) continue;
-    if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (key === "gradient") {
+      if (JSON.stringify(a[key]) !== JSON.stringify(value)) patch[key] = value ?? null;
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
       const nested = changedFields((a[key] as Fields) ?? {}, value as Fields);
       if (Object.keys(nested).length) patch[key] = nested;
     } else if (JSON.stringify(a[key]) !== JSON.stringify(value)) patch[key] = value;
@@ -78,6 +81,10 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false, steps?: Te
     const prior = a[k] ?? (k === "shear" ? 0 : k === "crop" ? [0,0,0,0]
       : k === "letterSpacing" ? textTracking({ font: String(a.font), size: Number(a.size) })
       : k === "frameOffset" ? [0, 0] : k === "stretch" ? [1, 1] : k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
+    if (k === "gradient" && p >= 1 && v && typeof v === "object" && "kind" in v && "color" in v) {
+      next[k] = v;
+      continue;
+    }
     if ((k === "crop" || k === "shear") && (p < 0 || p > 1)) {
       next[k] = p < 0 ? prior : v;
       continue;
@@ -88,7 +95,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false, steps?: Te
       next[k] = `color-mix(in ${rgb ? "srgb" : "oklab"}, ${prior} ${100 * (1-p)}%, ${v})`;
       continue;
     }
-    if (k === "tile" && prior && v && typeof v === "object") {
+    if ((k === "gradient" || k === "tile") && prior && v && typeof v === "object") {
       next[k] = mergeFields(prior as Fields, v as Fields, Math.max(0, Math.min(1, p)), rgb);
       continue;
     }

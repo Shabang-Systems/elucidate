@@ -323,7 +323,7 @@ impl Scene {
                         fields.iter().all(|(key, v)| match key.as_str() {
                             "timing" => true,
                             "gradient" => {
-                                serde_json::from_value::<super::super::style::Gradient>(v.clone())
+                                serde_json::from_value::<Option<super::super::style::Gradient>>(v.clone())
                                     .is_ok()
                             }
                             "background" => v.as_str().is_some_and(valid_color),

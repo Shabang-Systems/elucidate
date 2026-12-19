@@ -10,7 +10,7 @@ import { rebaseAnimation } from "../src/api/cels/rebase";
 import { animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
 import { assignField, mergeFields } from "../src/api/cels/values";
 import { solveWidgets } from "../src/api/cels/solve";
-import { defaultText, defaultType } from "../src/api/style";
+import { defaultCircle, defaultText, defaultType } from "../src/api/style";
 import { limits, unset } from "../src/api/cels/handles";
 import { authorEdit } from "../src/api/cels/edit";
 
@@ -654,6 +654,43 @@ test("Animate applies an object template at key 3 without rewriting prior keys",
   for (const index of [0, 1, 2, 3]) {
     expect(previewScene(result, { owner: "s", index }).objects.a.opacity ?? 1).toBe(index === 3 ? .4 : 1);
   }
+});
+
+test("a plain object template restores omitted defaults at the active key", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  const base = browserEdit({ ...document(), animation }, { type: "saveTemplate", id: "a", name: "Plain" });
+  const tinted = browserEdit(base, { type: "setStyle", styles: {
+    a: { ...defaultCircle, gradient: { kind: "linear", color: "#112233", angle: 45 } },
+  } });
+  Object.assign(tinted.objects.a, { rotation: 40, opacity: .3 });
+  const result = browserEdit(tinted, {
+    type: "pose", owner: "s", index: 1, edit: { type: "applyTemplate", id: "a", name: "Plain" },
+  });
+  const saved = JSON.parse(JSON.stringify(result));
+  const original = previewScene(saved, { owner: "s", index: 0 }).objects.a;
+  expect(original).toMatchObject({ rotation: 40, opacity: .3, style: { gradient: { angle: 45 } } });
+  const restored = previewScene(saved, { owner: "s", index: 1 }).objects.a;
+  expect(restored).toMatchObject({ rotation: 0, opacity: 1 });
+  expect(restored.style?.gradient ?? null).toBeNull();
+});
+
+test("slide templates clear keyed gradients without leaking prior geometry", () => {
+  const animation = structuredClone(emptyAnimation);
+  for (let i = 0; i < 2; i++) insertCel(animation, "s", i);
+  const base = browserEdit({ ...document(), animation }, {type:"saveTemplate", id:"s", name:"Plain"});
+  const radial = {kind:"radial" as const, color:"#112233", focus:[.3,.2] as [number,number]};
+  const linear = {kind:"linear" as const, color:"#112233", angle:15};
+  base.slides.s.gradient = radial;
+  base.slides.s.opacity = .5;
+  base.slides.s.background = "#112233";
+  const keyed = browserEdit(base, {type:"pose", owner:"s", index:1, edit:{type:"setGradient", id:"s", gradient:linear}});
+  const result = browserEdit(keyed, {type:"pose", owner:"s", index:2, edit:{type:"applyTemplate", id:"s", name:"Plain"}});
+  const saved = JSON.parse(JSON.stringify(result));
+  const gradients = [0,1,2].map(index => previewScene(saved, {owner:"s",index}).slides.s.gradient ?? null);
+  expect(gradients).toEqual([radial, linear, null]);
+  expect(previewScene(saved, {owner:"s", index:1}).slides.s).toMatchObject({opacity:.5, background:"#112233"});
+  expect(previewScene(saved, {owner:"s", index:2}).slides.s).toMatchObject({opacity:1, background:"#FFFFFF"});
 });
 
 test("an animated slide template inserts its builds after the playhead", () => {

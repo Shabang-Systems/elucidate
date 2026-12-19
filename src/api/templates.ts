@@ -1,5 +1,7 @@
+import { current, isDraft } from "@reduxjs/toolkit";
 import { copyTracks } from "./cels/copy-tracks";
 import { emptyAnimation, type Animation } from "./animation";
+import { savedStyle } from "./selection-style";
 import { subtree } from "./frame";
 import type { Scene, SceneEdit } from "./scene";
 
@@ -47,15 +49,17 @@ export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
       if (library.defaults?.[kind] === name) delete library.defaults[kind];
       return;
     }
-    const ids = subtree(scene, [edit.id]);
-    const animation = kind === "slide" && scene.animation ? structuredClone(emptyAnimation) : undefined;
-    if (animation && scene.animation) {
+    const source = isDraft(scene) ? current(scene) : scene;
+    const ids = subtree(source, [edit.id]);
+    const animation = kind === "slide" && source.animation ? structuredClone(emptyAnimation) : undefined;
+    if (animation && source.animation) {
       const copies = new Map([...ids].map(key => [key, key]));
-      for (const key of ids) for (const group of scene.objects[key]?.groups ?? []) copies.set(group, group);
-      copyTracks(scene.animation, animation, copies);
+      for (const key of ids) for (const group of source.objects[key]?.groups ?? []) copies.set(group, group);
+      copyTracks(source.animation, animation, copies);
     }
-    library.templates.push({ name, kind, animation, root: edit.id, slide: kind === "slide" ? { ...scene.slides[edit.id], notes: undefined } : undefined,
-      objects: scene.objectOrder.filter(key => ids.has(key)).map(key => [key, scene.objects[key]]) });
+    const slide = kind === "slide" ? { ...source.slides[edit.id], notes: undefined } : undefined;
+    const objects: Template["objects"] = source.objectOrder.filter(key => ids.has(key)).map(key => [key, source.objects[key]]);
+    library.templates.push(structuredClone({ name, kind, animation, root: edit.id, slide, objects }));
     return;
   }
   const t = library.templates.find(matches);
@@ -72,15 +76,15 @@ export function applyTemplate(scene: Scene, id: string, t: Template, keyed = fal
   const target = scene.objects[id];
   const slide = scene.slides[id];
   if (slide && t.slide) {
-    slide.background = t.slide.background;
+    slide.background = t.slide.background ?? (keyed && slide.background != null ? "#FFFFFF" : undefined);
     slide.gradient = t.slide.gradient;
-    slide.opacity = t.slide.opacity;
+    slide.opacity = t.slide.opacity ?? (keyed && slide.opacity != null ? 1 : undefined);
   } else {
     const root = t.objects.find(([key]) => key === t.root)?.[1];
     if (!root || !target) return;
-    target.style = root.style;
-    target.opacity = root.opacity;
-    target.rotation = root.rotation;
+    target.style = root.style ?? (keyed && target.style != null ? savedStyle(root) : undefined);
+    target.opacity = root.opacity ?? (keyed && target.opacity != null ? 1 : undefined);
+    target.rotation = root.rotation ?? (keyed && target.rotation != null ? 0 : undefined);
     if (root.content.kind === "circle" || root.content.kind === "frame") target.content = root.content;
     if (root.content.kind !== "frame" || keyed) return;
   }

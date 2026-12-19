@@ -563,9 +563,32 @@ fn legacy_morph_links_rewrite_once_without_changing_object_pairs() {
 }
 
 #[test]
+fn keyed_slide_templates_replace_and_clear_gradient_geometry_on_reopen() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Plain\n* Target\n** Keyframe: Linear\n** Keyframe: Clear\n");
+    let scene = &f.0.history.current().scene;
+    let [plain, target] = [scene.order[0].clone(), scene.order[1].clone()];
+    let radial = json!({"kind":"radial","color":"#112233","focus":[0.3,0.2],"ellipse":[0.5,0.4,0.8,0.5]});
+    let linear = json!({"kind":"linear","color":"#112233","angle":15.0});
+    f.edit(json!({"type":"saveTemplate","id":plain,"name":"Plain"}));
+    f.edit(json!({"type":"setGradient","id":target,"gradient":radial}));
+    f.edit(json!({"type":"pose","owner":target,"index":1,
+        "edit":{"type":"setGradient","id":target,"gradient":linear}}));
+    f.edit(json!({"type":"pose","owner":target,"index":2,
+        "edit":{"type":"applyTemplate","id":target,"name":"Plain"}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    for (index, expected) in [radial, linear, Value::Null].into_iter().enumerate() {
+        let pose = scene.evaluate(&target, index, 1.).unwrap();
+        assert_eq!(json!(pose.slides[&target].gradient), expected);
+    }
+}
+
+#[test]
 fn template_at_third_key_keeps_prior_poses_and_inserts_template_builds() {
     let mut f = Fixture::new();
-    f.replace("slides.org", "* Source\n** Circle\n** Keyframe: Reveal\n*** Text\nHello\n* Target\n** Rectangle\n** Keyframe: First\n** Keyframe: Second\n** Keyframe: Third\n** Keyframe: Fourth\n");
+    f.replace("slides.org", "* Source\n** Frame\n*** Text\nNested\n** Keyframe: Reveal\n*** Text\nHello\n* Target\n** Rectangle\n** Keyframe: First\n** Keyframe: Second\n** Keyframe: Third\n** Keyframe: Fourth\n");
     let scene = &f.0.history.current().scene;
     let [source, target] = [scene.order[0].clone(), scene.order[1].clone()];
     let original = scene.slides[&target].children[0].clone();
@@ -584,7 +607,9 @@ fn template_at_third_key_keeps_prior_poses_and_inserts_template_builds() {
         let pose = scene.evaluate(&target, i, 1.).unwrap();
         assert_eq!(pose.objects[&original].playback.show, i < 3);
         assert_eq!(pose.objects[&children[1]].playback.show, i >= 3);
-        assert_eq!(pose.objects[&children[2]].playback.show, i >= 4);
+        assert_eq!(pose.objects[&children[2]].frame.as_ref(), Some(&children[1]));
+        assert_eq!(pose.objects[&children[2]].playback.show, i >= 3);
+        assert_eq!(pose.objects[&children[3]].playback.show, i >= 4);
     }
 }
 
