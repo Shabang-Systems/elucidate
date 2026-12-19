@@ -1,6 +1,7 @@
 import { fitPath, smoothSketch } from "../path";
 import type { Artwork } from "../media/pdf";
 import { defaultCircle, transparent } from "../style";
+import type { RadarLayout } from "./radar-layout";
 import type { Sample } from "./category-layout";
 import { chartOption, type chartSeries } from "./chart-data";
 import type { Palette } from "./paint";
@@ -18,9 +19,10 @@ export class ChartTrace {
   readonly paths: {art:Artwork; category:number}[] = [];
   readonly markers: {art:Artwork; category:number}[] = [];
 
-  constructor(plot:Element, row:Series, samples:Sample[], palette:Palette, scale:number, blanks:string, split:boolean) {
+  constructor(plot:Element, row:Series, samples:Sample[], palette:Palette, scale:number, blanks:string, split:boolean, radar?:RadarLayout) {
     const scatter = child(plot,"scatterStyle")?.getAttribute("val");
-    const area = plot.localName === "areaChart";
+    const filled = child(plot,"radarStyle")?.getAttribute("val")==="filled";
+    const area = plot.localName === "areaChart" || filled;
     const accent = palette.scheme("accent"+(1+row.index%6),"#3E7CB1");
     const props = child(row.series,"spPr");
     const surface = area ? palette.surface(props,accent) : {fill:transparent};
@@ -32,18 +34,24 @@ export class ChartTrace {
       if (!run || (blanks === "gap" && sample.pt.idx !== run[run.length-1].pt.idx+1)) runs.push([sample]);
       else run.push(sample);
     }
+    const loop = radar && (samples.length===radar.count || blanks==="span");
+    if (radar && runs.length>1 && samples[0].pt.idx===0 && samples[samples.length-1].pt.idx===radar.count-1) {
+      runs[0] = runs.pop()!.concat(runs[0]);
+    }
     for (const run of runs) {
       if (scatter === "marker" || scatter === "none" || run.length < 2 || (!area && !style.strokeWidth)) continue;
+      if (loop && split) run.push(run[0]);
       const points = run.map(({x,y})=>({x,y}));
       const knots = smooth ? smoothSketch(points) : points;
       // Retain a single editable curve unless the show addresses individual categories.
       const step = split ? 1 : run.length-1;
       for (let i=0;i<run.length-1;i+=step) {
         const nodes = knots.slice(i,i+step+1);
-        if (area) {
+        if (filled && radar && (split || !loop)) nodes.push(radar.center);
+        else if (area && !radar) {
           for (let j=i+step;j>=i;j--) nodes.push({x:run[j].x,y:run[j].base});
         }
-        const art = {...fitPath("pen",nodes,area),style};
+        const art = {...fitPath("pen",nodes,area || (!!loop && !split)),style};
         this.paths.push({art,category:split ? run[i+step].pt.idx : -1-run[0].pt.idx});
       }
     }
@@ -61,7 +69,7 @@ export function chartMarker(plot:Element, row:Series, point:Element | undefined,
   const auto = ["diamond","square","triangle","circle"][row.index%4];
   const local = child(point,"marker") ?? child(row.series,"marker");
   const scatter = child(plot,"scatterStyle")?.getAttribute("val") ?? "";
-  const enabled = chartOption(plot,"marker",scatter.toLowerCase().endsWith("marker"));
+  const enabled = chartOption(plot,"marker",scatter.toLowerCase().endsWith("marker") || child(plot,"radarStyle")?.getAttribute("val")==="marker");
   const symbol = child(local,"symbol")?.getAttribute("val") ?? (enabled ? auto : "none");
   if (symbol === "none") return;
   const size = Math.max(1,Math.min(72,num(child(local,"size"),"val",5)))*12700*scale;

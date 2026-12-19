@@ -2755,3 +2755,29 @@ test("shaded bubbles size by area or diameter and opt into negative sizes", () =
   const width = numericChart("bubbleChart",node("sizeRepresents",{val:"w"}),node("showNegBubbles"));
   expect(width.map(l=>l.width)).toEqual([50,12.5,25]);
 });
+
+test("radar series close at the first spoke and split into addressable sectors for category builds", () => {
+  for (const split of [false,true]) {
+    const plot = node("radarChart",{},node("radarStyle",{val:"filled"}),barSeries(0,[10,5,10,5]));
+    const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+    const layers = chart.layers(seriesChart(plot),2e6,1e6,split);
+    expect(layers).toHaveLength(split ? 4 : 1);
+    const last = layers[layers.length-1];
+    expect(last.content).toMatchObject({kind:"path",closed:true});
+    expect(last.content.kind==="path" && worldKnots(last.content,last).map(p=>[Math.round(p.x),Math.round(p.y)]))
+      .toEqual(split ? [[150,100],[200,0],[200,100]] : [[200,0],[250,100],[200,200],[150,100]]);
+    expect(chart.targets.get(last)).toEqual({series:0,category:split ? 0 : -1,role:"trace"});
+  }
+});
+
+test("radar categories use cached dates and preserve explicit marker suppression", () => {
+  const dates = node("numLit",{},Object.assign(node("formatCode"),{textContent:"m/d/yy"}),
+    chartPoint(0,"59"),chartPoint(1,"60"),chartPoint(2,"61"));
+  const row = node("ser",{},node("cat",{},dates),node("marker",{},node("symbol",{val:"none"})),
+    node("val",{},node("numLit",{},chartPoint(0,"2"),chartPoint(1,"4"),chartPoint(2,"6"))));
+  const plot = node("radarChart",{},node("radarStyle",{val:"marker"}),row);
+  expect(chartSeries(plot)[0].data.map(pt=>pt.category)).toEqual(["2/28/00","2/29/00","3/1/00"]);
+  expect(chartSeries(plot,"gap",true)[0].data.map(pt=>pt.category)).toEqual(["2/29/04","3/1/04","3/2/04"]);
+  const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+  expect(chart.layers(seriesChart(plot),2e6,1e6)).toHaveLength(1);
+});

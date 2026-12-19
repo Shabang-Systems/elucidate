@@ -26,6 +26,12 @@ Scatter plots pair X and Y values by point index. Connecting lines follow the or
 
 Bubble charts use editable circles. Size can represent area or diameter. Zero sizes disappear, and negative sizes appear only when the chart enables them. Shaded bubbles use a radial gradient. Shading, automatic axis limits and absolute bubble sizes are approximations.
 
+### Radar charts
+
+Each series starts at the top spoke. The order runs clockwise unless the category axis is reversed. Lines, markers, filled polygons, gridlines and labels become editable objects. A category build splits a filled series into sectors. The sector ending on the first spoke belongs to the first category.
+
+Category dates stored as month/day/year with slashes use the chart’s 1900 or 1904 calendar. Other date formats can appear as serial numbers. Automatic grid spacing and label placement are approximate.
+
 ### Pie and doughnut charts
 
 Import reads the values and category names saved inside a two-dimensional pie or doughnut chart. It groups the slices with the title, legend and data labels. Select an individual slice to edit its start angle, sweep and inner radius. Slices narrower than one degree use Bézier paths. Doughnuts with multiple series have a separate ring for each series.

@@ -2,6 +2,7 @@ import { shade } from "./shapes";
 import { ChartTrace, chartMarker } from "./chart-trace";
 import { ChartFrame } from "./chart-frame";
 import type { ChartAxis } from "./chart-axis";
+import { RadarLayout } from "./radar-layout";
 import { XYLayout } from "./xy-layout";
 import { CategoryLayout } from "./category-layout";
 import { radial } from "../arc";
@@ -128,8 +129,12 @@ export class Chart {
       const label = this.label(row,pt,mark.percent);
       if (label) this.text(label,box.x+box.width/2,box.y+box.height/2,Math.max(box.width,this.em*3),pt.label ?? row.labels,member);
     }
+    this.seriesTraces(plot,layout,blanks,split);
+  }
+
+  private seriesTraces(plot:Element, layout:CategoryLayout | XYLayout | RadarLayout, blanks:string, split:boolean) {
     for (const [row,samples] of layout.traces) {
-      const trace = new ChartTrace(plot,row,samples,this.palette,this.scale,blanks,split);
+      const trace = new ChartTrace(plot,row,samples,this.palette,this.scale,blanks,split,layout instanceof RadarLayout ? layout : undefined);
       for (const {art,category} of trace.paths) this.add(art,{series:row.index,category,role:"trace"});
       for (const {art,category} of trace.markers) this.add(art,{series:row.index,category,role:"marker"});
       for (const {pt,x,y,percent} of samples) {
@@ -143,15 +148,16 @@ export class Chart {
     const chart = child(root,"chart"), area = child(chart,"plotArea");
     const numeric = child(area,"scatterChart") ?? child(area,"bubbleChart");
     const cartesian = numeric ?? child(area,"barChart") ?? child(area,"lineChart") ?? child(area,"areaChart");
-    const plot = cartesian ?? child(area,"doughnutChart") ?? child(area,"pieChart");
+    const radar = child(area,"radarChart");
+    const plot = cartesian ?? radar ?? child(area,"doughnutChart") ?? child(area,"pieChart");
     if (!chart || !area || !plot || width <= 0 || height <= 0) return [];
     const defaults = first(child(root,"txPr"),"defRPr");
     this.em = Math.min(1024,Math.max(1,num(defaults,"sz",1200)*127*this.scale));
     this.ink = this.palette.paint(defaults,this.ink);
     const blanks = child(chart,"dispBlanksAs")?.getAttribute("val") ?? "gap";
-    const series = chartSeries(plot,blanks);
+    const series = chartSeries(plot,blanks,chartOption(root,"date1904"));
     const w = width*this.scale, h = height*this.scale;
-    const frame = new ChartFrame(chart,area,series,!!cartesian,w,h,this.em);
+    const frame = new ChartFrame(chart,area,series,!!cartesian || !!radar,w,h,this.em);
     const {x,y,width:pw,height:ph} = frame.box;
     const vary = chartOption(plot,"varyColors",!cartesian);
     const bg = this.palette.surface(child(root,"spPr"),transparent);
@@ -160,7 +166,12 @@ export class Chart {
     const center = {x:x+pw/2,y:y+ph/2};
     const radius = Math.min(pw,ph)/2;
     if (!(radius > 0) || !series.length) return this.items;
-    if (numeric) {
+    if (radar) {
+      const layout = new RadarLayout(plot,series,area,frame.box,this.em,this.palette);
+      for (const art of layout.grid) this.add(art);
+      this.seriesTraces(plot,layout,blanks,split);
+      for (const {label,x,y,width,source} of layout.labels) this.text(label,x,y,width,source);
+    } else if (numeric) {
       this.cartesian(plot,new XYLayout(plot,series,area,frame.box,this.em),blanks,split,vary);
     } else if (cartesian) {
       this.cartesian(plot,new CategoryLayout(plot,series,area,frame.box,this.em),blanks,split,vary);
@@ -174,7 +185,8 @@ export class Chart {
       }
     }
     for (const {row,pt,name,left,cy,slot} of frame.keys) {
-      if (plot.localName === "lineChart" || plot.localName === "scatterChart") {
+      if (plot.localName === "lineChart" || plot.localName === "scatterChart" ||
+          (radar && child(plot,"radarStyle")?.getAttribute("val")!=="filled")) {
         const line = child(child(row.series,"spPr"),"ln");
         const fill = this.palette.paint(line,this.palette.scheme("accent"+(1+row.index%6),"#3E7CB1"));
         const height = Math.max(1,num(line,"w",28575)*this.scale);

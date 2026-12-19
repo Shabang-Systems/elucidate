@@ -14,7 +14,7 @@ export type Sample = {
   pt:Series[number]["data"][number]; x:number; y:number; base:number; percent:number;
 };
 
-class CategoryRanges {
+export class CategoryRanges {
   readonly categories = new Map<number,string>();
   readonly count: number;
   readonly normalized: boolean;
