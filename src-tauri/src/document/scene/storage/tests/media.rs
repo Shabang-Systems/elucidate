@@ -470,3 +470,48 @@ fn legacy_pdf_template_keeps_its_resolved_face_after_reopening() {
         font
     );
 }
+
+#[test]
+fn named_font_in_a_timed_run_survives_reopen_and_clipboard() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Text\nHello\n** Keyframe\n");
+    let src = "assets/Body_1.FNTDATA";
+    let font = format!("font:{src},,,#Body");
+    let bytes = fs::read("../vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf").unwrap();
+    fs::create_dir_all(f.0.assets_dir().unwrap()).unwrap();
+    fs::write(f.0.root.join(src), &bytes).unwrap();
+    let base = f.0.history.current().scene.clone();
+    let owner = &base.order[0];
+    let text = &base.object_order[0];
+    let frame = &base.animation.sequences[owner][0].id;
+    let mut animation = json!(&base.animation);
+    animation["transitions"][frame] = json!({"duration":1,"changes":{(text):{
+        "x":200,"timing":{"ease":"linear","runHolds":[{"until":1,
+            "runs":[{"start":0,"end":5,"font":font}]}]}
+    }}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    let scene = &reopened.history.current().scene;
+    let files = clipboard::encode_fragment(scene.as_ref().clone()).unwrap();
+    let pasted = clipboard::decode_fragment(files).unwrap();
+    for deck in [scene.as_ref(), &pasted] {
+        let pose = deck.evaluate(owner, 1, 0.5).unwrap();
+        assert_eq!(
+            json!(pose.objects[text].style)["typography"]["runs"][0]["font"],
+            font
+        );
+    }
+    let dir = reopened.assets_dir().unwrap();
+    assert_eq!(assets::read_bytes(dir.clone(), src).unwrap(), bytes);
+    for invalid in [
+        "assets/../Body.fntdata",
+        "assets/.fntdata",
+        "assets/nested/a.fntdata",
+    ] {
+        assert_eq!(
+            assets::read_bytes(dir.clone(), invalid),
+            Err("invalid_asset")
+        );
+    }
+}

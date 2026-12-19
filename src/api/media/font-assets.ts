@@ -13,8 +13,11 @@ export function fontAsset(key: string) {
   const stop = key.indexOf("#");
   const paths = key.slice(5, stop).split(",");
   if (stop < 0 || stop === key.length - 1 || paths.length !== 4 || !paths.some(Boolean) ||
-      paths.some(path => path && !/^assets\/[a-z0-9_-]+\.fntdata$/i.test(path))) return;
-  const family = "Elucidate_" + paths.map(path => path.slice(7, -8)).join("_");
+      paths.some(path => path && (!path.startsWith("assets/") || !/^[a-z0-9_-]+\.fntdata$/i.test(path.slice(7))))) return;
+  // CSS folds family names to lowercase. Escape capitals and punctuation
+  // so a filename cannot collide with another face or a slot separator.
+  const family = "Elucidate_" + paths.map(path => path.slice(7).replace(/\.fntdata$/, "")
+    .replace(/[^a-z0-9]/g, c => "-" + c.charCodeAt(0).toString(16))).join("_");
   return { paths, family, name: key.slice(stop + 1) };
 }
 

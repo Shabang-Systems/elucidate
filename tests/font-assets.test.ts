@@ -56,3 +56,14 @@ test("font assets follow formatted runs through animation while retaining empty 
   expect(fontAsset(key.replace("assets/a","assets/../a"))).toBeUndefined();
   expect(fontAsset(key.replace(",,,",","))).toBeUndefined();
 });
+
+test("document font families keep distinct file names and face slots under CSS case folding", () => {
+  const names = ["a_b,c,,", "a,b_c,,", "A_b,c,,", "a-5fb,c,,"];
+  const families = names.map(name => {
+    const paths = name.split(",").map(stem => stem && "assets/" + stem + ".fntdata");
+    return fontAsset("font:" + paths.join(",") + "#Example")!.family.toLowerCase();
+  });
+  expect(new Set(families).size).toBe(names.length);
+  expect(fontAsset("font:assets/Body_1.FNTDATA,,,#Example")?.paths[0]).toBe("assets/Body_1.FNTDATA");
+  expect(fontAsset("font:ASSETS/body.fntdata,,,#Example")).toBeUndefined();
+});

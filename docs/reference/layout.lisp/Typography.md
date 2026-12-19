@@ -13,7 +13,7 @@ When a font finishes loading, the text box remeasures the current text. Centered
 
 Carlito aligns color emoji with the surrounding letters. A joined emoji stays together during a line animation. These adjustments leave the text and run offsets unchanged.
 
-A [PowerPoint font](../assets/PowerPoint.md#embedded-fonts) uses four comma-separated paths in face order, followed by `#` and the display name. Keep empty slots. This example provides regular and bold italic faces and leaves bold and italic empty.
+A [PowerPoint font](../assets/PowerPoint.md#embedded-fonts) uses four comma-separated paths in face order, followed by `#` and the display name. Keep empty slots. Each path starts with `assets/` and ends in `.fntdata`. The filename before the extension can contain ASCII letters, digits, hyphens and underscores, as in `assets/Body_1.fntdata`. Match the spelling and case of the file on disk. This example provides regular and bold italic faces and leaves bold and italic empty.
 
 ```lisp
 :font "font:assets/00000000-0000-4000-8000-000000000001.fntdata,,,assets/00000000-0000-4000-8000-000000000002.fntdata#Example"

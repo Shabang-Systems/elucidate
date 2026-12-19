@@ -103,8 +103,14 @@ pub(super) fn read_bytes(dir: PathBuf, src: &str) -> Result<Vec<u8>, &'static st
     let pdf = valid_asset(src, true);
     let font = src
         .strip_prefix("assets/")
-        .and_then(|name| name.strip_suffix(".fntdata"))
-        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+        .and_then(|name| name.rsplit_once('.'))
+        .is_some_and(|(stem, ext)| {
+            ext.eq_ignore_ascii_case("fntdata")
+                && !stem.is_empty()
+                && stem
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        });
     if !pdf && !font && !valid_asset(src, false) {
         return Err("invalid_asset");
     }
