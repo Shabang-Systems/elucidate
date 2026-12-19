@@ -8,12 +8,17 @@ const delta = (a: Point, b: Point, scale = 1) => ({ x: (a.x - b.x) * scale, y: (
 
 // DrawingML controls are absolute. The editor stores a tangent relative to
 // each knot, including a separate incoming vector for asymmetric curves.
-export function readCurve(path: Element, flipH = false, flipV = false): PathContent | undefined {
-  const width = num(path, "w"), height = num(path, "h");
+export function readCurve(path: Element, flipH = false, flipV = false,
+  guides?: { w: number; h: number; resolve: (key: string) => number }): PathContent | undefined {
+  const width = num(path, "w", guides?.w), height = num(path, "h", guides?.h);
+  const coordinate = (node: Element, key: string) => {
+    const value = node.getAttribute(key);
+    return value ? (guides ? guides.resolve(value) : Number(value)) : NaN;
+  };
   return traceCurve(segments(Array.from(path.children, command => {
     const args = command.localName === "arcTo"
-      ? ["wR","hR","stAng","swAng"].map(key => num(command,key,NaN))
-      : Array.from(command.children).flatMap(pt => [num(pt,"x",NaN), num(pt,"y",NaN)]);
+      ? ["wR","hR","stAng","swAng"].map(key => coordinate(command,key))
+      : Array.from(command.children).flatMap(pt => [coordinate(pt,"x"), coordinate(pt,"y")]);
     return [command.localName, ...args];
   })), width, height, flipH, flipV);
 }

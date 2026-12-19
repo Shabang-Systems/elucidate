@@ -1,5 +1,5 @@
 import { reflectedContent } from "../selection";
-import { presetCurves, presetGuides } from "./presets";
+import { presetCurves, geometryGuides } from "./presets";
 import { defaultCircle, transparent, type Cap, type CapSize } from "../style";
 import { readCurve } from "./curve";
 import { fitPath, type Knot } from "../path";
@@ -67,12 +67,14 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
     style.radius = Math.min(width,height) * Math.max(0, Math.min(.5, Number(value ?? 16667)/100000));
   }
   if (picture) return [{ ...picture, style }];
-  const paths = child(child(props, "custGeom"), "pathLst")?.children;
+  const custom = child(props, "custGeom");
+  const paths = child(custom, "pathLst")?.children;
+  const coordinates = custom && geometryGuides(custom, width/scale, height/scale);
   const xfrm = child(props,"xfrm");
   const flipped = (key: string) => ["1","true"].includes(xfrm?.getAttribute(key) ?? "");
   const h = flipped("flipH"), v = flipped("flipV");
   if (width === height && geometry && (preset === "pie" || preset === "donut" || preset === "blockArc")) {
-    const guides = presetGuides(geometry, width/scale, height/scale);
+    const guides = geometryGuides(geometry, width/scale, height/scale);
     if (guides) {
       const { resolve } = guides;
       const start = preset === "donut" ? 0 : resolve("stAng") / 60000;
@@ -86,7 +88,7 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
     }
   }
   const curves = paths ? Array.from(paths).flatMap(path => {
-    const content = readCurve(path,h,v);
+    const content = readCurve(path,h,v,coordinates);
     const fill = path.getAttribute("fill") ?? "norm";
     const stroke = !["false","0"].includes(path.getAttribute("stroke") ?? "");
     return content ? [{content,fill,stroke}] : [];

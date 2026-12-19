@@ -1189,6 +1189,22 @@ test("Pictures retain their crop and paint when editing round rectangle corners"
   }
 });
 
+test("custom geometry resolves adjustments, guides and arc angles in the shape coordinate space", () => {
+  const geometry = node("custGeom", {},
+    node("avLst", {}, node("gd", {name:"ratio", fmla:"val 25000"})),
+    node("gdLst", {}, node("gd", {name:"radius", fmla:"*/ ss ratio 100000"}),
+      node("gd", {name:"start", fmla:"+- hc radius 0"})),
+    node("pathLst", {}, node("path", {},
+      node("moveTo", {}, node("pt", {x:"start", y:"vc"})),
+      node("arcTo", {wR:"radius", hR:"radius", stAng:"0", swAng:"cd4"}),
+      node("lnTo", {}, node("pt", {x:"l", y:"b"})), node("close"))));
+  const shape = node("sp", {}, node("spPr", {}, node("xfrm", {flipH:"1"}), geometry));
+  const [layer] = shapeLayers(shape, {x:10,y:20,width:200,height:100}, new Palette(node("theme"), node("master")), .5);
+  expect(layer.content).toMatchObject({kind:"path", closed:true, nodes:[
+    {x:.375,y:.5}, {x:.5,y:.75}, {x:1,y:1},
+  ]});
+});
+
 test("PowerPoint markers retain independent dimensions and clear an existing end", () => {
   const palette = new Palette(node("theme"), node("master"));
   const ln = node("ln", {w:"5"}, node("tailEnd", {type:"triangle"}));

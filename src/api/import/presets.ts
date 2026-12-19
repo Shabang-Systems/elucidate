@@ -32,9 +32,9 @@ function evaluate(op: string, a: number, b: number, c: number) {
   }
 }
 
-export function presetGuides(geometry: Element, w: number, h: number) {
+export function geometryGuides(geometry: Element, w: number, h: number) {
   const preset = presets.get(geometry.getAttribute("prst") ?? "");
-  if (!preset) return;
+  if (!preset && geometry.localName !== "custGeom") return;
   const values = new Map(Object.entries({
     w, h, l: 0, t: 0, r: w, b: h, hc: w/2, vc: h/2, ss: Math.min(w,h), ls: Math.max(w,h),
   }));
@@ -45,23 +45,34 @@ export function presetGuides(geometry: Element, w: number, h: number) {
     const angle = /^(\d*)cd(\d+)$/.exec(key);
     return angle ? 21_600_000 * Number(angle[1] || 1) / Number(angle[2]) : Number(key);
   };
-  const overrides = new Map(Array.from(child(geometry,"avLst")?.children ?? [], gd =>
-    [gd.getAttribute("name"), gd.getAttribute("fmla")]));
-  for (const list of [preset.avLst, preset.gdLst]) {
-    for (const line of list) {
-      const [name, ...formula] = line.split(/\s+/);
-      const custom = list === preset.avLst && overrides.get(name);
-      const [op, ...args] = custom ? custom.trim().split(/\s+/, 4) : formula;
-      const [a,b,c] = args.map(resolve);
-      values.set(name, evaluate(op,a,b,c));
+  const adjustments = Array.from(child(geometry, "avLst")?.children ?? []);
+  const define = (name: string, formula: string) => {
+    const [op, ...args] = formula.trim().split(/\s+/, 4);
+    const [a,b,c] = args.map(resolve);
+    values.set(name, evaluate(op,a,b,c));
+  };
+  if (preset) {
+    const overrides = new Map(adjustments.map(gd => [gd.getAttribute("name"), gd.getAttribute("fmla")]));
+    for (const list of [preset.avLst, preset.gdLst]) {
+      for (const line of list) {
+        const boundary = line.search(/\s/);
+        const name = line.slice(0, boundary);
+        const custom = list === preset.avLst && overrides.get(name);
+        define(name, custom || line.slice(boundary + 1));
+      }
+    }
+  } else {
+    for (const gd of [...adjustments, ...Array.from(child(geometry, "gdLst")?.children ?? [])]) {
+      const name = gd.getAttribute("name"), formula = gd.getAttribute("fmla");
+      if (name && formula) define(name, formula);
     }
   }
-  return { preset, resolve };
+  return { preset, resolve, w, h };
 }
 
 export function presetCurves(geometry: Element, w: number, h: number, flipH = false, flipV = false) {
-  const guides = presetGuides(geometry, w, h);
-  if (!guides) return [];
+  const guides = geometryGuides(geometry, w, h);
+  if (!guides?.preset) return [];
   const { preset, resolve } = guides;
   return preset.paths.flatMap(({commands,fill,stroke,w:width,h:height}) => {
     if (fill === "none" && !stroke) return [];

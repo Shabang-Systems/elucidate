@@ -10,6 +10,10 @@ For Morph, matching names beginning with `!!` force a pair. Otherwise, the impor
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## Custom shapes
+
+A custom shape can use named measurements to place its points and size its arcs. Import evaluates those measurements at the original shape size. You can edit the resulting Bézier anchors and tangents. Resizing scales the path without recalculating the original formulas.
+
 ## Picture placement
 
 When a picture has unequal margins, its visible area can sit away from the center of the PowerPoint shape. Import rotates and flips the picture around that shape’s center. The selection box fits the visible picture. Resizing it scales the margins proportionally when exporting back to the original PowerPoint shape.
