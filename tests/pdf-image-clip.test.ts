@@ -68,3 +68,42 @@ test("each compound PDF mask is a single canvas clip with its own fill rule", ()
     else Reflect.deleteProperty(globalThis, "Path2D");
   }
 });
+
+import { paintImage, type ImageSources } from "../src/api/media/pdf-image";
+import { OPS, type Page } from "../vendor/pdfjs/pdf.min.mjs";
+
+test("independent PDF paints reuse a bitmap without sharing the placement or page-local name", async () => {
+  const matrix = globalThis.DOMMatrix, doc = globalThis.document;
+  let draws = 0;
+  try {
+    globalThis.DOMMatrix = class {} as unknown as typeof DOMMatrix;
+    globalThis.document = { createElement: () => ({
+      getContext: () => ({ drawImage() { draws++; } }),
+      toBlob: (done: BlobCallback) => done(new Blob(["png"], { type:"image/png" })),
+    }) } as unknown as Document;
+    const sources: ImageSources = new WeakMap();
+    const items: Artwork[] = [];
+    const image = { width:8, height:8, bitmap:{} };
+    for (const [index, bitmap] of [image, image, { ...image }].entries()) {
+      const page = { objs: { get: (_: string, done: (value: unknown) => void) => done(bitmap) } } as unknown as Page;
+      const transform = {
+        is2D:true, a:8, b:0, c:0, d:-8,
+        multiply() { return this; }, inverse: () => inverse,
+        transformPoint: () => ({ x:4 + index * 10, y:4 }),
+      };
+      const state = { transform, clips:index === 1 ? [rect] : [] } as unknown as Graphics;
+      await paintImage(page, items, state, OPS.paintImageXObject, ["local"], true, sources);
+    }
+    const paths = items.map(item => item.content.kind === "image" && item.content.src);
+    expect(draws).toBe(2);
+    expect(paths[0]).toBe(paths[1]);
+    expect(paths[2]).not.toBe(paths[0]);
+    expect(items.map(item => item.x)).toEqual([0,11,20]);
+    expect(items[1].content).toMatchObject({ crop:[.25,.125,0,0] });
+  } finally {
+    if (matrix) globalThis.DOMMatrix = matrix;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+    if (doc) globalThis.document = doc;
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});

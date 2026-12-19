@@ -1,30 +1,16 @@
 import { ImageKind, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipGeometry, imageClip } from "./pdf-image-clip";
+import { paintResource } from "./pdf-shading";
 import { rasterSource } from "./pdf-raster";
 import type { Artwork, Graphics } from "./pdf";
 
 type Bitmap = { width: number; height: number; bitmap?: ImageBitmap; data: Uint8Array; kind: number };
 type Placement = { transform: number[]; x: number; y: number; w: number; h: number };
 
-export async function paintImage(
-  page: Page,
-  items: Artwork[],
-  state: Graphics,
-  op: number,
-  args: unknown[],
-  persist: boolean,
-) {
-  const [source, sx, sy, positions] = args as [string | Bitmap, number, number, number[]];
-  const image =
-    typeof source === "string"
-      ? await new Promise<Bitmap>((resolve) => {
-          const objects = source.startsWith("g_") ? page.commonObjs : page.objs;
-          objects.get(source, (img) => resolve(img as Bitmap));
-        })
-      : source;
-  if (!image) return;
+export type ImageSources = WeakMap<Bitmap, Awaited<ReturnType<typeof rasterSource>>>;
+
+function bitmapCanvas(image: Bitmap) {
   const { width, height, bitmap, data } = image;
-  if (width * height > 16_777_216) throw new Error("pdf_image_too_large");
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -44,6 +30,23 @@ export async function paintImage(
       }
     ctx.putImageData(pixels, 0, 0);
   }
+  return canvas;
+}
+
+export async function paintImage(
+  page: Page,
+  items: Artwork[],
+  state: Graphics,
+  op: number,
+  args: unknown[],
+  persist: boolean,
+  sources: ImageSources,
+) {
+  const [source, sx, sy, positions] = args as [string | Bitmap, number, number, number[]];
+  const image = await paintResource(page, source) as Bitmap | undefined;
+  if (!image) return;
+  const { width, height } = image;
+  if (width * height > 16_777_216) throw new Error("pdf_image_too_large");
   const placements: Placement[] = [];
   if (op === OPS.paintInlineImageXObjectGroup) placements.push(...(args[1] as Placement[]));
   else if (op === OPS.paintImageXObjectRepeat) {
@@ -56,7 +59,9 @@ export async function paintImage(
         h: height,
       });
   } else placements.push({ transform: [1, 0, 0, 1, 0, 0], x: 0, y: 0, w: width, h: height });
-  let asset: Awaited<ReturnType<typeof rasterSource>> | undefined;
+  // PDF.js can emit a separate paint operator for every use of one image.
+  // Share decoded resources within this document, never by page-local name.
+  let atlas: HTMLCanvasElement | undefined;
   for (const placement of placements) {
     const m = state.transform.multiply(new DOMMatrix(placement.transform));
     if (!m.is2D || m.a * m.d === m.b * m.c) continue;
@@ -67,20 +72,24 @@ export async function paintImage(
     // Each placement keeps its own vector clips. Only atlas entries
     // require extracting a separate bitmap from the decoded source.
     const separate = op === OPS.paintInlineImageXObjectGroup;
-    let sourceImage = separate ? undefined : asset;
+    let sourceImage = separate ? undefined : sources.get(image);
     if (!sourceImage) {
-      let raster = canvas;
+      let raster: HTMLCanvasElement;
       if (separate) {
         const { x, y, w, h } = placement;
         raster = document.createElement("canvas");
         raster.width = w;
         raster.height = h;
         const target = raster.getContext("2d")!;
-        target.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+        atlas ??= bitmapCanvas(image);
+        target.drawImage(atlas, x, y, w, h, 0, 0, w, h);
+      } else raster = bitmapCanvas(image);
+      try {
+        sourceImage = await rasterSource(raster, persist);
+        if (!separate) sources.set(image, sourceImage);
+      } finally {
+        raster.width = raster.height = 0;
       }
-      sourceImage = await rasterSource(raster, persist);
-      if (!separate) asset = sourceImage;
-      else raster.width = raster.height = 0;
     }
     const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
     // Project the second image axis onto the first. The horizontal displacement
@@ -105,5 +114,5 @@ export async function paintImage(
       },
     });
   }
-  canvas.width = canvas.height = 0;
+  if (atlas) atlas.width = atlas.height = 0;
 }

@@ -15,7 +15,7 @@ import { paintResource, paintShading } from "./pdf-shading";
 import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
 import type { Raster } from "./pdf-raster";
 import { patternCell, renderTile, type TilePaint } from "./pdf-tile";
-import { paintImage } from "./pdf-image";
+import { paintImage, type ImageSources } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
 export type Artwork = Box & { clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
@@ -46,7 +46,7 @@ const imageOps = [
   OPS.paintImageXObjectRepeat,
 ];
 
-async function decodePage(page: Page, persist: boolean, layers: OptionalContent) {
+async function decodePage(page: Page, persist: boolean, layers: OptionalContent, images: ImageSources) {
   const visibility = [true];
   const { width, height, transform } = page.getViewport({ scale: 1 });
   const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: 0 });
@@ -164,7 +164,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
     else if (op === OPS.paintSolidColorImageMask) await paintPath(items, [], state, op);
     else if (op === OPS.shadingFill || op === OPS.paintImageMaskXObject)
       stencil = await paintShading(page, items, state, op, args, persist);
-    else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist);
+    else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist, images);
     if (!formDepth && op === OPS.showText) {
       textPaints.push(items.length === start + 1 && state.mode < 4 && !state.font.vertical
         ? { index: start, inverse: state.transform.multiply(state.line).inverse(), em: state.size * state.scale, rise: state.rise } : null);
@@ -208,10 +208,11 @@ async function openPdf(file: Blob, persist: boolean): Promise<Source[]> {
     const pdf = await task.promise;
     const layers = await pdf.getOptionalContentConfig();
     const opened: Source[] = [];
+    const images: ImageSources = new WeakMap();
     let count = 0;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
-      const layout = await decodePage(page, persist, layers);
+      const layout = await decodePage(page, persist, layers, images);
       count += layout.items.length;
       if (count > 20000) throw new Error("pdf_too_complex");
       opened.push({ task, page, layout });
