@@ -6,6 +6,7 @@ import { labeledShapes } from "./powerpoint-labels";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Provider } from "react-redux";
+import { verifyRasters } from "../api/media/pdf-raster";
 import type { Layout } from "../api/media/pdf-layout";
 import type { Box, Scene } from "../api/scene";
 import { store } from "../api/store";
@@ -52,6 +53,9 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
           const { sourcePage } = await import("./pdf-overlay");
           const sources = await pdfPages(pdf);
           layout = sources[(layers[1].pdfPage ?? 1) - 1]?.layout;
+          if (layout) await verifyRasters(layout, layers.flatMap(item =>
+            item.pdf === pdf && item.pdfIndex !== undefined && item.content?.kind === "image"
+              ? [[item.pdfIndex, item.content.src]] : []));
           base = sourcePage(layers, sources);
           if (!base) {
             const { translatedPage } = await import("./pdf-text-moves");

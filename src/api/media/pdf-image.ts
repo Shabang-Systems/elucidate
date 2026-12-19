@@ -1,6 +1,6 @@
 import { ImageKind, OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPixels, imageClip } from "./pdf-image-clip";
-import { saveAsset } from "./assets";
+import { rasterSource } from "./pdf-raster";
 import type { Artwork, Graphics } from "./pdf";
 
 type Bitmap = { width: number; height: number; bitmap?: ImageBitmap; data: Uint8Array; kind: number };
@@ -29,8 +29,7 @@ export async function paintImage(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d")!;
-  if (!persist) canvas.width = canvas.height = 0;
-  else if (bitmap) ctx.drawImage(bitmap, 0, 0);
+  if (bitmap) ctx.drawImage(bitmap, 0, 0);
   else {
     const pixels = ctx.createImageData(width, height);
     if (image.kind === ImageKind.RGBA_32BPP) pixels.data.set(data);
@@ -57,7 +56,7 @@ export async function paintImage(
         h: height,
       });
   } else placements.push({ transform: [1, 0, 0, 1, 0, 0], x: 0, y: 0, w: width, h: height });
-  let asset: string | undefined;
+  let asset: Awaited<ReturnType<typeof rasterSource>> | undefined;
   for (const placement of placements) {
     const m = state.transform.multiply(new DOMMatrix(placement.transform));
     if (!m.is2D || m.a * m.d === m.b * m.c) continue;
@@ -68,8 +67,8 @@ export async function paintImage(
     // Repeated placements share the unmasked source. A mask belongs to a
     // placement, so never draw it onto the shared bitmap or atlas.
     const separate = op === OPS.paintInlineImageXObjectGroup || masks.length > 0;
-    let src = separate ? undefined : asset;
-    if (persist && !src) {
+    let sourceImage = separate ? undefined : asset;
+    if (!sourceImage) {
       let raster = canvas;
       if (separate) {
         const { x, y, w, h } = placement;
@@ -80,9 +79,9 @@ export async function paintImage(
         if (masks.length) clipPixels(target, inverse, masks);
         target.drawImage(canvas, x, y, w, h, 0, 0, w, h);
       }
-      src = await saveAsset(await new Promise<Blob>((resolve, reject) =>
-        raster.toBlob(blob => blob ? resolve(blob) : reject(new Error("pdf_image_encoding")))));
-      if (!separate) asset = src;
+      sourceImage = await rasterSource(raster, persist);
+      if (!separate) asset = sourceImage;
+      else raster.width = raster.height = 0;
     }
     const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
     const w = Math.hypot(m.a, m.b) * (right - left), h = Math.hypot(m.c, m.d) * (top - bottom);
@@ -94,11 +93,13 @@ export async function paintImage(
       height: h,
       rotation: (Math.atan2(m.b, m.a) * 180) / Math.PI,
       opacity: state.alpha,
+      ...(sourceImage.raster && { raster: sourceImage.raster }),
       content: {
-        kind: "image", src: src ?? "",
+        kind: "image", src: sourceImage.src,
         crop: edges.some(Boolean) ? edges : undefined,
         mirror: m.a * m.d > m.b * m.c ? [false, true] : undefined,
       },
     });
   }
+  canvas.width = canvas.height = 0;
 }

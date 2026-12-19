@@ -1,5 +1,5 @@
 import { ScenePose } from "../animation/scene-pose";
-import { usePdfPages } from "./use-pdf-pages";
+import { usePdfPages, type PageRequest } from "./use-pdf-pages";
 import { useAppSelector } from "../../api/store";
 import { pageTransform } from "../../api/media/pdf-layout";
 import type { Item } from "../scene";
@@ -21,11 +21,17 @@ export function usePdfLayers(
   const resizing = useAppSelector((state) => state.slides.viewport.resize?.id);
   const scope = useAppSelector((state) => state.slides.viewport.scope);
   // A repeated page shares the highest detail needed by any visible copy.
-  const sources = new Map<string, boolean>();
+  const sources = new Map<string, PageRequest>();
   for (const item of items) {
-    if (!item.pdf || item.pdfIndex !== 0) continue;
+    if (!item.pdf || item.pdfIndex === undefined) continue;
+    if (item.pdfIndex !== 0 && item.content?.kind !== "image") continue;
     const key = pageKey(item);
-    sources.set(key, !!sources.get(key) || !peripheral?.has(item.parent ?? item.id));
+    const source = sources.get(key) ?? { focused: false, images: [] };
+    if (item.pdfIndex === 0) {
+      source.focused ||= !peripheral?.has(item.parent ?? item.id);
+      sources.set(key, source);
+    }
+    if (item.content?.kind === "image") source.images.push([item.pdfIndex, item.content.src]);
   }
   const pages = usePdfPages(JSON.stringify([...sources].sort()), zoom);
   const paint = new Map<string, React.ReactNode>();
@@ -34,7 +40,14 @@ export function usePdfLayers(
     const first = items[i];
     if (!first.pdf || first.pdfIndex !== 0) continue;
     const page = pages.get(pageKey(first));
-    if (!page) { paint.set(first.id, <g data-asset-pending=""><ScenePose item={first} zoom={zoom} interactive={interactive} /></g>); continue; }
+    if (!page) {
+      paint.set(first.id, <g data-asset-pending={page === undefined ? "" : undefined}
+        data-asset-failed={page === null ? "" : undefined}>
+        <ScenePose item={first} zoom={zoom} interactive={interactive} />
+      </g>);
+      continue;
+    }
+    if (!page.url) continue;
     const { layout, url } = page;
     const members = items.slice(i, i + layout.items.length);
     const group = first.groups?.[first.groups.length - 1];

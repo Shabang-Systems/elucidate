@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
+import { verifyRasters } from "../../api/media/pdf-raster";
 import type { Layout } from "../../api/media/pdf-layout";
 
 // Share the same decoded image across the canvas, minimap, ghosts and playback.
 // Hold it briefly on unmount so flipping sheets never starts another render.
-type Page = { layout: Layout; url: string };
+export type PageRequest = { focused: boolean; images: [number, string][] };
+type Page = { layout: Layout; url?: string };
 type Entry = { ready: Promise<Page>; users: number; expiry?: number };
 const cache = new Map<string, Entry>();
 
 export function usePdfPages(sources: string, zoom: number | undefined) {
-  const [pages, setPages] = useState(new Map<string, Page>());
+  const [pages, setPages] = useState(new Map<string, Page | null>());
   // The overview needs thumbnails. Bound aggregate memory on large decks.
   const resolution = zoom === undefined ? .125 : Math.min(4, Math.max(.25, Math.ceil(zoom * devicePixelRatio * 2)/2));
   useEffect(() => {
-    const names: [string, boolean][] = JSON.parse(sources);
+    const names: [string, PageRequest][] = JSON.parse(sources);
     const retained = new Set(names.map(([key]) => key));
     setPages((previous) =>
       Array.from(previous.keys()).every((key) => retained.has(key))
@@ -21,7 +23,7 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
     );
     if (!names.length) return;
     let active = true;
-    const release = names.map(([key, focused]) => {
+    const release = names.map(([key, { focused, images }]) => {
       const [src, number] = JSON.parse(key);
       const detail = focused ? resolution : resolution / 2;
       const id = key + detail;
@@ -41,15 +43,24 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
           // The SVG fits the entire bitmap to the page. Map the fractional
           // viewport to that same integer extent so rounding adds no gutter.
           const transform = [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0];
-          await page.render({ canvasContext: canvas.getContext("2d")!, viewport, transform, background: "white" }).promise;
-          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
-          canvas.width = canvas.height = 0;
-          if (!blob) throw new Error("pdf_paint");
-          const url = URL.createObjectURL(blob);
-          const image = new Image();
-          image.src = url;
-          await image.decode();
-          return { layout, url };
+          let url: string | undefined;
+          try {
+            await page.render({ canvasContext: canvas.getContext("2d")!, viewport, transform, background: "white" }).promise;
+            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
+            if (!blob) throw new Error("pdf_paint");
+            url = URL.createObjectURL(blob);
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return { layout, url };
+          } catch (error) {
+            // The page decoded successfully. Its editable objects can still paint.
+            if (url) URL.revokeObjectURL(url);
+            console.error(error);
+            return { layout };
+          } finally {
+            canvas.width = canvas.height = 0;
+          }
         });
         entry = { ready, users: 0 };
         cache.set(id, entry);
@@ -58,16 +69,20 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
       clearTimeout(held.expiry);
       held.users++;
       held.ready
-        .then((page) => {
-          if (active) setPages((prev) => (prev.get(key) === page ? prev : new Map(prev).set(key, page)));
+        .then(async (page) => {
+          if (active && page.url && images.length) await verifyRasters(page.layout, images);
+          if (active) setPages(prev => new Map(prev).set(key, page));
         })
-        .catch((error) => console.error(error));
+        .catch(error => {
+          console.error(error);
+          if (active) setPages(prev => new Map(prev).set(key, null));
+        });
       return () => {
         if (--held.users === 0)
           held.expiry = window.setTimeout(() => {
             cache.delete(id);
             void held.ready.then(
-              (page) => URL.revokeObjectURL(page.url),
+              page => { if (page.url) URL.revokeObjectURL(page.url); },
               () => {},
             );
           }, cache.size > 12 ? 500 : 15000);

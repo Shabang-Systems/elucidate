@@ -1,5 +1,5 @@
 import { OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
-import { saveAsset } from "./assets";
+import { rasterSource } from "./pdf-raster";
 import { shadingPaint, type Shading } from "./pdf-gradient";
 import { maskFromPaint, renderPaint } from "./pdf-mask";
 import { appendPath, paintPath } from "./pdf-path";
@@ -41,23 +41,19 @@ export async function paintShading(page: Page, items: Artwork[], state: Graphics
       continue;
     }
     // Mesh patches and two-center cones have no equivalent gradient control.
-    let src = "";
-    if (persist) {
-      const layer = await renderPaint(page, state.transform, [op], [args], box);
-      if (!layer) continue;
-      const { canvas } = layer;
-      const result = document.createElement("canvas");
-      result.width = canvas.width;
-      result.height = canvas.height;
-      const ctx = result.getContext("2d")!;
-      const inverse = new DOMMatrix().translate(0, 1).scale(1/width, -1/height).translate(-x, -y);
-      clipPixels(ctx, inverse, state.clips ?? []);
-      ctx.drawImage(canvas, 0, 0);
-      canvas.width = canvas.height = 0;
-      src = await saveAsset(await new Promise<Blob>((resolve, reject) =>
-        result.toBlob(blob => blob ? resolve(blob) : reject(new Error("pdf_image_encoding")))));
-      result.width = result.height = 0;
-    }
-    items.push({ ...box, content: { kind: "image", src }, opacity: state.alpha });
+    const layer = await renderPaint(page, state.transform, [op], [args], box);
+    if (!layer) continue;
+    const { canvas } = layer;
+    const result = document.createElement("canvas");
+    result.width = canvas.width;
+    result.height = canvas.height;
+    const ctx = result.getContext("2d")!;
+    const inverse = new DOMMatrix().translate(0, 1).scale(1/width, -1/height).translate(-x, -y);
+    clipPixels(ctx, inverse, state.clips ?? []);
+    ctx.drawImage(canvas, 0, 0);
+    canvas.width = canvas.height = 0;
+    const { src, raster } = await rasterSource(result, persist);
+    result.width = result.height = 0;
+    items.push({ ...box, ...(raster && { raster }), content: { kind: "image", src }, opacity: state.alpha });
   }
 }

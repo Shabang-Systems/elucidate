@@ -325,3 +325,22 @@ test("PDF list markers trace the local font at the text baseline and reuse geome
     else Reflect.deleteProperty(globalThis, "document");
   }
 });
+
+test("a reopened PDF can only substitute its original page for verified image assets", () => {
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
+  try {
+    const image = { x: 0, y: 0, width: 100, height: 80, content: { kind: "image" as const, src: "" } };
+    const item: Item = { ...image, id: "picture", kind: "object", pdfIndex: 0,
+      content: { kind: "image", src: "assets/red.png" } };
+    const layout = { width: 100, height: 80, items: [image] };
+    expect(pageTransform(layout, [item])).toBeUndefined();
+    const raster = { pixels: "red", checks: new Map(), matches: new Set(["assets/red.png"]) };
+    const verified = { ...layout, items: [{ ...image, raster }] };
+    expect(pageTransform(verified, [item])).toBeDefined();
+    expect(pageTransform(verified, [{ ...item, content: { kind: "image", src: "assets/blue.png" } }])).toBeUndefined();
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});

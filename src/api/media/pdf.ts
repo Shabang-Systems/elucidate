@@ -12,10 +12,11 @@ import { applyGraphics, groupGraphics, paintComposite } from "./pdf-graphics";
 import { documentMasks, type MaskLayer } from "./pdf-mask-layout";
 import { paintShading } from "./pdf-shading";
 import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
+import type { Raster } from "./pdf-raster";
 import { paintImage } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
-export type Artwork = Box & { content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+export type Artwork = Box & { raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
   clips?: PdfClip[];
