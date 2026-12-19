@@ -21,12 +21,16 @@ impl RotationBox {
     }
 }
 
-fn rotate(p: Point, pivot: Point, turn: f64, scale: f64) -> Point {
+fn rotate(p: Point, pivot: Point, turn: f64, sx: f64, sy: f64, resize_last: bool) -> Point {
     let (sin, cos) = turn.to_radians().sin_cos();
-    let (x, y) = (p.x - pivot.x, p.y - pivot.y);
+    let (mut x, mut y) = (p.x - pivot.x, p.y - pivot.y);
+    if !resize_last {
+        x *= sx;
+        y *= sy;
+    }
     Point {
-        x: pivot.x + scale * (x * cos - y * sin),
-        y: pivot.y + scale * (x * sin + y * cos),
+        x: pivot.x + (if resize_last { sx } else { 1. }) * (x * cos - y * sin),
+        y: pivot.y + (if resize_last { sy } else { 1. }) * (x * sin + y * cos),
     }
 }
 
@@ -101,20 +105,34 @@ pub(super) fn centers(
         if turn.abs() < 1e-8 {
             continue;
         }
-        let scale = b.width / a.width;
-        let pivot = rotation_pivot(members.iter().map(|(_, p, _)| p));
-        let target = rotate(a.center(), pivot, turn, scale);
-        let dx = b.center().x - target.x;
-        let dy = b.center().y - target.y;
+        let (sx, sy) = (b.width / a.width, b.height / a.height);
         if !members.iter().all(|(id, from, to)| {
-            let p = rotate(from.center(), pivot, turn, scale);
-            (p.x + dx - to.center().x).hypot(p.y + dy - to.center().y) < 1e-5
-                && (from.width * scale - to.width).abs() < 1e-5
-                && (from.height * scale - to.height).abs() < 1e-5
+            (from.width * sx - to.width).abs() < 1e-5
+                && (from.height * sy - to.height).abs() < 1e-5
                 && (travel(id, from.rotation, to.rotation) - turn).abs() < 1e-5
         }) {
             continue;
         }
+        // Match the browser player. Try scaling in local axes first, then
+        // in slide axes if the authored endpoints require the opposite order.
+        let pivot = rotation_pivot(members.iter().map(|(_, p, _)| p));
+        let translation = |resize_last| {
+            let target = rotate(a.center(), pivot, turn, sx, sy, resize_last);
+            let dx = b.center().x - target.x;
+            let dy = b.center().y - target.y;
+            for (_, from, to) in &members {
+                let p = rotate(from.center(), pivot, turn, sx, sy, resize_last);
+                if (p.x + dx - to.center().x).hypot(p.y + dy - to.center().y) >= 1e-5 {
+                    return None;
+                }
+            }
+            Some((dx, dy, resize_last))
+        };
+        let Some((dx, dy, resize_last)) =
+            translation(false).or_else(|| if sx != sy { translation(true) } else { None })
+        else {
+            continue;
+        };
         for (id, from, _) in members {
             let angle_progress = step
                 .filter(|step| {
@@ -129,7 +147,9 @@ pub(super) fn centers(
                 from.center(),
                 pivot,
                 turn * angle_progress.unwrap_or(t),
-                1. + (scale - 1.) * t,
+                1. + (sx - 1.) * t,
+                1. + (sy - 1.) * t,
+                resize_last,
             );
             p.x += dx * t;
             p.y += dy * t;

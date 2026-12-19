@@ -4529,3 +4529,32 @@ test("one emphasis trigger can scale and spin with independent child clocks and 
       expect(linkProgress(clock,time/.8,.8)).toBeCloseTo(fraction);
   }
 });
+
+test("group scale and turn preserve both axis factors through every frame in either order", () => {
+  for (const spinFirst of [true, false]) {
+    const slide = page("s", ["a", "b"]);
+    const items = slide.sheet.items;
+    items[1].x = 300;
+    items.forEach(item => item.groups = ["g"]);
+    slide.drawing.targets.set("7", items);
+    const spin = { target:"g", period:1000, spin:5400000 };
+    const grow = { target:"g", period:500, grow:[.8,1.2] as [number, number] };
+    const root = node("sld");
+    writeBuilds(root, [{ automatic:false, delay:0, effects:spinFirst ? [spin,grow] : [grow,spin] }], new Map([["g",7]]));
+    const data = structuredClone(emptyAnimation);
+    builds(data, slide, root);
+    const step = data.transitions[data.sequences.s[0].id];
+    const objects = Object.fromEntries(items.map(item => [item.id, {...item,parent:"s"}]));
+    for (let frame = 1; frame < 60; frame++) {
+      const t = frame / 60, angle = t * Math.PI / 2;
+      const dw = Math.min(2*t, 1) * .2;
+      const centers = groupCenters(objects, step, t, 1);
+      for (const [id, sign] of [["a",-1],["b",1]] as const) {
+        expect(centers.get(id)?.x).toBeCloseTo(200 + sign * 150 * (1-dw) * Math.cos(angle), 6);
+        expect(centers.get(id)?.y).toBeCloseTo(20 + sign * 150 * (spinFirst ? 1+dw : 1-dw) * Math.sin(angle), 6);
+      }
+    }
+    step.changes.b.x = Number(step.changes.b.x) + 1;
+    expect(groupCenters(objects, step, .5, 1).size).toBe(0);
+  }
+});

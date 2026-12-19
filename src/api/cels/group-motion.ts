@@ -10,12 +10,14 @@ function center(item: Box) {
   return { x: item.x + item.width / 2, y: item.y + item.height / 2 };
 }
 
-function rotate(item: Box, pivot: Point, degrees: number, scale: number) {
+function rotate(item: Box, pivot: Point, degrees: number, sx = 1, sy = 1, resizeLast = false) {
   const angle = degrees * Math.PI / 180;
-  const p = center(item), x = p.x - pivot.x, y = p.y - pivot.y;
+  const p = center(item);
+  const x = (p.x - pivot.x) * (resizeLast ? 1 : sx);
+  const y = (p.y - pivot.y) * (resizeLast ? 1 : sy);
   return {
-    x: pivot.x + scale * (x * Math.cos(angle) - y * Math.sin(angle)),
-    y: pivot.y + scale * (x * Math.sin(angle) + y * Math.cos(angle)),
+    x: pivot.x + (resizeLast ? sx : 1) * (x * Math.cos(angle) - y * Math.sin(angle)),
+    y: pivot.y + (resizeLast ? sy : 1) * (x * Math.sin(angle) + y * Math.cos(angle)),
   };
 }
 
@@ -24,7 +26,7 @@ function rotate(item: Box, pivot: Point, degrees: number, scale: number) {
 export function spinPoses(items: (Member & { id: string })[], turn: number) {
   const pivot = rotationPivot([...items].sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return items.map(item => {
-    const p = rotate(item, pivot, turn, 1);
+    const p = rotate(item, pivot, turn);
     return { x: p.x - item.width/2, y: p.y - item.height/2, rotation: (item.rotation ?? 0) + turn };
   });
 }
@@ -52,23 +54,32 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
     });
     const { from, to, turn, change } = members[0];
     if (Math.abs(turn) < 1e-8) continue;
-    const scale = to.width / from.width;
+    const sx = to.width / from.width, sy = to.height / from.height;
+    if (!members.every(m => !m.change?.unlinked && m.from.parent === from.parent &&
+        equivalent(change?.motion, m.change?.motion) && Math.abs(m.turn - turn) < 1e-5 &&
+        Math.abs(m.from.width * sx - m.to.width) < 1e-5 &&
+        Math.abs(m.from.height * sy - m.to.height) < 1e-5)) continue;
+
+    // Independent axis scales do not commute with rotation. Recover the
+    // authored order only if every center agrees on the same translation.
     const pivot = rotationPivot(ids.map(id => start[id]));
-    const target = rotate(from, pivot, turn, scale);
-    const dx = center(to).x - target.x, dy = center(to).y - target.y;
-    if (!members.every(m => {
-      const p = rotate(m.from, pivot, turn, scale), end = center(m.to);
-      return !m.change?.unlinked && m.from.parent === from.parent &&
-        equivalent(change?.motion, m.change?.motion) &&
-        Math.hypot(p.x + dx - end.x, p.y + dy - end.y) < 1e-5 &&
-        Math.abs(m.from.width * scale - m.to.width) < 1e-5 &&
-        Math.abs(m.from.height * scale - m.to.height) < 1e-5 && Math.abs(m.turn - turn) < 1e-5;
-    })) continue;
+    const translation = (resizeLast: boolean) => {
+      const target = rotate(from, pivot, turn, sx, sy, resizeLast);
+      const dx = center(to).x - target.x, dy = center(to).y - target.y;
+      for (const m of members) {
+        const p = rotate(m.from, pivot, turn, sx, sy, resizeLast), end = center(m.to);
+        if (Math.hypot(p.x + dx - end.x, p.y + dy - end.y) >= 1e-5) return;
+      }
+      return { dx, dy, resizeLast };
+    };
+    const move = translation(false) ?? (sx !== sy ? translation(true) : undefined);
+    if (!move) continue;
+    const { dx, dy, resizeLast } = move;
     for (const member of members) {
       const t = motionProgress(member.change?.motion, linkProgress(linkTiming(step, member.id), raw, span));
       const rotation = member.change?.rotationTiming;
       const angleProgress = rotation ? linkProgress(rotation, raw, span) : t;
-      const p = rotate(member.from, pivot, turn * angleProgress, 1 + (scale - 1) * t);
+      const p = rotate(member.from, pivot, turn * angleProgress, 1 + (sx - 1) * t, 1 + (sy - 1) * t, resizeLast);
       result.set(member.id, { x: p.x + dx * t, y: p.y + dy * t });
     }
   }

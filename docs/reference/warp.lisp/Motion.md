@@ -16,4 +16,6 @@ Motion displaces an object from straight travel between the source and destinati
 
 A [drawing knot](../types/Knot.md) instead describes geometry in fractions of an object's box. A motion waypoint never edits that geometry.
 
-When group members share a path and their endpoints describe one rotation and uniform scale, the group turns around its moving center. The path bends the center's trajectory. A separate `:rotation-timing` controls how fast the group turns. Giving members different paths lets them travel independently.
+When group members share a path and their endpoints describe a shared rotation and resize, the group turns around its moving center. The path bends the center's trajectory. A separate `:rotation-timing` controls how fast the group turns. Giving members different paths lets them travel independently.
+
+Width and height can change by different factors. Each member must share the same width factor and the same height factor. Elucidate checks whether resizing the group before turning it lands every member at its recorded position. If that fails, it checks the reverse order. If neither order fits, members follow their individual paths.

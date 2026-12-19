@@ -1453,3 +1453,37 @@ fn rgb_steps_overlap_and_preserve_the_original_ink() {
         assert_eq!(last["style"]["typography"]["runs"][0]["end"], 3);
     }
 }
+
+#[test]
+fn group_turn_preserves_independent_axis_scales_in_both_orders() {
+    for resize_last in [false, true] {
+        let (mut scene, [key, ..]) = demo();
+        apply(
+            &mut scene,
+            json!({"type":"group","id":Uuid::new_v4().to_string(),"ids":["a","b"]}),
+        );
+        let step = scene.animation.transitions.entry(key).or_default();
+        let radius = if resize_last { 180. } else { 120. };
+        for (id, sign) in [("a", -1.), ("b", 1.)] {
+            step.changes.insert(
+                id.into(),
+                json!({"x":260,"y":90. + sign * radius,"width":80,"height":120,"rotation":90,
+                    "timing":{"ease":"linear","duration":0.5},
+                    "rotationTiming":{"ease":"linear","duration":1,"spin":true}}),
+            );
+        }
+        for frame in 1..=60 {
+            let t = frame as f64 / 60.;
+            let pose = scene.evaluate("s", 1, t).unwrap();
+            let (sin, cos) = (t * std::f64::consts::FRAC_PI_2).sin_cos();
+            let dw = (2. * t).min(1.) * 0.2;
+            let rx = 150. * (1. - dw);
+            let ry = if resize_last { 150. * (1. + dw) } else { rx };
+            for (id, sign) in [("a", -1.), ("b", 1.)] {
+                let p = &pose.objects[id].local;
+                assert!((p.x + 50. * (1. - dw) - 300. - sign * rx * cos).abs() < 1e-6);
+                assert!((p.y + 50. * (1. + dw) - 150. - sign * ry * sin).abs() < 1e-6);
+            }
+        }
+    }
+}
