@@ -1,7 +1,8 @@
+import { frameImages, prepareImages, preparePlayback } from "../src/player/frames/pictures";
 import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
-import { clipKey, filmCues, frameImages, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
+import { clipKey, filmCues, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
 import { beginning, buildsLeft, previewHistory, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
@@ -498,6 +499,46 @@ test("jump preparation decodes only distinct images visible in the destination p
       "title",
     ],
   };
+  expect(frameImages(film, cue, true)).toEqual(new Set(["old","chart","logo"]));
   expect(frameImages(film, cue)).toEqual(new Set(["chart","logo"]));
   expect(frameImages(film, {...cue,link:"z"})).toEqual(new Set(["old"]));
+});
+
+test("recorded playback waits for the selected branch and releases pictures from the old route", async () => {
+  const original = globalThis.Image;
+  const decoded: string[] = [];
+  let release!: () => void;
+  const slow = new Promise<void>(resolve => { release = resolve; });
+  globalThis.Image = class {
+    src = "";
+    async decode() {
+      decoded.push(this.src);
+      if (this.src === "middle") await slow;
+      if (this.src === "missing") throw new Error("missing");
+    }
+  } as unknown as typeof Image;
+  try {
+    const images = ["current", "middle", "left", "missing"];
+    const film: Film = {
+      clips: {"b/1":[0], "link/y":[0,1,1,2], "link/z":[0,3]},
+      images, pages: [],
+      nodes: images.map((_, i) => ({tag:"image", svg:true, attrs:{href:"image/"+i}, children:[]})),
+    };
+    const projector = {film, originals: images, pictures:new Map(), screens:new Set<(progress:number)=>void>()};
+    const current = {...beginning(deck), index:1};
+    const [left, right] = successors(deck, current);
+    await prepareImages(projector, frameImages(film, current));
+    const pending = preparePlayback(projector, deck, current, left);
+    expect(pending).toBeDefined();
+    expect(preparePlayback(projector, deck, current, left)).toBeDefined();
+    await preparePlayback(projector, deck, current, right);
+    expect([...projector.pictures.keys()]).toEqual(["current", "missing"]);
+    release();
+    await pending;
+    expect(preparePlayback(projector, deck, current, right)).toBeUndefined();
+    expect(decoded).toEqual(images);
+  } finally {
+    if (original) globalThis.Image = original;
+    else Reflect.deleteProperty(globalThis, "Image");
+  }
 });

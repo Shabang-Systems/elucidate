@@ -1,4 +1,3 @@
-import { Preload } from "./preload";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isTauri, invoke } from "@tauri-apps/api/core";
@@ -58,7 +57,6 @@ export function Audience({ deck, popup, exit, layout, showNotes }: Props) {
     if (isTauri()) void emitTo("presenter-" + getCurrentWindow().label, "show-monitor", monitor);
   }, [monitor]);
   return <>
-    <Preload deck={deck} owner={monitor.current.owner} next={monitor.next?.owner}/>
     <main className="fixed inset-0 z-50 bg-black select-none" onClick={() => audienceAction("next")}
       onContextMenu={event => { event.preventDefault(); send("previous"); }}>
       <div className={monitor.black ? "invisible size-full" : "size-full"}>

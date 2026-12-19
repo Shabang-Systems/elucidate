@@ -2,7 +2,6 @@ import { presentationTitle } from "./title";
 import { VideoControls, type Recording } from "./frames/video-controls";
 import { SlideThumbnails } from "./slide-list";
 import { beginning } from "./sequence";
-import { Preload } from "./preload";
 import { useCallback, useEffect, useState } from "react";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -87,7 +86,6 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
     </button>}
   </>;
   return <main className="grid h-dvh place-items-center overflow-y-auto bg-canvas py-6">
-    <Preload deck={deck} owner={cue.owner}/>
     <div className="grid w-[min(90vw,52rem)] grid-cols-1 items-center gap-6 text-tray-icon sm:grid-cols-[minmax(0,1fr)_20rem] sm:gap-10">
       <SlideThumbnails deck={deck}/>
       <section className="grid min-w-0 grid-cols-1 gap-5">

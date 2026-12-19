@@ -1,10 +1,11 @@
+import { frameImages, prepareImages, preparePlayback } from "./frames/pictures";
 import { fontFiles } from "../api/media/font-assets";
 import { createRoot } from "react-dom/client";
 import { embeddedAssets } from "../api/media/assets";
 import { Player } from "./player";
 import type { Scene } from "../api/scene";
-import { beginning } from "./sequence";
-import { Recorded, prepareFrame, type Film } from "./frames/film";
+import { beginning, successors } from "./sequence";
+import { Recorded, type Film, type Projector } from "./frames/film";
 import "./standalone.css";
 
 const source = document.getElementById("deck")!;
@@ -24,6 +25,11 @@ function localUrl(url: string) {
 for (const [src, url] of Object.entries(data.assets)) embeddedAssets.set(src, localUrl(url));
 const originals = data.film.images.map(src => data.assets[src] ?? src);
 data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localUrl(src));
+const projector: Projector = { film: data.film, originals, screens: new Set(), pictures: new Map() };
+const first = beginning(data.deck);
+const next = successors(data.deck, first)[0];
+const cover = prepareImages(projector, frameImages(data.film, first));
+void preparePlayback(projector, data.deck, first, next);
 // A browser may reject a face accepted by the exporting engine. Allow CSS fallbacks.
 void Promise.allSettled([
   ...(data.film.fonts ?? []).map(async ({ family, weight, style, url }) => {
@@ -31,9 +37,9 @@ void Promise.allSettled([
     fontFiles.set(face, url);
     document.fonts.add(face);
   }),
-  prepareFrame(data.film, beginning(data.deck)),
+  cover,
 ]).then(() => createRoot(document.getElementById("root")!).render(
-  <Recorded.Provider value={{ film: data.film, originals, screens: new Set() }}>
+  <Recorded.Provider value={projector}>
     <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>
   </Recorded.Provider>
 ));

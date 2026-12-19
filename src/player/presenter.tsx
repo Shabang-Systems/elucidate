@@ -8,7 +8,6 @@ import type { Scene } from "../api/scene";
 import { RecordedStage } from "./frames/playback";
 import { useShow, type Action, type Monitor } from "./use-show";
 import { usePlayerKeys } from "./controls";
-import { Preload } from "./preload";
 import type { Take } from "./frames/take";
 
 const s = STRINGS.player;
@@ -42,10 +41,7 @@ export function RecordingPresenter({ deck, take, layout, showNotes, exit }: {
 }) {
   const show = useShow(deck, exit, {take});
   usePlayerKeys(show.send);
-  return <>
-    <Preload deck={deck} owner={show.monitor.current.owner} next={show.monitor.next?.owner}/>
-    <Presenter {...show} deck={deck} recording showNotes={showNotes} layout={layout === "next" ? "both" : layout}/>
-  </>;
+  return <Presenter {...show} deck={deck} recording showNotes={showNotes} layout={layout === "next" ? "both" : layout}/>;
 }
 
 export function Presenter({ Stage = RecordedStage, send, deck, monitor, layout = "next", recording, progress, showNotes = true }: Controls) {

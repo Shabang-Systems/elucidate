@@ -1,5 +1,6 @@
+import { frameImages, prepareImages, preparePlayback } from "./frames/pictures";
 import type { Take } from "./frames/take";
-import { Recorded, clipKey, fps, motionFrames, prepareFrame, nextFrame } from "./frames/film";
+import { Recorded, clipKey, fps, motionFrames, nextFrame } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
@@ -49,19 +50,32 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     seek(cueProgress(cue, deadline.current, time));
   }, [take]);
   const navigation = useRef(0);
+  const waiting = useRef(false);
+  const preparing = useRef<Promise<void[]> | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!projector) return;
+    const pending = preparePlayback(projector, deck, current, next);
+    preparing.current = pending;
+    pending?.then(() => {
+      if (preparing.current === pending) preparing.current = undefined;
+    });
+  }, [projector, deck, current, next]);
   useLayoutEffect(() => () => { navigation.current++; }, [deck]);
   const send = useCallback(async (command: Action) => {
     const ticket = ++navigation.current;
+    waiting.current = false;
     if (typeof command === "object" && !deck.order.includes(command.jump)) return;
     // Jumps and reverse navigation can land outside the forward preload
     // window. Keep the current slide visible until the destination is ready.
     const target = typeof command === "object" ? { ...beginning(deck), owner:command.jump }
       : command === "restart" ? beginning(deck) : command === "previous" ? history[history.length - 2] : undefined;
-    const pending = projector && target && prepareFrame(projector.film, target);
+    const pending = command === "next" && !running ? preparing.current
+      : projector && target && prepareImages(projector, frameImages(projector.film, target));
     if (pending) {
-      hold(true);
+      waiting.current = true;
       await pending;
       if (ticket !== navigation.current) return;
+      waiting.current = false;
     }
     if (typeof command === "object") {
       const owner = command.jump;
@@ -111,6 +125,10 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
         fraction = displayed.current / (frames.length - 1);
       }
       if (fraction === 1 && automatic && !(projector && running)) {
+        if (preparing.current || waiting.current) {
+          request = requestAnimationFrame(tick);
+          return;
+        }
         // Zero-duration chains take at most one step per display refresh.
         advance(next, running ? deadline.current : time, time, true);
         return;
