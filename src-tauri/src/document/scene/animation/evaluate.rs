@@ -383,7 +383,9 @@ impl Animation {
                         && t < 1.
                     {
                         let steps = &patch["timing"]["textSteps"];
-                        if let Some(offsets) = steps["offsets"].as_array()
+                        if patch["timing"]["rgb"] == true {
+                            mix_rgb_paint(&old["style"], &patch["style"], &mut sample["style"], t, steps);
+                        } else if let Some(offsets) = steps["offsets"].as_array()
                             && let Some(gap) = steps["interval"].as_f64()
                             && let Some(runs) = patch
                                 .pointer("/style/typography/runs")
@@ -412,19 +414,6 @@ impl Animation {
                                 )
                             };
                             sample["style"]["typography"]["runs"] = result;
-                        } else if patch["timing"]["rgb"] == true {
-                            let style = &old["style"];
-                            let paint = &patch["style"];
-                            mix_rgb_paint(style, paint, &mut sample["style"], t);
-                            if let Some(runs) =
-                                paint.pointer("/typography/runs").and_then(Value::as_array)
-                            {
-                                let mut colors = runs.clone();
-                                for (target, color) in runs.iter().zip(&mut colors) {
-                                    mix_rgb_paint(style, target, color, t);
-                                }
-                                sample["style"]["typography"]["runs"] = Value::Array(colors);
-                            }
                         }
                     }
                     if widgets.contains(id) && t > 0. {

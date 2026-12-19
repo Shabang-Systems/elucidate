@@ -56,7 +56,8 @@ Additional controls depend on what changes in the link.
 | Control | Meaning |
 | --- | --- |
 | Transition · Rotation | Switch between independently timed tracks when the object has both |
-| Color space | RGB or Oklab for a changing fill, background or stroke |
+| Color space | RGB or Oklab for a changing fill, background or stroke. Choose RGB to blend between inline text colors. |
+| Format | Apply inline formatting together, by word or by character. For a staggered change, **Interval** sets the gap between starts as a percentage of the link duration. **Reverse order** starts with the last unit. |
 | Offset | Start time within the interval when it contains offset tracks |
 | Cycles | Total passes within the track’s duration, including the first |
 | Auto-reverse | Return to the initial value in each cycle. A reversing entrance ends hidden and a reversing exit ends visible. |

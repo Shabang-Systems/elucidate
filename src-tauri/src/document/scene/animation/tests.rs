@@ -1359,3 +1359,37 @@ fn formatting_steps_clip_runs_in_both_directions() {
         assert_eq!(last["style"]["typography"]["runs"][0]["end"], 3);
     }
 }
+
+#[test]
+fn text_steps_respect_both_ends_of_a_partial_range() {
+    let steps = json!({"offsets":[1,4,7],"interval":0.5});
+    assert_eq!(super::interpolate::step_progress(&steps, 0, 9, 0.25), (1, 0.25));
+    assert_eq!(super::interpolate::step_progress(&steps, 1, 9, 0.25), (4, 0.5));
+    assert_eq!(super::interpolate::step_progress(&steps, 7, 9, 0.25), (9, 0.25));
+}
+
+#[test]
+fn rgb_steps_overlap_and_preserve_the_original_ink() {
+    let (mut scene, [key, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"label","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABC"}}),
+    );
+    scene.animation.transitions.entry("s".into()).or_default().changes.insert("label".into(),
+        json!({"style":{"fill":"#000000","typography":{"runs":[{"start":1,"end":2,"fill":"#0000FF"}]}}}));
+    for (backwards, expected) in [
+        (false, ["#FF0000", "#800080", "#000000"]),
+        (true, ["#000000", "#800080", "#FF0000"]),
+    ] {
+        scene.animation.transitions.entry(key.clone()).or_default().changes.insert("label".into(),
+            json!({"style":{"typography":{"runs":[{"start":0,"end":3,"fill":"#FF0000"}]}},
+                "timing":{"ease":"linear","duration":1,"rgb":true,"textSteps":{"unit":"character","offsets":[0,1,2,3],"interval":0.25,"backwards":backwards}}}));
+        let sample = scene.evaluate("s", 1, 0.5).unwrap().objects["label"].properties();
+        let runs = &sample["style"]["typography"]["runs"];
+        for (i, color) in expected.into_iter().enumerate() {
+            assert_eq!(runs[i]["fill"], color);
+        }
+        let last = scene.evaluate("s", 1, 1.).unwrap().objects["label"].properties();
+        assert_eq!(last["style"]["typography"]["runs"][0]["end"], 3);
+    }
+}

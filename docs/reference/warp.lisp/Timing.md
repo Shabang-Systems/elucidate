@@ -56,4 +56,6 @@ A link can switch the formatting of successive characters or words without addin
 | `:interval` | Positive fraction of link progress between switches. For N units, the maximum is 1 / (N − 1). |
 | `:backwards` | Optional Boolean. Defaults to `nil`. |
 
+With `:rgb t`, inline fill and stroke colors blend over the time left after the last unit starts. Each unit gets the same duration. For example, with three words, a two-second linear link and `:interval 0.25`, the words start at 0, 0.5 and 1 second. Each takes one second to reach its target color. At maximum spacing the colors switch instantly. The intermediate splits do not change the stored run list.
+
 Use the complete destination run list, including unchanged formatting. The player uses the stored boundaries, so update them when rewriting the text. Omit `:text-steps` for a simultaneous switch.

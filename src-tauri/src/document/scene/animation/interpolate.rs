@@ -37,15 +37,60 @@ pub(super) fn mix_angle(from: f64, to: f64, t: f64) -> f64 {
     from + turn * t
 }
 
+// Return the end of this paint segment and its fraction of the link.
+pub(super) fn step_progress(steps: &Value, start: u64, end: u64, t: f64) -> (u64, f64) {
+    let Some(offsets) = steps["offsets"].as_array() else {
+        return (end, t);
+    };
+    let i = offsets.partition_point(|v| v.as_u64().unwrap_or_default() <= start);
+    let Some(next) = offsets.get(i).and_then(Value::as_u64) else {
+        return (end, t);
+    };
+    if i == 0 {
+        return (next.min(end), t);
+    }
+    let gap = steps["interval"].as_f64().unwrap_or_default();
+    let last = offsets.len() - 2;
+    let unit = if steps["backwards"] == true {
+        last - (i - 1)
+    } else {
+        i - 1
+    };
+    let local = t - unit as f64 * gap;
+    let span = 1. - last as f64 * gap;
+    let phase = if span <= 1e-9 {
+        if local >= 0. { 1. } else { 0. }
+    } else {
+        (local / span).clamp(0., 1.)
+    };
+    (next.min(end), phase)
+}
+
 // DrawingML RGB tracks interpolate encoded channels, unlike ordinary Oklab edits.
 // A build can split a run into several pieces. Locate its prior paint by
 // UTF-16 offset, falling back to the text box in an unformatted gap.
-pub(super) fn mix_rgb_paint(style: &Value, target: &Value, sample: &mut Value, t: f64) {
-    let prior = target["start"].as_u64().and_then(|offset| {
+pub(super) fn mix_rgb_paint(
+    style: &Value,
+    target: &Value,
+    sample: &mut Value,
+    t: f64,
+    steps: &Value,
+) {
+    let prior = sample["start"].as_u64().and_then(|offset| {
         let runs = style.pointer("/typography/runs")?.as_array()?;
         let index = runs.partition_point(|run| run["end"].as_u64().unwrap_or(0) <= offset);
-        runs.get(index)
-            .filter(|run| run["start"].as_u64().is_some_and(|start| start <= offset))
+        let run = runs.get(index)?;
+        let start = run["start"].as_u64()?;
+        // A single destination range can span several original colors.
+        let boundary = if start > offset {
+            start
+        } else {
+            run["end"].as_u64()?
+        };
+        if sample["end"].as_u64().is_some_and(|end| boundary < end) {
+            sample["end"] = json!(boundary);
+        }
+        (start <= offset).then_some(run)
     });
     for field in ["fill", "stroke"] {
         let source = prior
@@ -54,6 +99,23 @@ pub(super) fn mix_rgb_paint(style: &Value, target: &Value, sample: &mut Value, t
         if let Some(color) = mix_rgb(source, &target[field], t) {
             sample[field] = color;
         }
+    }
+    if let Some(runs) = target.pointer("/typography/runs").and_then(Value::as_array) {
+        let mut colors = Vec::with_capacity(runs.len());
+        for run in runs {
+            let mut start = run["start"].as_u64().unwrap_or_default();
+            let end = run["end"].as_u64().unwrap_or_default();
+            while start < end {
+                let (next, phase) = step_progress(steps, start, end, t);
+                let mut color = run.clone();
+                color["start"] = json!(start);
+                color["end"] = json!(next);
+                mix_rgb_paint(style, run, &mut color, phase, steps);
+                start = color["end"].as_u64().unwrap_or(next);
+                colors.push(color);
+            }
+        }
+        sample["typography"]["runs"] = Value::Array(colors);
     }
 }
 

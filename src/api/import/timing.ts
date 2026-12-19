@@ -177,13 +177,14 @@ export function builds(data: Animation, page: Page, root: Element) {
       const gap = child(iterate, "tmAbs")
         ? num(child(iterate, "tmAbs"), "val") / 1000 / clockSpeed(node)
         : duration * percentage(child(iterate, "tmPct"), "val");
+      const stagger = gap > 0 && (unit === "lt" || unit === "wd");
       const marks = format ?? { fill: paint };
       const chars = first(target, "charRg");
       for (const {id, content, style: base} of layers) {
         // A set changes the run at its start. Do not cut short a simultaneous move.
         let timing: Timing = format ? step.changes[id]?.timing ?? { ...travel, ease: "cut" } : { ...travel, rgb: true };
         const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
-        if (channel && (!channel.text || (!range && !chars))) style[channel.field] = paint;
+        if (channel && (!channel.text || (!range && !chars && !stagger))) style[channel.field] = paint;
         if ((channel?.text || format) && content.kind === "text") {
           const runs = textRuns.get(id) ?? base?.typography?.runs ?? [];
           let next: TextRun[] | undefined;
@@ -197,16 +198,16 @@ export function builds(data: Animation, page: Page, root: Element) {
             from = Math.max(0, num(chars, "st"));
             to = Math.min(to, num(chars, "end") + 1);
           }
-          if (range || chars || format) {
+          if (range || chars || format || stagger) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
-            if (format && gap > 0 && (unit === "lt" || unit === "wd")) {
+            if (stagger) {
               const kind = unit === "lt" ? "character" : "word";
               const offsets = textOffsets(content.text, kind, from, to);
               if (offsets.length > 2) {
                 const span = duration + (offsets.length - 2) * gap;
                 const backwards = ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "");
-                timing = { ...travel, ease: "linear", duration: span,
+                timing = { ...travel, ...(format ? { ease: "linear" as const } : { rgb: true }), duration: span,
                   textSteps: { unit: kind, offsets, interval: gap / span, backwards } };
               }
             }

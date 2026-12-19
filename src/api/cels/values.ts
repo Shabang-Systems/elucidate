@@ -1,5 +1,6 @@
+import { stepProgress } from "./text-steps";
 import { mixContour } from "./contour";
-import type { Change } from "../animation";
+import type { Change, TextSteps } from "../animation";
 import { defaultJoin, textTracking, type TextRun, type ObjectStyle } from "../style";
 import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
@@ -65,7 +66,7 @@ export function changedFields(a: Fields, b: Fields): Change {
 }
 
 // Merge sparse paths without dropping sibling overrides on the same cel.
-export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
+export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false, steps?: TextSteps): Change {
   const next: Fields = { ...a };
   for (const [k, v] of Object.entries(b)) {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
@@ -95,23 +96,34 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
       else if (k === "start" && "sweep" in a && p !== 1) next[k] = (mixAngle(prior, v, p) % 360 + 360) % 360;
       else next[k] = prior + (v - prior) * p;
     } else if (v && typeof v === "object" && !Array.isArray(v)) {
-      const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p, rgb);
+      const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p, rgb, steps);
       // Paint ranges can split a word or fill a previously unstyled gap.
       // Keep UTF-16 boundaries discrete while interpolating the ink.
       if (k === "typography" && rgb && p > 0 && p < 1 && "runs" in v && Array.isArray(v.runs)) {
         const runs = (prior as { runs?: TextRun[] })?.runs ?? [];
-        let i = 0;
-        nested.runs = v.runs.map((run: TextRun) => {
-          while (i < runs.length && runs[i].end <= run.start) i++;
-          const old = runs[i]?.start <= run.start ? runs[i] : undefined;
-          const sampled = { ...run };
-          for (const key of ["fill", "stroke"] as const) {
-            const source = old?.[key] ?? a[key];
-            if (run[key] && run[key] !== source)
-              sampled[key] = mergeFields({ [key]: source }, { [key]: run[key] }, p, rgb)[key] as string;
+        const colors: TextRun[] = [];
+        // Walk style and unit boundaries together. Only transient samples
+        // split a stored run that spans more than one word or character.
+        const offsets = steps?.offsets ?? [];
+        let i = 0, unit = -1;
+        for (const run of v.runs as TextRun[]) {
+          for (let start = run.start; start < run.end;) {
+            while (offsets[unit + 1] <= start) unit++;
+            while (i < runs.length && runs[i].end <= start) i++;
+            const old = runs[i]?.start <= start ? runs[i] : undefined;
+            const end = Math.min(run.end, offsets[unit + 1] ?? Infinity, old?.end ?? runs[i]?.start ?? Infinity);
+            const sampled = { ...run, start, end };
+            const phase = steps && unit >= 0 && unit < offsets.length - 1 ? stepProgress(steps, unit, p) : p;
+            for (const key of ["fill", "stroke"] as const) {
+              const source = old?.[key] ?? a[key];
+              if (run[key] && run[key] !== source)
+                sampled[key] = mergeFields({ [key]: source }, { [key]: run[key] }, phase, rgb)[key] as string;
+            }
+            colors.push(sampled);
+            start = end;
           }
-          return sampled;
-        });
+        }
+        nested.runs = colors;
       }
       next[k] = Array.isArray(prior) ? Object.assign([...prior], nested) : nested;
     } else if (Array.isArray(v) && Array.isArray(prior) && v.length === prior.length && p !== 1) {

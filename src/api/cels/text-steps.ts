@@ -11,6 +11,14 @@ export function textOffsets(text: string, unit: TextSteps["unit"], from = 0, to 
   return [...offsets, to];
 }
 
+// Successive units overlap. The final unit must finish at the link endpoint.
+export function stepProgress({ offsets, interval, backwards }: TextSteps, unit: number, p: number) {
+  const last = offsets.length - 2;
+  const local = p - (backwards ? last - unit : unit) * interval;
+  const span = 1 - last * interval;
+  return span <= 1e-9 ? Number(local >= 0) : Math.min(1, Math.max(0, local / span));
+}
+
 export function steppedRuns(before: TextRun[], after: TextRun[], steps: TextSteps, progress: number) {
   if (progress <= 0) return before;
   const { interval, offsets, backwards } = steps;

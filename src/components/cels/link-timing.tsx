@@ -37,7 +37,7 @@ export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: st
   const group = groups.unit.get(id);
   const [draft, setDraft] = useState<number>();
   const patch = transition?.changes[id];
-  const paint = patch?.style as {fill?: string; stroke?: string; background?: string; typography?: { runs?: unknown[] }} | undefined;
+  const paint = patch?.style as {fill?: string; stroke?: string; background?: string; typography?: { runs?: {fill?: string; stroke?: string}[] }} | undefined;
   const content = useAppSelector(state => state.slides.objects[id]?.content);
   const text = content?.kind === "text" ? content.text : "";
   const [spin, setSpin] = useState(false);
@@ -136,7 +136,7 @@ export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: st
         </label>
       </>}
     </>}
-    {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+    {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background || paint?.typography?.runs?.some(run => run.fill || run.stroke)) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.colorSpace}</span>
       <select className="control" value={timing.rgb ? "rgb" : "oklab"}
         onChange={event => update({ ...timing, rgb: event.target.value === "rgb" })}>

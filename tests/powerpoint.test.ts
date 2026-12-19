@@ -2,7 +2,7 @@ import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
 import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
 import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
 import { svgText, readSvgRuns } from "../src/api/import/svg-text";
-import { steppedRuns, textOffsets } from "../src/api/cels/text-steps";
+import { stepProgress, steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
 import type { Artwork } from "../src/api/media/pdf";
@@ -3917,4 +3917,42 @@ test("a non-RGB animation target becomes an editable native color change", () =>
   const change = data.transitions[data.sequences.s[0].id].changes["9"];
   expect(change.style).toEqual({fill:"#996633"});
   expect(change.timing).toMatchObject({rgb:true,duration:.5});
+});
+
+test("maximum text spacing switches each color exactly at the unit boundary", () => {
+  const steps = {unit:"word" as const, offsets:[0,3,6,11], interval:.5};
+  expect(stepProgress(steps, 1, .49)).toBe(0);
+  expect(stepProgress(steps, 1, .5)).toBe(1);
+  expect(stepProgress({...steps, backwards:true}, 0, .99)).toBe(0);
+});
+
+test("color builds overlap each word or grapheme on a single editable link", () => {
+  for (const [unit, text, offsets] of [
+    ["wd", "Go by train", [0, 3, 6, 11]],
+    ["lt", "A😀B", [0, 1, 3, 4]],
+  ] as const) for (const backwards of [false, true]) {
+    const slide = page("s", ["9"]);
+    const label = slide.sheet.items[0];
+    label.content = {kind:"text", text};
+    const mark = {start:offsets[1], end:offsets[2], fill:"#0000FF", bold:true};
+    label.style = {...defaultCircle, fill:"#000000", typography:{...defaultType, runs:[mark]}};
+    Object.assign(slide.drawing, {palette:new Palette(node("theme"), node("master"))});
+    const root = node("sld");
+    writeBuilds(root, [{automatic:false, delay:0, effects:[
+      {target:"9",period:1000,paint:{attribute:"style.color",color:"#FF0000"}},
+    ]}], new Map([["9",9]]));
+    const clock = Array.from(root.getElementsByTagNameNS("*","cTn")).find(n => n.getAttribute("presetClass") === "emph")!;
+    clock.append(node("iterate",{type:unit, backwards:backwards ? "1" : "0"},node("tmAbs",{val:"500"})));
+    const data = structuredClone(emptyAnimation);
+    builds(data,slide,root);
+    expect(data.sequences.s).toHaveLength(1);
+    const change = data.transitions[data.sequences.s[0].id].changes["9"];
+    const steps = change.timing!.textSteps!;
+    expect(change.timing).toMatchObject({rgb:true,duration:2,textSteps:{offsets,interval:.25,backwards}});
+    const mid = mergeFields({style:label.style},change,.5,true,steps);
+    const runs = mid.style.typography.runs;
+    expect(runs[backwards ? 2 : 0].fill).toBe("#FF0000");
+    expect(runs[1]).toMatchObject({...mark,fill:"color-mix(in srgb, #0000FF 50%, #FF0000)"});
+    expect(runs[backwards ? 0 : 2].fill).toBe("#000000");
+  }
 });
