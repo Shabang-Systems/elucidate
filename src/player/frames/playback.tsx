@@ -55,36 +55,48 @@ export function draw(parent: Element, slot: number, film: Film, id: number, prio
 export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, cue, progress = 1 }) {
   const projector = useContext(Recorded)!;
   const frames = projector.film.clips[clipKey(cue)];
-  const { width, height } = deck.slides[cue.owner];
+  const target = deck.slides[cue.owner];
+  const route = cue.delay && cue.link && deck.animation?.slideLinks?.[cue.link];
+  const opening = route ? deck.slides[route.from] : target;
   const screen = useRef<HTMLDivElement>(null);
   const prior = useRef<number>(undefined);
   const prefix = useId().replace(/:/g, "") + "-";
   useLayoutEffect(() => {
     const host = screen.current!;
     const box = host.parentElement!;
+    let page: typeof target | undefined;
     const fit = () => {
+      if (!page) return;
+      const { width, height } = page;
       const scale = Math.min(box.clientWidth / width, box.clientHeight / height);
+      host.style.width = width + "px";
+      host.style.height = height + "px";
       host.style.transform = "translate(-50%,-50%) scale(" + scale + ")";
     };
-    fit();
-    const view = box.ownerDocument.defaultView!;
-    const resize = new view.ResizeObserver(fit);
-    resize.observe(box);
-    return () => resize.disconnect();
-  }, [width, height]);
-  useLayoutEffect(() => {
     const show = (fraction: number) => {
-      const frame = frames[frameIndex(frames.length, fraction)];
-      draw(screen.current!, 0, projector.film, frame, prior.current, prefix);
+      const index = frameIndex(frames.length, fraction);
+      // A delayed cut may hold a page with a different aspect ratio.
+      const surface = index === 0 && frames.length > 1 ? opening : target;
+      if (page !== surface) {
+        page = surface;
+        fit();
+      }
+      const frame = frames[index];
+      draw(host, 0, projector.film, frame, prior.current, prefix);
       prior.current = frame;
     };
     show(progress);
+    const view = box.ownerDocument.defaultView!;
+    const resize = new view.ResizeObserver(fit);
+    resize.observe(box);
     // The cover, next slide and navigation thumbnails always stay settled.
-    if (progress >= 1) return;
-    projector.screens.add(show);
-    return () => { projector.screens.delete(show); };
-  }, [projector, frames, progress, prefix]);
+    if (progress < 1) projector.screens.add(show);
+    return () => {
+      resize.disconnect();
+      projector.screens.delete(show);
+    };
+  }, [projector, frames, progress, prefix, opening, target]);
   return <div className="relative size-full overflow-hidden">
-    <div ref={screen} className="absolute left-1/2 top-1/2" style={{width, height}}/>
+    <div ref={screen} className="absolute left-1/2 top-1/2"/>
   </div>;
 });
