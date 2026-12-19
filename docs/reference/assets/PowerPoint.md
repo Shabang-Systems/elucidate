@@ -94,6 +94,12 @@ When a presentation includes an installable TrueType or OpenType face, Elucidate
 
 Each part can contain a raw font or an uncompressed Embedded OpenType envelope up to 64 MiB. Compressed, protected, origin-bound and restricted faces are skipped. A subset can lack characters you type later. Keep the files alongside the [typography references](../layout.lisp/Typography.md) even if you remove the original presentation.
 
+## Fitted text
+
+For text boxes using normal AutoFit, import applies the saved font scale to each run and subtracts the saved line spacing reduction from percentage spacing. For example, 25 pt text scaled to 92% becomes 23 pt. With 100% single spacing and a 20% reduction, the editor shows a line height of 96% because single spacing starts at 120% of the font size. Fixed point spacing keeps its explicit distance.
+
+The resulting text remains editable. When a PowerPoint export replaces AutoFit with explicit sizes after a formatting edit, it writes the reduced spacing too.
+
 ## Font substitution
 
 When a requested typeface is unavailable, Elucidate uses the bundled Carlito family. The [font reference](../layout.lisp/Typography.md) retains the requested name for editable text and individual runs, including on slides rebuilt for PPTX export. Open the deck on a computer with that font installed to use it. Older imports saved as Carlito lack this information. Import and PPTX export wait for the regular, bold, italic and bold italic faces before measuring text. For left-aligned, automatically wrapped text, a substitute can fit an extra word at the right edge. If rounding the available width down to the nearest whole point changes a break without changing the block height, the imported box can narrow by less than one point. The text stays editable and reflows when resized. PPTX export writes the displayed letter spacing, including Arial’s default of 1/80 of the font size. Explicit zero spacing stays zero. A substitute font can still change line breaks.

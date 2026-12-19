@@ -5,7 +5,7 @@ import { textParts } from "../text-runs";
 import { child } from "./xml";
 import { property, writeFill } from "./write-paint";
 
-export type Lettering = { scale: number; type: Typography; fill: string; previous?: Typography; outline?: { color: string; width: number } };
+export type Lettering = { scale: number; type: Typography; fill: string; previous?: Typography; writeSpacing?: boolean; outline?: { color: string; width: number } };
 
 // Preserve paragraph offsets in UTF-16, but never break an inserted
 // supplementary character across two XML nodes.
@@ -35,7 +35,7 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
     if (type.lineHeight !== previous?.lineHeight || type.size !== previous.size) {
       points.setAttribute("val", String(Math.round(type.lineHeight * type.size / (12700 * scale))));
     }
-  } else if (format && format.type.lineHeight !== format.previous?.lineHeight) {
+  } else if (format && (format.writeSpacing || format.type.lineHeight !== format.previous?.lineHeight)) {
     const spacing = property(property(paragraph, "pPr", []), "lnSpc", []);
     property(spacing, "spcPct", []).setAttribute("val", String(Math.round(format.type.lineHeight * 100000 / 120)));
   }

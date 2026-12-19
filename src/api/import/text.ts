@@ -6,7 +6,7 @@ import { defaultText, defaultType, type TextRun, type Typography } from "../styl
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
-import { child, first, num } from "./xml";
+import { child, first, num, percentage } from "./xml";
 import { listRows } from "../list";
 import { measureMarkerWidth } from "../../components/text-metrics";
 import { paragraphStyle, readBullet } from "./list";
@@ -58,7 +58,8 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const width = Math.max(1,box.width-l-inset("rIns",91440));
   const height = Math.max(1,box.height-t-inset("bIns",45720));
   const autoFit = child(bodyProps.find(Boolean), "normAutofit");
-  const fontScale = num(autoFit, "fontScale", 100000) / 100000;
+  const fontScale = percentage(autoFit, "fontScale", 1);
+  const reduction = percentage(autoFit, "lnSpcReduction");
   const ink = cellStyles.reduceRight<string>((value, style) => palette.paint(style, value), palette.paint(first(theme,"dk1"),"#000000"));
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
@@ -70,7 +71,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const spacing = para.map(node => child(node, "lnSpc")).find(Boolean);
   const exact = num(child(spacing, "spcPts"), "val");
   const lineHeight = exact > 0 ? exact * 12700 * scale / size
-    : 120 * num(child(spacing, "spcPct"), "val", 100000) / 100000;
+    : 120 * (percentage(child(spacing, "spcPct"), "val", 1) - reduction);
   const type: Typography = { ...defaultType, size, face, font, casing: base.casing,
     underline, strikethrough,
     letterSpacing: Number(attr(runs, "spc") ?? 0) * 127 * scale,

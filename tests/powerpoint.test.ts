@@ -3057,3 +3057,22 @@ test("a group spins about its moving center in either effect order, including re
     expect(groupCenters(objects, step, .5/span, span).size).toBe(0);
   }
 });
+
+test("editing fitted text keeps the reduced spacing after removing AutoFit", () => {
+  for (const reduction of ["20000", "20.000%"]) {
+    const fit = node("normAutofit", {fontScale:"92.000%", lnSpcReduction:reduction});
+    const settings = node("bodyPr", {}, fit);
+    fit.replaceWith = replacement => { settings.removeChild(fit); settings.append(replacement as Element); };
+    const spacing = node("spcPct", {val:"100000"});
+    const run = node("r", {}, node("t"));
+    const paragraph = node("p", {}, node("pPr", {}, node("lnSpc", {}, spacing)), run);
+    run.before = piece => paragraph.insertBefore(piece as Element, run);
+    run.remove = () => { paragraph.removeChild(run); };
+    const shape = node("sp", {}, node("spPr"), node("txBody", {}, settings, paragraph));
+    const type = {...defaultType, lineHeight:96, size:46};
+    expect(writeShape(shape, {text:"Edited",lettering:{type,previous:type,scale:2/12700,fill:"#000000"}})).toBe(true);
+    expect(settings.children[0].localName).toBe("noAutofit");
+    expect(spacing.getAttribute("val")).toBe("80000");
+    expect(paragraph.getElementsByTagNameNS("*","rPr")[0].getAttribute("sz")).toBe("2300");
+  }
+});

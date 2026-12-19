@@ -24,7 +24,9 @@ export function num(node: Element | undefined, attr: string, fallback = 0, names
 export function percentage(node: Element | undefined, attr: string, fallback = 0) {
   const value = node?.getAttribute(attr);
   if (!value) return fallback;
-  return value.endsWith("%") ? Number(value.slice(0,-1))/100 : Number(value)/100000;
+  const percent = value.endsWith("%");
+  const number = Number(percent ? value.slice(0,-1) : value);
+  return Number.isFinite(number) ? number / (percent ? 100 : 100000) : fallback;
 }
 
 // Resolve internal package parts only. Hyperlinks and external image targets

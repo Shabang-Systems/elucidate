@@ -9,7 +9,7 @@ import { writeCurve } from "./curve";
 import type { Lettering } from "./write-text";
 import { writeParagraphs } from "./write-paragraphs";
 import { property, writeFill } from "./write-paint";
-import { child } from "./xml";
+import { child, percentage } from "./xml";
 import type { placement } from "./placement";
 
 type LineEnds = Pick<ObjectStyle, "startCap" | "endCap" | "startCapSize" | "endCapSize">;
@@ -135,14 +135,17 @@ export function writeShape(shape: Element, change: Revision) {
   if (!body) return false;
   // Edited runs already carry their effective point size. PowerPoint would
   // apply the original fitting reduction a second time when reopening.
-  if (change.lettering) {
+  let lettering = change.lettering;
+  if (lettering) {
     const bodyProps = property(body, "bodyPr", []);
-    const { type, previous } = change.lettering;
+    const { type, previous } = lettering;
     if (type.vertical !== previous?.vertical) {
       bodyProps.setAttribute("anchor", { top: "t", middle: "ctr", bottom: "b" }[type.vertical]);
     }
     const fit = child(bodyProps, "normAutofit");
+    // Removing the fitting rule also removes its paragraph compression.
+    if (percentage(fit, "lnSpcReduction")) lettering = { ...lettering, writeSpacing: true };
     if (fit) fit.replaceWith(body.ownerDocument.createElementNS(fit.namespaceURI, "a:noAutofit"));
   }
-  return writeParagraphs(body, change.text, change.lettering);
+  return writeParagraphs(body, change.text, lettering);
 }
