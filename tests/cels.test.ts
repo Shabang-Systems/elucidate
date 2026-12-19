@@ -943,3 +943,21 @@ test("Design changes only the selected marks across earlier, intermediate and fi
   expect(previewScene(removed,{owner:"s",index:1},.5).objects.t.style?.typography?.runs)
     .toEqual([{start:0,end:6,bold:true}]);
 });
+
+test("Design applies object templates at the displayed pose and keeps relative motion", () => {
+  const scene = browserEdit(document(), {type:"addObject",id:"sample",origin:{x:600,y:30},
+    width:100,height:100,content:{kind:"rectangle"}});
+  const plain = browserEdit(scene,{type:"saveTemplate",id:"sample",name:"Plain"});
+  const sample = browserEdit(plain,{type:"setPlacement",id:"sample",field:"rotation",value:45});
+  const saved = browserEdit(sample,{type:"saveTemplate",id:"sample",name:"Tilt"});
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation,"s",0,false,"first").changes.a = {rotation:30,timing:{ease:"linear",duration:.4}};
+  insertCel(animation,"s",1,false,"second").changes.a = {rotation:90};
+  const result = browserEdit({...saved,animation},{type:"applyTemplate",id:"a",name:"Tilt"},
+    {s:"first"},{owner:"s",index:1});
+  expect([0,1,2].map(index => previewScene(result,{owner:"s",index}).objects.a.rotation)).toEqual([15,45,105]);
+  expect(result.animation!.transitions.first.changes.a.timing).toEqual({ease:"linear",duration:.4});
+  const reset = browserEdit(result,{type:"applyTemplate",id:"a",name:"Plain"},
+    {s:"first"},{owner:"s",index:1});
+  expect([0,1,2].map(index => previewScene(reset,{owner:"s",index}).objects.a.rotation ?? 0)).toEqual([-30,0,60]);
+});

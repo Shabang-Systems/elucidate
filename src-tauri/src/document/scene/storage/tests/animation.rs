@@ -947,3 +947,39 @@ fn design_formats_matching_words_through_timed_styles_and_reopen() {
     let updated = &f.0.history.current().scene.animation.transitions[key].changes[text];
     assert_eq!(updated["timing"]["runHolds"][0]["runs"], json!([{"start":0,"end":6,"bold":true}]));
 }
+
+#[test]
+fn design_template_adjusts_the_displayed_rotation_across_keys() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Rectangle\n** Rectangle\n** Keyframe: First\n** Keyframe: Second\n");
+    let scene = f.0.history.current().scene.clone();
+    let owner = &scene.order[0];
+    let source = &scene.object_order[0];
+    let target = &scene.object_order[1];
+    let frames = &scene.animation.sequences[owner];
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Plain"}));
+    f.edit(json!({"type":"setPlacement","id":source,"field":"rotation","value":45}));
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Tilt"}));
+    let mut animation = json!(scene.animation);
+    for (frame, angle) in frames.iter().zip([30, 90]) {
+        animation["transitions"][&frame.id] = json!({"changes":{(target):{
+            "rotation":angle,"timing":{"ease":"linear","duration":0.4}
+        }}});
+    }
+    f.edit(json!({"type":"animate","animation":animation}));
+    f.0.remember([(owner.clone(), frames[0].id.clone())].into()).unwrap();
+    f.edit(json!({"type":"applyTemplate","id":target,"name":"Tilt"}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let result = &loaded.history.current().scene;
+    for (i, angle) in [15.,45.,105.].into_iter().enumerate() {
+        let pose = result.evaluate(owner,i,1.).unwrap();
+        assert_eq!(pose.objects[target].playback.rotation, angle);
+    }
+    assert_eq!(result.animation.transitions[&frames[0].id].changes[target]["timing"]["duration"], 0.4);
+    f.edit(json!({"type":"applyTemplate","id":target,"name":"Plain"}));
+    for (i, angle) in [-30., 0., 60.].into_iter().enumerate() {
+        let pose = f.0.history.current().scene.evaluate(owner, i, 1.).unwrap();
+        assert_eq!(pose.objects[target].playback.rotation, angle);
+    }
+}

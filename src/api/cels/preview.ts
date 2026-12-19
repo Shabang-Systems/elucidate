@@ -35,7 +35,11 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
     return scene;
   }
   if (edit.type !== "pose") {
-    if (libraryEdit(edit) || !scene.animation || (edit.type === "paste" && edit.fragment.order.length) || ["group", "ungroup", "stack", "deleteItems", "importSlides", "addSlide", "moveSlide", "renameSlide", "setNotes"].includes(edit.type)) {
+    // Slide and frame templates replace a subtree. Leaf templates are
+    // style edits relative to the pose currently visible in Design.
+    const leafTemplate = edit.type === "applyTemplate" && scene.objects[edit.id] &&
+      scene.objects[edit.id].content.kind !== "frame";
+    if ((libraryEdit(edit) && !leafTemplate) || !scene.animation || (edit.type === "paste" && edit.fragment.order.length) || ["group", "ungroup", "stack", "deleteItems", "importSlides", "addSlide", "moveSlide", "renameSlide", "setNotes"].includes(edit.type)) {
       editScene(scene, { payload: edit, type: "edit" });
       return scene;
     }

@@ -1,4 +1,4 @@
-use super::super::{Change, Edit, Placement, Scene};
+use super::super::{Change, Content, Edit, Placement, Scene};
 use serde::Deserialize;
 use serde_json::json;
 use std::{collections::HashMap, sync::Arc};
@@ -76,8 +76,15 @@ impl Scene {
                 self.library = visible.library;
                 return Ok(change);
             }
-            Edit::ApplyTemplate { .. }
-            | Edit::SetDefaultTemplate { .. }
+            // Only container templates replace the subtree. Leaf templates
+            // change the displayed style like any other Design edit.
+            Edit::ApplyTemplate { id, .. }
+                if self.slides.contains_key(id)
+                    || self.objects.get(id).is_some_and(|o| matches!(o.content, Content::Frame { .. })) =>
+            {
+                return self.apply(edit);
+            }
+            Edit::SetDefaultTemplate { .. }
             | Edit::RemoveTemplate { .. }
             | Edit::Swatches { .. }
             | Edit::Animate { .. }
