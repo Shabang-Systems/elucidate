@@ -13,7 +13,7 @@ import { Palette } from "./paint";
 import { pictureLayer, type Pictures } from "./picture";
 import { child, first, num, relationship, type Parts } from "./xml";
 import { shapeLayers } from "./shapes";
-import { paragraphOffsets } from "./paragraphs";
+import { textPositions, type TextPositions } from "./paragraphs";
 import { shapeTextBox } from "./presets";
 import { typeLayer } from "./text";
 
@@ -30,7 +30,7 @@ function drawingBox(matrix: DOMMatrix, x: number, y: number, w: number, h: numbe
 export class Drawing {
   readonly cells = new Map<string, CellAddress>();
   readonly spaces = new Map<string, Space>();
-  readonly paragraphOffsets = new Map<string, number[]>();
+  readonly textPositions = new Map<string, TextPositions>();
   readonly chartTargets = new Map<string, Chart["targets"]>();
   readonly diagramTargets = new Map<string, Map<string, Layer[]>>();
   readonly targetAngles = new Map<string, number>();
@@ -209,7 +209,10 @@ export class Drawing {
           if (art === shapes[0] && text?.content.kind === "text") this.labels.set(key, text.content.text);
           if (art === text && art.content.kind === "text") {
             const body = child(node, "txBody");
-            if (body && first(body, "br")) this.paragraphOffsets.set(key, paragraphOffsets(body));
+            const list = art.style?.typography?.bullet ?? "none";
+            if (body && (art.content.text.includes("\n") || list !== "none" || first(body, "fld"))) {
+              this.textPositions.set(key, textPositions(body, list !== "none"));
+            }
           }
           const vectorLabel = vectors && art !== text && art.content.kind === "text";
           const { center, angle: turn } = art === text ? caption : shape;

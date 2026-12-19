@@ -19,13 +19,16 @@ import { STRINGS } from "../assets/strings.js";
 type TextBoxProps = { pdf?: string; pdfPage?: number; pdfIndex?: number; ghost?: boolean; paragraphs?: number[]; appearance: ObjectStyle; id: string; box: Box; text: string; interactive?: boolean };
 
 export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, appearance, id, box, text, interactive }: TextBoxProps) {
-  const type = appearance.typography ?? defaultType;
   const editing = useAppSelector(state => !ghost && state.slides.viewport.selection.editing === id);
   const fieldSource = useAppSelector(state => {
-    const content = editing && state.slides.objects[id]?.content;
-    return content && content.kind === "text" && content.text.includes(pageField) ? content.text : undefined;
+    const item = editing && state.slides.objects[id];
+    return item && item.content.kind === "text" && item.content.text.includes(pageField) ? item : undefined;
   });
-  text = fieldSource ?? text;
+  if (fieldSource?.content.kind === "text") {
+    text = fieldSource.content.text;
+    appearance = fieldSource.style ?? appearance;
+  }
+  const type = appearance.typography ?? defaultType;
   const paused = useAppSelector(state => !!state.slides.storageIssue);
   const visible = useAppSelector(state => editing ? text : displayText(text, state.slides));
   const fonts = useDocumentFonts();

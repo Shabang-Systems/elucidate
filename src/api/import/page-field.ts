@@ -1,4 +1,4 @@
-import { pageField, pageNumbers } from "../page-number";
+import { expandPageField, pageField, pageNumbers } from "../page-number";
 import type { Scene } from "../scene";
 import { child } from "./xml";
 
@@ -7,10 +7,10 @@ import { child } from "./xml";
 export function pageInsertion(deck: Scene, key: string, item: Scene["objects"][string], page: number) {
   const source = deck.objects[key]?.content;
   if (source?.kind !== "text" || !source.text.includes(pageField) || item.content.kind !== "text") return { item };
-  const number = item.parent && pageNumbers(deck).get(item.parent);
+  const number = item.parent ? pageNumbers(deck).get(item.parent) : null;
   const text = source.text.split(pageField).join(String(number || "\u00a0"));
   if (item.content.text !== source.text && item.content.text !== text) return { item };
-  return { item: { ...item, content: { ...item.content, text } }, pageNumber: source.text === pageField && number === page };
+  return { item: expandPageField(item, number), pageNumber: source.text === pageField && number === page };
 }
 
 export function writePageField(paragraph: Element | undefined, original?: Element) {

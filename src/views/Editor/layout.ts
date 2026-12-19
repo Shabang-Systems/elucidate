@@ -1,4 +1,4 @@
-import { pageField, pageNumbers } from "../../api/page-number";
+import { expandPageField, pageField, pageNumbers } from "../../api/page-number";
 import { transformSelection } from "../../api/group-resize";
 import { createNextState, createSelector } from "@reduxjs/toolkit";
 import { buildAlignment } from "../../api/alignment";
@@ -31,9 +31,9 @@ export function sceneItems(scene: Scene, deck = scene) {
     const { frame, parent, x, y, width, height, content } = objects[id];
     const base = parent === null ? null : slides[parent];
     const display = content.kind === "text" && content.text.includes(pageField)
-      ? { ...content, text: content.text.split(pageField).join(String(parent && pageNumbers(deck).get(parent) || "\u00a0")) }
-      : content;
-    return { ...objects[id], id, frame, parent, content: display, kind: "object", x: x + (base?.x ?? 0), y: y + (base?.y ?? 0), width, height };
+      ? expandPageField(objects[id], parent ? pageNumbers(deck).get(parent) : null)
+      : objects[id];
+    return { ...display, id, frame, parent, kind: "object", x: x + (base?.x ?? 0), y: y + (base?.y ?? 0), width, height };
   });
   return [...frames, ...shapes];
 }

@@ -31,7 +31,7 @@ One box holds the complete multiline body. Use a comma before a literal heading 
  (:x 96 :y 96 :auto-size t))
 ```
 
-Set `:auto-size t` to grow during editing. A manual resize fixes the box. A supplied style requires [Typography](../types/Typography.md). Use `:style :fill` for glyphs and `:style :background` for the box. Runs use UTF-16 offsets. A body of `{{{page}}}` renders the route number. See [Typography fields](../layout.lisp/Typography.md).
+Set `:auto-size t` to grow during editing. A manual resize fixes the box. A supplied style requires [Typography](../types/Typography.md). Use `:style :fill` for glyphs and `:style :background` for the box. Runs use UTF-16 offsets. Use `{{{page}}}` alone or inside a line to render the route number. Run offsets count the full field in the source. The number takes the style of the first opening brace. See [Typography fields](../layout.lisp/Typography.md).
 
 ## Inline emphasis
 

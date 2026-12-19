@@ -2,7 +2,7 @@ import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
-import { paragraphSpan } from "./paragraphs";
+import { characterOffset, paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
@@ -201,11 +201,12 @@ export function builds(data: Animation, page: Page, root: Element) {
           let from = 0, to = content.text.length;
           if (range) {
             const rows = content.text.split("\n");
-            const [start, end] = paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length);
+            const [start, end] = paragraphSpan(range, page.drawing.textPositions.get(id)?.rows, rows.length);
             [from, to] = rowRange(rows, start, end);
           } else if (chars) {
-            from = Math.max(0, num(chars, "st"));
-            to = Math.min(to, num(chars, "end") + 1);
+            const positions = page.drawing.textPositions.get(id);
+            from = Math.max(0, characterOffset(positions, num(chars, "st"), false));
+            to = Math.min(to, characterOffset(positions, num(chars, "end") + 1, true));
           }
           if (range || chars || format || stagger) {
             if (from >= to) continue;
@@ -345,7 +346,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
         const [firstRow, limit] = range
-          ? paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length) : [0, rows.length];
+          ? paragraphSpan(range, page.drawing.textPositions.get(id)?.rows, rows.length) : [0, rows.length];
         for (let i = firstRow; i < limit; i++) {
           const row = id + "/" + i;
           if (show && !visibleAtStart.has(row)) initial.paragraphs[i] = 0;

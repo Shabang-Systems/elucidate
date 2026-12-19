@@ -9,7 +9,7 @@ import { svgPaths } from "../src/api/import/svg";
 import type { Artwork } from "../src/api/media/pdf";
 import { groupCenters } from "../src/api/cels/group-motion";
 import { readFontParts } from "../src/api/import/font-parts";
-import { pageField } from "../src/api/page-number";
+import { expandPageField, pageField } from "../src/api/page-number";
 import { setAppearance } from "../src/api/cels/author";
 import { Parts, relationship } from "../src/api/import/xml";
 import { JSZip } from "../vendor/export/pptxgen.mjs";
@@ -59,7 +59,7 @@ function page(id: string, names: string[], transition?: Element) {
   const items = names.map((name, x) => ({ id: name, x, y: 0, width: 100, height: 40, content: {kind: "rectangle"} }));
   return {
     sheet: { id, items }, transition,
-    drawing: { paragraphOffsets: new Map(), targetAngles: new Map(), targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
+    drawing: { textPositions: new Map(), targetAngles: new Map(), targets: new Map(items.map(item => [item.id, [item]])), identities: new Map(), labels: new Map() },
   } as unknown as Page;
 }
 
@@ -446,7 +446,7 @@ test("moving a slide leaves PowerPoint intact, changing its name or fill patches
   expect(slideEdits(original, next, addresses)).toBeUndefined();
 });
 
-import { paragraphOffsets } from "../src/api/import/paragraphs";
+import { textPositions } from "../src/api/import/paragraphs";
 import { paragraphSources, writeParagraphs } from "../src/api/import/write-paragraphs";
 import { writeLine } from "../src/api/import/write-text";
 
@@ -648,7 +648,7 @@ test("manual breaks stay inside a paragraph build, including empty continuation 
   const xml = node("sld"), slide = page("slide", ["10"]);
   const body = node("txBody", {}, node("p", {}, node("r"), node("br"), node("br"), node("r")), node("p"));
   slide.sheet.items[0].content = { kind: "text", text: "First\n\ncontinued\nSecond" };
-  slide.drawing.paragraphOffsets.set("10", paragraphOffsets(body));
+  slide.drawing.textPositions.set("10", textPositions(body, false));
   const steps = [0, 1].map(paragraph => ({
     delay: 0, automatic: false, effects: [{ target: "10", paragraph, show: true, period: 1 }],
   }));
@@ -659,6 +659,48 @@ test("manual breaks stay inside a paragraph build, including empty continuation 
   expect(ids.map(id => data.transitions[id].changes["10"].paragraphs)).toEqual([
     [0,0,0,0], [1,1,1,0], [1,1,1,1],
   ]);
+});
+
+test("character emphasis follows nested bullets, embedded newlines and slide fields", () => {
+  const slide = page("s", ["9"]), root = node("sld");
+  const intro = node("t"), number = node("t"), word = node("t");
+  intro.textContent = "a\nb";
+  number.textContent = "12";
+  word.textContent = "cat";
+  const body = node("txBody", {},
+    node("p", {}, node("r", {}, intro)),
+    node("p", {}, node("pPr", {lvl:"2"}), node("fld", {type:"slidenum"}, number), node("r", {}, word)));
+  const positions = textPositions(body, true);
+  expect(positions.rows).toEqual([0,2,3]);
+  slide.drawing.textPositions.set("9", positions);
+  const text = "a\nb\n\t\t" + pageField + "cat";
+  const label = slide.sheet.items[0];
+  label.content = {kind:"text",text};
+  label.style = { ...defaultCircle, typography:{ ...defaultType, bullet:"disc" } };
+  Object.assign(slide.drawing, {palette:new Palette(node("theme"), node("master"))});
+  writeBuilds(root, ["#FF0000","#00FF00"].map(color => ({
+    automatic:false, delay:0, effects:[{target:"9",period:1000,paint:{attribute:"style.color",color}}],
+  })), new Map([["9",9]]));
+  const targets = root.getElementsByTagNameNS("*","spTgt");
+  targets[0].append(node("txEl",{},node("charRg",{st:"6",end:"8"})));
+  targets[1].append(node("txEl",{},node("charRg",{st:"4",end:"4"})));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const [first,second] = data.sequences.s.map(({id}) => data.transitions[id].changes["9"]);
+  const cat = {start:text.length-3,end:text.length,fill:"#FF0000"};
+  expect(first.style.typography.runs).toEqual([cat]);
+  expect(second.style.typography.runs).toEqual([{start:6,end:cat.start,fill:"#00FF00"},cat]);
+});
+
+test("page fields in an animated label keep their own ink and shift the following runs for display only", () => {
+  const text = pageField + " of " + pageField + " cat";
+  const runs = [{start:0, end:pageField.length, bold:true}, {start:text.length-3,end:text.length,fill:"#FF0000"}];
+  const item = { ...page("s", ["9"]).sheet.items[0], content:{kind:"text" as const,text},
+    style:{...defaultCircle, typography:{ ...defaultType, runs }} };
+  const display = expandPageField(item, 12);
+  expect(display.content).toEqual({kind:"text",text:"12 of 12 cat"});
+  expect(display.style?.typography?.runs).toEqual([{start:0,end:2,bold:true},{start:9,end:12,fill:"#FF0000"}]);
+  expect(item.style.typography.runs[1].end).toBe(text.length);
 });
 
 test("each paragraph build targets only rows changed on that click", () => {
@@ -1717,7 +1759,7 @@ test("repeating entrances and exits preserve the length of each pass through tim
 test("whole text exits allow later paragraph entrances and whole entrances restore hidden rows", () => {
   const root = node("sld"), slide = page("s", ["9"]);
   slide.sheet.items[0].content = {kind:"text",text:"One\nTwo\ncontinued\nThree"};
-  slide.drawing.paragraphOffsets.set("9",[0,1,3,4]);
+  slide.drawing.textPositions.set("9", { rows:[0,1,3,4], replacements:[] });
   const steps = [{show:false}, {show:true,paragraph:1}, {show:true}, {show:false,paragraph:0},
     {show:false,autoReverse:true}, {show:true,paragraph:0}];
   writeBuilds(root, steps.map(effect => ({automatic:false,delay:0,effects:[
@@ -3061,7 +3103,7 @@ test("font color builds follow paragraph breaks and animate the ink of styled wo
   label.content = {kind:"text",text:"😀\nA\nBC\nD"};
   const mark = { start: 5, end: 6, bold: true, fill: "#0000FF" };
   label.style = { ...defaultCircle, fill: "#000000", typography: { ...defaultType, runs:[mark] } };
-  slide.drawing.paragraphOffsets.set("9",[0,1,3,4]);
+  slide.drawing.textPositions.set("9", { rows:[0,1,3,4], replacements:[] });
   Object.assign(slide.drawing, {palette:new Palette(node("theme"), node("master"))});
   const root = node("sld");
   writeBuilds(root, ["#FF0000","#00FF00","#FFFF00"].map(color => ({

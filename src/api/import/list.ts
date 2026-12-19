@@ -2,7 +2,8 @@ import { measureMarkerWidth } from "../../components/text-metrics";
 import { fontName } from "../media/document-fonts";
 import { STRINGS } from "../../assets/strings.js";
 import { type Bullet } from "../style";
-import { child, num } from "./xml";
+import { paragraphDepth } from "./paragraphs";
+import { child } from "./xml";
 import { property } from "./write-paint";
 import type { Lettering } from "./write-text";
 
@@ -12,7 +13,7 @@ const markers = STRINGS.properties.markers;
 // A paragraph may override only one field, leaving the rest to the layout.
 export function paragraphStyle(paragraph: Element | undefined, sources: Element[]) {
   const props = child(paragraph, "pPr");
-  const depth = Math.max(0, Math.min(8, Math.trunc(num(props, "lvl"))));
+  const depth = paragraphDepth(props);
   const level = "lvl" + (depth + 1) + "pPr";
   const cascade = [props];
   for (const source of sources) {

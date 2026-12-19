@@ -1,3 +1,4 @@
+import { pageField } from "../page-number";
 import { child, num } from "./xml";
 
 // A DrawingML animation addresses paragraphs. The editor addresses rows,
@@ -11,16 +12,49 @@ export function paragraphRows(paragraph: Element) {
   return rows;
 }
 
-export function paragraphOffsets(body: Element) {
-  const offsets = [0];
+export function paragraphDepth(props: Element | undefined) {
+  return Math.max(0, Math.min(8, Math.trunc(num(props, "lvl"))));
+}
+
+// DrawingML stores list levels outside the text and uses the cached value
+// of a field. Keep only the spans whose length changes in the editor.
+type Replacement = { at: number; length: number; size: number };
+export type TextPositions = { rows: number[]; replacements: Replacement[] };
+
+export function textPositions(body: Element, list: boolean): TextPositions {
+  const rows = [0], replacements: Replacement[] = [];
+  let at = 0, row = 0;
   for (const p of body.children) {
     if (p.localName !== "p") continue;
-    const rows = paragraphRows(p);
-    const embedded = rows.flatMap(row => row.runs).reduce((count, run) =>
-      count + (child(run, "t")?.textContent?.split("\n").length ?? 1) - 1, 0);
-    offsets.push(offsets[offsets.length - 1] + rows.length + embedded);
+    const level = list ? paragraphDepth(child(p, "pPr")) : 0;
+    if (level) replacements.push({ at, length: 0, size: level });
+    for (const part of p.children) {
+      if (part.localName === "br") {
+        row++;
+        at++;
+      }
+      const value = child(part, "t")?.textContent ?? "";
+      if (part.getAttribute("type") === "slidenum") {
+        replacements.push({ at, length: value.length, size: pageField.length });
+      } else row += value.split("\n").length - 1;
+      at += value.length;
+    }
+    at++;
+    rows.push(++row);
   }
-  return offsets;
+  return { rows, replacements };
+}
+
+// Map both boundaries of a half-open range. A field stays atomic, and
+// an indent at the end boundary belongs to the following paragraph.
+export function characterOffset(positions: TextPositions | undefined, offset: number, end: boolean) {
+  let delta = 0;
+  for (const span of positions?.replacements ?? []) {
+    if (offset < span.at || (end && offset === span.at)) break;
+    if (offset < span.at + span.length) return span.at + delta + (end ? span.size : 0);
+    delta += span.size - span.length;
+  }
+  return offset + delta;
 }
 
 export function paragraphSpan(range: Element, offsets: number[] | undefined, count: number) {
