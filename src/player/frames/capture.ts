@@ -1,13 +1,19 @@
 import { dataUrl } from "../../api/media/assets";
 import { animatedPaint } from "../../api/morph/html";
-import { sandboxHead, htmlSource } from "../../components/media/html";
+import { sandboxHead, htmlSource } from "../../components/media/html-source";
+import { fontFiles } from "../../api/media/font-assets";
 import type { Artwork, Film } from "./film";
+
+const carlito = import.meta.glob<string>("../../../vendor/carlito/*.woff2", {
+  query: "?inline", import: "default", eager: true,
+});
 
 // Record the stage's vector output. Equal subtrees share one entry even across
 // different slides. A player can jump to any frame without replaying its prefix.
 export class FrameCapture {
   readonly film: Film = { nodes: [], clips: {}, images: [], pages: [] };
   private readonly ids = new Map<string, number>();
+  private readonly families = new Set<string>();
   private readonly urls = new Map<string, number>();
   private readonly pending: Promise<void>[] = [];
 
@@ -33,6 +39,9 @@ export class FrameCapture {
         if (name === "srcdoc") continue;
         attrs[name] = name === "href" && /^(blob:|data:)/.test(value)
           ? "image/" + this.image(value) : value;
+      }
+      if (attrs.style?.includes("font-family") && (node instanceof HTMLElement || node instanceof SVGElement)) {
+        for (const name of node.style.fontFamily.split(",")) this.families.add(name.trim().replace(/^["']|["']$/g, ""));
       }
       art = { tag: node.localName, svg: node instanceof SVGElement, attrs,
         children: Array.from(node.childNodes, child => this.record(child)) };
@@ -66,6 +75,18 @@ export class FrameCapture {
   }
 
   async finish(assets: Record<string,string>) {
+    // Preserve the exact subset names used by captured text, including
+    // edited PDF labels. Playback never has to reopen a source document.
+    for (const face of document.fonts) {
+      if (!this.families.has(face.family)) continue;
+      const file = face.family === "Carlito"
+        ? carlito[`../../../vendor/carlito/carlito-${face.weight}-${face.style}.woff2`]
+        : fontFiles.get(face);
+      if (!file) continue;
+      const url = typeof file === "string" ? file : await dataUrl(file);
+      const { family, weight, style } = face;
+      (this.film.fonts ??= []).push({ family, weight, style, url });
+    }
     await Promise.all(this.pending);
     const names = new Map(Object.entries(assets).map(([name, url]) => [url, name]));
     this.film.images = this.film.images.map(url => names.get(url) ?? url);

@@ -1,8 +1,8 @@
 import { paintedBounds } from "./painted-bounds";
 import type { Box } from "../api/scene";
-import { fontFiles } from "../api/media/document-fonts";
+import { fontFiles } from "../api/media/font-assets";
 import officeFonts from "../carlito.css?inline";
-import { htmlSource } from "../components/media/html";
+import { htmlSource } from "../components/media/html-source";
 import { dataUrl } from "../api/media/assets";
 
 const serializer = new XMLSerializer();
@@ -47,7 +47,7 @@ async function raster(svg: SVGSVGElement, width: number, height: number, bounds?
 }
 
 export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>, bounds?: Box) {
-  return raster(await portableSlide(original, images), Math.max(1,width), Math.max(1,height), bounds);
+  return raster(await portableSlide(original, images, officeFonts), Math.max(1,width), Math.max(1,height), bounds);
 }
 
 export async function paintVideo(ctx: CanvasRenderingContext2D, original: SVGSVGElement) {
@@ -110,7 +110,7 @@ async function pageImage(node: HTMLIFrameElement, w: number, h: number) {
   return raster(art, Math.ceil(w), Math.ceil(h));
 }
 
-async function portableSlide(original: SVGSVGElement, images?: Map<string,string>) {
+async function portableSlide(original: SVGSVGElement, images?: Map<string,string>, bundledFonts?: string) {
   const svg = original.cloneNode(true) as SVGSVGElement;
   const families = new Set<string>();
   const source = original.querySelectorAll<HTMLElement | SVGElement>("*");
@@ -158,7 +158,7 @@ async function portableSlide(original: SVGSVGElement, images?: Map<string,string
       copy.style.fontFamily = style.fontFamily;
     }
   }
-  const rules = families.has("Carlito") ? [officeFonts] : [];
+  const rules = bundledFonts && families.has("Carlito") ? [bundledFonts] : [];
   for (const face of document.fonts) {
     if (!families.has(face.family)) continue;
     const file = fontFiles.get(face);

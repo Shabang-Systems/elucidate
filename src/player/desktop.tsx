@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useAppSelector } from "../api/store";
 import { useDeckFonts } from "../api/media/use-deck-fonts";
 import { usePlayerKeys } from "./controls";
+import { Stage } from "./stage";
 import { Presenter } from "./presenter";
 import type { Action, Monitor } from "./use-show";
 
@@ -23,6 +24,6 @@ export function DesktopPresenter() {
   return monitor && deck.slides[monitor.current.owner] && (!monitor.next || deck.slides[monitor.next.owner])
     ? <>
       <Preload deck={deck} owner={monitor.current.owner} next={monitor.next?.owner}/>
-      <Presenter deck={deck} monitor={monitor} send={send}/>
+      <Presenter Stage={Stage} deck={deck} monitor={monitor} send={send}/>
     </> : null;
 }

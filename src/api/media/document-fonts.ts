@@ -59,12 +59,10 @@ export async function loadPdfGlyphs(sources: string[]) {
   ));
 }
 
-export async function loadAssetFonts(scene: Scene, mode: "capture" | "playback" = "capture") {
+export async function loadAssetFonts(scene: Scene) {
   const refs = fontReferences(scene.objects, scene.animation);
   const fonts = refs.filter(key => key.startsWith("font:"));
   await Promise.all(fonts.map(loadFontAsset));
-  // Recorded frames already contain the outlines. The player loads live faces separately.
-  if (mode === "playback") return;
   const missing = refs.filter(key => !key.startsWith("font:") && !runs.has(key));
   if (!missing.length) return;
   // An export can start before the editor effect has published PDF outlines.

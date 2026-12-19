@@ -16,6 +16,7 @@ export type Film = {
   clips: Record<string, number[]>;
   images: string[];
   pages: string[];
+  fonts?: { family: string; weight: string; style: string; url: string }[];
 };
 
 export type Projector = { film: Film; originals: string[]; screens: Set<(progress: number) => void> };

@@ -7,8 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PanelsTopLeft, Presentation } from "lucide-react";
-import { useDeckFonts } from "../api/media/use-deck-fonts";
-import { missingFamily, useDocumentFonts } from "../api/media/document-fonts";
+import { fontFiles } from "../api/media/font-assets";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
 import { RecordingPresenter, type PresenterLayout } from "./presenter";
@@ -29,18 +28,6 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
   const [recording, record] = useState<Recording>();
   const [playing, start] = useState(isTauri());
   const [popup, setPopup] = useState<Window | null>(null);
-  useDeckFonts();
-  const families = useDocumentFonts();
-  useEffect(() => {
-    if (!popup || popup.closed || !families.size) return;
-    // Stylesheet cloning misses faces registered from PDF bytes. Fonts can
-    // finish loading before or after the presenter window opens.
-    const names = new Set([missingFamily]);
-    for (const subsets of families.values()) for (const name of subsets) names.add(name);
-    document.fonts.forEach(face => {
-      if (names.has(face.family)) popup.document.fonts.add(face);
-    });
-  }, [popup, families]);
   const exit = useCallback(() => {
     const stop = performance.now();
     record(active => active && !active.stop ? {...active, stop} : active);
@@ -78,6 +65,7 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
     if (view) {
       view.document.title = file ? `${deckTitle} · ${title}` : title;
       for (const style of document.querySelectorAll("style,link[rel=stylesheet]")) view.document.head.append(style.cloneNode(true));
+      for (const face of document.fonts) if (fontFiles.has(face)) view.document.fonts.add(face);
       setPopup(view);
     }
   };

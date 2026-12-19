@@ -15,12 +15,7 @@ const player: Plugin = {
     const result = await build({
       configFile: false, oxc: { jsx: { development: false, runtime: "automatic" } }, publicDir: false, logLevel: "error",
       define: { "process.env.NODE_ENV": JSON.stringify("production") },
-      plugins: [
-        { name: "inline-pdf-resources", enforce: "pre", transform(code, source) {
-          if (source.endsWith("/pdf-fonts.ts")) return code.replace("?url&no-inline", "?url&inline");
-        } },
-        tailwindcss(),
-      ],
+      plugins: [tailwindcss()],
       build: {
         write: false, minify: true, reportCompressedSize: false,
         lib: { entry: "src/player/standalone.tsx", name: "Elucidate", formats: ["iife"] },

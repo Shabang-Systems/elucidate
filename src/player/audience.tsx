@@ -9,7 +9,7 @@ import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 import { usePlayerKeys } from "./controls";
 import { Presenter, type PresenterLayout } from "./presenter";
-import { Stage } from "./stage";
+import { RecordedStage as Stage } from "./frames/playback";
 import { useShow, type Action } from "./use-show";
 
 type Props = { showNotes: boolean; layout: PresenterLayout; deck: Scene; popup: Window | null; exit: () => void };

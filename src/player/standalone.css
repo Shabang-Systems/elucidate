@@ -1,6 +1,5 @@
 @import "tailwindcss" source("../");
 @import "../colors.css";
-@import "../carlito.css";
 
 @theme {
   --font-presentation: Arial, sans-serif;

@@ -3,13 +3,13 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
-import { Stage } from "./stage";
+import { RecordedStage } from "./frames/playback";
 import { beginning } from "./sequence";
 
 const s = STRINGS.player;
 
-export const SlideList = memo(function SlideList({ deck, current, send, defaultOpen = false }: {
-  deck: Scene; current: string; send: (command: Action) => void; defaultOpen?: boolean;
+export const SlideList = memo(function SlideList({ Stage, deck, current, send, defaultOpen = false }: {
+  Stage: typeof RecordedStage; deck: Scene; current: string; send: (command: Action) => void; defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const label = open ? s.hideSlides : s.showSlides;
@@ -18,12 +18,12 @@ export const SlideList = memo(function SlideList({ deck, current, send, defaultO
       className="ml-2 grid size-8 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-tool-hover">
       {open ? <PanelLeftClose size={16}/> : <PanelLeftOpen size={16}/>}
     </button>
-    {open && <SlideThumbnails deck={deck} current={current} send={send}/>}
+    {open && <SlideThumbnails Stage={Stage} deck={deck} current={current} send={send}/>}
   </nav>;
 });
 
-export const SlideThumbnails = memo(function SlideThumbnails({ deck, current, send }: {
-  deck: Scene; current?: string; send?: (command: Action) => void;
+export const SlideThumbnails = memo(function SlideThumbnails({ Stage = RecordedStage, deck, current, send }: {
+  Stage?: typeof RecordedStage; deck: Scene; current?: string; send?: (command: Action) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(new Set<string>());

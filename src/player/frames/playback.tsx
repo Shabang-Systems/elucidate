@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef } from "react";
-import { frameIndex, type Film, type Projector } from "./film";
+import { memo, useContext, useId, useLayoutEffect, useRef } from "react";
+import type { Stage } from "../stage";
+import { Recorded, clipKey, frameIndex, type Film } from "./film";
 
 // Reuse the displayed nodes. In particular an unchanged picture or HTML
 // document keeps its decoded backing even when its parent moves every frame.
@@ -51,9 +52,10 @@ export function draw(parent: Element, slot: number, film: Film, id: number, prio
   art.children.forEach((next, i) => draw(node, i, film, next, prev?.children[i], prefix));
 }
 
-export function RecordedFrame({ projector, frames, progress, width, height }: {
-  projector: Projector; frames: number[]; progress: number; width: number; height: number;
-}) {
+export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, cue, progress = 1 }) {
+  const projector = useContext(Recorded)!;
+  const frames = projector.film.clips[clipKey(cue)];
+  const { width, height } = deck.slides[cue.owner];
   const screen = useRef<HTMLDivElement>(null);
   const prior = useRef<number>(undefined);
   const prefix = useId().replace(/:/g, "") + "-";
@@ -84,4 +86,4 @@ export function RecordedFrame({ projector, frames, progress, width, height }: {
   return <div className="relative size-full overflow-hidden">
     <div ref={screen} className="absolute left-1/2 top-1/2" style={{width, height}}/>
   </div>;
-}
+});

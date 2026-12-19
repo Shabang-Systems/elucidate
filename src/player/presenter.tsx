@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, S
 import { useEffect, useRef, useState } from "react";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
-import { Stage } from "./stage";
+import { RecordedStage } from "./frames/playback";
 import { useShow, type Action, type Monitor } from "./use-show";
 import { usePlayerKeys } from "./controls";
 import { Preload } from "./preload";
@@ -13,7 +13,7 @@ import type { Take } from "./frames/take";
 
 const s = STRINGS.player;
 export type PresenterLayout = "next" | "current" | "both";
-type Controls = { showNotes?: boolean; recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
+type Controls = { Stage?: typeof RecordedStage; showNotes?: boolean; recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
 
 function Timer() {
   const [paused, pause] = useState(false);
@@ -48,10 +48,10 @@ export function RecordingPresenter({ deck, take, layout, showNotes, exit }: {
   </>;
 }
 
-export function Presenter({ send, deck, monitor, layout = "next", recording, progress, showNotes = true }: Controls) {
+export function Presenter({ Stage = RecordedStage, send, deck, monitor, layout = "next", recording, progress, showNotes = true }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   return <div className="flex h-dvh bg-canvas text-tray-icon">
-    <SlideList deck={deck} current={current.owner} send={send}/>
+    <SlideList Stage={Stage} deck={deck} current={current.owner} send={send}/>
     <main className="grid min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-5 pt-10 select-none [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:p-2 [&_button:hover]:bg-tool-hover [&_button:disabled]:opacity-30 [&_svg.lucide]:size-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">

@@ -1,9 +1,5 @@
-import { loadAssetFonts } from "../api/media/document-fonts";
+import { fontFiles } from "../api/media/font-assets";
 import { createRoot } from "react-dom/client";
-import { Provider } from "react-redux";
-import { store } from "../api/store";
-import { restoreScene } from "../api/slides";
-import { publish, setDesk } from "../api/cels/studio";
 import { embeddedAssets } from "../api/media/assets";
 import { Player } from "./player";
 import type { Scene } from "../api/scene";
@@ -28,16 +24,16 @@ function localUrl(url: string) {
 for (const [src, url] of Object.entries(data.assets)) embeddedAssets.set(src, localUrl(url));
 const originals = data.film.images.map(src => data.assets[src] ?? src);
 data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localUrl(src));
-store.dispatch(publish(data.deck));
-store.dispatch(restoreScene(data.deck));
-store.dispatch(setDesk({ enabled: true }));
-void Promise.all([
-  loadAssetFonts(data.deck, "playback"),
+// A browser may reject a face accepted by the exporting engine. Allow CSS fallbacks.
+void Promise.allSettled([
+  ...(data.film.fonts ?? []).map(async ({ family, weight, style, url }) => {
+    const face = await new FontFace(family, `url("${url}")`, { weight, style }).load();
+    fontFiles.set(face, url);
+    document.fonts.add(face);
+  }),
   prepareFrame(data.film, beginning(data.deck)),
 ]).then(() => createRoot(document.getElementById("root")!).render(
-  <Provider store={store}>
-    <Recorded.Provider value={{ film: data.film, originals, screens: new Set() }}>
-      <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>
-    </Recorded.Provider>
-  </Provider>
+  <Recorded.Provider value={{ film: data.film, originals, screens: new Set() }}>
+    <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>
+  </Recorded.Provider>
 ));

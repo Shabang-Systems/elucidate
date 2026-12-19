@@ -4,34 +4,14 @@ export const STRINGS = {
     about: "Elucidate is a presentation editor. This file contains a complete offline\nplayer, the slides, their assets and pre-rendered animation frames.\nOpen it in a browser to present or record the talk.",
     credits: "Third-party notices for the bundled player and its resources.\nEach license accompanies the component or resource it covers.",
     licenses: {
-      react: "React, React DOM, Scheduler and use-sync-external-store render the player\nand keep its controls in sync with playback.",
-      hotkeys: "React Hotkeys Hook handles keyboard shortcuts.",
-      redux: "Redux and React Redux share playback state across the player interface.",
-      toolkit: "Redux Toolkit configures the presentation state and actions.",
-      thunk: "Redux Thunk runs actions that need access to the current state.",
-      immer: "Immer helps update the presentation state without mutating earlier values.",
+      react: "React, React DOM and Scheduler render the player and its controls.",
       reselect: "Reselect caches values derived from the presentation state.",
       tauri: "The Tauri API lets shared player code detect the desktop environment.",
       tailwind: "Tailwind CSS provides the layout and styles for the player controls.",
       lucide: "Lucide React supplies interface icons, including icons derived from Feather.",
       muxer: "MP4 Muxer packages encoded video frames into a downloadable MP4 recording.",
-      paper: "Paper.js provides vector path geometry. The bundled version uses an ES\nmodule wrapper and runs without attaching document events.",
-      pathkit: "Skia PathKit performs geometry operations on vector paths. Its browser\nwrapper uses ES modules and omits Node filesystem and process handling.",
-      apache: `The following components share the Apache License, Version 2.0.
-
-MathJax typesets equations as vector artwork.
-Copyright (c) 2017-2022 The MathJax Consortium
-
-DOMPurify sanitizes embedded HTML.
-Copyright (c) Cure53 and other contributors
-
-PDF.js renders imported PDF content. The bundled version uses a local
-worker, handles unnamed Type 3 fonts, exposes canvas drawing operations
-and applies soft masks directly to pixels.
-Copyright 2024 Mozilla Foundation`,
-      cmaps: "Adobe character maps help PDF.js interpret encoded text.",
-      foxit: "Foxit fonts provide standard PDF typefaces for PDF.js.",
-      liberation: "Liberation Sans supplies fallback letterforms for PDF text.",
+      foxit: "Imported PDF text can include glyphs from Foxit standard fonts.",
+      liberation: "Imported PDF text can include fallback glyphs from Liberation Sans.",
       carlito: "Carlito provides a Calibri-compatible font for presentation text.",
     },
   },
