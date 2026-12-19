@@ -138,6 +138,12 @@ If a group doubles in size as it turns 90° and only the turn reverses, it retur
 
 A relative scale multiplies the current size. A target scale uses the original size. For example, a shape 100 units wide that grows to 150 units and then scales to a target of 80% ends up 80 units wide. A relative change of 80% would leave it 120 units wide.
 
+## Letter spacing
+
+When a requested font is unavailable, the editor can use Carlito to display the label. PowerPoint rounds individual character widths. Elucidate distributes the difference across the label as editable letter spacing. A long title can therefore have a small nonzero spacing value even when the original tracking was zero.
+
+This adjustment covers Latin text and common punctuation. Labels with separate font, size or spacing overrides keep their original tracking. When writing PowerPoint paragraphs, Elucidate subtracts the adjustment so it does not accumulate on reimport.
+
 ## Kerning
 
 PowerPoint can apply kerning only above a minimum font size. Import checks each run against that threshold, including the size reduction from AutoFit. The result is a [Kerning](../../usage/tools/text.md) setting on the box or the selected letters. It stays on or off when you resize the text.

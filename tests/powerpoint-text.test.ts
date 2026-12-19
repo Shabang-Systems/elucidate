@@ -1,3 +1,5 @@
+import { officeTrackingDelta } from "../src/api/import/tracking";
+import { defaultType } from "../src/api/style";
 import { expect, test } from "bun:test";
 import { fittedLineHeight, loadOfficeFonts, officeBaseline, placeTextBox } from "../src/api/import/text-placement";
 
@@ -154,4 +156,18 @@ test("fallback wrapping only spends a fractional point when it moves a word with
   expect(fit((_, rows) => layout(400, rows)).width).toBe(box.width);
   expect(fit((width, rows) => layout(width, rows) + (width <= 400 ? 64 : 0)).width).toBe(box.width);
   expect(placeTextBox(box, style, metrics, "fixed", 2, layout).width).toBe(box.width);
+});
+
+test("substitute tracking fits the Office advance grid and scales with the slide", () => {
+  const widths = new Map([["n",1076], [" ",463]]);
+  const type = { ...defaultType, font:"Carlito", size:36, letterSpacing:-.6 };
+  const scale = 2 / 12700;
+  const delta = officeTrackingDelta(type, "n n", scale, widths);
+  expect(3 * delta + (1076 * 2 + 463) * 36 / 2048).toBeCloseTo(19 + 8.25 + 19);
+  expect(officeTrackingDelta({...type,size:72}, "n n", scale * 2, widths)).toBeCloseTo(2 * delta);
+  expect(officeTrackingDelta({...type,size:64}, "n", scale, widths)).toBeCloseTo(.125);
+  expect(officeTrackingDelta(type, "東京", scale, widths)).toBe(0);
+  expect(officeTrackingDelta({...type,font:"Arial"}, "n", scale, widths)).toBe(0);
+  const runs = [{ start:0, end:1, letterSpacing:1 }];
+  expect(officeTrackingDelta({...type,runs}, "n n", scale, widths)).toBe(0);
 });

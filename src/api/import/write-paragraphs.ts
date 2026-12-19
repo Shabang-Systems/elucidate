@@ -1,3 +1,4 @@
+import { officeTrackingDelta } from "./tracking";
 import { listRows, softBreak } from "../list";
 import { pageField } from "../page-number";
 import { writePageField } from "./page-field";
@@ -20,6 +21,12 @@ export function paragraphSources(before: string[], after: string[]) {
 }
 
 export function writeParagraphs(body: Element, text: string, format?: Lettering) {
+  // Remove the width correction once per box before writing DrawingML.
+  if (format && format.type.letterSpacing !== undefined) {
+    const { type, scale } = format;
+    const delta = officeTrackingDelta(type, text, scale);
+    if (delta) format = { ...format, type: { ...type, letterSpacing: format.type.letterSpacing - delta } };
+  }
   const lines = text.split(/[\n\u2028]/);
   const breaks = text.match(/[\n\u2028]/g) ?? [];
   const paragraphs = Array.from(body.children).filter(p => p.localName === "p");

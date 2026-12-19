@@ -1,3 +1,4 @@
+import { officeTrackingDelta } from "./tracking";
 import { scriptRanges } from "./script-font";
 import { renderedFont } from "../media/font-family";
 import { expandPageText, pageField } from "../page-number";
@@ -183,6 +184,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   }
   if (!text.trim()) return;
   if (marks.length) type.runs = marks;
+  type.letterSpacing = base.letterSpacing + officeTrackingDelta(type, text, scale);
   const wrap = attr(bodyProps, "wrap");
   const fixed = wrap === "square" && child(bodyProps[0], "noAutofit");
   const automatic = font === substituteFont ? "auto" : "fallback";
