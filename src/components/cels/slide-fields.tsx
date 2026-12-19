@@ -55,7 +55,7 @@ export function SlideFields({ id }: { id: string }) {
       options={options} onChange={dir => update({ dir })} />}
     {effect.kind === "split" && <Choice label={s.orientation} value={route.effect?.orient ?? "horz"}
       options={{ horz, vert }} onChange={orient => update({ orient })} />}
-    {effect.kind === "wheel" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+    {effect.kind === "wheel" && <label className="timing-fields">
       <span className="text-control-muted">{s.spokes}</span>
       <NumberField label={s.spokes} min={1} max={64} wholeSteps value={effect.spokes || 4}
         onChange={(n, live) => { if (!live) update({ spokes: Math.round(n) }); }} />

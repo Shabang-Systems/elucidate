@@ -28,7 +28,7 @@ export function GradientField({ start, value, colors, cancel, change }: Props) {
   }
   const revise = (index: number, patch: Partial<typeof stops[number]>, live?: boolean) =>
     change({ ...current, stops: stops.map((stop, i) => i === index ? { ...stop, ...patch } : stop) }, live);
-  return <div className="col-span-full grid grid-cols-[1fr_7rem] items-center gap-2">
+  return <div className="col-span-full property-fields">
     <span className="text-control-muted">{s.title}</span>
     <Select label={s.title} options={options} value={kind} name={k => s[k]} render={k => s[k]}
       onPreview={k => changeDirection(k, true)} onCancel={cancel} onChange={k => changeDirection(k, false)} />
@@ -36,7 +36,7 @@ export function GradientField({ start, value, colors, cancel, change }: Props) {
       <span className="text-control-muted">{s.angle}</span>
       <NumberField label={s.angle} unit={STRINGS.properties.degrees} min={0} max={360} value={gradientAngle(current)}
         onCancel={cancel} onChange={(angle, live) => change({ ...current, angle }, live)} />
-      <label className="col-span-full flex cursor-pointer items-center gap-2">
+      <label className="property-label col-span-full flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="accent-tool-active" checked={current.scaled !== false}
           onChange={event => change({ ...current, scaled: event.target.checked })} />
         {s.scaled}

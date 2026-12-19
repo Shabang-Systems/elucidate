@@ -74,13 +74,13 @@ To adjust artwork in a flipped PowerPoint group, double-click the group and sele
 
 Double-click an imported table to edit its labels, cell backgrounds and borders. A shared border is one line. Move the whole group to keep the table intact on PPTX export. Moving individual cells can turn it into grouped shapes. Check theme-only table styles and patterned borders against the original.
 
-**Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML + CSS** to edit a responsive object with a live preview. Double-click it to return to its source.
+**Images and HTML.** Drop an image onto the canvas, or use the multimedia tool. Choose **HTML** to edit a responsive object with a live preview. Double-click it to return to its source.
 
 ## Rehearse and add notes
 
 Press <kbd>F5</kbd> to preview the slide with the largest visible area. If the slide under the pointer shows at least 90% as much area, Preview starts there. In Animate, Preview starts on the active slide. The count beside the status dot in Preview and Presenter includes remaining automatic and manual builds on this slide. It excludes the transition to the next slide. Step through the builds with the arrows below the preview. Type your speaking cues in the **Presenter notes** box below the controls. Each slide has one entry in [notes.org](../reference/notes.org/index.md), shared by all its builds.
 
-Click the export button below the preview. Choose the highlighted **HTML** option for interactive playback, or choose **PDF** or **PPTX**. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
+Click the export button below the preview. Choose **HTML** for interactive playback, **PDF** for a handout or **PPTX** for a PowerPoint copy. The **Best** label marks the format that preserves interactive playback. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
 
 You can export immediately after opening a deck. Elucidate waits for available embedded PDF glyphs before recording edited slides.
 

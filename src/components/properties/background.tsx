@@ -31,7 +31,7 @@ export function BackgroundField({ id }: { id: string }) {
   const color = slide.background ?? defaultFrame.fill;
   const colors = [...new Set([color, ...pageColors(objects, slide.children, id)])];
   const label = STRINGS.layout.background;
-  return <div className="grid grid-cols-[1fr_7rem] items-center gap-2">
+  return <div className="property-fields">
     <span className="text-control-muted">{label}</span>
     <ColorField label={label} value={viewport.stylePreview?.[id]?.fill ?? color}
       colors={colors}
@@ -49,7 +49,7 @@ export function BackgroundField({ id }: { id: string }) {
     <Property id={id} path="opacity" commit={animate ? undefined : value =>
       dispatch(editScene({ type: "setPlacement", id, field: "opacity", value }))} />
     {!animate && (end || delay !== undefined) && <>
-      <label className="flex cursor-pointer items-center gap-2 text-control-muted">
+      <label className="property-label flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="accent-tool-active" checked={delay !== undefined}
           onChange={e => setDelay(e.target.checked ? 1 : undefined)} />
         {STRINGS.animation.endAfter}
@@ -57,8 +57,7 @@ export function BackgroundField({ id }: { id: string }) {
       {delay !== undefined && <NumberField label={STRINGS.animation.endAfter} min={0} max={86400}
         unit={STRINGS.animation.seconds} value={delay} onChange={(n, live) => { if (!live) setDelay(n); }} />}
     </>}
-    {!animate && <label className="col-span-2 flex cursor-pointer items-center justify-between text-control-muted">
-      {STRINGS.layout.pageNumber}
+    {!animate && <label className="col-span-2 flex cursor-pointer items-center gap-2 property-label">
       <input type="checkbox" className="accent-tool-active" checked={!!numbers.length} onChange={() => {
         if (numbers.length) return dispatch(editScene({ type: "deleteItems", ids: numbers }));
         const width = 120, height = 72;
@@ -66,6 +65,7 @@ export function BackgroundField({ id }: { id: string }) {
         dispatch(editScene({ type: "addObject", id: crypto.randomUUID(), absolute: true, origin, width, height,
           content: { kind: "text", text: pageField } }));
       }}/>
+      {STRINGS.layout.pageNumber}
     </label>}
   </div>;
 }

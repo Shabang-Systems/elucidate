@@ -131,9 +131,11 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
                 menu.current.togglePopover();
               }}><Share/></button>
               <div popover="auto" ref={menu} className="m-0 left-auto top-auto w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-                {(["html","pdf","pptx"] as const).map(format => <button key={format} className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs ${format === "html"
-                  ? "bg-ocean/10 font-semibold text-ocean hover:bg-ocean/15" : "hover:bg-tool-hover"}`}
-                  onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>{s[format]}</button>)}
+                {(["html","pdf","pptx"] as const).map(format => <button key={format} className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-tool-hover focus-visible:bg-tool-hover"
+                  onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>
+                  {STRINGS.media[format]}
+                  {format === "html" && <span className="text-[11px] text-control-muted">{s.best}</span>}
+                </button>)}
               </div>
               <button className={control} title={s.exit} onClick={close}><X/></button>
             </div>

@@ -59,13 +59,13 @@ export function CropFields({ ids }: { ids: string[] }) {
       </button>
     </h2>
     {s.cropEdges.map((label, i) => <div key={label} className="grid min-w-0 gap-1">
-      <span className="text-control-muted">{label}</span>
+      <span className="property-label">{label}</span>
       <NumberField label={label} unit={s.percent} min={-10000}
         max={99.99 - Math.max(...saved.map(crop => crop[(i+2)%4])) * 100}
         value={values[0][i]*100} mixed={values.some(crop => crop[i] !== values[0][i])}
         onCancel={() => dispatch(previewCrops(undefined))} onChange={(n, live) => update(i, n, live)} />
     </div>)}
-    <div className="col-span-full grid grid-cols-2 items-center gap-2">
+    <div className="col-span-full property-fields">
       <span className="text-control-muted">{s.shear}</span>
       <NumberField label={s.shear} unit={s.percent} min={-99.99} max={99.99}
         value={shears[0]*100} mixed={shears.some(value => value !== shears[0])}
@@ -76,7 +76,7 @@ export function CropFields({ ids }: { ids: string[] }) {
         }} />
     </div>
     <div className="col-span-full flex items-center gap-2">
-      <label className="flex flex-1 cursor-pointer items-center gap-2 font-semibold">
+      <label className="flex flex-1 cursor-pointer items-center gap-2 property-label">
         <input type="checkbox" className="accent-tool-active" checked={enabled} onChange={() => updateTiles({enabled: !enabled})} />
         {s.tile}
       </label>
@@ -92,7 +92,7 @@ export function CropFields({ ids }: { ids: string[] }) {
       const size = key === "width" || key === "height";
       const label = size ? STRINGS.layout[key] : s.tileOffset[key];
       return <div className="grid min-w-0 gap-1" key={key}>
-        <span className="text-control-muted">{label}</span>
+        <span className="property-label">{label}</span>
         <NumberField label={label} min={size ? .1 : -100000} max={100000}
           value={tiles[0][key]} mixed={tiles.some(tile => tile[key] !== tiles[0][key])}
           onCancel={() => dispatch(previewTiles(undefined))}

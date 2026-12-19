@@ -1,6 +1,6 @@
-# HTML + CSS
+# HTML
 
-![HTML + CSS highlighted in the tool menu](../../assets/controls/html.png){ width="166" }
+![HTML highlighted in the tool menu](../../assets/controls/html.png){ width="166" }
 
 Design · <kbd>E</kbd>
 

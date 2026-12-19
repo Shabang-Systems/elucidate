@@ -3,7 +3,6 @@ import { transparent } from "../../api/style";
 import { useInlineRange } from "./use-inline-range";
 import type { TextPaint } from "../inline-editor";
 import { useMemo } from "react";
-import { PenLine } from "lucide-react";
 import { useAppSelector } from "../../api/store";
 import { pageColors } from "../../api/page-colors";
 import { mixedKeys, type Paint } from "../../api/selection-style";
@@ -47,28 +46,25 @@ export function PaintFields({ parents, fills, boxes, values, update, clearPrevie
     }
     return [...palette];
   }, [objects, slides, order, parents]);
-  return <section className="grid grid-cols-[minmax(2.875rem,max-content)_minmax(0,1fr)_4.625rem] items-center gap-x-1 gap-y-2">
+  return <section className="property-fields">
     {fills.length > 0 && <>
-      <span className="flex items-center justify-between gap-0.5 font-semibold">{s.fill}</span>
+      <span>{s.fill}</span>
       <ColorField label={s.fill} mixed={mixedKeys(selected ? inks : fills).has("fill")} value={selected ? value.fill : fills[0].fill} colors={colors} onCancel={cancelInk}
         onChange={(fill, preview) => changeInk({ fill }, preview)} />
-      <span />
     </>}
     {boxes.length > 0 && <>
-      <span className="flex items-center justify-between gap-0.5 font-semibold">{s.box}</span>
+      <span>{s.box}</span>
       <ColorField label={s.boxBackground} value={boxes[0].background ?? transparent} colors={colors}
         mixed={boxes.some(box => (box.background ?? transparent) !== (boxes[0].background ?? transparent))}
         onCancel={clearPreview} onChange={(background, preview) => update({ background }, preview)} />
-      <span />
     </>}
     {fills.length > 0 && <GradientField start={fills[0].fill} value={fills[0].gradient} colors={colors} cancel={clearPreview}
       change={(gradient, live) => update({ gradient }, live)} />}
-    <span className="flex items-center justify-between gap-0.5 font-semibold">{s.stroke}</span>
+    <span>{s.stroke}</span>
     <ColorField label={s.stroke} mixed={mixed.has("stroke")} value={value.stroke} colors={colors} onCancel={cancelInk}
       onChange={(stroke, preview) => changeInk({ stroke }, preview)} />
-    <div className="grid grid-flow-col grid-cols-1 items-center gap-1">
-      <NumberField icon={<PenLine size={13} />} onCancel={cancelInk} label={s.weight} min={0} max={100} unit={s.pixels}
+    <span>{s.weight}</span>
+    <NumberField onCancel={cancelInk} label={s.weight} min={0} max={100} unit={s.pixels}
         mixed={mixed.has("strokeWidth")} value={value.strokeWidth} onChange={(strokeWidth, preview) => changeInk({ strokeWidth }, preview)} />
-    </div>
   </section>;
 }

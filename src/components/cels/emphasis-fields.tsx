@@ -24,7 +24,7 @@ export function EmphasisMarker({ id, zoom }: { id: string; zoom: number }) {
   const field = choices[active];
   const select = (key: typeof active, value = choices[key].initial) =>
     modify((_, step) => setEmphasis(step, id, key, value));
-  const fields = <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">
+  const fields = <div className="timing-fields">
     <label className="contents">
       <span className="text-control-muted">{s.effect}</span>
       <select className="control min-w-0" value={active} onChange={e => {

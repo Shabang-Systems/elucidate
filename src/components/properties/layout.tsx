@@ -25,7 +25,7 @@ function useSpacingHint(hint?: SpacingHint) {
 function Measure({ hint, label, value, min = 0, onChange }: MeasureProps) {
   const dispatch = useAppDispatch();
   return <div {...useSpacingHint(hint)} className="grid min-w-0 gap-1">
-    <span className="flex items-center justify-between text-[11px] text-control-muted">{label}</span>
+    <span className="flex items-center justify-between property-label">{label}</span>
     <NumberField label={label} value={value} min={min} max={10000} onChange={onChange}
       onCancel={() => dispatch(previewLayout(null))} />
   </div>;
@@ -36,16 +36,17 @@ function Edges({ field, value, update }: { field: "padding" | "margin"; value: I
   const [split, setSplit] = useState(() => new Set(value).size > 1);
   const separate = split || new Set(value).size > 1;
   return <div className="grid gap-1.5">
-    <div {...useSpacingHint({ field })} className="flex items-center gap-2">
-      <span className="flex-1 font-medium">{label}</span>
+    <div {...useSpacingHint({ field })} className="property-fields">
+      <span className="flex items-center justify-between">{label}
       <button type="button" title={separate ? s.link : s.unlink} aria-label={separate ? s.link : s.unlink}
         className="grid size-6 cursor-pointer place-items-center rounded text-control-muted hover:bg-control"
         onClick={() => {
           if (separate) update([value[0], value[0], value[0], value[0]], false);
           setSplit(!separate);
         }}>{separate ? <Unlink2 size={14} /> : <Link2 size={14} />}</button>
-      {!separate && <div className="w-24"><NumberField label={label} min={0} max={10000} value={value[0]}
-        onChange={(n, live) => update([n, n, n, n], live)} /></div>}
+      </span>
+      {!separate && <NumberField label={label} min={0} max={10000} value={value[0]}
+        onChange={(n, live) => update([n, n, n, n], live)} />}
     </div>
     {separate && <div className="grid grid-cols-4 gap-1">
       {s.sides.map((side, i) => <Measure key={side} hint={{ field, side: i }} label={side} value={value[i]} onChange={(n, live) => {
@@ -68,7 +69,7 @@ function FrameFields({ id, value, update }: { id: string; value: Layout; update:
       <Segments label={s.direction} value={value.direction} options={{
         row: [s.row, <ArrowRight size={15} />], column: [s.column, <ArrowDown size={15} />],
       }} onChange={direction => update({ direction })} />
-      <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-tool-active"
+      <label className="property-label flex cursor-pointer items-center gap-1.5"><input type="checkbox" className="accent-tool-active"
         checked={value.wrap} onChange={e => update({ wrap: e.target.checked })} />{s.wrap}</label>
     </div>
     <button type="button" disabled={!canEqualize}
@@ -76,8 +77,8 @@ function FrameFields({ id, value, update }: { id: string; value: Layout; update:
       onClick={() => dispatch(editScene({ type: "equalizeChildren", id }))}>
       <Icon size={14} aria-hidden />{row ? s.equalWidths : s.equalHeights}
     </button>
-    <div className="grid grid-cols-2 gap-1.5">
-      {(["justify", "align"] as const).map(key => <div key={key} className="grid min-w-0 gap-1 text-[11px] text-control-muted">
+    <div className="grid grid-cols-2 gap-2">
+      {(["justify", "align"] as const).map(key => <div key={key} className="grid min-w-0 gap-1 property-label">
         <span className="flex items-center justify-between">{s[key]}</span>
         <select aria-label={s[key]} className="control w-full cursor-pointer text-xs text-tray-icon" value={value[key]}
           onChange={e => update({ [key]: e.target.value })}>
@@ -89,10 +90,10 @@ function FrameFields({ id, value, update }: { id: string; value: Layout; update:
         onChange={(n, live) => update({ [key]: n }, live)} />)}
     </div>
     <Edges field="padding" value={value.padding} update={(padding, live) => update({ padding }, live)} />
-    <div className="grid grid-cols-2 items-end gap-1.5">
+    <div className="grid grid-cols-2 items-end gap-2">
       <Measure label={s.radius} value={value.radius} onChange={(radius, live) => update({ radius }, live)} />
       <div className="flex h-7 items-center justify-between">
-        <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-tool-active"
+        <label className="property-label flex cursor-pointer items-center gap-1.5"><input type="checkbox" className="accent-tool-active"
           checked={value.clip} onChange={e => update({ clip: e.target.checked })} />{s.clip}</label>
       </div>
     </div>
@@ -104,7 +105,7 @@ function SizingFields({ value, update }: { value: Sizing; update: Update<Sizing>
     <h2 className="font-semibold">{s.sizing}</h2>
     {(["width", "height"] as const).map(axis => {
       const basis = axis === "width" ? "basisWidth" : "basisHeight";
-      return <div key={axis} className="grid grid-cols-[3.5rem_1fr] items-center gap-1.5">
+      return <div key={axis} className="property-fields">
         <span className="flex items-center justify-between">{s[axis]}</span>
         <Segments<Mode> label={s[axis]} value={value[axis]} options={{
           fill: [s.fill, s.fill], hug: [s.hug, s.hug], fixed: [s.fixed, s.fixed],

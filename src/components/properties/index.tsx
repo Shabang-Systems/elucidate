@@ -100,7 +100,7 @@ export default function Properties({ ids }: { ids: string[] }) {
         clearPreview={clearPreview} update={(typography, live) => update({ typography }, live)}>
         <TextFormatFields types={emphasis} update={update} />
       </TypographyFields>
-      {!animating && text && <label className="flex cursor-pointer items-center gap-2">
+      {!animating && text && <label className="property-label flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="accent-tool-active" checked={!!text.autoSize}
           onChange={event => {
             const autoSize = event.target.checked;
@@ -112,7 +112,9 @@ export default function Properties({ ids }: { ids: string[] }) {
       <hr className="border-control-edge" />
     </>}
     {paths.length > 0 && <CapFields paths={paths} update={update} clearPreview={clearPreview} />}
-    <PaintFields clearPreview={clearPreview} parents={parents} values={values} boxes={values.filter(style => style.typography)} fills={fills} update={update} />
-    <EffectFields joins={ids.every(id => hasJoins(objects[id]))} values={values} kinds={ids.map(id => objects[id].content.kind)} update={update} cancel={clearPreview} />
+    <div className="grid gap-2">
+      <PaintFields clearPreview={clearPreview} parents={parents} values={values} boxes={values.filter(style => style.typography)} fills={fills} update={update} />
+      <EffectFields joins={ids.every(id => hasJoins(objects[id]))} values={values} kinds={ids.map(id => objects[id].content.kind)} update={update} cancel={clearPreview} />
+    </div>
   </PropertyTray>;
 }

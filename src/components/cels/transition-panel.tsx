@@ -67,8 +67,8 @@ export function TransitionPanel({ at, anchor }: { at: number; anchor?: Anchor })
       {[false, true].map(auto => <button className="h-6 cursor-pointer rounded-md aria-pressed:bg-tray aria-pressed:text-tool-active aria-pressed:shadow-tray"
         key={String(auto)} aria-pressed={frame.automatic === auto} onClick={() => update({ automatic: auto })}>{auto ? s.automatic : s.click}</button>)}
     </div>
-    <div className={link ? "grid grid-cols-[4rem_1fr] items-center gap-2" : "grid grid-cols-2 items-center gap-2"}>
-      <span className={link ? "text-control-muted" : "pl-2 text-control-muted"}>{s.delay}</span>
+    <div className="timing-fields">
+      <span className="text-control-muted">{s.delay}</span>
       <NumberField label={s.delay} unit={s.seconds} min={0} max={86400} value={draft ?? frame.delay}
         onChange={(value, preview) => {
           setDraft(preview ? value : undefined);

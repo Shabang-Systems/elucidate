@@ -34,7 +34,7 @@ export function Select<T extends string>({ label, mixed, plainOption, value, opt
     onChange(key);
   };
 
-  return <Picker label={label} className="control flex min-w-0 cursor-pointer items-center justify-between gap-2"
+  return <Picker label={label} className="control flex w-full min-w-0 cursor-pointer items-center justify-between gap-2"
     trigger={<><span className="truncate">{mixed ? STRINGS.properties.mixed : name(value)}</span><ChevronDown size={13} /></>}
     onOpen={() => { setQuery(""); onOpen?.(); }} onClose={() => preview(null)}>
     <div onKeyDown={event => {

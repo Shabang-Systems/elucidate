@@ -25,7 +25,7 @@ export const STRINGS = {
     playing: "Transition playing", settled: "Transition complete",
     oneBuild: "1 build left", buildsLeft: "{count} builds left",
     notes: "Presenter notes", preview: "Preview",
-    present: "Present", practice: "Practice", export: "Export", html: "HTML…", pdf: "PDF…", pptx: "PPTX…", builds: "Export each keyframe", presenter: "Presenter", fullscreen: "Full screen",
+    present: "Present", practice: "Practice", best: "Best", export: "Export", html: "HTML…", pdf: "PDF…", pptx: "PPTX…", builds: "Export each keyframe", presenter: "Presenter", fullscreen: "Full screen",
     current: "Current", both: "Current and next", next: "Next", previous: "Previous", restart: "Restart", end: "End", exit: "Exit presentation",
     pause: "Pause timer", resume: "Resume timer", reset: "Reset timer", blackout: "Blackout", branch: "Change route",
     failed: "Couldn’t export the deck. Check the deck assets and destination.",
@@ -45,7 +45,7 @@ export const STRINGS = {
   files: {
     import: "Import…", importError: "Couldn’t import this presentation.", name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
   media: {
-    title: "Multimedia", html: "HTML + CSS", pdf: "PDF", pptx: "PPTX", image: "Image", loading: "Importing…",
+    title: "Multimedia", html: "HTML", pdf: "PDF", pptx: "PPTX", image: "Image", loading: "Importing…",
     failed: "Couldn’t import this file. Choose a supported image or an unencrypted PDF up to 64 MB.",
   },
   sourceDialog: { close: "Close", ok: "OK", open: "Import", error: "Couldn’t read this file." },
@@ -55,7 +55,7 @@ export const STRINGS = {
     example: "E = {\\color{#B9314F}m}c^2",
   },
   html: {
-    title: "HTML + CSS", source: "Source", preview: "HTML preview",
+    title: "HTML", source: "Source", preview: "HTML preview",
     error: "Enter HTML or open a readable HTML file.",
     example: `<style>
   main {

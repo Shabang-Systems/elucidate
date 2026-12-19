@@ -106,3 +106,22 @@ body {
   --color-tree-current: var(--color-control);
   accent-color: var(--color-tool-active);
 }
+
+/* Use the same label rail for single controls and paired values. */
+.property-fields, .timing-fields {
+  display: grid;
+  grid-template-columns: var(--label-width, 5.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+.timing-fields {
+  --label-width: 4rem;
+}
+:is(.property-fields, .timing-fields) > span,
+:is(.property-fields, .timing-fields) > .contents > span,
+.property-label {
+  @apply font-medium text-control-muted;
+}
+.timing-fields > select {
+  min-width: 0;
+}

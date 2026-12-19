@@ -63,7 +63,7 @@ A corner triangle means the button has alternatives. Right-click it, or drag int
 | [Bend](tools/bend.md) | <kbd>U</kbd> | Change curve geometry. |
 | [Text](tools/text.md) | <kbd>T</kbd> | Insert editable text. |
 | [Math](tools/math.md) | <kbd>M</kbd> | Typeset an equation. |
-| [HTML + CSS](tools/html.md) | <kbd>E</kbd> | Place a responsive HTML object. |
+| [HTML](tools/html.md) | <kbd>E</kbd> | Place a responsive HTML object. |
 | [Image](tools/image.md) | <kbd>I</kbd> | Place a raster image. |
 | [PDF](tools/pdf.md) | <kbd>D</kbd> | Place imported document artwork. |
 

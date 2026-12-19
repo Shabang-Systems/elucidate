@@ -16,10 +16,10 @@ export function ArcFields({ ids }: { ids: string[] }) {
   });
   const values = ids.map((id, index) => viewport.arcPreview?.[id] ?? saved[index]);
   const mixed = mixedKeys(values);
-  return <section aria-label={s.arc} className="grid grid-cols-3 gap-1.5">
+  return <section aria-label={s.arc} className="grid grid-cols-3 gap-2">
     {(["start", "sweep", "ratio"] as const).map(field =>
       <div key={field} className="grid min-w-0 gap-1">
-        <span className="flex items-center justify-between font-medium">{s[field]}</span>
+        <span className="flex items-center justify-between property-label">{s[field]}</span>
         <NumberField label={s[field]} unit={field === "ratio" ? s.percent : s.degrees}
           min={field === "sweep" ? -360 : 0} max={field === "ratio" ? 99 : 360}
           value={values[0][field]} mixed={mixed.has(field)} onCancel={() => dispatch(previewArcs(null))}

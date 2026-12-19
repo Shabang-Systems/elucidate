@@ -26,7 +26,7 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
   const shadows = effect === "shadow" ? values.map(shadowStyle) : [];
   const numbers = { radius: 0, blur: 12, depth: 18, oval: 0, grayscale: 0, brightness: 0, contrast: 0 };
   const images = kinds.every(kind => kind === "image");
-  return <section className="grid grid-cols-[1fr_7rem] items-center gap-2 text-control-muted">
+  return <section className="property-fields">
     {joins && values.some(v => v.strokeWidth > 0) && <>
       <span>{s.strokeJoin}</span>
       <Select label={s.strokeJoin} options={[...strokeJoins]} value={join} name={v => s[v]} render={v => s[v]}
@@ -54,10 +54,11 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
         onChange={(effectColor, preview) => update({ effectColor }, preview)} />
     </>}
     {shadows.length > 0 && <>
-      <div className="col-span-2 grid grid-cols-[auto_1fr_1fr] items-center gap-2">
+      <div className="col-span-2 property-fields">
         {([["shadowX","shadowY"], ["shadowScaleX","shadowScaleY"], ["shadowSkewX","shadowSkewY"],
           ["shadowOriginX","shadowOriginY"]] as const).map(([x,y], i) => <div className="contents" key={x}>
           <span>{s.shadowAxes[i]}</span>
+          <div className="grid grid-cols-2 gap-1">
           {[x,y].map(key => {
             const [min,max] = limits(key);
             const unit = [STRINGS.properties.pixels, STRINGS.properties.percent, STRINGS.properties.degrees, STRINGS.properties.percent][i];
@@ -65,9 +66,10 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
               mixed={shadows.some(v => v[key] !== shadows[0][key])} unit={unit}
               onCancel={cancel} onChange={(n, preview) => update({ [key]: n }, preview)} />;
           })}
+          </div>
         </div>)}
       </div>
-      <label className="col-span-2 flex items-center gap-2">
+      <label className="property-label col-span-2 flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="accent-tool-active" checked={shadows[0].shadowRotate}
           ref={el => { if (el) el.indeterminate = shadows.some(v => v.shadowRotate !== shadows[0].shadowRotate); }}
           onChange={e => update({ shadowRotate:e.target.checked })} />

@@ -31,7 +31,7 @@
 | R · C · L · B | Rectangle · Circle · Line · Sketch |
 | P · U | Pen · Bend |
 | T · M | Text · Math |
-| E · I · D | HTML + CSS · Image · PDF |
+| E · I · D | HTML · Image · PDF |
 | Tab | Templates for the selected item, including while typing. With no selection, templates for the slide under the pointer. Without a target, focus stays put |
 | Mod+G · Mod+Shift+G | Group · Ungroup |
 | Mod+J | Join selected open paths |

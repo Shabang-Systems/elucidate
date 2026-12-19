@@ -34,7 +34,7 @@ export function PlacementFields({ ids }: { ids: string[] }) {
   }));
   const preview = viewport.resize?.edit;
   const cancel = () => dispatch(previewResize(null));
-  return <div className="grid grid-cols-2 gap-1.5">
+  return <div className="grid grid-cols-2 gap-2">
     {fields.map(field => {
       if (field !== "opacity" && (slides[id] || (ids.length > 1 && !bounds))) return null;
       if (field !== "rotation" && field !== "opacity" && items.some(o => o.frame)) return null;

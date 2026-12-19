@@ -101,7 +101,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
           className="control cursor-pointer aria-pressed:text-tool-active"
           onClick={() => { setDraft(undefined); setSpin(!!i); }}>{label}</button>)}
     </div>}
-    <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+    <label className="timing-fields">
       <span className="text-control-muted">{s.ease}</span>
       <select aria-label={s.ease} className="control cursor-pointer" value={timing.ease}
         onChange={event => {
@@ -113,7 +113,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
       </select>
     </label>
     {!emphasis && !rotation && (patch?.show === false || timing.flash) && timing.ease !== "cut" &&
-      <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <label className="timing-fields">
         <span className="text-control-muted">{s.flash}</span>
         <select className="control" value={timing.flash ?? "none"} onChange={e => {
           const next = { ...timing };
@@ -125,7 +125,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
         </select>
       </label>}
     {options && <>
-      <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <label className="timing-fields">
         <span className="text-control-muted">{s.format}</span>
         <select className="control" value={timing.runHolds ? "timed" : steps?.unit ?? ""} onChange={event => {
           const unit = event.target.value;
@@ -148,7 +148,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
       {timing.ease !== "cut" && timing.runHolds?.map(({ until }, index, holds) => {
         if (index === holds.length - 1) return null;
         const label = `${s.switchAt} ${index + 1}`;
-        return <div key={index} className="grid grid-cols-[4rem_1fr] items-center gap-2">
+        return <div key={index} className="timing-fields">
           <span className="text-control-muted">{label}</span>
           <NumberField label={label} unit={STRINGS.properties.percent} value={100 * until}
             min={100 * (holds[index-1]?.until ?? 0)} max={100 * holds[index+1].until}
@@ -160,7 +160,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
         </div>;
       })}
       {steps && timing.ease !== "cut" && <>
-        <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+        <div className="timing-fields">
           <span className="text-control-muted">{s.interval}</span>
           <NumberField label={s.interval} unit={STRINGS.properties.percent} min={0} max={100 / (steps.offsets.length - 2)} value={100 * steps.interval}
             onChange={(value, preview) => {
@@ -174,7 +174,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
         </label>
       </>}
     </>}
-    {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background || paint?.typography?.runs?.some(run => run.fill || run.stroke)) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+    {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background || paint?.typography?.runs?.some(run => run.fill || run.stroke)) && timing.ease !== "cut" && <label className="timing-fields">
       <span className="text-control-muted">{s.colorSpace}</span>
       <select className="control" value={timing.rgb ? "rgb" : "oklab"}
         onChange={event => update({ ...timing, rgb: event.target.value === "rgb" })}>
@@ -183,12 +183,12 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
       </select>
     </label>}
     {(!routeId || timing.offset !== undefined) &&
-      <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <div className="timing-fields">
         <span className="text-control-muted">{s.offset}</span>
         <NumberField label={s.offset} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}
           onChange={(offset, preview) => { if (!preview) update({ ...timing, offset }); }} />
       </div>}
-    {timing.ease !== "cut" && <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+    {timing.ease !== "cut" && <div className="timing-fields">
       <span className="text-control-muted">{s.duration}</span>
       <NumberField label={s.duration} unit={s.seconds} min={routeId ? 0.01 : 0} max={86400} value={draft ?? timing.duration ?? 0.6}
         onChange={(value, preview) => {
@@ -210,7 +210,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
       </div>;
     })}
     {timing.ease !== "cut" && (!routeId || !!timing.cycles || timing.autoReverse) && <>
-      <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
+      <div className="timing-fields">
         <span className="text-control-muted">{s.cycles}</span>
         <NumberField label={s.cycles} min={0.01} max={1000} value={timing.cycles ?? 1}
           onChange={(value, preview) => { if (!preview) update({ ...timing, cycles: value }); }} />
