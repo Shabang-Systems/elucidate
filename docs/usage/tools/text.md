@@ -8,7 +8,7 @@ Design · <kbd>T</kbd>
 
 Click to place and type. Automatic growth ends on the first manual resize. Click existing text to place the caret. Dragging inside an active editor selects characters. Escape ends editing. An empty box is removed on blur.
 
-In a list, Enter starts another item. Shift+Enter adds a line under the current marker. Both lines share one visibility control in Animate.
+In a list, Enter starts another item. Shift+Enter adds a line aligned with the current item’s text, including in nested lists. Both lines share one visibility control in Animate.
 
 | Field | Scope |
 | --- | --- |

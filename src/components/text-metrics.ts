@@ -1,11 +1,10 @@
-import { visualLines } from "../api/list";
-import { markerType } from "../api/list";
+import { markerType, softBreak, visualLines } from "../api/list";
 import { renderedFont } from "../api/media/font-family";
 import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts, type Marks } from "../api/text-runs";
 import type { CSSProperties } from "react";
 import { initialTextSize } from "../api/scene";
-import { textTracking, type ObjectStyle, type Typography } from "../api/style";
+import { textTracking, type ObjectStyle, type TextRun, type Typography } from "../api/style";
 
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLDivElement | undefined;
@@ -58,16 +57,44 @@ export function runDecoration(type: Typography): CSSProperties {
   return { textDecorationLine: textDecorationLine(type) };
 }
 
-export function runFont(type: Typography, marks: Marks): CSSProperties {
+function listGutter(type: Typography) {
+  return type.bullet && type.bullet !== "none" ? type.size + (type.bulletGap ?? type.size / 2) : 0;
+}
+
+// Split only the visual spans. Adding tabs to the string would shift the
+// caret, rich text and animation spans after each continuation.
+export function layoutRuns(text: string, type: Typography, offset = 0, depth = 0) {
+  const parts: (TextRun & { indent?: number })[] = textParts(type.runs, offset, offset + text.length);
+  const gutter = listGutter(type);
+  if (!gutter || !text.includes(softBreak)) return parts;
+  const result: (TextRun & { indent?: number })[] = [];
+  let piece = 0;
+  for (const line of text.split("\n")) {
+    const tabs = depth || line.match(/^\t*/)?.[0].length || 0;
+    for (let at = line.indexOf(softBreak); tabs && at >= 0; at = line.indexOf(softBreak, at + 1)) {
+      if (at + 1 === line.length || line[at + 1] === softBreak) continue;
+      const start = offset + at + 1;
+      while (parts[piece].end <= start) result.push(parts[piece++]);
+      const part = parts[piece];
+      if (part.start < start) result.push({ ...part, end: start });
+      parts[piece] = { ...part, start, indent: tabs * gutter };
+    }
+    offset += line.length + 1;
+  }
+  return result.concat(parts.slice(piece));
+}
+
+export function runFont(type: Typography, marks: Marks & { indent?: number }): CSSProperties {
   const face = runType(type, marks);
   return { ...fontFace(face),
+    ...(marks.indent && { marginLeft: marks.indent + "px" }),
     ...(marks.stroke && { WebkitTextStrokeColor: marks.stroke }),
     ...(marks.strokeWidth !== undefined && { WebkitTextStrokeWidth: marks.strokeWidth + "px" }),
     fontSize: marks.size ? marks.size + "px" : undefined, ...runDecoration(face) };
 }
 
 export function textLayout(t: Typography): CSSProperties {
-  const gutter = t.bullet && t.bullet !== "none" ? t.size + (t.bulletGap ?? t.size / 2) : 0;
+  const gutter = listGutter(t);
   return {
     ...fontFace(t),
     textDecorationLine: textDecorationLine(t),
@@ -83,8 +110,9 @@ export function textLayout(t: Typography): CSSProperties {
 
 // Use text nodes for user content throughout editing, measurement and playback.
 export function renderRuns(parent: HTMLElement, text: string, type: Typography, offset = 0) {
+  const parts = layoutRuns(text, type, offset);
   text = visualLines(text);
-  const nodes = textParts(type.runs, offset, offset + text.length).map(part => {
+  const nodes = parts.map(part => {
     const span = document.createElement("span");
     Object.assign(span.style, runFont(type, part));
     if (part.fill) span.style.color = part.fill;

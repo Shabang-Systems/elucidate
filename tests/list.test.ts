@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { listEdit, listRows, markerType, visualLines } from "../src/api/list";
 import { runPaint } from "../src/api/text-runs";
 import { defaultText, defaultType } from "../src/api/style";
-import { runFont, textLayout } from "../src/components/text-metrics";
+import { layoutRuns, runFont, textLayout } from "../src/components/text-metrics";
 
 test("nesting preserves UTF-16 selections and leaves the next item untouched", () => {
   const text = "🦦\nTwo\nThree";
@@ -70,4 +70,17 @@ test("a continuation shares its list marker and inline offsets across visual lin
   expect(listRows(text, "number").map(({marker, start}) => [marker,start])).toEqual([["1.",0],["2.",16]]);
   expect(visualLines(text)).toBe("First\ncontinued\nNext");
   expect(visualLines(text).length).toBe(text.length);
+});
+
+test("continuation layout follows list depth without moving style or caret offsets", () => {
+  const text = "\t\tA\u2028BC\u2028D\n\tE\u2028\u2028F\nG\u2028H";
+  const type = { ...defaultType, bullet:"disc" as const, size:20, bulletGap:5,
+    runs:[{ start:4, end:5, bold:true }, { start:5, end:8, italic:true }] };
+  const parts = layoutRuns(text, type);
+  expect(parts.map(part => text.slice(part.start,part.end)).join("")).toBe(text);
+  expect(parts.filter(p => p.indent).map(p => [p.start,p.indent])).toEqual([[4,50],[7,50],[13,25]]);
+  expect(parts.find(p => p.start === 4)).toMatchObject({bold:true, end:5});
+  expect(parts.find(p => p.start === 7)).toMatchObject({italic:true, end:8});
+  expect(layoutRuns(text.slice(2,8), type, 2, 2).filter(p => p.indent)).toEqual(parts.filter(p => p.indent === 50));
+  expect(type.runs[1]).toEqual({ start:5, end:8, italic:true });
 });

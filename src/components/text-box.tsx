@@ -5,13 +5,12 @@ import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
 import { selectGroups } from "../api/groups";
-import { textParts } from "../api/text-runs";
 import { ListMarkers } from "./list-markers";
 import { displayText } from "../api/references";
 import { SHORTCUTS } from "../shotcuts.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Box } from "../api/scene";
-import { measureTextHeight, naturalTextSize, runFont, textLayout, textPaint, textStyle } from "./text-metrics";
+import { layoutRuns, measureTextHeight, naturalTextSize, runFont, textLayout, textPaint, textStyle } from "./text-metrics";
 import { defaultType, type ObjectStyle } from "../api/style";
 import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
@@ -150,7 +149,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
                 caret.current = prefix.toString().length;
               }
             }}>
-            {visible ? textParts(type.runs, 0, visible.length).map(part => {
+            {visible ? layoutRuns(visible, type).map(part => {
               const value = visible.slice(part.start, part.end);
               const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
               const font = runFont(type, part);
