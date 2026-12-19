@@ -15,6 +15,18 @@ test("a two-line heading keeps its authored width and aligns its first baseline"
   expect(box.height).toBe(138);
 });
 
+test("single-spaced labels compensate only fractional marker positions within the Office ascent", () => {
+  const label = { ...style, size: 36, lineHeight: 120 };
+  const ascent = 36 * 1950 / 2048;
+  for (const [baseline, expected] of [[33, ascent], [33.25, ascent - .25], [33.890625, 36 * 1.2 * 1950 / 2500]]) {
+    const probe = { width: 180, height: 43.1875, baseline };
+    const area = placeTextBox(title, label, probe, "fixed", 2, () => probe.height);
+    expect(area.y + baseline - title.y).toBeCloseTo(expected);
+    const wrapped = placeTextBox(title, label, { ...probe, width: 2000 }, "fixed", 2, () => 86);
+    expect(wrapped.y + baseline - title.y).toBeCloseTo((34 + 36 * 1.2 * 1950 / 2500) / 2);
+  }
+});
+
 test("wrapped Calibri baselines follow whole-point positions across percentage spacing", () => {
   // Baselines measured from PowerPoint PDF output for eight wrapped rows.
   for (const [size, lineHeight, positions] of [

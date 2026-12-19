@@ -99,12 +99,18 @@ export function placeTextBox(box: Box, type: Format, natural: Metrics, wrap: Wra
   const leading = (spacing - 1) * (ascent + descent);
   const multiline = measured > area.width || lines > 1;
   const target = spacing > 1 ? ascent + leading / 2 : ascent + leading;
+  // A fractional line marker can put single-spaced ink a pixel below
+  // its slide position. Remove at most the fractional part, stopping at
+  // the ascender scaled to Office's 1.2 em line. Whole markers stay put.
+  const single = spacing === 1 && type.vertical === "top"
+    ? Math.max(ascent - baseline % 1, 1.2 * size * 1950 / 2500)
+    : ascent * spacing;
   // Exact spacing divides the first line by the font ascender ratio.
   // The last line still reserves the unscaled font descent.
   const top = exact ? size * type.lineHeight / 100 * ascent / (ascent + descent)
     : measured > area.width || natural.emoji ? officeBaseline(type, point, 0, natural.emoji && !multiline,
       type.vertical === "top" && multiline && !natural.emoji && spacing <= 1)
-    : multiline ? Math.round(target / point) * point : spacing > 1 ? target : ascent * spacing;
+    : multiline ? Math.round(target / point) * point : spacing > 1 ? target : single;
   area.y += (1 - fraction) * (top - baseline);
   if (fraction) {
     // TextBox reserves scrollHeight, which can exceed the CSS line box
