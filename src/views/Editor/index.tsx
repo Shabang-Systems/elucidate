@@ -118,12 +118,15 @@ export default function Editor() {
       else if (action === "present") void runPresentation(action);
       else if (!enabled) media.choose(action);
     };
-    // Reserve plain Tab before a focused control can swallow the shortcut
+    // Reserve both Tab bindings before a focused control can swallow the shortcut
     // and leave the browser's default focus traversal in effect.
     const tab = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== SHORTCUTS.views.editor.templates || options.ignoreEventWhen(event)
-        || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
-      openTemplates(event);
+      if (options.ignoreEventWhen(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+      const binding = (event.shiftKey ? "shift+" : "") + event.key.toLowerCase();
+      if (binding === SHORTCUTS.views.editor.templates) openTemplates(event);
+      if (binding !== SHORTCUTS.views.editor.animation || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      if (!event.repeat && !document.querySelector(":popover-open")) void toggle();
     };
     window.addEventListener("keydown", tab, true);
     window.addEventListener(editorCommand, run);
