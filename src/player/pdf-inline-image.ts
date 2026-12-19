@@ -1,4 +1,4 @@
-import { PDFArray, type PDFObjectParser } from "../../vendor/export/pdf-lib.mjs";
+import { Inflate, PDFArray, type PDFObjectParser } from "../../vendor/export/pdf-lib.mjs";
 
 const spaces = new Set([0, 9, 10, 12, 13, 32]);
 const components = new Map([
@@ -25,8 +25,8 @@ export function skipInlineImage(parser: PDFObjectParser, data: Uint8Array) {
   if (data[end - 1] === 13 && data[end] === 10) end++;
   const entry = (key: string, alias: string) => header.get(key) ?? header.get(alias);
   const filter = entry("/Filter", "/F");
+  const mask = entry("/ImageMask", "/IM") === "true";
   if (filter === undefined) {
-    const mask = entry("/ImageMask", "/IM") === "true";
     const channels = mask ? 1 : components.get(entry("/ColorSpace", "/CS") ?? "");
     const bits = mask ? 1 : Number(entry("/BitsPerComponent", "/BPC"));
     const width = Number(entry("/Width", "/W"));
@@ -34,6 +34,19 @@ export function skipInlineImage(parser: PDFObjectParser, data: Uint8Array) {
     if (!channels || ![1, 2, 4, 8, 16].includes(bits)
       || ![width, height].every(n => Number.isSafeInteger(n) && n > 0)) return false;
     end += Math.ceil(width * channels * bits / 8) * height;
+  } else if (filter === "/Fl" || filter === "/FlateDecode") {
+    // Consume one zlib stream through its checksum without retaining its pixels.
+    // Never force a finish, which would also accept truncated input.
+    const decoder = new Inflate({ windowBits: 15 });
+    decoder.onData = () => {
+      if (decoder.strm.total_out > 128 * 1024 * 1024) throw new RangeError();
+    };
+    try {
+      if (!decoder.push(data.subarray(end)) || !decoder.ended) return false;
+    } catch {
+      return false;
+    }
+    end += decoder.strm.next_in;
   } else if (filter === "/AHx" || filter === "/ASCIIHexDecode") {
     end = data.indexOf(62, end) + 1;
     if (!end) return false;
@@ -52,5 +65,5 @@ export function skipInlineImage(parser: PDFObjectParser, data: Uint8Array) {
   if (data[end] !== 69 || data[end + 1] !== 73
     || (end + 2 < data.length && !spaces.has(data[end + 2]))) return false;
   bytes.moveTo(end + 2);
-  return true;
+  return mask ? "stencil" : "image";
 }

@@ -26,8 +26,10 @@ function readCommand(parser: PDFObjectParser, data: Uint8Array) {
   let op = "";
   while (!bytes.done() && /[a-zA-Z0-9*'"]/.test(String.fromCharCode(bytes.peek())))
     op += String.fromCharCode(bytes.next());
-  if (!op || (op === "BI" && (ends.length || !skipInlineImage(parser, data)))) return;
-  return { op, operator, ends, name };
+  if (!op || (op === "BI" && ends.length)) return;
+  const inline = op === "BI" ? skipInlineImage(parser, data) : undefined;
+  if (inline === false) return;
+  return { op, operator, ends, name, inline };
 }
 
 export type StreamEdits = {
@@ -68,8 +70,8 @@ function editStream(doc: PDFDocument, streams: unknown[], scope: PDFDict | undef
       if (images && (op === "Do" || op === "BI")) {
         // Form streams and stencil paints are separate from the image
         // placements recorded by the page decoder.
-        let image = op === "BI";
-        if (!image) {
+        let image = command.inline === "image";
+        if (op === "Do") {
           if (ends.length !== 1 || !name || !(resources instanceof PDFDict)) return;
           const object = resources.lookup(name);
           if (!(object instanceof PDFRawStream)) return;

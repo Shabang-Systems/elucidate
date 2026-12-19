@@ -50,7 +50,7 @@ When you move text on an imported PDF page, PDF export can keep the original gly
 
 On a page that keeps its original dimensions, you can combine horizontal text moves with picture crops. You can also move, resize or rotate pictures without masks or clips. If the PDF repeats artwork using a reusable form, each copy can have its own edits. These edits preserve the original picture data, so **cropping cannot redact sensitive information**.
 
-Vertical text moves, unsupported inline image encodings and other edits that require the regular artwork renderer may leave text unselectable in the exported PDF. Supported inline image encodings include raw, ASCIIHex, ASCII85 and run-length encoding.
+Inline pictures can use raw, ASCIIHex, ASCII85, run-length or Flate encoding. A stencil paints through a mask and stays in place when you move the next picture. Moving text set in vertical writing mode or editing pages with unsupported inline encodings can require the regular artwork renderer, which may leave text unselectable in the exported PDF.
 
 A uniform solid stroke keeps its centerline anchors, join and miter limit when imported as a path. Select the path to change **Join**. A stroke expanded into a filled outline has its corners built into the outline instead.
 

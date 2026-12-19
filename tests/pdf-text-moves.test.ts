@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import { expect, test } from "bun:test";
 import { PDFDocument, PDFName, PDFObjectParser } from "../vendor/export/pdf-lib.mjs";
 import { skipInlineImage } from "../src/player/pdf-inline-image";
@@ -81,7 +82,40 @@ test("inline image boundaries respect row padding, masks and outer filters", asy
   ]) {
     const data = Uint8Array.from(body + "\nEI Q", c => c.charCodeAt(0));
     const parser = PDFObjectParser.forBytes(data, doc.context);
-    expect(skipInlineImage(parser, data)).toBe(true);
+    expect(skipInlineImage(parser, data)).toBe(body.includes("/IM true") ? "stencil" : "image");
     expect(parser.bytes.offset()).toBe(data.length - 2);
+  }
+});
+
+test("a Flate stencil leaves the next picture editable and embedded operators stay inside the image", async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([200, 100]);
+  const pixels = " EI BT (fake) Tj ET ";
+  const image = deflateSync(pixels, { level: 0 });
+  const mask = deflateSync(new Uint8Array([0xaa]));
+  const stream = Buffer.concat([
+    Buffer.from("q BI /W 8 /H 1 /IM true /F /Fl ID "), mask,
+    Buffer.from(" EI Q q BI /W " + pixels.length + " /H 1 /BPC 8 /CS /G /F [/FlateDecode] ID "),
+    image, Buffer.from(" EI Q BT (title) Tj ET"),
+  ]);
+  page.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(stream)));
+  const move = "1 0 0 1 25 0 cm";
+  const edited = editPageStream(doc, 0, { moves: [shift], images: [move], forms: [] });
+  const bytes = Buffer.from(edited!.bytes);
+  expect(bytes.includes(mask)).toBe(true);
+  expect(bytes.includes(image)).toBe(true);
+  expect(bytes.indexOf(move)).toBeGreaterThan(bytes.indexOf(mask));
+  expect(bytes.indexOf(move)).toBeLessThan(bytes.indexOf(image));
+  expect(bytes.toString()).toContain("3.5000000000 Ts\n (title) Tj");
+});
+
+test("truncated or corrupt Flate pixels cannot establish an inline image boundary", async () => {
+  const doc = await PDFDocument.create();
+  const complete = deflateSync("abc");
+  const corrupt = Buffer.from(complete);
+  corrupt[corrupt.length - 1] ^= 1;
+  for (const pixels of [complete.subarray(0, -4), corrupt]) {
+    const data = Buffer.concat([Buffer.from("/W 3 /H 1 /F /Fl ID "), pixels, Buffer.from(" EI Q")]);
+    expect(skipInlineImage(PDFObjectParser.forBytes(data, doc.context), data)).toBe(false);
   }
 });

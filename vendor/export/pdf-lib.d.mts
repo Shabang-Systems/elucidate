@@ -99,3 +99,11 @@ export class PDFPage {
   drawRectangle(options: Paint & {width: number; height: number}): void;
   drawEllipse(options: Paint & {xScale: number; yScale: number}): void;
 }
+
+export class Inflate {
+  constructor(options: { windowBits: number });
+  readonly ended: boolean;
+  readonly strm: { next_in: number; total_out: number };
+  onData: (chunk: Uint8Array) => void;
+  push(data: Uint8Array): boolean;
+}
