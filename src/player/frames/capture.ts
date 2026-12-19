@@ -74,7 +74,7 @@ export class FrameCapture {
     return index;
   }
 
-  async finish(assets: Record<string,string>) {
+  async finish() {
     // Preserve the exact subset names used by captured text, including
     // edited PDF labels. Playback never has to reopen a source document.
     for (const face of document.fonts) {
@@ -88,8 +88,6 @@ export class FrameCapture {
       (this.film.fonts ??= []).push({ family, weight, style, url });
     }
     await Promise.all(this.pending);
-    const names = new Map(Object.entries(assets).map(([name, url]) => [url, name]));
-    this.film.images = this.film.images.map(url => names.get(url) ?? url);
     return this.film;
   }
 }

@@ -5,6 +5,8 @@ import type { Scene } from "../api/scene";
 
 export type Cue = Cursor & { link?: string; delay: number; automatic: boolean; duration: number };
 
+type PlaybackDeck = Scene & { cues?: Record<string, Cue[][]> };
+
 // RAF timestamps and performance.now share a time origin. Keeping the end
 // time fixed carries a late tick through automatic transitions without drift.
 export function cueProgress(cue: Cue, end: number, time: number) {
@@ -20,8 +22,9 @@ export function samePose(a: Cursor, b: Cursor) {
   return a.owner === b.owner && a.index === b.index;
 }
 
-export function buildsLeft(deck: Scene, current: Cursor) {
-  return Math.max(0, (deck.animation?.sequences[current.owner]?.length ?? 0) - current.index);
+export function buildsLeft(deck: PlaybackDeck, current: Cursor) {
+  const count = deck.cues ? deck.cues[current.owner].length - 1 : deck.animation?.sequences[current.owner]?.length ?? 0;
+  return Math.max(0, count - current.index);
 }
 
 export function beginning(deck: Scene): Cue {
@@ -29,10 +32,29 @@ export function beginning(deck: Scene): Cue {
   return { owner: start, index: 0, delay: 0, duration: 0, automatic: false };
 }
 
+// Compile navigation while the group tracks and object clocks are still
+// available. The standalone player navigates the captured frames by cue.
+export function recordedDeck(source: Scene): PlaybackDeck {
+  const { order, animation } = source;
+  const slides: Scene["slides"] = {};
+  const cues: Record<string, Cue[][]> = {};
+  for (const owner of order) {
+    const { x, y, width, height, name, notes } = source.slides[owner];
+    slides[owner] = { x, y, width, height, name, notes, children: [] };
+    const length = buildsLeft(source, { owner, index: 0 }) + 1;
+    cues[owner] = Array.from({ length }, (_, index) => successors(source, { owner, index }));
+  }
+  return { order, slides, cues, objects: {}, objectOrder: [], animation: animation && {
+    ...routeMarkers(order, animation), endDelays: animation.endDelays, slideLinks: animation.slideLinks,
+    sequences: {}, transitions: {}, handles: [], introduced: {},
+  } };
+}
+
 // A route belongs to the interval entering its destination. Within a slide
 // the final keyframe always precedes the outgoing route, including at End.
-export function successors(deck: Scene, current: Cursor): Cue[] {
+export function successors(deck: PlaybackDeck, current: Cursor): Cue[] {
   const { owner, index } = current;
+  if (deck.cues) return deck.cues[owner]?.[index] ?? [];
   const data = deck.animation;
   const frame = data?.sequences[owner]?.[index];
   if (frame) {
@@ -56,7 +78,7 @@ export function previewHistory(deck: Scene, start?: string | null): Cue[] {
   const first = beginning(deck);
   if (!start || start === first.owner || !deck.slides[start]) return [first];
   const previous = new Map<string, string>([[first.owner, first.owner]]);
-  const last = (owner: string) => deck.animation?.sequences[owner]?.length ?? 0;
+  const last = (owner: string) => buildsLeft(deck, { owner, index: 0 });
   for (const owner of previous.keys()) {
     if (previous.has(start)) break;
     for (const cue of successors(deck, { owner, index:last(owner) })) {

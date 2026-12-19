@@ -43,7 +43,7 @@ A desktop selection uses a JSON envelope.
 
 The fragment omits templates, playheads, history and playback start and end pins. A detached root uses world coordinates. A copied frame includes its children. Only complete groups and relationships inside the selection can travel with it. A link between two copied slides can survive the transfer. A link to an omitted slide is discarded.
 
-Clipboard fragments and HTML exports include pictures used only in later keyframes and PDFs supplying embedded fonts. If an optional equation preview is missing, the copy keeps the editable LaTeX and renders it locally. A missing file required by an image or PDF still stops the operation.
+Clipboard fragments include pictures used only in later keyframes and PDFs supplying embedded fonts. The standalone [HTML player](../usage/playback.md#recorded-html-playback) packages the rendered frames and their media separately from this clipboard format. If an optional equation preview is missing, the copy keeps the editable LaTeX and renders it locally. A missing file required by an image or PDF still stops the operation.
 
 Each paste assigns fresh IDs. Pasting onto a slide subtracts `sourceSlide` from the detached coordinates of objects and their group tracks. Without a common source slide or destination slide, paste centers the selection around the destination point. Existing artwork keeps its identity. Media paths are updated for the destination deck. A plain text mention of a filename stays literal.
 

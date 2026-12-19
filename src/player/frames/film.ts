@@ -1,6 +1,6 @@
 import { createContext } from "react";
 import type { Scene } from "../../api/scene";
-import { beginning, successors, type Cue } from "../sequence";
+import { beginning, buildsLeft, successors, type Cue } from "../sequence";
 
 export type Artwork = string | {
   tag: string;
@@ -59,7 +59,7 @@ export function* filmCues(deck: Scene) {
   for (const owner of deck.order) {
     const entry = { ...first, owner };
     yield entry;
-    const last = deck.animation?.sequences[owner]?.length ?? 0;
+    const last = buildsLeft(deck, entry);
     for (let index = 0; index <= last; index++) {
       for (const next of successors(deck, {owner, index})) {
         if (next.link || next.index) yield next;

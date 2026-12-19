@@ -18,15 +18,20 @@ export function mediaSources(scene: Scene) {
   return { required, previews };
 }
 
-export async function packMedia(scene: Scene) {
+// Clipboard fragments carry editable sources. Film capture only needs to
+// validate them here, then embeds the pixels and faces used by the stage.
+export async function packMedia(scene: Scene, purpose: "clipboard" | "playback" = "clipboard") {
   const { required, previews } = mediaSources(scene);
   const assets: Record<string, string> = {};
-  for (const src of required) assets[src] = await dataUrl(await readAsset(src));
+  for (const src of required) {
+    const blob = await readAsset(src);
+    if (purpose === "clipboard") assets[src] = await dataUrl(blob);
+  }
   let objects = scene.objects;
   for (const [src, ids] of previews) {
     const blob = await readAsset(src).catch(() => null);
     if (blob) {
-      assets[src] = await dataUrl(blob);
+      if (purpose === "clipboard") assets[src] = await dataUrl(blob);
       continue;
     }
     // Drop stale links only in the outgoing copy. The same path in another

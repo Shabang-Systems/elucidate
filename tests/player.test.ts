@@ -4,7 +4,7 @@ import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
 import { clipKey, filmCues, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
-import { beginning, buildsLeft, previewHistory, samePose, successors } from "../src/player/sequence";
+import { beginning, buildsLeft, previewHistory, recordedDeck, samePose, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
 const deck = { order: ["a", "b", "c"], slides: { a: {}, b: {}, c: {} }, objects: {}, animation: {
@@ -32,6 +32,29 @@ test("HTML records every jump target, build and branch without following cycles"
   expect(keys).toEqual(["a/0", "link/x", "b/0", "b/1", "link/y", "link/z", "c/0"]);
   delete loop.animation;
   expect(Array.from(filmCues(loop), clipKey)).toEqual(["a/0", "b/0", "c/0"]);
+});
+
+test("offline routes retain group clocks, branches and notes without the editable source", () => {
+  const scene = structuredClone(deck);
+  scene.slides.b.notes = "Keep these notes";
+  scene.objects.label = { parent: "b", groups: ["g"], x: 0, y: 0, width: 10, height: 10,
+    content: { kind: "text", text: "source copy" }, pdf: "assets/original.pdf" };
+  const data = scene.animation!;
+  data.sequences.g = [{ ...data.sequences.b[0], id: "group", name: "private name" }];
+  data.transitions.group = { ...data.transitions.frame, changes: { label: { timing: { ease: "linear", duration: 3 } } } };
+  data.endDelays = { a: 4 };
+  const json = JSON.stringify(recordedDeck(scene));
+  const saved = JSON.parse(json);
+  expect(json).not.toContain("source copy");
+  expect(json).not.toContain("original.pdf");
+  expect(json).not.toContain("private name");
+  expect(saved.slides.b.notes).toBe("Keep these notes");
+  expect(saved.animation.endDelays.a).toBe(4);
+  expect(buildsLeft(saved, beginning(saved))).toBe(1);
+  expect(successors(saved, beginning(saved))[0].duration).toBe(3);
+  expect(Array.from(filmCues(saved))).toEqual(Array.from(filmCues(scene)));
+  expect(previewHistory(saved, "c")).toEqual(previewHistory(scene, "c"));
+  expect(scene.objects.label.pdf).toBe("assets/original.pdf");
 });
 
 test("recorded playback samples exact endpoints, holds delayed cuts and seeks by elapsed time", () => {

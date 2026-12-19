@@ -139,6 +139,8 @@ Open the HTML file in a text editor to see the Elucidate wordmark and a short de
 
 The HTML file includes pre-rendered vector frames for every slide, build and connection. When a picture moves past another layer, the player can keep the same picture on screen as their stacking order changes. The player embeds the document fonts used by those frames, including PDF fonts used in edited text. System fonts still depend on the playback device.
 
+**Before sharing a player**, check your presenter notes and the pictures used in each build. The file includes notes even when the presenter hides them. A cropped picture can include pixels outside the crop. The player carries the frames and their navigation timings. It omits the editable object list and the original PDF and PowerPoint documents. Keep the `.elucidation` deck for further editing.
+
 Motion is sampled at 60 frames per second. During live playback the player rounds the final pose to the nearest sample, just as it does for the preceding poses. Delayed cuts and recordings keep their exact deadlines.
 
 Consecutive automatic animations share a boundary, so playback adds no extra pause between them. An instant cut gets a separate refresh so you can see the preceding pose. A delay holds the previous pose without adding repeated frames. For a delayed cut between slides, the outgoing slide keeps its final build and aspect ratio until the cut, even when the connector has no transition settings. You can resize either window during the delay and the slide will fit the new space. Clicks, automatic advances, branch choices and slide jumps remain interactive.

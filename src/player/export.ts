@@ -6,12 +6,12 @@ import type { Scene } from "../api/scene";
 import { STRINGS } from "../assets/strings.js";
 
 async function playerHtml(scene: Scene, file?: string) {
-  const { scene: deck, assets } = await packMedia(scene);
+  const { scene: source } = await packMedia(scene, "playback");
   const { js, css } = await import("virtual:player");
   const { notices } = await import("./notices");
   const { renderFilm } = await import("./frames/render");
-  const film = await renderFilm(deck, assets);
-  const json = JSON.stringify({ deck, assets, file, film }).replace(/</g, "\\u003c");
+  const { deck, film } = await renderFilm(source);
+  const json = JSON.stringify({ deck, file, film }).replace(/</g, "\\u003c");
   const title = document.createElement("title");
   title.textContent = presentationTitle(file);
   const html = `<!--

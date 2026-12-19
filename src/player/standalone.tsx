@@ -1,7 +1,6 @@
 import { frameImages, prepareImages, preparePlayback } from "./frames/pictures";
 import { fontFiles } from "../api/media/font-assets";
 import { createRoot } from "react-dom/client";
-import { embeddedAssets } from "../api/media/assets";
 import { Player } from "./player";
 import type { Scene } from "../api/scene";
 import { beginning, successors } from "./sequence";
@@ -9,7 +8,7 @@ import { Recorded, type Film, type Projector } from "./frames/film";
 import "./standalone.css";
 
 const source = document.getElementById("deck")!;
-const data: { deck: Scene; film: Film; file?: string; assets: Record<string,string> } = JSON.parse(source.textContent!);
+const data: { deck: Scene; film: Film; file?: string } = JSON.parse(source.textContent!);
 
 // A short stable URL lets both windows share a decoded image. Reassigning
 // multi-megabyte data URLs to SVG nodes can block the first and last ticks.
@@ -22,9 +21,8 @@ function localUrl(url: string) {
   return URL.createObjectURL(new Blob([buffer], {type: header[1]}));
 }
 
-for (const [src, url] of Object.entries(data.assets)) embeddedAssets.set(src, localUrl(url));
-const originals = data.film.images.map(src => data.assets[src] ?? src);
-data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localUrl(src));
+const originals = data.film.images;
+data.film.images = originals.map(localUrl);
 const projector: Projector = { frame: 0, film: data.film, originals, screens: new Set(), pictures: new Map() };
 const first = beginning(data.deck);
 const next = successors(data.deck, first)[0];
