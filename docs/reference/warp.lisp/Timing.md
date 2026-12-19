@@ -18,6 +18,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
 | `:blinks` | Blink count from 0 to 1000 |
 | `:hue` | Hue shift in degrees from −360 to 360 |
+| `:run-holds` | [Timed styles](#timed-styles) for successive sets of text runs on one link |
 | `:text-steps` | [Formatting steps](#formatting-steps) for text visibility, paragraph visibility or typography runs |
 | `:rgb` | Boolean RGB interpolation flag |
 | `:temporary-opacity` | Transient opacity in 0–1 |
@@ -36,6 +37,21 @@ Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the o
 ```
 
 The object moves to X = 500 over one second. At 0.2 seconds it switches to half its starting opacity. At 0.6 seconds it restores the original opacity. Repeats, reversals and spring overshoot leave this hold uninterrupted.
+
+## Timed styles
+
+To make **Go** bold, then italic too, then leave it underlined, use one change on the text box.
+
+```lisp
+(:style (:typography (:runs ((:start 0 :end 2 :underline t))))
+ :timing (:ease "linear" :duration 0.8
+          :run-holds ((:until 0.25 :runs ((:start 0 :end 2 :bold t)))
+                      (:until 1 :runs ((:start 0 :end 2 :bold t :italic t))))))
+```
+
+Each hold supplies the complete list of [text runs](../types/TextRun.md) until the link reaches that fraction of eased progress. The first hold starts when the link starts. Here the second starts at 0.2 seconds. At 0.8 seconds the destination runs take over. Use strictly increasing fractions above zero ending at 1. Choose either `:run-holds` or `:text-steps` on a link.
+
+In Animate, open the link and look for **Format → Timed styles**. Adjust **Switch** percentages for the intermediate changes. **Duration** sets the end of the last hold. Choosing **Together**, **Character** or **Word** replaces the custom timing.
 
 ## Formatting steps
 

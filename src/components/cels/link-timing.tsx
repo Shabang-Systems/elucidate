@@ -63,12 +63,12 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
     } else if (paint?.typography?.runs) {
       spans = changedRunSpans(before?.style ?? defaultText, paint, text.length);
     }
-    if (!spans.length && !steps) return;
+    if (!spans.length && !steps && !timing.runHolds) return;
     return {
       character: spanOffsets(text, "character", spans, steps),
       word: spanOffsets(text, "word", spans, steps),
     };
-  }, [text, patch, emphasis, rotation, timing.flash, before, paint, steps]);
+  }, [text, patch, emphasis, rotation, timing.flash, before, paint, steps, timing.runHolds]);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
@@ -127,23 +127,38 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
     {options && <>
       <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.format}</span>
-        <select className="control" value={steps?.unit ?? ""} onChange={event => {
+        <select className="control" value={timing.runHolds ? "timed" : steps?.unit ?? ""} onChange={event => {
           const unit = event.target.value;
           if (unit !== "word" && unit !== "character") {
-            const { textSteps, ...next } = timing;
+            const { textSteps, runHolds, ...next } = timing;
             update(next);
             return;
           }
           const offsets = options[unit];
           if (offsets.length < 3) return;
-          update({ ...timing, ease: timing.ease === "cut" ? "linear" : timing.ease,
+          update({ ...timing, runHolds: undefined, ease: timing.ease === "cut" ? "linear" : timing.ease,
             textSteps: { unit, offsets, interval: 1 / (offsets.length - 1), backwards: steps?.backwards } });
         }}>
+          {timing.runHolds && <option value="timed">{s.timedStyles}</option>}
           <option value="">{s.together}</option>
           <option value="character" disabled={options.character.length < 3}>{s.units.character}</option>
           <option value="word" disabled={options.word.length < 3}>{s.units.word}</option>
         </select>
       </label>
+      {timing.ease !== "cut" && timing.runHolds?.map(({ until }, index, holds) => {
+        if (index === holds.length - 1) return null;
+        const label = `${s.switchAt} ${index + 1}`;
+        return <div key={index} className="grid grid-cols-[4rem_1fr] items-center gap-2">
+          <span className="text-control-muted">{label}</span>
+          <NumberField label={label} unit={STRINGS.properties.percent} value={100 * until}
+            min={100 * (holds[index-1]?.until ?? 0)} max={100 * holds[index+1].until}
+            onChange={(value, preview) => {
+              const at = value / 100;
+              if (preview || at <= (holds[index-1]?.until ?? 0) || at >= holds[index+1].until) return;
+              update({ ...timing, runHolds: holds.map((h, i) => i === index ? { ...h, until:at } : h) });
+            }} />
+        </div>;
+      })}
       {steps && timing.ease !== "cut" && <>
         <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
           <span className="text-control-muted">{s.interval}</span>

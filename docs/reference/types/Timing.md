@@ -4,6 +4,7 @@ Duration and offset use seconds. Ease selects the interpolation rule. The curve 
 
 | Field | Value |
 | --- | --- |
+| `:run-holds` | List of until (`number`), runs (List of [TextRun](TextRun.md)) |
 | `:text-steps` | [TextSteps](TextSteps.md) |
 | `:hue` | `number` |
 | `:rgb` | `t` or `nil` |

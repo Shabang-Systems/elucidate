@@ -211,7 +211,7 @@ export const STRINGS = {
     group: "Group", frame: "Keyframe", transition: "Transition", textTransition: "Text transition",
     linkLabel: (from, to) => `${from} → ${to}`,
     emphasis: "Emphasis", hue: "Hue shift", temporaryOpacity: "Opacity",
-    format: "Format", together: "Together", interval: "Interval", backwards: "Reverse order",
+    format: "Format", timedStyles: "Timed styles", switchAt: "Switch", together: "Together", interval: "Interval", backwards: "Reverse order",
     colorSpace: "Color space", rgb: "RGB", oklab: "Oklab",
     fullRotation: "Preserve full turns", stretchContent: "Content scale", scaleX: "Horizontal", scaleY: "Vertical",
     separateEmphasis: "Separate emphasis timing", separateRotation: "Separate rotation timing", cycles: "Cycles", autoReverse: "Auto-reverse", blinks: "Blinks", delay: "Delay", duration: "Duration", offset: "Offset", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",

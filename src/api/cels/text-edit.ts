@@ -104,8 +104,10 @@ export class TextEdit {
     const rows = patch.paragraphs;
     if (rows?.length) patch.paragraphs = this.sources.map(i => i === undefined ? 1 : rows[i] ?? 1);
     const type = (patch.style as { typography?: { runs?: TextRun[] } })?.typography;
-    if (updateRuns && type?.runs) {
-      type.runs = type.runs.flatMap(run => {
+    const holds = patch.timing?.runHolds ?? [];
+    for (const snapshot of updateRuns ? [type, ...holds] : holds) {
+      if (!snapshot?.runs) continue;
+      snapshot.runs = snapshot.runs.flatMap(run => {
         const start = this.boundary(run.start, true), end = this.boundary(run.end, false);
         return start < end ? [{ ...run, start, end }] : [];
       });

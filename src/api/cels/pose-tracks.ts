@@ -129,7 +129,11 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       if (!objects[id]) continue;
       const start = objects[id];
       const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb, _timing?.textSteps) };
-      if (_timing?.textSteps && !_timing.rgb && item.style?.typography && p > 0 && p < 1) {
+      const hold = _timing?.runHolds && !waiting && raw > 0 && p < 1 &&
+        (p > 0 || raw * span === _timing.offset) && _timing.runHolds.find(h => p + 1e-9 < h.until);
+      if (hold && item.style?.typography) {
+        item.style = { ...item.style, typography: { ...item.style.typography, runs: hold.runs } };
+      } else if (_timing?.textSteps && !_timing.rgb && item.style?.typography && p > 0 && p < 1) {
         const next = (change.style as { typography?: { runs?: TextRun[] } } | undefined)?.typography?.runs;
         if (next) {
           const runs = steppedRuns(start.style?.typography?.runs ?? [], next, _timing.textSteps, p);

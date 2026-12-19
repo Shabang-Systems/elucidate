@@ -1375,6 +1375,26 @@ fn temporary_emphasis_and_motion_have_independent_intervals() {
 }
 
 #[test]
+fn timed_styles_switch_at_the_offset_and_at_each_boundary() {
+    let (mut scene, [one, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"ink","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABC"}}),
+    );
+    scene.animation.transitions.entry(one).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":0,"end":3,"underline":true}]}},
+            "timing":{"ease":"linear","offset":0.5,"duration":0.5,"runHolds":[
+                {"until":0.5,"runs":[{"start":0,"end":3,"bold":true}]},
+                {"until":1,"runs":[{"start":0,"end":3,"italic":true}]}
+            ]}}));
+    let at = |t| scene.evaluate("s", 1, t).unwrap().objects["ink"].properties();
+    assert_ne!(at(0.49)["style"]["typography"]["runs"][0]["bold"], true);
+    for (progress, mark) in [(0.5,"bold"), (0.749,"bold"), (0.75,"italic"), (1.,"underline")] {
+        assert_eq!(at(progress)["style"]["typography"]["runs"][0][mark], true);
+    }
+}
+
+#[test]
 fn formatting_steps_clip_runs_in_both_directions() {
     let (mut scene, [one, _, _]) = demo();
     apply(

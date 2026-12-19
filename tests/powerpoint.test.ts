@@ -3975,6 +3975,36 @@ test("parallel text commands share one click and preserve their own targets and 
   expect(y.style).toEqual({typography:{runs:[{start:2,end:3,underline:true}]}});
   expect(y.timing?.offset).toBeCloseTo(.1);
 
+  const delayed = structuredClone(emptyAnimation);
+  const later = node("timing",{},
+    node("cTn",{id:"16",nodeType:"clickEffect",presetClass:"emph"},
+      action("x","style.fontWeight","normal",0,"800"),
+      action("x","style.fontWeight","bold",0,"200")),
+    node("cTn",{id:"17",nodeType:"withEffect",presetClass:"emph"},
+      action("x","style.fontStyle","italic",1,"350")));
+  const addresses = builds(delayed,slide,later);
+  expect(delayed.sequences.s).toHaveLength(1);
+  const [cue] = delayed.sequences.s;
+  expect(cue.delay).toBe(.2);
+  expect(cue.automatic).toBe(false);
+  expect(addresses[cue.id]).toHaveLength(2);
+  const patch = delayed.transitions[cue.id].changes.x;
+  expect(patch.timing?.duration).toBeCloseTo(.6);
+  const holds = patch.timing!.runHolds!;
+  expect(holds[0].until).toBeCloseTo(.25);
+  expect(holds[0].runs).toEqual([{start:0,end:3,bold:true}]);
+  expect(holds[1]).toEqual({until:1,runs:[{start:0,end:1,bold:true},{start:1,end:3,bold:true,italic:true}]});
+  expect(patch.style).toEqual({typography:{runs:[{start:0,end:1,bold:false},{start:1,end:3,bold:false,italic:true}]}});
+
+  const label = {...slide.sheet.items[0],parent:"s",style:{...defaultCircle,typography:defaultType}};
+  const scene = {...emptyScene, animation:delayed, order:["s"], objectOrder:["x"], objects:{x:label}} as Scene;
+  const pose = poseTracks(scene,{owner:"s",index:1});
+  for (const [time, expected] of [[.1,0],[.249,0],[.25,1],[.99,1]] as const) {
+    expect(pose(time).objects.x.style?.typography?.runs).toEqual(holds[expected].runs);
+  }
+  patch.timing!.autoReverse = true;
+  expect(pose(1).objects.x.style?.typography?.runs ?? []).toEqual([]);
+
   const delay = {effects:new Map([["15",{delay:.5}]])};
   expect(writeTiming(xml,delay)).toBe(false);
   for (const condition of Array.from(xml.getElementsByTagNameNS("*","cond"))) condition.setAttribute("delay","400");

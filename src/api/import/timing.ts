@@ -77,6 +77,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
   const effects: EffectMap = {};
   let frame: Keyframe | undefined;
+  const switchTimes = new Map<string, number>();
   const textRuns = new Map<string, TextRun[]>();
   const paragraphs = new Set<string>();
   const inline = new Map<Layer, TextBuild[]>();
@@ -128,6 +129,20 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       return {node, action, clock, type, wait, target, shape, targets, range, background, kind};
     });
+  // XML order need not match start order. Sort only the style commands
+  // within a build and leave the trigger and other effect slots in place.
+  for (let i = 0; i < tracks.length;) {
+    const start = i++;
+    while (tracks[i]?.type === "withEffect") i++;
+    const switches = tracks.slice(start, i).filter(t => t.action !== t.node);
+    if (switches.length < 2) continue;
+    switches.sort((a, b) => a.wait - b.wait);
+    let next = 0;
+    for (let j = start; j < i; j++) {
+      const { action, node, type } = tracks[j];
+      if (action !== node) tracks[j] = { ...switches[next++], type };
+    }
+  }
   let earliest = 0;
   for (const [index, track] of tracks.entries()) {
     const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
@@ -144,6 +159,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (!frame || type !== "withEffect") {
       // PowerPoint counts every sibling's delay from the same click.
       peaks.clear();
+      switchTimes.clear();
       earliest = wait;
       for (let i=index+1; tracks[i]?.type === "withEffect"; i++) earliest = Math.min(earliest, tracks[i].wait);
       frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:earliest/1000};
@@ -160,9 +176,9 @@ export function builds(data: Animation, page: Page, root: Element) {
     const blink = kind === "emph" && preset === 35;
     if (source) {
       const entries = effects[frame.id] ??= [];
-      const previous = entries[entries.length-1];
+      const previous = action === node ? undefined : entries.find(entry => entry.node === source);
       const ids = layers?.map(layer => layer.id) ?? [];
-      if (previous?.node === source) previous.targets = [...new Set([...previous.targets, ...ids])];
+      if (previous) previous.targets = [...new Set([...previous.targets, ...ids])];
       else entries.push({ node: source, targets: ids, ...(spin && ids.length && { spin: true }),
         ...((hsl || opacity || blink) && { emphasis: true }) });
     }
@@ -229,7 +245,23 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (range || format || stagger) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
-            if (stagger) timing = textTiming(format ? { ...travel, ease: "linear" } : timing, content.text, from, to);
+            if (format && !stagger) {
+              const last = switchTimes.get(id);
+              if (last !== undefined && wait > last && shared && !shared.textSteps &&
+                  (shared.ease === "cut" || shared.runHolds)) {
+                // The destination holds the final style. Earlier styles occupy
+                // fractions of the link so resizing its duration preserves spacing.
+                const duration = (wait - earliest) / 1000 - (shared.offset ?? 0);
+                const scale = (shared.duration ?? 0) / duration;
+                const holds = shared.runHolds?.map(h => ({ ...h, until:h.until * scale })) ?? [];
+                timing = { ...shared, ease:"linear", duration, runHolds:[...holds, { until:1, runs }] };
+              }
+              switchTimes.set(id, wait);
+            }
+            if (stagger) {
+              switchTimes.delete(id);
+              timing = textTiming(format ? { ...travel, ease: "linear" } : timing, content.text, from, to);
+            }
           } else if (runs.some(run => run.fill)) {
             next = runs.map(run => run.fill ? { ...run, fill: paint } : run);
           }

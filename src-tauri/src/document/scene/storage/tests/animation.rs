@@ -837,6 +837,7 @@ fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
     let other = &scene.animation.sequences[owner][1].id;
     let mut animation = json!(&scene.animation);
     animation["transitions"][owner] = json!({"changes":{(text):{
+        "timing":{"ease":"linear","runHolds":[{"until":1,"runs":[{"start":3,"end":10,"italic":true}]}]},
         "style":{"typography":{"runs":[{"start":3,"end":10,"fill":"#11111100"}]}}
     }}});
     animation["transitions"][key] = json!({"changes":{(text):{
@@ -859,6 +860,8 @@ fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
         let restored = Session::open(f.0.root.clone(), 800.);
         assert_eq!(restored.issue, None);
         let steps = &restored.history.current().scene.animation.transitions;
+        let held = &steps[owner].changes[text]["timing"]["runHolds"][0]["runs"][0];
+        assert_eq!(held, &json!({"start":start,"end":end,"italic":true}));
         for frame in [owner, key] {
             let run = &steps[frame].changes[text]["style"]["typography"]["runs"][0];
             assert_eq!(run["start"], start);

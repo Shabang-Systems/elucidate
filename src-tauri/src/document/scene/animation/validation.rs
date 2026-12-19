@@ -1,4 +1,4 @@
-use super::super::{Scene, style::valid_color};
+use super::super::{Scene, style::{TextRun, valid_color}};
 use super::{Connection, interpolate::merge};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -274,6 +274,21 @@ impl Scene {
                     ) || timing.get("spin").is_some_and(|v| !v.is_boolean())
                         || timing.get("hue").is_some_and(|v| {
                             !v.as_f64().is_some_and(|n| (-360.0..=360.).contains(&n))
+                        })
+                        || timing.get("runHolds").is_some_and(|value| {
+                            let Some(holds) = value.as_array() else { return true };
+                            let mut last = 0.;
+                            for hold in holds {
+                                let Some(until) = hold["until"].as_f64() else { return true };
+                                let Ok(runs) = serde_json::from_value::<Vec<TextRun>>(hold["runs"].clone()) else { return true };
+                                if until <= last || until > 1. || runs.iter().any(|r| r.start >= r.end)
+                                    || runs.windows(2).any(|pair| pair[0].end > pair[1].start)
+                                {
+                                    return true;
+                                }
+                                last = until;
+                            }
+                            last != 1. || timing.get("textSteps").is_some()
                         })
                         || timing.get("textSteps").is_some_and(|steps| {
                             let Some(offsets) = steps["offsets"].as_array() else {

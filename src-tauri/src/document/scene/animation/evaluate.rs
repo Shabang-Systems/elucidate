@@ -380,7 +380,13 @@ impl Animation {
                             }
                         }
                     }
-                    if let Some(patch) = change
+                    if !waiting && fraction > 0. && t < 1.
+                        && let Some(holds) = change.and_then(|p| p["timing"]["runHolds"].as_array())
+                        && (t > 0. || transition.is_some_and(|step| fraction * span == step.link_offset(id, "timing")))
+                        && let Some(hold) = holds.iter().find(|h| h["until"].as_f64().is_some_and(|u| t + 1e-9 < u))
+                    {
+                        sample["style"]["typography"]["runs"] = hold["runs"].clone();
+                    } else if let Some(patch) = change
                         && t > 0.
                         && t < 1.
                     {
