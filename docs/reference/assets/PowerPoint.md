@@ -40,6 +40,8 @@ For SVGs with text, clipping, percentage dash lengths or other unsupported featu
 
 ## Charts
 
+Elucidate uses the values saved with each chart. If a series name, category range or data range has no cached points, it can read a row or column from an embedded XLSX or XLSM workbook. Blank cells keep their positions, including in builds that target individual categories. Import uses saved formula results. It never runs macros, recalculates formulas or opens linked spreadsheets.
+
 ### Bars and columns
 
 Two-dimensional bars and columns become grouped rectangles with editable axis labels, gridlines, data labels and legend entries. Import preserves category order, series order, clustering, overlap, gaps, stacking and percentage stacking. Positive and negative stacks start at zero and grow in opposite directions. A reversed axis reverses the displayed order. Explicit value limits clip the bars. When the source leaves the scale automatic, the available space determines the tick interval.
@@ -76,7 +78,7 @@ Import reads the values and category names saved inside a two-dimensional pie or
 
 Builds that identify a series or category target the matching marks and their labels. Editing a label changes its text only. There is no live spreadsheet connection and changing a value in a label does not resize a bar or slice.
 
-Automatic spacing, legend placement, curve smoothing, marker shapes and number formatting can differ. Charts without saved values and other chart types can be missing.
+Automatic spacing, legend placement, curve smoothing, marker shapes and number formatting can differ. Charts with no saved values in either the chart or its embedded workbook can be missing. Named ranges, formulas that compute a range and unsupported chart types can also leave a chart incomplete.
 
 ## SmartArt
 

@@ -32,12 +32,16 @@ export function percentage(node: Element | undefined, attr: string, fallback = 0
 // Resolve internal package parts only. Hyperlinks and external image targets
 // never enter the asset loader.
 export class Parts {
-  private remaining = 256 * 1024 * 1024;
+  private budget: { remaining: number };
   private documents = new Map<string, Element>();
-  constructor(private zip: JSZip) {}
+  constructor(private zip: JSZip, parent?: Parts) {
+    this.budget = parent?.budget ?? { remaining: 256 * 1024 * 1024 };
+  }
   part(key: string) {
     const entry = this.zip.file(key);
-    if (!entry || (this.remaining -= entry._data?.uncompressedSize ?? 0) < 0) throw new Error("invalid_part");
+    const size = entry?._data?.uncompressedSize ?? 0;
+    if (!entry || size > this.budget.remaining) throw new Error("invalid_part");
+    this.budget.remaining -= size;
     return entry;
   }
   async xml(key: string) {

@@ -31,7 +31,11 @@ function node(localName: string, attrs: Record<string,string> = {}, ...children:
     removeAttribute: (key: string) => { delete attrs[key]; },
     setAttributeNS: (_: string, key: string, value: string) => { attrs[key] = value; },
     append: (element: Element) => children.push(element),
-    cloneNode: (deep: boolean) => node(localName, {...attrs}, ...(deep ? children.map(c => c.cloneNode(true) as Element) : [])),
+    cloneNode(this: Element, deep: boolean) {
+      const copy = node(localName, {...attrs}, ...(deep ? children.map(c => c.cloneNode(true) as Element) : []));
+      if (deep && !children.length) copy.textContent = this.textContent;
+      return copy;
+    },
     removeChild: (element: Element) => children.splice(children.indexOf(element), 1)[0],
     insertBefore: (element: Element, before: Element | null) => {
       if (children.includes(element)) children.splice(children.indexOf(element), 1);
@@ -3489,4 +3493,39 @@ test("SVG gradient fills keep local IDs, stop alpha and user-space clipping on e
     if (original) globalThis.DOMMatrix = original;
     else Reflect.deleteProperty(globalThis, "DOMMatrix");
   }
+});
+
+import { chartWithWorkbook } from "../src/api/import/chart-workbook";
+
+test("embedded workbook ranges restore missing series without replacing cached values or shifting sparse builds", async () => {
+  const text = (tag:string, textContent:string) => Object.assign(node(tag), { textContent });
+  const formula = (cells:string) => text("f", "'Sam''s Data'!" + cells);
+  const plot = node("barChart", {}, node("ser", {},
+    node("tx", {}, node("strRef", {}, formula("A1"), node("strCache", {}, chartPoint(0, "Published")))),
+    node("cat", {}, node("strRef", {}, formula("$Z$2:$AB$2"))),
+    node("val", {}, node("numRef", {}, formula("$B$2:$B$4"), node("numCache", {},node("ptCount",{val:"0"}))))));
+  const workbook = node("workbook", {}, node("sheet", {name:"Sam's Data","r:id":"sheet"}));
+  const strings = node("sst", {}, node("si", {}, node("r",{},text("t","North")),node("r",{},text("t","west"))));
+  const data = node("worksheet", {},
+    node("c",{r:"A1",t:"str"},text("v","Draft")),
+    node("c",{r:"Z2",t:"s"},text("v","0")),
+    node("c",{r:"AB2",t:"inlineStr"},node("is",{},text("t","South"))),
+    node("c",{r:"B2"},text("v","0")),
+    node("c",{r:"B3",t:"e"},text("v","#N/A")),
+    node("c",{r:"B4"},text("f","2+3"),text("v","5")));
+  const loaded:string[] = [];
+  const restored = await chartWithWorkbook(plot, {
+    related:async (_,type) => type === "sharedStrings" ? "strings" : "workbook",
+    relations:async () => new Map([["sheet","data"]]),
+    xml:async key => {
+      loaded.push(key);
+      return key === "workbook" ? workbook : key === "strings" ? strings : data;
+    },
+  });
+  expect(loaded).toEqual(["workbook","strings","data"]);
+  const [series] = chartSeries(restored);
+  expect(series.name).toBe("Published");
+  expect(series.count).toBe(3);
+  expect(series.data.map(p => [p.idx,p.category,p.value])).toEqual([[0,"Northwest",0],[2,"South",5]]);
+  expect(chartSeries(plot)[0].data).toEqual([]);
 });

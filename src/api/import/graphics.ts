@@ -1,4 +1,6 @@
-import { child, first, relationship, type Parts } from "./xml";
+import { JSZip } from "../../../vendor/export/pptxgen.mjs";
+import { chartWithWorkbook } from "./chart-workbook";
+import { child, first, relationship, Parts } from "./xml";
 
 export type Graphic = { chart: Element; split:boolean } | { tree: Element; aliases: Map<string,string[]>; links: Map<string,string> };
 
@@ -14,7 +16,22 @@ export async function readGraphics(source: Element, links: Map<string,string>, p
   for (const frame of source.getElementsByTagNameNS("*", "graphicFrame")) {
     const chart = links.get(relationship(first(frame, "chart"), "id") ?? "");
     if (chart) {
-      graphics.set(frame, {chart:await parts.xml(chart),split:split.has(first(frame,"cNvPr")?.getAttribute("id") ?? "")});
+      let root = await parts.xml(chart);
+      const external = relationship(first(root,"externalData"),"id");
+      if (external && parts instanceof Parts && ["numRef","strRef"].some(tag =>
+        Array.from(root.getElementsByTagNameNS("*",tag)).some(ref => !first(ref,"pt")))) {
+        try {
+          const path = (await parts.relations(chart,"package")).get(external);
+          if (path && /\.xls[xm]$/i.test(path)) {
+            const file = await parts.part(path).async("blob");
+            const book = new Parts(await JSZip.loadAsync(await file.arrayBuffer()), parts);
+            root = await chartWithWorkbook(root, book);
+          }
+        } catch {
+          // A broken optional attachment must not discard usable chart data.
+        }
+      }
+      graphics.set(frame, {chart:root,split:split.has(first(frame,"cNvPr")?.getAttribute("id") ?? "")});
       continue;
     }
     const path = links.get(relationship(first(frame, "relIds"), "dm") ?? "");
