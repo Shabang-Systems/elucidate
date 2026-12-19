@@ -108,7 +108,7 @@ test("disconnected frames hold their children until a sibling finishes moving", 
   const box = {x:0, y:0, width:100, height:100};
   const scene: Scene = { ...emptyScene, animation, slides:{a:{...box,name:null,children:["f","x","y"]}}, order:["a"],
     objectOrder:["f","x","y"], objects:{
-      f:{...box,parent:"a",content:{kind:"rectangle"}},
+      f:{...box,parent:"a",content:{kind:"frame",layout:defaultLayout}},
       x:{...box,x:10,parent:"a",frame:"f",content:{kind:"circle"}},
       y:{...box,parent:"a",content:{kind:"rectangle"}},
     } };
@@ -125,7 +125,7 @@ test("disconnected frames hold their children until a sibling finishes moving", 
   expect(intervalMotion(scene,cue,at(1)).changes.x.unlinked).toBe(true);
   step.changes.x = { x:60, timing:{ease:"linear", duration:1} };
   const moving = intervalMotion(scene,cue,at(1));
-  expect(moving.heldVisibility).toEqual(new Set(["x"]));
+  expect(moving.frameVisibility.get("x")).toBe("f");
   expect(moving.timings.get("x")).toEqual(step.changes.x.timing);
   expect(playbackPose(scene,cue,"a")(.5)[2].x).toBe(35);
 });

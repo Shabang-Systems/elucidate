@@ -3,7 +3,8 @@ import { revealMask } from "../api/cels/flight";
 import { Appearance } from "./animation/appearance";
 import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
-import { activeOpacity, linkProgress } from "../api/cels/timing";
+import { collectReveal, type RevealRun } from "./animation/reveal-runs";
+import { activeOpacity } from "../api/cels/timing";
 import { Glass } from "./glass";
 import { GradientPaint } from "./gradient";
 import { isolationRuns } from "../api/media/pdf-mask-layout";
@@ -28,7 +29,7 @@ export type SceneTransition = {
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
-  heldVisibility?: ReadonlySet<string>;
+  frameVisibility?: ReadonlyMap<string, string>;
   emphasisGroups?: Map<string, { id: string }>;
   flights?: Map<string, Box & { id: string }>;
   morphs: Morph[];
@@ -101,7 +102,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
   const prefix = useId().replace(/:/g, "");
   const preview = useAppSelector(state => state.slides.viewport.stylePreview);
   const frames = items.filter(item => item.content?.kind === "frame");
-  const byFrame = new Map(frames.map(frame => [frame.id, frame.content]));
+  const byFrame = new Map(frames.map(frame => [frame.id, frame]));
   const ancestors = new Map<string, string[]>();
   const clipped = (id: string, node: React.JSX.Element) => {
     for (const frame of ancestors.get(id) ?? []) {
@@ -114,7 +115,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
   // A label and backing imported from one shape share a single alpha mask.
   // Keep nonadjacent runs separate so unrelated layers retain their z-order.
   const composites: { group: string; start: number; end: number; opacity: number }[] = [];
-  const reveals: { item: Item; start: number; end: number; effect: string; progress: number; exiting: boolean }[] = [];
+  const reveals: RevealRun[] = [];
   const layer = items.map((item, index) => {
     const { id, kind, x, y, width, height, name } = item;
     const moving = movingIds?.has(id) || (item.parent != null && movingIds?.has(item.parent));
@@ -122,7 +123,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
     if (kind === "object") {
       if (item.frame) {
         const clips = ancestors.get(item.frame) ?? [];
-        const parent = byFrame.get(item.frame);
+        const parent = byFrame.get(item.frame)?.content;
         ancestors.set(id, parent?.kind === "frame" && parent.layout.clip ? [...clips, item.frame] : clips);
       }
       if (interactive && item.show === false && hiddenTargets?.has(id)) {
@@ -130,13 +131,23 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
           x={x} y={y} width={width} height={height} fill="transparent" pointerEvents="all"
           transform={item.rotation ? `rotate(${item.rotation} ${x + width/2} ${y + height/2})` : undefined} />);
       }
+      const frameId = transition?.frameVisibility?.get(id);
+      const frame = frameId && byFrame.get(frameId);
+      const frameExits = frame && before.get(frame.id)?.show !== false;
+      const frameEffect = frame && transition && frameExits !== transition.changes[frame.id].show &&
+        collectReveal(reveals, index, frame, frame.id, transition, !!frameExits, after.get(item.parent ?? ""));
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
-      const from = before.get(morph?.from ?? id), destination = after.get(id);
-      // Keep a pending frame switch out of the child's own move or blink.
-      const to = from && destination && !morph && transition?.heldVisibility?.has(id) && transition.progress < 1
-        ? { ...destination, show: from.show } : destination;
+      let from = before.get(morph?.from ?? id), to = after.get(id);
+      // The frame owns the reveal. Sample each child's own motion and ink underneath.
+      if (frameEffect && from && to && !morph) {
+        const show = (frameExits ? from : to).show !== false;
+        if (!show) return null;
+        if (from.show === false) from = { ...from, show };
+        if (to.show === false) to = { ...to, show };
+        if (item.show === false) item = { ...item, show };
+      }
       const fade = transition && from && to && fadePose(from, to, transition, morph);
       if (fade) item = fade;
       const group = transition?.emphasisGroups?.get(id)?.id;
@@ -146,17 +157,9 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       const exiting = from?.show !== false;
       const effect = exiting ? change?.disappear : change?.appear;
       const target = timing?.autoReverse ? change?.show ?? to?.show : to?.show;
-      let groupMasked = false;
-      if (bounds && transition && from && to && !morph && effect && revealMask(effect) && exiting === (target === false)) {
-        const p = linkProgress(timing, transition.progress, transition.duration);
-        if (p > 0 && p < 1) {
-          // Sweep across the painted group, outside individual rotations.
-          groupMasked = true;
-          const last = reveals[reveals.length-1];
-          if (last?.item.id === bounds.id && last.end === index) last.end++;
-          else reveals.push({ item: { ...bounds, kind: "object" }, start: index, end: index+1,
-            effect, progress: exiting ? 1-p : p, exiting });
-        }
+      let groupMasked = !!frameEffect;
+      if (!frameEffect && bounds && transition && from && to && !morph && effect && revealMask(effect) && exiting === (target === false)) {
+        groupMasked = collectReveal(reveals, index, bounds, id, transition, exiting);
       }
       const marker = transition?.changes[id]?.emphasisTiming ?? timing;
       if (transition && group && marker?.temporaryOpacity !== undefined) {
@@ -217,7 +220,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
     layer.fill(null, start, end);
     if ("effect" in run) {
       layer[start] = <Appearance key={run.item.id+start} item={run.item} effect={run.effect}
-        progress={run.progress} exiting={run.exiting}>{children}</Appearance>;
+        progress={run.progress} exiting={run.exiting} page={run.page}>{children}</Appearance>;
       continue;
     }
     layer[start] = "opacity" in run

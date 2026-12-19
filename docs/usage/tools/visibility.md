@@ -11,3 +11,5 @@ Click an object to hide it. Click its faint outline to restore it. The change st
 Hover over nested artwork. The breadcrumb lists its containers from outermost to innermost. Move across the names to preview their bounds. Click the name of the frame, group or object you want to toggle. Escape steps outward while you hover. A frame’s edge targets the frame even when a child fills it.
 
 In a bulleted list, use the control beside a bullet to toggle the whole item, including wrapped lines. Click the text itself to toggle the list.
+
+When a frame fades, its contents fade together. A child can finish moving or blinking while the frame continues to fade. Children hidden at both ends stay hidden.

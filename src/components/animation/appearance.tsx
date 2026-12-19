@@ -40,7 +40,7 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
     transform = `translate(${delta.x*(1-t)} ${delta.y*(1-t)}) ${transform}`;
   } else if (effect === "typewriter" && item.content?.kind === "text") {
     children = <TypedText item={item} progress={t} unit={unit} />;
-  } else if (effect === "draw" && item.content?.kind !== "text") {
+  } else if (effect === "draw" && item.content && item.content.kind !== "text") {
     const path = vectorPath(item);
     const style = paint(item);
     // A temporary outline lets fill-only objects draw before filling in.
