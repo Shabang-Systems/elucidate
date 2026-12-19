@@ -1,6 +1,6 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
 export const defaults = {
-  evenOdd: false, underline: false, strikethrough: false,
+  clip: "", clipOdd: false, evenOdd: false, underline: false, strikethrough: false,
   family: "Times New Roman", fontSize: 16, bold: false, italic: false, anchor: "start", spacing: 0,
   color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
@@ -26,6 +26,11 @@ export function applyPaint(paint: typeof defaults, key: string, value: string, p
     paint.family = family === "sans-serif" ? "Arial" : family === "serif" ? "Times New Roman"
       : family === "monospace" ? "Courier New" : family;
     return true;
+  }
+  if (key === "clip-path") {
+    const ref = /^url\(\s*(['"]?)#([^'"\s)]+)\1\s*\)$/i.exec(value);
+    paint.clip = ref?.[2] ?? "";
+    return !!ref || value === "none";
   }
   if (key !== "fill" || !/^url\(/i.test(value)) value = value.toLowerCase();
   if (!value) return false;
@@ -71,6 +76,9 @@ export function applyPaint(paint: typeof defaults, key: string, value: string, p
       break;
     }
     case "stroke-dashoffset": paint.offset = lengthValue(value); break;
+    case "clip-rule":
+      paint.clipOdd = value === "evenodd";
+      return paint.clipOdd || value === "nonzero";
     case "fill-rule":
       paint.evenOdd = value === "evenodd";
       return paint.evenOdd || value === "nonzero";
@@ -113,12 +121,13 @@ export function svgColor(value: string, opacity: number, current: string, stop =
 
 // Resolve the same inheritance and inline precedence on shapes and text spans.
 export function svgPaint(node: Element, inherited: typeof defaults, instances: { active: Set<Element>; characters: number }) {
-  const paint = { ...inherited, opacity: 1 };
+  const paint = { ...inherited, opacity: 1, clip: "" };
   for (const attr of node.attributes) {
     if (instances.active.size && (instances.characters -= attr.value.length) < 0) return;
     if (node.localName === "tspan" && attr.name === "transform") return;
     if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
       "id","style","d","transform","focusable","role"].includes(attr.name)) continue;
+    if (node.localName === "clipPath" && attr.name === "clipPathUnits" && attr.value === "userSpaceOnUse") continue;
     if (node.localName === "use" && ["href","xlink:href","x","y"].includes(attr.name)) continue;
     if ((node.localName === "text" || node.localName === "tspan") && ["x","y","dx","dy"].includes(attr.name)) continue;
     if (node.localName === "rect" && ["x","y","rx","ry"].includes(attr.name)) continue;
@@ -133,5 +142,6 @@ export function svgPaint(node: Element, inherited: typeof defaults, instances: {
     const colon = rule.indexOf(":");
     if (colon < 1 || !applyPaint(paint, rule.slice(0, colon).trim().toLowerCase(), rule.slice(colon + 1), inherited.fontSize)) return;
   }
+  if (paint.clip && node.localName === "tspan") return;
   return paint;
 }

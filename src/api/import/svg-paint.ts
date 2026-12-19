@@ -3,7 +3,8 @@ import { svgColor, type defaults } from "./svg-style";
 import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
-import { incoming, transformKnot, type Knot } from "../path";
+import type { PdfClip } from "../media/pdf-clip";
+import { contours, incoming, transformKnot, type Knot } from "../path";
 import { defaultPath, strokeJoins, type ObjectStyle } from "../style";
 
 // Applying group opacity separately would darken overlapping ink. The
@@ -42,34 +43,44 @@ export function applySvgOpacity(layers: Artwork[], start: number, opacity: numbe
   return true;
 }
 
-function appendArtwork(layers: Artwork[], box: Box, matrix: DOMMatrix, nodes: Knot[], closed: boolean, style: ObjectStyle) {
+function appendArtwork({ layers, box, matrix, clips, definition, paint }: Source,
+  nodes: Knot[], closed: boolean, style: ObjectStyle, fillPath?: string) {
   if (nodes.length < (closed ? 3 : 2)) return false;
+  for (const knot of nodes) transformKnot(knot, matrix);
+  if (clips.length) {
+    nodes = intersectFill(contours(nodes), false, clips);
+    if (!nodes.length) return true;
+  }
   for (const knot of nodes) {
-    transformKnot(knot, matrix);
     const { x, y } = knot;
     if (!(x >= -1e-7 && x <= 1.0000001 && y >= -1e-7 && y <= 1.0000001)) return false;
     knot.x = Math.min(1, Math.max(0, x));
     knot.y = Math.min(1, Math.max(0, y));
   }
+  if (definition && fillPath) {
+    const ramp = svgGradient(definition, fillPath, matrix, paint.fillAlpha, clips.length ? nodes : undefined);
+    if (!ramp) return false;
+    style = { ...style, ...ramp };
+  }
   layers.push({ ...box, content: { kind: "path", tool: "pen", closed, nodes }, style });
   return true;
 }
 
-type Source = { box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; definition?: Element | null };
+type Source = { clips: PdfClip[]; box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; definition?: Element | null };
 
-export async function paintPath({ box, matrix, paint, layers, definition }: Source, d?: string | null) {
-  const ramp = definition && d ? svgGradient(definition, d, matrix, paint.fillAlpha) : undefined;
-  const fill = ramp?.fill ?? svgColor(paint.fill, paint.fillAlpha, paint.color);
+export async function paintPath(source: Source, d?: string | null) {
+  const { box, matrix, paint, definition, clips } = source;
+  const fill = definition ? "#00000000" : svgColor(paint.fill, paint.fillAlpha, paint.color);
   const stroke = svgColor(paint.stroke, paint.strokeAlpha, paint.color);
   if (!fill || !stroke || !Number.isFinite(paint.width) || paint.width < 0) return false;
   const outlined = stroke !== "#00000000" && paint.width > 0;
-  const filled = !!ramp || fill !== "#00000000";
+  const filled = !!definition || fill !== "#00000000";
   if (!outlined && !filled) return true;
   if (!d) return false;
   const closed = !outlined || /z\s*$/i.test(d);
   const nodes = intersectFill(d, !outlined && paint.evenOdd, [], closed);
-  const style: ObjectStyle = { ...defaultPath, fill, ...ramp, strokeWidth: 0 };
-  if (!outlined) return appendArtwork(layers, box, matrix, nodes, true, style);
+  const style: ObjectStyle = { ...defaultPath, fill, strokeWidth: 0 };
+  if (!outlined) return appendArtwork(source, nodes, true, style, d);
   const cap = ["butt","round","square"].indexOf(paint.cap);
   const join = strokeJoins.findIndex(value => value === paint.join);
   if (!Number.isFinite(paint.offset) || cap < 0 || join < 0 || !Number.isFinite(paint.miter) || paint.miter < 1) return false;
@@ -85,22 +96,21 @@ export async function paintPath({ box, matrix, paint, layers, definition }: Sour
   const splitFill = filled && (!closed || paint.evenOdd);
   if (splitFill) {
     const straight = nodes.length === 2 && !nodes[0].handle && !nodes[1].incoming;
-    if (!straight && !appendArtwork(layers, box, matrix, intersectFill(d, paint.evenOdd, []), true, { ...style })) return false;
+    if (!straight && !appendArtwork(source, intersectFill(d, paint.evenOdd, []), true, { ...style }, d)) return false;
     style.fill = "#00000000";
-    delete style.gradient;
   }
-  if (!paint.pattern.length && uniform && (closed || cap !== 2) &&
+  if (!clips.length && !paint.pattern.length && uniform && (closed || cap !== 2) &&
       !nodes.some(k => k.move) && !/z\s*[^\s]/i.test(d)) {
     const tip = cap === 1 ? "round" : "flat";
-    return appendArtwork(layers, box, matrix, nodes, closed, {
+    return appendArtwork(source, nodes, closed, {
       ...style, stroke, strokeJoin: strokeJoins[join], miterLimit: paint.miter,
       strokeWidth: paint.width * scale, ...(!closed && { startCap: tip, endCap: tip }),
-    });
+    }, splitFill ? undefined : d);
   }
   // Expand before transforming so the outline follows nonuniform scaling.
-  if (filled && !splitFill && !appendArtwork(layers, box, matrix, nodes, true, style)) return false;
+  if (filled && !splitFill && !appendArtwork(source, nodes, true, style, d)) return false;
   const { strokeOutline } = await import("../media/pdf-stroke");
   const outline = await strokeOutline(d, { transform: new DOMMatrix(), width: paint.width, cap, join, miter: paint.miter,
     dash: [paint.pattern, paint.offset] });
-  return appendArtwork(layers, box, matrix, outline, true, { ...style, fill: stroke, gradient: undefined });
+  return appendArtwork(source, outline, true, { ...style, fill: stroke });
 }

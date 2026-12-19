@@ -3033,6 +3033,34 @@ test("SVG even-odd fills inherit through groups while the stroke follows the ori
   expect(await svgPaths(node("path",{d,"fill-rule":"other"}),box,matrix,[])).toBe(false);
 });
 
+test("SVG nested clips preserve holes, remove hidden artwork and stop at the group boundary", async () => {
+  const layers: Artwork[] = [];
+  const box = {x:0,y:0,width:100,height:100};
+  const matrix = {transformPoint:(p:DOMPoint)=>p} as DOMMatrix;
+  const outer = node("clipPath",{id:"Outer"},node("rect",{x:".1",y:".1",width:".8",height:".8"}));
+  const inner = node("clipPath",{"clip-rule":"evenodd",id:"Inner",clipPathUnits:"userSpaceOnUse"},
+    node("path",{d:"M0 0H1V1H0ZM.4 .4H.6V.6H.4Z"}));
+  const art = node("path",{d:"M-1 -1H2V2H-1Z",style:"clip-path:url('#Inner')"});
+  const group = node("g",{"clip-path":"url(#Outer)"},art,node("rect",{width:".05",height:".05"}));
+  const root = node("svg",{},node("defs",{},outer,inner),group,node("rect",{width:"1",height:"1"}));
+  for (const element of [group,art]) {
+    element.ownerDocument.getElementById = id => ({Outer:outer,Inner:inner}[id] as HTMLElement ?? null);
+  }
+  expect(await svgPaths(root,box,matrix,layers)).toBe(true);
+  expect(layers).toHaveLength(2);
+  const [clipped,sibling] = layers.map(layer=>layer.content);
+  if (clipped.kind !== "path" || sibling.kind !== "path") throw Error("Expected editable shapes");
+  expect(contours(clipped.nodes)).toHaveLength(2);
+  expect(Math.min(...clipped.nodes.map(n=>n.x))).toBeCloseTo(.1);
+  expect(Math.max(...clipped.nodes.map(n=>n.y))).toBeCloseTo(.9);
+  expect(sibling.nodes[0]).toMatchObject({x:0,y:0});
+  for (const ref of ["url(#unknown)","url(other.svg#Inner)","url(#Outer)"]) {
+    outer.setAttribute("clipPathUnits","objectBoundingBox");
+    group.setAttribute("clip-path",ref);
+    expect(await svgPaths(root,box,matrix,[])).toBe(false);
+  }
+});
+
 test("SVG primitives share the picture coordinate system and clamp rounded corners", async () => {
   const box = { x: 20, y: 30, width: 500, height: 500 };
   const scale = { transformPoint: ({x, y}: DOMPoint) => ({x: x / 100, y: y / 100}) } as DOMMatrix;
@@ -3507,6 +3535,13 @@ test("SVG gradient fills keep local IDs, stop alpha and user-space clipping on e
       node("stop",{}), node("stop",{offset:"1","stop-color":"white"}));
     const d = "M25 0H75V100H25Z";
     expect(svgGradient(linear,d,matrix,1)).toMatchObject({fill:"#404040",gradient:{kind:"linear",color:"#bfbfbf"}});
+    const middle = node("clipPath",{},node("rect",{x:".25",width:".5",height:"1"}));
+    const square = node("path",{d:"M0 0H1V1H0Z",fill:"url(#Ramp)","clip-path":"url(#Middle)"});
+    linear.setAttribute("x2","1");
+    square.ownerDocument.getElementById = id => (id === "Ramp" ? linear : middle) as HTMLElement;
+    const cropped: Artwork[] = [];
+    expect(await svgPaths(square,{x:0,y:0,width:100,height:100},matrix,cropped)).toBe(true);
+    expect(cropped[0].style).toMatchObject({fill:"#404040",gradient:{color:"#bfbfbf"}});
     linear.setAttribute("spreadMethod","reflect");
     expect(svgGradient(linear,d,matrix,1)).toBeUndefined();
   } finally {

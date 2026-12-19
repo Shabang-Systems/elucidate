@@ -1,3 +1,4 @@
+import { pathData, type Knot } from "../path";
 import paper from "../media/pdf-geometry";
 import { shadingPaint, type Shading } from "../media/pdf-gradient";
 import { opacity, svgColor } from "./svg-style";
@@ -26,7 +27,7 @@ function svgStop(stop: Element, alpha: number): [number, string] | undefined {
 
 // A native path paints against its own bounds. Recover those bounds before
 // the SVG viewBox transform, including extrema between Bézier anchors.
-export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: number) {
+export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: number, visible?: Knot[]) {
   const radial = node.localName === "radialGradient";
   if (!radial && node.localName !== "linearGradient") return;
   const user = node.getAttribute("gradientUnits") === "userSpaceOnUse";
@@ -57,12 +58,18 @@ export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: 
   const radius = radial ? coord("r", half) : 1;
   if (![x,y,endX,endY,radius].every(Number.isFinite) || radius <= 0 || coord("fr",0) !== 0) return;
 
-  const bounds = user ? new paper.CompoundPath(d).bounds : unit;
+  // A crop changes the native path bounds. Express the original gradient
+  // in picture space before sampling the part that remains visible.
+  const original = user || visible ? new paper.CompoundPath(d).bounds : unit;
+  const bounds = visible ? new paper.CompoundPath(pathData(visible, true)).bounds : original;
   if (!(bounds.width > 0 && bounds.height > 0)) return;
-  let transform = matrix.a < 0 || matrix.d < 0
-    ? new DOMMatrix().translate(bounds.x + bounds.width/2, bounds.y + bounds.height/2)
-        .scale(Math.sign(matrix.a), Math.sign(matrix.d)).translate(-bounds.x - bounds.width/2, -bounds.y - bounds.height/2)
-    : new DOMMatrix();
+  let transform = new DOMMatrix();
+  if (visible) {
+    transform = user ? matrix : matrix.translate(original.x, original.y).scale(original.width, original.height);
+  } else if (matrix.a < 0 || matrix.d < 0) {
+    transform = transform.translate(bounds.x + bounds.width/2, bounds.y + bounds.height/2)
+      .scale(Math.sign(matrix.a), Math.sign(matrix.d)).translate(-bounds.x - bounds.width/2, -bounds.y - bounds.height/2);
+  }
   if (node.hasAttribute("gradientTransform")) {
     const list = (node as SVGGradientElement).gradientTransform?.baseVal;
     if (!list?.numberOfItems) return;
