@@ -156,23 +156,35 @@ export class Pictures {
         const sx = canvas.width/label.width, sy = canvas.height/label.height;
         const origin = -label.x*sx, em = label.size*sx;
         const baseline = (label.baseline - label.y)*sy;
-        const edge = labelBoundary(ctx.getImageData(0,0,canvas.width,canvas.height), label.above ? baseline : undefined);
+        const above = label.position === "above";
+        const edge = labelBoundary(ctx.getImageData(0,0,canvas.width,canvas.height), above ? baseline : undefined, label.position === "after");
         ctx.font = (label.bold ? "bold " : "") + em + "px " + JSON.stringify(label.font);
         const metrics = ctx.measureText(label.text);
         const start = Math.round(origin + metrics.width + .08*em);
-        const fits = edge && (label.above
-          ? origin >= 0 && origin + metrics.width <= canvas.width &&
-            baseline >= metrics.actualBoundingBoxAscent && baseline + metrics.actualBoundingBoxDescent < edge.split
-          : Math.abs(edge.first-origin) < em*.2 && start >= 0 &&
-            edge.split-start > em*.1 && edge.split-start < metrics.width*.8);
+        let x = origin, y = baseline, fits = false;
+        if (edge?.middle !== undefined) {
+          // Estimate the baseline from the axis shared by both delimiters.
+          x = edge.split + .08*em;
+          y = edge.middle + .3*label.size*sy;
+          fits = edge.labelStart - edge.split > em*.08 && Math.abs(edge.first-origin) < em*.25 &&
+            Math.abs(edge.end-edge.split-metrics.width) < metrics.width*.5 && x-metrics.actualBoundingBoxLeft >= edge.split &&
+            x+metrics.actualBoundingBoxRight <= canvas.width && y >= metrics.actualBoundingBoxAscent &&
+            y+metrics.actualBoundingBoxDescent <= canvas.height;
+        } else if (edge && above) {
+          fits = origin >= 0 && origin + metrics.width <= canvas.width &&
+            baseline >= metrics.actualBoundingBoxAscent && baseline + metrics.actualBoundingBoxDescent < edge.split;
+        } else if (edge) {
+          fits = Math.abs(edge.first-origin) < em*.2 && start >= 0 &&
+            edge.split-start > em*.1 && edge.split-start < metrics.width*.8;
+        }
         if (edge && fits) {
-          ctx.clearRect(0,0,canvas.width,label.above ? edge.split : canvas.height);
-          if (!label.above) {
+          ctx.clearRect(label.position === "after" ? edge.split : 0,0,canvas.width,above ? edge.split : canvas.height);
+          if (label.position === "before") {
             const width = canvas.width-edge.split;
             ctx.drawImage(bitmap,edge.split,0,width,canvas.height,start,0,width,canvas.height);
           }
           ctx.fillStyle = label.fill;
-          ctx.fillText(label.text, origin, baseline);
+          ctx.fillText(label.text, x, y);
         }
       }
       bitmap.close();

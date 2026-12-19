@@ -1171,6 +1171,20 @@ test("a substituted inline label needs clear space before the tall delimiter", (
   expect(labelBoundary(image)).toBeUndefined();
 });
 
+test("a trailing math label requires one isolated matching delimiter and preserves the formula", () => {
+  const data = new Uint8ClampedArray(24*16*4);
+  const image = { data, width:24, height:16 };
+  for (const x of [1, 10, 21]) {
+    for (let y=3; y<13; y++) data[4*(24*y+x)+3] = 255;
+  }
+  data[4*(24*6+5)+3] = 255;
+  expect(labelBoundary(image, undefined, true)).toEqual({ first:1, split:11, middle:8, labelStart:21, end:22 });
+  for (let y=3; y<13; y++) data[4*(24*y+15)+3] = 255;
+  expect(labelBoundary(image, undefined, true)).toBeUndefined();
+  for (let x=10; x<21; x++) data[4*(24*6+x)+3] = 1;
+  expect(labelBoundary(image, undefined, true)).toBeUndefined();
+});
+
 test("PowerPoint reveal directions and preset metadata survive native rebuilds", () => {
   const cases: [string, string, number, number][] = [
     ["blindsHorizontal", "blinds(horizontal)", 3, 5], ["blindsVertical", "blinds(vertical)", 3, 10],

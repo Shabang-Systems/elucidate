@@ -94,6 +94,8 @@ For top-aligned wrapped text in one size of Calibri or Carlito, Elucidate can ad
 
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
 
+A single line can also end with ordinary text after a parenthesized equation. When the text font is missing, Elucidate can redraw the trailing label if the picture has a matching pair of parentheses and a clear gap before the label. The formula keeps its original appearance. If the boundary is ambiguous, Elucidate keeps the complete picture. Editing the math source typesets the entire expression again.
+
 ## Original presentation and index
 
 Keep the PPTX and JSON files together. An unchanged export can reuse the package, including notes and hidden content. Compatible edits can update [presenter notes](../notes.org/index.md), source runs, transforms, colors or effect timings. Changing the transition type, direction, split orientation or wheel spoke count can preserve the original slide objects and builds. PowerPoint applies one Morph unit to the entire transition. Set every linked text pair to the same unit (text box, word or character) to change it while keeping the original builds. PowerPoint uses its own easing and object matching for native transitions. Use HTML to keep custom curves and explicit Morph pairs. On the final slide, **End after** sets the automatic advance. Clearing it restores manual advance.

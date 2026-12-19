@@ -130,10 +130,15 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
         type.vertical === "top" && type.bullet === "none" && type.lineHeight === 120 && !type.letterSpacing &&
         !italic && !underline && !strikethrough && base.casing === "normal";
       const inline = face === "regular" && source.startsWith("\\textsf{" + label + "}\\left(");
-      const substitute = font !== substituteFont && type.align === "left" && height > 2*size && label && (above || inline);
+      const trailing = paragraphs.length === 1 && face === "regular" && type.bullet === "none" &&
+        !type.letterSpacing && !underline && !strikethrough && !strokeWidth && base.casing === "normal" &&
+        source.startsWith("\\left(") && source.endsWith("\\right)\\textsf{" + label + "}");
+      const substitute = font !== substituteFont && type.align === "left" && label &&
+        (trailing || (height > 2*size && (above || inline)));
       const baseline = above ? size*officeAscent : height/2 + .35*size;
       return { ...area, content:{kind:"math",source}, style:{...defaultText,typography:null,fill},
-        ...(substitute ? {label:{text:label, font:substituteFont, size, fill, above, bold, baseline}} : {}) };
+        ...(substitute ? {label:{text:label, font:substituteFont, size, fill, bold, baseline,
+          position: above ? "above" : trailing ? "after" : "before"}} : {}) };
     }
   }
   let text = "";
