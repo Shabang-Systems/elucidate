@@ -2631,6 +2631,36 @@ test("one-sided aligned labels use paragraphs and two-sided equations keep their
   }
 });
 
+test("one DrawingML run keeps its script faces through editing and a native rebuild", () => {
+  const theme = node("theme", {}, node("minorFont", {}, node("latin", { typeface: "Body" }),
+    node("ea", { typeface: "" }), node("font", { script: "Jpan", typeface: "Kana" }),
+    node("font", { script: "Hant", typeface: "Traditional" })));
+  const palette = new Palette(theme, node("master"), new Map([["body", "Body"], ["kana", "Kana"],
+    ["arabic", "Arabic"], ["traditional", "Traditional"], ["edited", "Edited"]]));
+  const letters = "A🙂東京あبِB";
+  const run = node("r", {}, node("rPr", { lang: "ja-JP" }, node("ea", { typeface: "+mn-ea" }),
+    node("cs", { typeface: "Arabic" })), Object.assign(node("t"), { textContent: letters }));
+  const paragraph = node("p", {}, run);
+  const shape = node("sp", {}, node("txBody", {}, node("bodyPr", { wrap: "none" }), paragraph));
+  const read = () => typeLayer([shape], { x: 0, y: 0, width: 500, height: 100 }, palette, theme, 1/6350, 1)!.style!.typography!;
+  const measure = spyOn(textMetrics, "naturalTextSize").mockReturnValue({ width: 180, height: 48, baseline: 36 });
+  try {
+    const type = read();
+    expect(type.font).toBe("Body");
+    expect(type.runs).toEqual([{ start: 3, end: 6, font: "Kana" }, { start: 6, end: 8, font: "Arabic" }]);
+    run.children[0].setAttribute("lang", "zh-TW");
+    expect(read().runs?.[0]).toEqual({ start: 3, end: 5, font: "Traditional" });
+    run.children[0].setAttribute("lang", "en-US");
+    run.children[0].setAttribute("altLang", "ja-JP");
+    expect(read().runs).toEqual(type.runs);
+    run.before = piece => paragraph.insertBefore(piece as Element, run);
+    run.remove = () => { paragraph.removeChild(run); };
+    const edited = { ...type, runs: type.runs!.map(r => ({ ...r, font: "Edited" })) };
+    expect(writeLine(paragraph, letters, 0, { scale: 1/6350, type: edited, previous: type, fill: "#000000" })).toBe(true);
+    expect(read().runs).toEqual(edited.runs);
+  } finally { measure.mockRestore(); }
+});
+
 test("native lettering retains the requested families for substituted base text and rich runs", () => {
   const run = node("r", {}, node("t"));
   const paragraph = node("p", {}, run);

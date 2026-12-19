@@ -12,12 +12,19 @@ export function portableFont(family: string) {
       /\p{Cc}/u.test(family) || utf8.encode(family).length > 1024) return "Carlito";
   let font = prefix + family;
   if (typeof document !== "undefined") {
-    const widths = ["monospace", "serif"].map(base => {
-      measure ??= document.createElement("canvas").getContext("2d")!;
+    // A script-specific face may cover only part of the sample. Compare
+    // each stack with its own fallback so a missing Latin glyph is harmless.
+    measure ??= document.createElement("canvas").getContext("2d")!;
+    const sample = "MWim.01234 東京 あ 한글 مرحبا שלום กข क বাংলা தமிழ்";
+    for (const base of ["monospace", "serif"]) {
+      measure.font = "48px " + base;
+      const width = measure.measureText(sample).width;
       measure.font = "48px " + JSON.stringify(family) + ", " + base;
-      return measure.measureText("MWim.01234").width;
-    });
-    if (widths[0] === widths[1]) font = family;
+      if (measure.measureText(sample).width !== width) {
+        font = family;
+        break;
+      }
+    }
   }
   if (utf8.encode(font).length > 1024) return "Carlito";
   families.set(family, font);

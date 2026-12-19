@@ -1,3 +1,4 @@
+import { scriptRanges } from "./script-font";
 import { renderedFont } from "../media/font-family";
 import { expandPageText, pageField } from "../page-number";
 import { officeAscent, officeTextBox } from "./text-placement";
@@ -37,8 +38,23 @@ function readRun(nodes: (Element | undefined)[], scale: number, palette: Palette
   };
 }
 
-function readFont(runs: (Element | undefined)[], palette: Palette) {
-  return palette.font(attr(runs.map(r => child(r, "latin")), "typeface") ?? "+mn-lt");
+function readFonts(runs: (Element | undefined)[], palette: Palette, text: string) {
+  const latin = attr(runs.map(r => child(r, "latin")), "typeface") || "+mn-lt";
+  const primary = palette.font(latin);
+  const language = [attr(runs, "lang"), attr(runs, "altLang")].find(tag => tag && /^(ja|ko|zh)\b/i.test(tag));
+  const parts: { start: number; end: number; font: string }[] = [];
+  for (const { start, end, slot, script } of scriptRanges(text, language ?? "")) {
+    let font = primary;
+    if (slot !== "latin") {
+      const theme = latin.startsWith("+mj") ? "+mj-" : "+mn-";
+      const face = attr(runs.map(r => child(r, slot)), "typeface") || theme + slot;
+      font = palette.font(face, slot, script, primary);
+    }
+    const previous = parts[parts.length - 1];
+    if (previous?.font === font) previous.end = end;
+    else parts.push({ start, end, font });
+  }
+  return parts;
 }
 
 export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
@@ -63,7 +79,7 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
   const fallback = palette.paint(first(chain[0],"fontRef"),ink);
   const base = readRun(runs, scale, palette, fallback, fontScale);
   const { size, fill, stroke, strokeWidth, bold, italic, underline, strikethrough } = base;
-  const font = readFont(runs, palette);
+  const font = readFonts(runs, palette, child(firstRun, "t")?.textContent ?? "")[0].font;
   const substituteFont = renderedFont(font);
   const face = bold ? (italic ? "boldItalic" : "bold") : italic ? "italic" : "regular";
   const align = attr(para,"algn"), anchor = cell?.getAttribute("anchor") ?? attr(bodyProps,"anchor");
@@ -157,9 +173,12 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
       const inherited = [props, ...row.defaults, ...cellStyles];
       const current = readRun(inherited, scale, palette, fallback, fontScale);
       const overrides = Object.entries(current).filter(([key, value]) => value !== base[key as keyof typeof base]);
-      const currentFont = readFont(inherited, palette);
-      if (currentFont !== font) overrides.push(["font", currentFont]);
-      if (overrides.length) marks.push({ start, end: text.length, ...Object.fromEntries(overrides) });
+      const attributes = Object.fromEntries(overrides);
+      for (const part of readFonts(inherited, palette, text.slice(start))) {
+        if (part.font === font && !overrides.length) continue;
+        marks.push({ start: start + part.start, end: start + part.end, ...attributes,
+          ...(part.font !== font && { font: part.font }) });
+      }
     }
   }
   if (!text.trim()) return;

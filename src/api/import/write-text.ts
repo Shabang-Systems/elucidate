@@ -1,3 +1,4 @@
+import { scriptRanges } from "./script-font";
 import { fontName } from "../media/document-fonts";
 import { transparent, textTracking, type Typography } from "../style";
 import { hasFormat } from "../text-format";
@@ -75,8 +76,14 @@ export function writeLine(paragraph: Element, line: string, offset: number, form
         if (hadSpacing || part.letterSpacing !== undefined || tracking !== format.previous?.letterSpacing) {
           props.setAttribute("spc", String(Math.round(tracking / (127 * scale))));
         }
-        if (part.font || type.font !== format.previous?.font || format.previous?.runs?.some(r => r.font)) property(props, "latin", ["ln", "solidFill", "noFill", "effectLst", "effectDag",
-          "highlight", "uLnTx", "uLn", "uFillTx", "uFill"]).setAttribute("typeface", fontName(part.font ?? type.font));
+        if (part.font || type.font !== format.previous?.font || format.previous?.runs?.some(r => r.font)) {
+          const before = ["ln", "solidFill", "noFill", "effectLst", "effectDag", "highlight", "uLnTx", "uLn", "uFillTx", "uFill"];
+          const slots = new Set(scriptRanges(letters).map(range => range.slot));
+          for (const slot of ["latin", "ea", "cs"] as const) {
+            if (slots.has(slot)) property(props, slot, before).setAttribute("typeface", fontName(part.font ?? type.font));
+            before.push(slot);
+          }
+        }
         run.before(piece);
       }
       run.remove();

@@ -22,11 +22,16 @@ export class Palette {
       this.colors.set(name, scheme.get(value) ?? value);
     }
   }
-  font(latin: string) {
-    const family = latin.startsWith("+")
-      ? child(first(this.theme, latin.startsWith("+mj") ? "majorFont" : "minorFont"), "latin")?.getAttribute("typeface")
-      : latin;
-    const name = family || "Calibri";
+  font(face: string, slot = "latin", script = "", fallback?: string) {
+    let name = face;
+    if (face.startsWith("+")) {
+      const group = first(this.theme, face.startsWith("+mj") ? "majorFont" : "minorFont");
+      const regional = script && Array.from(group?.children ?? []).find(el =>
+        el.localName === "font" && el.getAttribute("script") === script)?.getAttribute("typeface");
+      name = child(group, slot)?.getAttribute("typeface") || regional || "";
+    }
+    if (!name && fallback) return fallback;
+    name ||= "Calibri";
     return this.fonts.get(name.toLowerCase()) ?? portableFont(name);
   }
 

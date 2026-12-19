@@ -174,6 +174,14 @@ An unsupported emphasis keeps its click in the sequence and leaves the object vi
 
 A font color effect can target the whole label, a range of characters or one or more paragraphs. A manual line break stays inside its paragraph. Each word starts from its own color and keeps its other formatting. Later builds inherit the resulting colors unless the effect reverses.
 
+## Mixed-script text
+
+A single text box can use different fonts for Latin, East Asian and complex scripts. Select the characters to see or change their font. For example, in `A🙂東京あبِB`, the Japanese letters and the Arabic letter with its vowel mark can each have their own font. Editing either range leaves the surrounding text in place.
+
+Import reads the `latin`, `ea` and `cs` font settings. When a theme leaves its East Asian face blank, the language of the run helps choose a regional font for Han characters. Japanese and Korean use the Japanese and Hangul theme entries. Traditional Chinese uses the traditional entry for `zh-Hant`, `zh-TW`, `zh-HK` and `zh-MO`. Other Han text defaults to the simplified entry.
+
+The importer also recognizes Arabic, Hebrew, Thai, Devanagari, Bengali, Tamil, Telugu, Kannada, Gujarati, Malayalam, Gurmukhi and Khmer. Other scripts use the Latin setting. If a requested font is unavailable, the font picker retains its name. The substitute may have different metrics.
+
 ## Embedded fonts
 
 When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. PDF export embeds a subset of each face used for [selectable text](../../how-to/import-export.md). A subset contains only the glyphs used in the export. Native PPTX export can include the original font parts.
