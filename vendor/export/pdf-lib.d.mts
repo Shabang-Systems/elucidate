@@ -5,12 +5,12 @@ export class PDFRef extends PDFObject {
 }
 declare class PDFContext {
   register(value: PDFObject): PDFRef;
-  flateStream(bytes: Uint8Array, dict?: {Type:string; Subtype:string; BBox:number[]}): PDFObject;
+  flateStream(bytes: Uint8Array, dict?: {Type:string; Subtype:string; BBox:number[]}): PDFRawStream;
   obj(values: Record<string, PDFObject>): PDFDict;
   obj(values: (PDFObject | number)[] | { Type:string; ca:number; CA?:number }): PDFObject;
 }
 export function mergeUint8Arrays(parts: Uint8Array[]): Uint8Array;
-export class PDFRawStream extends PDFObject {}
+export class PDFRawStream extends PDFObject { readonly dict: PDFDict }
 export class PDFArray extends PDFObject {
   asArray(): PDFObject[];
   size(): number;
@@ -37,6 +37,8 @@ export class PDFFont {
   widthOfTextAtSize(text: string, size: number): number;
 }
 export class PDFDict extends PDFObject {
+  clone(): PDFDict;
+  entries(): [PDFName, PDFObject][];
   lookup(key: PDFName): PDFObject | undefined;
   set(key: PDFName, value: PDFObject): void;
 }
@@ -85,6 +87,7 @@ export class PDFPage {
   pushOperators(...ops: PDFOperator[]): void;
   static of(node: PDFObject, ref: PDFObject, doc: PDFDocument): PDFPage;
   readonly node: PDFDict & {
+    Resources(): PDFDict | undefined;
     newXObject(name: string, ref: PDFObject): PDFName;
     Contents(): PDFObject | undefined;
     set(key: PDFName, value: PDFObject): void;

@@ -58,8 +58,8 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
               ? [[item.pdfIndex, item.content.src]] : []));
           base = sourcePage(layers, sources);
           if (!base) {
-            const { translatedPage } = await import("./pdf-text-moves");
-            base = await translatedPage(layers, sources);
+            const { editedSourcePage } = await import("./pdf-source-edits");
+            base = await editedSourcePage(layers, sources);
           }
           if (base?.overlay) {
             const appearances = sources[base.pdfPage - 1].layout.appearances;

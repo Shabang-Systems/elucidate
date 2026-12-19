@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { PDFDocument, PDFName, PDFObjectParser } from "../vendor/export/pdf-lib.mjs";
 import { skipInlineImage } from "../src/player/pdf-inline-image";
-import { moveTextStream } from "../src/player/pdf-text-moves";
+import { editPageStream } from "../src/player/pdf-stream";
 
 const shift = { x: -4, y: 1.5, em: 16, rise: 2 };
 
@@ -18,20 +18,20 @@ test("PDF text moves preserve string bytes, kerning and the next line position",
   const doc = await textDocument(`BT /F1 20 Tf 80 Tz 2 Ts 10 20 Td % TJ and (ignored)
 ${text}
 0 -10 Td (other)Tj ET`);
-  const result = moveTextStream(doc, 0, [shift, undefined]);
-  expect(new TextDecoder().decode(result)).toContain(`[250.0000000000] TJ 3.5000000000 Ts
+  const result = editPageStream(doc, 0, { moves: [shift, undefined] });
+  expect(new TextDecoder().decode(result?.bytes)).toContain(`[250.0000000000] TJ 3.5000000000 Ts
  % TJ and (ignored)
 ${text}
 [-250.0000000000] TJ 2.0000000000 Ts
 
 0 -10 Td (other)Tj ET`);
-  expect(moveTextStream(doc, 0, [shift])).toBeUndefined();
+  expect(editPageStream(doc, 0, { moves: [shift] })).toBeUndefined();
 });
 
 test("moving adjacent PDF words cancels each offset before the next word", async () => {
   const doc = await textDocument("BT /F1 16 Tf 2 Ts (one)Tj(two)Tj[(thr)20(ee)]TJ ET");
-  const result = moveTextStream(doc, 0, [shift, { ...shift, x: 8 }, undefined]);
-  expect(new TextDecoder().decode(result)).toContain(`(one)Tj
+  const result = editPageStream(doc, 0, { moves: [shift, { ...shift, x: 8 }, undefined] });
+  expect(new TextDecoder().decode(result?.bytes)).toContain(`(one)Tj
 [-250.0000000000] TJ 2.0000000000 Ts
 
 [-500.0000000000] TJ 3.5000000000 Ts
@@ -42,8 +42,8 @@ test("moving adjacent PDF words cancels each offset before the next word", async
 
 test("quoted text applies spacing and breaks before the temporary offset", async () => {
   const doc = await textDocument(`BT /F1 16 Tf 2 Ts 20 TL (one)' 4 1 (two)" (three)Tj ET`);
-  const bytes = moveTextStream(doc, 0, [shift, shift, undefined]);
-  const result = new TextDecoder().decode(bytes).replace(/\s+/g, " ");
+  const bytes = editPageStream(doc, 0, { moves: [shift, shift, undefined] });
+  const result = new TextDecoder().decode(bytes?.bytes).replace(/\s+/g, " ");
   expect(result).toContain("20 TL T* [250.0000000000] TJ 3.5000000000 Ts (one) Tj");
   expect(result).toContain("4 Tw 1 Tc T* [250.0000000000] TJ 3.5000000000 Ts (two) Tj");
   expect(result).toContain("2.0000000000 Ts (three)Tj ET");
@@ -52,19 +52,19 @@ test("quoted text applies spacing and breaks before the temporary offset", async
 test("unsafe move operands and malformed inline images require the normal renderer", async () => {
   for (const body of ["BT (one)Tj 1 (two)Tj ET", "BI /W 1 /H 1 ID abc EI BT (one)Tj (two)Tj ET"]) {
     const doc = await textDocument(body);
-    expect(moveTextStream(doc, 0, [shift, undefined])).toBeUndefined();
-    expect(moveTextStream(doc, 0, [undefined, shift])).toBeUndefined();
+    expect(editPageStream(doc, 0, { moves: [shift, undefined] })).toBeUndefined();
+    expect(editPageStream(doc, 0, { moves: [undefined, shift] })).toBeUndefined();
   }
   const doc = await textDocument("BT (one)Tj ET");
-  for (const em of [0, NaN, 1e-30]) expect(moveTextStream(doc, 0, [{ ...shift, em }])).toBeUndefined();
+  for (const em of [0, NaN, 1e-30]) expect(editPageStream(doc, 0, { moves: [{ ...shift, em }] })).toBeUndefined();
 });
 
 test("inline pixels cannot introduce text operators or end the image early", async () => {
   const pixels = " EI BT (fake) Tj ET ";
   const image = `BI /W ${pixels.length} /H 1 /BPC 8 /CS /G ID ${pixels} EI`;
   const doc = await textDocument(`BT (first) Tj ET q ${image} Q BT (second) Tj ET`);
-  const moved = moveTextStream(doc, 0, [undefined, shift]);
-  expect(new TextDecoder().decode(moved)).toContain(`(first) Tj ET q ${image} Q BT
+  const moved = editPageStream(doc, 0, { moves: [undefined, shift] });
+  expect(new TextDecoder().decode(moved?.bytes)).toContain(`(first) Tj ET q ${image} Q BT
 [250.0000000000] TJ 3.5000000000 Ts
  (second) Tj`);
 });

@@ -15,7 +15,7 @@ export type Overlay = {
   batches: Batch[];
 };
 
-export type SourcePage = { pdf: string; pdfPage: number; pageCount: number; contents?: Uint8Array; overlay?: Overlay };
+export type SourcePage = { pdf: string; pdfPage: number; pageCount: number; contents?: Uint8Array; forms?: import("./pdf-stream").FormEdit[]; overlay?: Overlay };
 
 // Only the original, contiguous bottom layer can be copied. Effects which
 // sample the backdrop must be rendered together with the PDF.

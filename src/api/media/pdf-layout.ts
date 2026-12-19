@@ -88,7 +88,8 @@ export function pageTransform(layout: Layout, members: Item[]) {
       if ((image.shear ?? 0) !== (source.shear ?? 0) || !!image.transpose !== !!source.transpose ||
           !!image.mirror?.[0] !== !!source.mirror?.[0] || !!image.mirror?.[1] !== !!source.mirror?.[1] ||
           (image.crop ?? [0, 0, 0, 0]).some((value, side) => value !== (source.crop?.[side] ?? 0))) return;
-      if (style && (style.strokeWidth || style.fill !== "#00000000")) return;
+      if (style && (style.strokeWidth || style.fill !== "#00000000" || style.oval ||
+          style.brightness || style.contrast || style.grayscale)) return;
     }
     if (item.content.kind === "path" && ref.content.kind === "path") {
       const path = ref.content;

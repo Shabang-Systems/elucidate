@@ -7,6 +7,7 @@ import type { Artwork, Graphics } from "./pdf";
 type Bitmap = { width: number; height: number; bitmap?: ImageBitmap; data: Uint8Array; kind: number };
 type Placement = { transform: number[]; x: number; y: number; w: number; h: number };
 
+export type ImagePaint = { index: number; fixed: boolean } | null;
 export type ImageSources = WeakMap<Bitmap, Awaited<ReturnType<typeof rasterSource>>>;
 
 function bitmapCanvas(image: Bitmap) {
@@ -41,6 +42,7 @@ export async function paintImage(
   args: unknown[],
   persist: boolean,
   sources: ImageSources,
+  paints?: ImagePaint[],
 ) {
   const [source, sx, sy, positions] = args as [string | Bitmap, number, number, number[]];
   const image = await paintResource(page, source) as Bitmap | undefined;
@@ -63,6 +65,9 @@ export async function paintImage(
   // Share decoded resources within this document, never by page-local name.
   let atlas: HTMLCanvasElement | undefined;
   for (const placement of placements) {
+    // Keep a slot even for an invisible use of a shared image. A source
+    // clip or mask must move with the artwork, so only reframe it in place.
+    paints?.push(null);
     const m = state.transform.multiply(new DOMMatrix(placement.transform));
     if (!m.is2D || m.a * m.d === m.b * m.c) continue;
     const inverse = m.inverse();
@@ -109,6 +114,7 @@ export async function paintImage(
     };
     const { original: box, shift, masks } = placementBox(visible);
     if (!box.width || !box.height) continue;
+    if (paints) paints[paints.length - 1] = { index: items.length, fixed: !!(clips.length || state.mask) };
     items.push({
       ...box,
       ...(pathCrop && { beforeCrop: placementBox(original) }),

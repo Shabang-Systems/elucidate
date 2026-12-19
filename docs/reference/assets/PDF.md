@@ -46,7 +46,11 @@ Linear and radial shading patterns become editable gradients on shapes when the 
 
 A transparency group's opacity, blend mode and soft mask apply once to the combined artwork. Overlapping objects share the same mask. When you move the group, its mask follows. If you move individual objects, the mask follows the placement shared by the most members. A tie favors the first placement to reach that count. The source PDF supplies the group boundaries. If you move an unrelated object between group members in the stacking order, the objects on either side blend separately.
 
-When you move text on an imported PDF page, PDF export can keep the original glyphs, spacing and surrounding artwork. Moving a word that has its own text object leaves the following words and lines in place, even when they share a running text position. The page must retain its size and the other imported objects must stay unchanged. This also works with raw, ASCIIHex, ASCII85 and run-length encoded inline images. Text inside a reusable form, vertical writing and pages with unsupported inline image encodings use the regular artwork renderer. Those pages may lose selectable text on export.
+When you move text on an imported PDF page, PDF export can keep the original glyphs, spacing and surrounding artwork. Moving a word that has its own text object leaves the following words and lines in place, even when they share a running text position.
+
+On a page that keeps its original dimensions, you can combine horizontal text moves with picture crops. You can also move, resize or rotate pictures without masks or clips. If the PDF repeats artwork using a reusable form, each copy can have its own edits. These edits preserve the original picture data, so **cropping cannot redact sensitive information**.
+
+Vertical text moves, unsupported inline image encodings and other edits that require the regular artwork renderer may leave text unselectable in the exported PDF. Supported inline image encodings include raw, ASCIIHex, ASCII85 and run-length encoding.
 
 A uniform solid stroke keeps its centerline anchors, join and miter limit when imported as a path. Select the path to change **Join**. A stroke expanded into a filled outline has its corners built into the outline instead.
 

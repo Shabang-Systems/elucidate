@@ -1,3 +1,4 @@
+import { editPageStream } from "../src/player/pdf-stream";
 import { expect, test } from "bun:test";
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream } from "../vendor/export/pdf-lib.mjs";
 import { saveAsset } from "../src/api/media/assets";
@@ -385,6 +386,10 @@ test("a reopened PDF can only substitute its original page for verified image as
     const raster = { pixels: "red", checks: new Map(), matches: new Set(["assets/red.png"]) };
     const verified = { ...layout, items: [{ ...image, raster }] };
     expect(pageTransform(verified, [item])).toBeDefined();
+    for (const change of [{oval:100}, {grayscale:80}, {contrast:40}, {brightness:-35}]) {
+      const style = {fill:"#00000000", stroke:"#00000000", strokeWidth:0, ...change};
+      expect(pageTransform(verified, [{ ...item, style }])).toBeUndefined();
+    }
     expect(pageTransform(verified, [{ ...item, content: { kind: "image", src: "assets/blue.png" } }])).toBeUndefined();
     const tile = { enabled: true, x: -2, y: 3, width: 20, height: 30, flipX: false, flipY: false };
     const tiled = { ...layout, items: [{ ...image, raster, content: { ...image.content, tile } }] };
@@ -448,4 +453,41 @@ test("an overlay paints above annotation forms without changing another build of
   const after = second.node.Contents() as PDFArray;
   const ops = new TextDecoder().decode(decodePDFRawStream(after.lookup(after.size()-1) as PDFRawStream).decode());
   expect(ops).toMatch(/10 20 40 40 re[\s\S]+1 0 0 1 10 20 cm[\s\S]+ Do[\s\S]+15 35/);
+});
+
+test("editing text and a crop inside a shared form changes only the selected instance and build", async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([200,100]);
+  const ctx = doc.context;
+  const key = PDFName.of("XObject"), resources = PDFName.of("Resources");
+  const data = new TextEncoder();
+  const inline = "BT (Title) Tj ET BI /W 1 /H 1 /BPC 8 /CS /RGB ID abc EI";
+  const form = ctx.flateStream(data.encode(inline), {Type:"XObject",Subtype:"Form",BBox:[0,0,1,1]});
+  page.node.set(resources, ctx.obj({ XObject:ctx.obj({ Art:ctx.register(form) }) }));
+  const body = "q /Art Do Q q 1 0 0 1 50 0 cm /Art Do Q";
+  page.node.set(PDFName.of("Contents"), ctx.register(ctx.flateStream(data.encode(body))));
+  const change = "2 0 0 1 -1 0 cm";
+  const edits = { moves:[], images:[], forms:[undefined,{ moves:[{x:-4,y:1.5,em:16,rise:2}], images:[change], forms:[] }] };
+  expect(editPageStream(doc, 0, {...edits, forms:edits.forms.slice(1)})).toBeUndefined();
+  const patch = editPageStream(doc, 0, edits)!;
+  expect(patch.forms).toHaveLength(1);
+  const pdf = await saveAsset(new Blob([new Uint8Array(await doc.save())], {type:"application/pdf"}));
+  const source = { pdf, pdfPage:1, pageCount:1 };
+  const file = await exportPdf([source, {...source, contents:patch.bytes, forms:patch.forms}, source]);
+  const result = await PDFDocument.load(new Uint8Array(file).buffer);
+  const decode = (stream: unknown) => new TextDecoder().decode(decodePDFRawStream(stream as PDFRawStream).decode());
+  for (const [i, copy] of result.getPages().entries()) {
+    const objects = copy.node.Resources()!.lookup(key) as PDFDict;
+    expect(decode(objects.lookup(PDFName.of("Art")))).toBe(inline);
+    const replacement = objects.lookup(patch.forms[0].target);
+    if (i === 1) {
+      expect(decode(replacement)).toContain(change);
+      expect(decode(replacement)).toContain("[250.0000000000] TJ 3.5000000000 Ts");
+      expect(decode(copy.node.Contents())).toContain("q /Art Do Q");
+      expect(decode(copy.node.Contents())).toContain(patch.forms[0].target + " Do");
+    } else {
+      expect(replacement).toBeUndefined();
+      expect(decode(copy.node.Contents())).toBe(body);
+    }
+  }
 });

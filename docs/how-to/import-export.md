@@ -10,6 +10,8 @@
 
 Double-click a group to reach its members. Rectangular clips aligned to an image become editable crops, including rectangles drawn with straight lines. Select the image and reset **Crop** to reveal the full picture within its box. Curved or angled clipping paths and cutouts stay attached when you move or resize the image. Resetting the crop leaves those masks in place. Filled shapes cut by curved masks keep their visible contours as editable Bézier paths. When a mask cuts through a line, edit the [outline](../reference/slides.org/Path.md#clipped-pdf-strokes) to change its width.
 
+If the same graphic appears twice, select the picture in the second copy and adjust **Crop**. Move its caption, then choose **File → Export → PDF…**. Open the PDF and check that the first copy is unchanged and you can still select the caption text.
+
 Select a linear or radial fill to edit its **Gradient** stops. For a radial fill, adjust the center and radii as percentages of the object’s width and height. A stencil keeps its mask when you recolor the shape. To move the brightest spot of a light-to-dark radial gradient to the left, set **Focus X** to −50% and **Focus Y** to 0%. Mesh gradients and radial gradients whose circles cross import as images.
 
 For a shadow or fade, select the object it belongs to. A PDF soft mask controls the object’s transparency and moves with it. Use **Blend** to change how its colors interact with objects behind it. Overlapping objects in isolated or knockout groups can differ from the original after editing.

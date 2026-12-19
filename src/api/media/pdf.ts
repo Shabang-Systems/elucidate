@@ -15,10 +15,15 @@ import { paintResource, paintShading } from "./pdf-shading";
 import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
 import type { Raster } from "./pdf-raster";
 import { patternCell, renderTile, type TilePaint } from "./pdf-tile";
-import { paintImage, type ImageSources } from "./pdf-image";
+import { paintImage, type ImagePaint, type ImageSources } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
 export type Artwork = Box & { beforeCrop?: ImageMask; clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+export type PaintStream = {
+  images: ImagePaint[];
+  text: ({ index: number; inverse: DOMMatrix; em: number; rise: number } | null)[];
+  forms: PaintStream[];
+};
 export type Appearance = { id: string; rect: number[]; fit: [number, number, number, number, number, number] };
 type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix; fallback?: TilePaint };
 export type Graphics = typeof textDefaults & {
@@ -80,10 +85,10 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
   const paths: Parameters<typeof appendPath>[0] = [];
   const masks = new Map<number, MaskLayer>();
   let pending: SoftMask | undefined;
-  // Match page-level text paints to the original content stream. Nested
-  // forms have their own streams and invisible paints still occupy a slot.
-  let formDepth = 0;
-  const textPaints: ({ index: number; inverse: DOMMatrix; em: number; rise: number } | null)[] = [];
+  // Each invocation has its own offsets, even when two forms share
+  // the same resource. Invisible paints still occupy a stream slot.
+  const paints: PaintStream = { images: [], text: [], forms: [] };
+  const streams = [paints];
   for (let i = 0; i < fnArray.length; i++) {
     const op = fnArray[i];
     const args = argsArray[i] ?? [];
@@ -95,15 +100,19 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
       stack.length = paths.length = 0;
       visibility.length = 1;
       pending = clipping = undefined;
-      formDepth = 1;
+      streams.length = 0;
       continue;
     }
     if (op === OPS.endAnnotation) {
-      formDepth = 0;
+      streams.push(paints);
       continue;
     }
-    if (op === OPS.paintFormXObjectBegin) formDepth++;
-    if (op === OPS.paintFormXObjectEnd) formDepth--;
+    if (op === OPS.paintFormXObjectBegin && streams.length) {
+      const form: PaintStream = { images: [], text: [], forms: [] };
+      streams[streams.length - 1].forms.push(form);
+      streams.push(form);
+    }
+    if (op === OPS.paintFormXObjectEnd && streams.length > 1) streams.pop();
     let stencil: SoftMask | undefined;
     if (op === OPS.beginMarkedContent || op === OPS.beginMarkedContentProps) {
       const optional = op === OPS.beginMarkedContentProps && args[0] === "OC" && args[1];
@@ -191,9 +200,10 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
     else if (op === OPS.paintSolidColorImageMask) await paintPath(items, [], state, op);
     else if (op === OPS.shadingFill || op === OPS.paintImageMaskXObject)
       stencil = await paintShading(page, items, state, op, args, persist);
-    else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist, images);
-    if (!formDepth && op === OPS.showText) {
-      textPaints.push(items.length === start + 1 && state.mode < 4 && !state.font.vertical
+    else if (imageOps.includes(op)) await paintImage(page, items, state, op, args, persist, images,
+      streams[streams.length - 1]?.images);
+    if (streams.length && op === OPS.showText) {
+      streams[streams.length - 1].text.push(items.length === start + 1 && state.mode < 4 && !state.font.vertical
         ? { index: start, inverse: state.transform.multiply(state.line).inverse(), em: state.size * state.scale, rise: state.rise } : null);
     }
     for (let j = start; j < items.length; j++) {
@@ -212,7 +222,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
       content: { kind: "rectangle" },
       style: { ...defaultFrame, fill: transparent },
     });
-  return { width, height, items, masks, textPaints, appearances };
+  return { width, height, items, masks, paints, appearances };
 }
 
 const pages = new Map<string, Promise<Source[]>>();
