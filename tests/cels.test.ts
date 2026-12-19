@@ -70,6 +70,26 @@ test("rapid append rebases over the preceding pose and keeps an explicit unpin",
   expect(rebased.sequences.s.length).toBe(2);
 });
 
+test("deleting zero promotes the first settled pose without replaying its entrance", () => {
+  const data = structuredClone(emptyAnimation);
+  const scene = browserEdit(document(), { type:"addObject", content:{kind:"circle"}, id:"b", origin:{x:200,y:100}, width:80,height:80 });
+  entrance(data,"s").changes.a = { y:40 };
+  const first = insertCel(data,"s",0,false,"one");
+  data.introduced.b = "one";
+  first.changes.b = {x:300,timing:{ease:"linear",duration:.5}};
+  first.morphs.push({from:"a",to:"b",mode:"move",unit:"textbox",matching:"position"});
+  insertCel(data,"s",1,false,"two").changes.b = {y:170};
+  removeCel(data,"s",0,scene);
+  expect(data.transitions.s.changes.a).toEqual({y:40,show:false});
+  expect(data.transitions.s.changes.b).toEqual({x:300});
+  expect(data.introduced).toEqual({});
+  expect(data.sequences.s.map(f=>f.id)).toEqual(["two"]);
+  removeCel(data,"s",0,scene);
+  removeCel(data,"s",0,scene);
+  expect(data.transitions.s.changes.b).toEqual({x:300,y:170});
+  expect(data.sequences.s).toBeUndefined();
+});
+
 test("splitting retains duration and click, and deleting a cel preserves introduced artwork", () => {
   const data = structuredClone(emptyAnimation);
   const end = insertCel(data,"s",0);
@@ -85,9 +105,9 @@ test("splitting retains duration and click, and deleting a cel preserves introdu
   expect(data.transitions[first.id].duration + end.duration).toBeCloseTo(0.6);
   expect(data.transitions[first.id].changes.a.x).toBe(45);
   data.introduced.a = second.id;
-  removeCel(data,"s",2);
+  removeCel(data,"s",2,initial);
   expect(data.introduced.a).toBe(first.id);
-  removeCel(data,"s",1);
+  removeCel(data,"s",1,initial);
   expect(data.introduced).toEqual({});
 });
 
@@ -225,7 +245,7 @@ test("inserting a blank keyframe preserves the next pose and its timing", () => 
   insertCel(data, "s", 0);
   expect(data.sequences.s[1]).toBe(original);
   expect(data.sequences.s[0].delay).toBe(0);
-  removeCel(data, "s", 1);
+  removeCel(data, "s", 1, document());
   expect(data.sequences.s).toEqual([original]);
 });
 

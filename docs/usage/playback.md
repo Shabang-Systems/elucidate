@@ -8,6 +8,8 @@ A numbered circle is a pose. **0** is the initial state. Click a number to show 
 
 ### Interval
 
+Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming transition disappears. Later keyframes keep their order. A slide with no later keyframe keeps its opening pose.
+
 The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline.
 
 ### Play and pause

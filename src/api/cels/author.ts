@@ -2,7 +2,8 @@ import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
 import { linkTiming, playbackDuration } from "./timing";
-import { changedFields } from "./values";
+import { slideTracks } from "./pose-tracks";
+import { changedFields, mergeFields, properties } from "./values";
 
 export function insertCel(data: Animation, owner: string, index: number, automatic = false, id: string = crypto.randomUUID()) {
   const frames = data.sequences[owner] ??= [];
@@ -10,9 +11,34 @@ export function insertCel(data: Animation, owner: string, index: number, automat
   return entrance(data, id);
 }
 
-export function removeCel(data: Animation, owner: string, index: number) {
+export function removeCel(data: Animation, owner: string, index: number, base: Scene) {
   const frames = data.sequences[owner];
-  if (!index || !frames?.[index - 1]) return;
+  if (!frames?.[Math.max(0, index - 1)] || index < 0) return;
+  if (index === 0) {
+    // Keep the settled pose, including consumed morph sources and returned
+    // emphasis effects. Incoming clocks have no purpose on an opening pose.
+    const pose = slideTracks({ ...base, animation: data }, { owner, index: 1 })();
+    const opening = entrance(data, owner);
+    const first = data.transitions[frames[0].id];
+    for (const id of pose.objectOrder) {
+      if (data.introduced[id] && data.introduced[id] !== frames[0].id) continue;
+      const delta = changedFields(properties(base.objects[id]), properties(pose.objects[id]));
+      if (Object.keys(delta).length) opening.changes[id] = delta;
+      else delete opening.changes[id];
+    }
+    if (pose.slides[owner]) {
+      const delta = changedFields({ opacity: 1, ...base.slides[owner] }, pose.slides[owner]);
+      if (Object.keys(delta).length) opening.changes[owner] = delta;
+      else delete opening.changes[owner];
+    }
+    for (const [id, patch] of Object.entries(first?.changes ?? {})) {
+      if (patch.widget) opening.changes[id] = mergeFields(opening.changes[id] ?? {}, patch);
+    }
+    const disabled = new Set(first?.disconnect);
+    opening.connect = opening.connect.filter(c => !disabled.has(c.id)).concat(first?.connect ?? []);
+    if (first) first.connect = [];
+    index = 1;
+  }
   const [old] = frames.splice(index - 1, 1);
   const previous = frames[index - 2]?.id;
   for (const [id, start] of Object.entries(data.introduced)) {
