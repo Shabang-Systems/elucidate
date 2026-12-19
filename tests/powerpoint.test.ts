@@ -1,3 +1,4 @@
+import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
 import type { Artwork } from "../src/api/media/pdf";
 import { groupCenters } from "../src/api/cels/group-motion";
@@ -2879,11 +2880,14 @@ test("SVG primitives share the picture coordinate system and clamp rounded corne
   expect(await svgPaths(shapes, box, scale, layers)).toBe(true);
   expect(layers).toHaveLength(6);
   for (const layer of layers) expect(layer).toMatchObject(box);
-  expect(layers[0].content).toEqual(layers[1].content);
+  const [rounded, ellipse] = layers.map(layer => layer.content);
+  if (rounded.kind !== "path" || ellipse.kind !== "path") throw new Error("Expected editable paths");
+  // Same geometry, distinct starting points for dashed strokes.
+  expect(rounded.nodes).toEqual([ellipse.nodes[3], ...ellipse.nodes.slice(0, 3)]);
   expect(layers[4].content).toEqual(layers[5].content);
   const circle = layers[2].content;
   if (circle.kind !== "path") throw new Error("Expected an editable circle");
-  expect(circle.nodes.map(k => [k.x,k.y])).toEqual([[.5,.2],[.8,.5],[.5,.8],[.2,.5]]);
+  expect(circle.nodes.map(k => [k.x,k.y])).toEqual([[.8,.5],[.5,.8],[.2,.5],[.5,.2]]);
   expect(await svgPaths(node("circle", {r:"30%"}), box, scale, [])).toBe(false);
   expect(await svgPaths(node("rect", {width:"1",height:"2",rx:"-1"}), box, scale, [])).toBe(false);
   expect(await svgPaths(node("polygon", {points:"0 0 1 2 3"}), box, scale, [])).toBe(false);
@@ -2909,4 +2913,26 @@ test("SVG strokes keep open endpoints and separate the fill of an open cubic", a
   expect(layers[3].style?.startCap).toBeUndefined();
   expect(layers[3].style?.endCap).toBeUndefined();
   expect(await svgPaths(node("line", { stroke:"#345", "stroke-width":"5%" }), box, matrix, [])).toBe(false);
+});
+
+test("SVG inline paint wins over attributes, inherits opacity and can clear parent dashes", async () => {
+  const box = { x: 0, y: 0, width: 100, height: 100 };
+  const matrix = { a: 1, b: 0, c: 0, d: 1, transformPoint: (point: DOMPointInit) => point } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const group = node("g", { style: "stroke: #123; stroke-opacity:50%; stroke-dasharray:3 2", stroke:"#FFF" },
+    node("line", { x2:"1", "stroke-dasharray":"none" }),
+    node("line", { y2:"1", style:"stroke-dasharray:0, 0; stroke: #f008" }),
+    node("rect", { width:"1", height:"1", style:"stroke:none; fill-opacity:0.25; fill:#123456" }));
+  expect(await svgPaths(group, box, matrix, layers)).toBe(true);
+  expect(layers[0].style).toMatchObject({ stroke:"#11223380", strokeWidth:100 });
+  expect(layers[1].style?.stroke).toBe("#FF000044");
+  expect(layers[2].style?.fill).toBe("#12345640");
+  const paint = { ...svgDefaults };
+  expect(applyPaint(paint, "stroke-dasharray", "6px, 2 3")).toBe(true);
+  expect(applyPaint(paint, "stroke-dashoffset", "-1px")).toBe(true);
+  expect(paint.pattern).toEqual([6, 2, 3]);
+  expect(paint.offset).toBe(-1);
+  expect(applyPaint(paint, "stroke-dasharray", "6 -2")).toBe(false);
+  expect(applyPaint(paint, "stroke-dasharray", "5% 2")).toBe(false);
+  expect(await svgPaths(node("path", { style:"filter:url(#a)", d:"M0 0H1V1Z" }), box, matrix, [])).toBe(false);
 });

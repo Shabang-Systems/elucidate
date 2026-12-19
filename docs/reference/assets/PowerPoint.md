@@ -14,7 +14,11 @@ A rectangular SVG picture with a matching view box and solid hexadecimal fills c
 
 Solid lines and curves with a uniform width and round joins can retain their stroke controls. Flat and round ends remain editable on open paths. A filled open curve has separate fill and stroke paths so the closing edge stays invisible. Square ends, sharp joins and uneven scaling can produce editable outlines instead. Select the outline to change its fill or reshape its anchors.
 
-For SVGs with gradients, text, clipping, dashed strokes or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+Dashed and dotted strokes become editable outlines. The gaps and starting offset are part of the geometry. You can edit the anchors and fill, but changing the spacing requires reshaping the outlines. Dash lengths and offsets can use SVG user units or pixels. Groups pass these settings to their children. A child can reset the pattern with `stroke-dasharray="none"`.
+
+Inline paint declarations take precedence over presentation attributes. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
+
+For SVGs with gradients, text, clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

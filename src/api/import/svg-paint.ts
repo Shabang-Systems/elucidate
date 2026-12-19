@@ -1,3 +1,4 @@
+import type { defaults } from "./svg-style";
 import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
@@ -22,20 +23,22 @@ function appendArtwork(layers: Artwork[], box: Box, matrix: DOMMatrix, nodes: Kn
   return true;
 }
 
-function svgColor(value: string) {
-  if (value === "none") return "#00000000";
-  if (value === "black" || value === "white") return value === "black" ? "#000000" : "#FFFFFF";
+function svgColor(value: string, opacity: number) {
+  if (!Number.isFinite(opacity)) return;
+  if (value === "none" || value === "transparent" || !opacity) return "#00000000";
+  if (value === "black" || value === "white") value = value === "black" ? "#000000" : "#FFFFFF";
   if (!/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return;
-  return (value.length <= 5 ? value.replace(/[\da-f]/gi, "$&$&") : value).toUpperCase();
+  const color = (value.length <= 5 ? value.replace(/[\da-f]/gi, "$&$&") : value).toUpperCase();
+  const alpha = Math.round(opacity * parseInt(color.slice(7) || "FF", 16));
+  if (!alpha) return "#00000000";
+  return color.slice(0, 7) + (alpha === 255 ? "" : alpha.toString(16).padStart(2, "0").toUpperCase());
 }
-
-export const defaults = { fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4 };
 
 type Source = { box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; kind: string };
 
 export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?: string | null) {
-  const fill = svgColor(kind === "line" ? "none" : paint.fill);
-  const stroke = svgColor(paint.stroke);
+  const fill = svgColor(kind === "line" ? "none" : paint.fill, paint.fillAlpha);
+  const stroke = svgColor(paint.stroke, paint.strokeAlpha);
   if (!fill || !stroke || !Number.isFinite(paint.width) || paint.width < 0) return false;
   const outlined = stroke !== "#00000000" && paint.width > 0;
   if (!outlined && fill === "#00000000") return true;
@@ -46,7 +49,7 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
   if (!outlined) return appendArtwork(layers, box, matrix, nodes, true, style);
   const cap = ["butt","round","square"].indexOf(paint.cap);
   const join = ["miter","round","bevel"].indexOf(paint.join);
-  if (cap < 0 || join < 0 || !Number.isFinite(paint.miter) || paint.miter < 1) return false;
+  if (!Number.isFinite(paint.offset) || cap < 0 || join < 0 || !Number.isFinite(paint.miter) || paint.miter < 1) return false;
   // A native stroke has a single screen-space width and round joins.
   const a = matrix.a * box.width, b = matrix.b * box.height;
   const c = matrix.c * box.width, e = matrix.d * box.height;
@@ -60,7 +63,7 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
     style.fill = "#00000000";
   }
   const smooth = join === 1 || nodes.length === 2 || ["circle","ellipse"].includes(kind);
-  if (uniform && smooth && (closed || cap !== 2) &&
+  if (!paint.pattern.length && uniform && smooth && (closed || cap !== 2) &&
       !nodes.some(k => k.move) && !/z\s*[^\s]/i.test(d)) {
     const tip = cap === 1 ? "round" : "flat";
     return appendArtwork(layers, box, matrix, nodes, closed, {
@@ -70,6 +73,7 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
   // Expand before transforming so the outline follows nonuniform scaling.
   if (closed && fill !== "#00000000" && !appendArtwork(layers, box, matrix, nodes, true, style)) return false;
   const { strokeOutline } = await import("../media/pdf-stroke");
-  const outline = await strokeOutline(d, { transform: new DOMMatrix(), width: paint.width, cap, join, miter: paint.miter });
+  const outline = await strokeOutline(d, { transform: new DOMMatrix(), width: paint.width, cap, join, miter: paint.miter,
+    dash: [paint.pattern, paint.offset] });
   return appendArtwork(layers, box, matrix, outline, true, { ...style, fill: stroke });
 }
