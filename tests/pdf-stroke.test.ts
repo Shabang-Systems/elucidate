@@ -92,3 +92,16 @@ test("a rotation or reflection keeps a uniform solid stroke editable by its endp
     expect(items[0]).toMatchObject({content:{kind:"path",closed:false},style:{strokeWidth:8}});
   }
 });
+
+test("a PDF gradient stroke keeps its own ramp and opacity beside a solid fill", async () => {
+  const items: Parameters<typeof paintPath>[0] = [];
+  const transform = { ...state.transform, transformPoint: (p: DOMPointInit) => p } as DOMMatrix;
+  const paint: Graphics = {
+    ...state, clips:undefined, transform, fill:"#00ff00", alpha:.8, strokeAlpha:.4,
+    strokePattern:{transform,shading:["RadialAxial","axial",null,[[0,"#ff0000"],[1,"#0000ff"]],[-2,0],[22,0],0,0]},
+  };
+  await paintPath(items, [{nodes:box,closed:true}], paint, OPS.fillStroke, kit);
+  expect(items).toHaveLength(2);
+  expect(items[0]).toMatchObject({opacity:.8,style:{fill:"#00ff00",strokeWidth:0}});
+  expect(items[1]).toMatchObject({opacity:.4,style:{fill:"#ff0000",gradient:{kind:"linear",color:"#0000ff"}}});
+});

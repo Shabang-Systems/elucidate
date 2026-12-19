@@ -6,19 +6,24 @@ import { convexClip, type PdfClip } from "./pdf-clip";
 import type { Box, Content } from "../scene";
 import type { ObjectStyle } from "../style";
 import { defaultFrame, transparent } from "../style";
-import { appendPath, paintPath } from "./pdf-path";
+import { appendPath, boundsClip, paintPath } from "./pdf-path";
 import { textDefaults, textOperator } from "./pdf-text";
 import { applyGraphics, groupGraphics, paintComposite } from "./pdf-graphics";
 import { documentMasks, type MaskLayer } from "./pdf-mask-layout";
-import { paintShading } from "./pdf-shading";
+import type { Shading } from "./pdf-gradient";
+import { paintResource, paintShading } from "./pdf-shading";
 import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
 import type { Raster } from "./pdf-raster";
 import { paintImage } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
 export type Artwork = Box & { raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+type Pattern = { shading: Shading; transform: DOMMatrix };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
+  patternBase: DOMMatrix;
+  fillPattern?: Pattern;
+  strokePattern?: Pattern;
   clips?: PdfClip[];
   blend?: ObjectStyle["blend"];
   isolation?: MaskLayer["isolation"];
@@ -45,9 +50,10 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
   const { width, height, transform } = page.getViewport({ scale: 1 });
   const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: 0 });
   const items: Artwork[] = [];
+  const patternBase = new DOMMatrix(transform);
   let state: Graphics = {
     ...textDefaults,
-    transform: new DOMMatrix(transform),
+    transform: patternBase, patternBase,
     cap: 0,
     join: 0,
     miter: 10,
@@ -95,13 +101,11 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
     } else if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
       stack.push({ ...state });
       if (args[0]) state.transform = state.transform.multiply(new DOMMatrix(args[0] as number[]));
+      if (op === OPS.paintFormXObjectBegin) state.patternBase = state.transform;
       // A form clips to its own bounds after applying the form matrix.
       // Keep the caller's clip stack intact for the matching restore.
       if (op === OPS.paintFormXObjectBegin && args[1]) {
-        const [x, y, right, top] = args[1] as number[];
-        const bounds: typeof paths = [];
-        appendPath(bounds, state.transform, [OPS.rectangle], [x, y, right - x, top - y]);
-        const clip = convexClip(bounds[0].nodes, true) ?? { contours: [], evenOdd: false };
+        const clip = boundsClip(state.transform, args[1] as number[]);
         state.clips = [...(state.clips ?? []), clip];
       }
     } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd || op === OPS.endGroup) state = stack.pop() ?? state;
@@ -111,12 +115,22 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
     else if (op === OPS.setLineJoin) applyGraphics(state, "LJ", Number(args[0]));
     else if (op === OPS.setMiterLimit) applyGraphics(state, "ML", Number(args[0]));
     else if (op === OPS.setDash) applyGraphics(state, "D", args);
-    else if (op === OPS.setFillRGBColor || op === OPS.setStrokeRGBColor) {
-      const rgb = Array.from(args, (n) => Number(n).toString(16).padStart(2, "0")).join("");
-      state[op === OPS.setFillRGBColor ? "fill" : "stroke"] = "#" + rgb;
-    } else if (op === OPS.setFillTransparent || op === OPS.setStrokeTransparent)
-      state[op === OPS.setFillTransparent ? "fill" : "stroke"] = transparent;
-    else if (op === OPS.setGState) {
+    else if (op === OPS.setFillColorN || op === OPS.setStrokeColorN) {
+      const field = op === OPS.setFillColorN ? "fillPattern" : "strokePattern";
+      const shading = args[0] === "Shading" ? await paintResource(page, args[1]) : undefined;
+      // Pattern coordinates are relative to the page or enclosing form,
+      // independent of transforms applied to the individual paths.
+      state[field] = Array.isArray(shading) && shading[0] === "RadialAxial" ? {
+        shading: shading as Shading,
+        transform: args[2] ? state.patternBase.multiply(new DOMMatrix(args[2] as number[])) : state.patternBase,
+      } : undefined;
+    } else if (op === OPS.setFillRGBColor || op === OPS.setStrokeRGBColor ||
+               op === OPS.setFillTransparent || op === OPS.setStrokeTransparent) {
+      const fill = op === OPS.setFillRGBColor || op === OPS.setFillTransparent;
+      state[fill ? "fillPattern" : "strokePattern"] = undefined;
+      state[fill ? "fill" : "stroke"] = op === OPS.setFillTransparent || op === OPS.setStrokeTransparent
+        ? transparent : "#" + Array.from(args, n => Number(n).toString(16).padStart(2, "0")).join("");
+    } else if (op === OPS.setGState) {
       for (const [key, value] of args[0] as [string, unknown][]) {
         if (key === "SMask") {
           state.mask = value ? pending : undefined;

@@ -9,14 +9,19 @@ import type { Artwork, Graphics } from "./pdf";
 
 type Mesh = ["Mesh", number, unknown, unknown, unknown, number[], number[] | null];
 
+export async function paintResource(page: Page, id: unknown) {
+  if (typeof id !== "string") return id;
+  const pool = id.startsWith("g_") ? page.commonObjs : page.objs;
+  return new Promise(resolve => pool.get(id, resolve));
+}
+
 // A shading paints the intersection of its bounds, the page and the current
 // clip. Reuse the ordinary path importer so the contour remains editable.
 export async function paintShading(page: Page, items: Artwork[], state: Graphics,
   op: number, args: unknown[], persist: boolean) {
   const stencil = op === OPS.paintImageMaskXObject;
   const id = stencil ? (args[0] as { data: unknown }).data : args[0];
-  const pool = typeof id === "string" && id.startsWith("g_") ? page.commonObjs : page.objs;
-  const resource = typeof id === "string" ? await new Promise(resolve => pool.get(id, resolve)) : id;
+  const resource = await paintResource(page, id);
   if (!resource) return;
   const pattern = stencil ? undefined : resource as Mesh | Shading;
   const bounds = !pattern ? [0,0,1,1] : pattern[0] === "Mesh" ? pattern[6] ?? pattern[5] : pattern[2];
@@ -25,7 +30,7 @@ export async function paintShading(page: Page, items: Artwork[], state: Graphics
   const [x, y, right, bottom] = bounds ?? [0, 0, width, height];
   appendPath(paths, bounds ? state.transform : new DOMMatrix(), [OPS.rectangle], [x, y, right - x, bottom - y]);
   const shapes: Artwork[] = [];
-  await paintPath(shapes, paths, state, OPS.fill);
+  await paintPath(shapes, paths, stencil ? state : { ...state, fillPattern: undefined }, OPS.fill);
   for (const shape of shapes) {
     const { x, y, width, height } = shape;
     const box = { x, y, width, height };

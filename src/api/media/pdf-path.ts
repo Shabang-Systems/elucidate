@@ -1,7 +1,8 @@
 import type { PathKit } from "../../../vendor/pathkit/pathkit.mjs";
+import { shadingPaint } from "./pdf-gradient";
 import { pdfPaint } from "./pdf-graphics";
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
-import { clipPolygon } from "./pdf-clip";
+import { clipPolygon, convexClip, type PdfClip } from "./pdf-clip";
 import { pathData, fitPath, type Knot } from "../path";
 import { defaultPath } from "../style";
 import type { Artwork, Graphics } from "./pdf";
@@ -58,6 +59,12 @@ export function appendPath(paths: Subpath[], transform: DOMMatrix, ops: number[]
   }
 }
 
+export function boundsClip(transform: DOMMatrix, [x, y, right, top]: number[]): PdfClip {
+  const bounds: Subpath[] = [];
+  appendPath(bounds, transform, [OPS.rectangle], [x, y, right - x, top - y]);
+  return convexClip(bounds[0].nodes, true) ?? { contours: [], evenOdd: false };
+}
+
 export async function paintPath(items: Artwork[], paths: Subpath[], state: Graphics, op: number, kit?: PathKit) {
   // A fully painted one-pixel stencil fills the transformed image square.
   if (op === OPS.paintSolidColorImageMask) {
@@ -72,7 +79,9 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
     // axes. Reflections reverse the expected direction of the second axis.
     const sign = Math.sign(determinant);
     const stretch = Math.hypot(t.a - sign * t.d, t.b + sign * t.c);
-    const outline = state.dash?.[0].some(length => length > 0) ||
+    const fill = op !== OPS.stroke && op !== OPS.closeStroke;
+    const outline = state.strokePattern || (state.fillPattern && fill) ||
+      state.dash?.[0].some(length => length > 0) ||
       (state.width > 0 && (stretch > scale * 1e-6 || state.width * scale > 100));
     const radius = (state.width || 1 / scale) * Math.hypot(t.a, t.b, t.c, t.d) / 2;
     const reach = state.join === 0 && paths.some(p => p.nodes.length > 2)
@@ -80,7 +89,7 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
     const contained = !outline && (state.clips ?? []).every(clip => "points" in clip &&
       paths.every(p => clipPolygon(p.nodes, clip, radius * reach) === p.nodes));
     if (!contained) {
-      if (op !== OPS.stroke && op !== OPS.closeStroke) {
+      if (fill) {
         const evenOdd = op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
         await paintContours(items, paths, state, evenOdd ? OPS.eoFill : OPS.fill);
       }
@@ -91,7 +100,7 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
       const { strokeOutline } = await import("./pdf-stroke");
       const nodes = await strokeOutline(data, state, kit);
       if (nodes.length) await paintContours(items, [{ nodes, closed: true }],
-        { ...state, clips: undefined, fill: state.stroke, alpha: state.strokeAlpha }, OPS.fill);
+        { ...state, clips: undefined, fillPattern: state.strokePattern, fill: state.stroke, alpha: state.strokeAlpha }, OPS.fill);
       return;
     }
   }
@@ -105,7 +114,10 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
   const cap = (["flat", "round", "square"] as const)[state.cap];
   const { style: paint, opacity } = pdfPaint(state, fill, stroke);
   const style = { ...defaultPath, ...paint };
-  const clips = fill && !stroke ? state.clips ?? [] : [];
+  const pattern = fill && state.fillPattern;
+  const masks = fill && !stroke ? state.clips ?? [] : [];
+  const clips = pattern && pattern.shading[2]
+    ? [...masks, boundsClip(pattern.transform, pattern.shading[2])] : masks;
   const original = paths;
   let intersect = evenOdd && paths.length > 1;
   for (const clip of clips) {
@@ -150,9 +162,11 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
       node.x = Math.min(1, Math.max(0, node.x));
       node.y = Math.min(1, Math.max(0, node.y));
     }
+    const gradient = pattern && shadingPaint(pattern.shading, box, pattern.transform);
+    const appearance = gradient ? { ...style, ...gradient } : style;
     items.push({
       ...box, opacity,
-      style: close ? style : { ...style, startCap: cap, endCap: cap },
+      style: close ? appearance : { ...appearance, startCap: cap, endCap: cap },
       content: rectangle === "aligned" ? { kind: "rectangle" } : content,
     });
   }
