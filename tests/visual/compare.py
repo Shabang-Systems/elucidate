@@ -52,8 +52,10 @@ fields = ["frame", "slide", "build", "progress", "mean_abs_rgb", "changed_pixels
 motion_fields = [
     "reference_motion", "capture_motion", "shared_motion",
     "reference_change", "capture_change", "motion_error",
+    "peak_motion_error", "peak_x", "peak_y",
 ]
 writer.writerow(fields + (motion_fields if args.motion else []))
+tile_size = 6
 previous = None
 with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
     for sample in samples:
@@ -73,8 +75,8 @@ with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
             # Compare signed changes over small regions too. A slow fade can
             # stay below the threshold on every refresh. Average both sources
             # identically so static differences cancel between samples.
-            movie_tiles = np.asarray(Image.fromarray(reference).reduce(6), np.int16)
-            stage_tiles = np.asarray(rgb.reduce(6), np.int16)
+            movie_tiles = np.asarray(Image.fromarray(reference).reduce(tile_size), np.int16)
+            stage_tiles = np.asarray(rgb.reduce(tile_size), np.int16)
             if previous is None:
                 row.extend([""] * len(motion_fields))
             else:
@@ -84,8 +86,12 @@ with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
                 row.extend([expected.sum(), actual.sum(), (expected & actual).sum()])
                 movie_change = movie_tiles - before_tiles
                 stage_change = stage_tiles - prior_tiles
-                row.extend([np.abs(movie_change).mean(), np.abs(stage_change).mean(),
-                            np.abs(movie_change - stage_change).mean()])
+                # A small missing object can disappear in a whole-slide mean.
+                errors = np.abs(movie_change - stage_change).mean(axis=2)
+                y, x = np.unravel_index(errors.argmax(), errors.shape)
+                peak = errors[y, x]
+                row.extend([np.abs(movie_change).mean(), np.abs(stage_change).mean(), errors.mean(),
+                            peak, x * tile_size if peak else "", y * tile_size if peak else ""])
             previous = reference.astype(np.int16), capture, movie_tiles, stage_tiles
         writer.writerow(row)
     if decoder.wait():

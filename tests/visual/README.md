@@ -48,6 +48,8 @@ Add `--motion` to the comparison command to check small reveals and cuts. For ea
 
 For gradual fades, check `reference_change` and `capture_change`. Each reports the mean absolute change in RGB levels after averaging each 6 × 6 pixel tile. The `motion_error` column compares the signed changes in corresponding tiles before taking the mean absolute difference. A fade from 100 to 110 in the movie and 100 to 90 in the capture gives 10 in both change columns and 20 in the error column. A stationary label with a different font contributes zero while it stays still. Compression noise can produce small nonzero readings.
 
+For small objects, inspect `peak_motion_error`, the largest mean RGB motion error in a single tile. The zero-based pixel coordinates `peak_x` and `peak_y` locate its top-left corner. Ties use the first tile in reading order. Coordinates stay empty when the samples agree on all changes.
+
 Compare consecutive settled poses to isolate click effects, or sample every frame to inspect motion.
 
 Check `coverage.json` for missing settled poses and timed cues with no intermediate samples. The test follows a single linear route and rejects branches and cycles. It checks the requested poses independently of wall-clock playback. Verify click handling, timing and dropped frames separately in the exported player.
