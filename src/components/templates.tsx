@@ -8,11 +8,12 @@ import { useLayoutPreview } from "../views/Editor/useForecast";
 import { subtree } from "../api/frame";
 import { measureAutoText } from "./text-metrics";
 import { savedStyle } from "../api/selection-style";
-import { fitTemplateText } from "../api/template-text";
+import { fitTemplateText, templatePdfFont } from "../api/template-text";
 import { emptyScene } from "../api/scene";
 import { editScene } from "../api/slides";
 import { useAppDispatch, useAppSelector } from "../api/store";
-import { applyTemplate, templateKind } from "../api/templates";
+import { useDocumentFonts } from "../api/media/document-fonts";
+import { applyTemplate, templateKind, withTemplateFont } from "../api/templates";
 import { showTemplates } from "../api/workspace";
 import { STRINGS } from "../assets/strings.js";
 import { SHORTCUTS } from "../shotcuts.js";
@@ -35,12 +36,17 @@ export function Templates({ id }: { id: string }) {
   const matches = (scene.library?.templates ?? []).filter(t => t.kind === kind && t.name.toLowerCase().includes(name.toLowerCase()));
   const create = name && !matches.some(t => t.name.toLowerCase() === name.toLowerCase());
   const count = matches.length + Number(!!create);
-  const active = matches[index];
+  useDocumentFonts();
+  const target = scene.objects[id];
+  const selected = matches[index];
+  const pdfFont = templatePdfFont(selected);
+  const active = useMemo(() => selected && withTemplateFont(selected, pdfFont), [selected, pdfFont]);
   const defaultName = scene.library?.defaults?.[kind];
   const starred = !!active && active.name === defaultName;
   const hint = starred ? s.clearDefault : s.makeDefault;
-  const toggleDefault = (name: string) => dispatch(editScene({
-    type: "setDefaultTemplate", kind, name: name === defaultName ? null : name,
+  const toggleDefault = (template: typeof active) => dispatch(editScene({
+    type: "setDefaultTemplate", kind, name: template.name === defaultName ? null : template.name,
+    pdfFont: templatePdfFont(template),
   }));
   const owner = useAppSelector(selectOwner);
   const at = useAppSelector(selectIndex);
@@ -50,7 +56,6 @@ export function Templates({ id }: { id: string }) {
     return keyed && owner ? { type: "pose" as const, owner, index: at, edit } : edit;
   }, [active, id, keyed, owner, at]);
   const layout = useLayoutPreview(frame);
-  const target = scene.objects[id];
   const sizeFor = (template: typeof active) => {
     if (target?.content.kind !== "text" || !target.content.autoSize || target.frame) return;
     const source = template.objects.find(([key]) => key === template.root)?.[1];
@@ -83,8 +88,10 @@ export function Templates({ id }: { id: string }) {
   };
   const accept = (template?: typeof active) => {
     if (!template && !create) return;
-    dispatch(editScene(template ? { type: "applyTemplate", name: template.name, id, size: sizeFor(template) }
-      : { type: "saveTemplate", name, id }));
+    const face = templatePdfFont(template ?? target);
+    dispatch(editScene(template ? { type: "applyTemplate", name: template.name, id, pdfFont: face,
+      size: sizeFor(withTemplateFont(template, face)) }
+      : { type: "saveTemplate", name, id, pdfFont: face }));
     close();
   };
   useLayoutEffect(() => {
@@ -108,7 +115,7 @@ export function Templates({ id }: { id: string }) {
         onKeyDown={e => {
           if (e.nativeEvent.isComposing || !count) return;
           const keys = SHORTCUTS.components.templates;
-          if (e.key === keys.accept) accept(active);
+          if (e.key === keys.accept) accept(selected);
           else if (e.key === keys.next || e.key === keys.previous) select((index + (e.key === keys.next ? 1 : -1) + count) % count);
           else return;
           e.preventDefault();
@@ -123,7 +130,7 @@ export function Templates({ id }: { id: string }) {
             <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t)}>{t.name}</button>
             <button aria-label={t.name === defaultName ? s.clearDefault : s.makeDefault} aria-pressed={t.name === defaultName}
               className="invisible grid size-7 place-items-center text-control-muted group-hover:visible group-focus-within:visible hover:text-tool-active aria-pressed:visible aria-pressed:text-tool-active"
-              onClick={() => toggleDefault(t.name)}>
+              onClick={() => toggleDefault(t)}>
               <Star size={14} fill={t.name === defaultName ? "currentColor" : "none"}/>
             </button>
             <button className="invisible group-hover:visible group-focus-within:visible" aria-label={s.remove}
@@ -134,7 +141,7 @@ export function Templates({ id }: { id: string }) {
         </div>
         <button type="button" aria-label={hint} title={hint} aria-pressed={starred} disabled={!active}
           className="m-1.5 mt-0 grid size-7 cursor-pointer place-items-center rounded-md text-control-muted enabled:hover:bg-control disabled:cursor-default disabled:opacity-30 aria-pressed:text-tool-active"
-          onClick={() => toggleDefault(active.name)}>
+          onClick={() => toggleDefault(selected)}>
           <Star size={16} fill={starred ? "currentColor" : "none"}/>
         </button>
       </div>

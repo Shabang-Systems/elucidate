@@ -15,6 +15,8 @@ Applying a slide template keeps the target slide identity and position. Child ID
 
 A text template saved from a newly imported PDF carries its embedded font when available. You can apply it to ordinary text even after removing the original label. Keep the PDF in `assets/` so the font remains available in the picker and template previews. A subset may lack characters you add.
 
+Older templates may store a fallback font name. When the original PDF is available, the template picker uses the label’s page and text index to recover its embedded font for previews and applications. Choosing **Make Default** saves the recovered reference for future text boxes. An explicit system font choice stays in place.
+
 ## Applying a template in Design
 
 Slide and frame templates replace their contents. For individual objects, Design applies the template to the displayed pose and carries the edit across the track. For example, if a rectangle rotates from 0° to 30° to 90°, applying a 45° template while viewing the middle pose gives 15°, 45° and 105°. The keyframes keep their timing.

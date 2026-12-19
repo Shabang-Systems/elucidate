@@ -111,3 +111,31 @@ test("PDF styles carry a portable face only when a usable subset exists", () => 
   expect(pdfFontReference("elsewhere/chart.pdf", embedded)).toBeUndefined();
   expect(pdfFontReference(src, { ...embedded, font: "字".repeat(350) })).toBeUndefined();
 });
+
+import { templatePdfFont } from "../src/api/template-text";
+import { editLibrary, withTemplateFont } from "../src/api/templates";
+import type { Scene } from "../src/api/scene";
+
+test("legacy text template previews and defaults use the source subset without rewriting a system choice", () => {
+  const style = { ...defaultText, typography: { ...defaultType, font: "Arial" } };
+  const object = { ...label, x: 0, y: 0, width: 100, height: 40, parent: null,
+    content: { kind: "text" as const, text: "Label" }, style };
+  const scene: Scene = { slides: {}, order: [], objectOrder: ["a"], objects: { a: object }, alignment: undefined };
+  editLibrary(scene, { type: "saveTemplate", id: "a", name: "Chart" });
+  const original = scene.library!.templates[0];
+  expect(templatePdfFont(original)).toBeUndefined();
+  setDocumentFonts(new Map([[src, [new Map(), new Map([[12, { ...run, family: "Subset" }]])]]]));
+  try {
+    const pdfFont = templatePdfFont(original);
+    expect(pdfFont).toBe(font);
+    expect(templatePdfFont(object)).toBe(font);
+    expect(withTemplateFont(original, pdfFont).objects[0][1].style?.typography?.font).toBe(font);
+    expect(original.objects[0][1].style?.typography?.font).toBe("Arial");
+    editLibrary(scene, { type: "setDefaultTemplate", kind: "text", name: "Chart", pdfFont });
+    expect(scene.library!.templates[0].objects[0][1].style?.typography?.font).toBe(font);
+    object.style.typography.font = "system:Arial";
+    expect(templatePdfFont(object)).toBeUndefined();
+  } finally {
+    setDocumentFonts(new Map());
+  }
+});

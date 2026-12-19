@@ -30,6 +30,33 @@ pub(super) struct Template {
     objects: Vec<(String, Object)>,
 }
 
+impl Template {
+    // The renderer can identify an embedded subset from a legacy PDF operator.
+    // Only accept that hint for the source document of this text template.
+    pub(super) fn bind_pdf_font(&mut self, font: Option<String>) -> Result<(), &'static str> {
+        let Some(font) = font else { return Ok(()) };
+        let (_, root) = self
+            .objects
+            .iter_mut()
+            .find(|(id, _)| self.kind == "text" && id == &self.root)
+            .ok_or("invalid_template")?;
+        let pdf = root.pdf.as_ref().ok_or("invalid_template")?;
+        if !font
+            .strip_prefix(&format!("pdf:{pdf}#"))
+            .is_some_and(|name| !name.is_empty())
+        {
+            return Err("invalid_template");
+        }
+        let typography = root
+            .style
+            .as_mut()
+            .and_then(|s| s.typography.as_mut())
+            .ok_or("invalid_template")?;
+        typography.font = font;
+        Ok(())
+    }
+}
+
 impl Library {
     pub(super) fn validate(&self) -> Result<(), &'static str> {
         if !self.swatches.iter().all(|s| valid_color(s)) {
@@ -73,6 +100,7 @@ impl Scene {
         &mut self,
         id: String,
         name: String,
+        pdf_font: Option<String>,
     ) -> Result<Change, &'static str> {
         let kind = self.template_kind(&id)?;
         let slide = self.slides.get(&id).map(|slide| Slide {
@@ -101,14 +129,16 @@ impl Scene {
         library
             .templates
             .retain(|t| t.kind != kind || t.name != name);
-        library.templates.push(Template {
+        let mut template = Template {
             name,
             kind,
             root: id,
             slide,
             animation,
             objects,
-        });
+        };
+        template.bind_pdf_font(pdf_font)?;
+        library.templates.push(template);
         library.validate()?;
         Ok(Change::SaveTemplate)
     }
@@ -117,7 +147,7 @@ impl Scene {
         if !self.library.defaults.is_empty() {
             let kind = self.template_kind(&id)?;
             if let Some(name) = self.library.defaults.get(&kind) {
-                self.apply_template(id, name.clone(), None, None)?;
+                self.apply_template(id, name.clone(), None, None, None)?;
             }
         }
         Ok(())
@@ -128,16 +158,18 @@ impl Scene {
         id: String,
         name: String,
         size: Option<[f64; 2]>,
+        pdf_font: Option<String>,
         pose: Option<(&str, usize)>,
     ) -> Result<Change, &'static str> {
         let kind = self.template_kind(&id)?;
-        let template = self
+        let mut template = self
             .library
             .templates
             .iter()
             .find(|t| t.name == name && t.kind == kind)
             .ok_or("unknown_template")?
             .clone();
+        template.bind_pdf_font(pdf_font)?;
         let parent = if let Some(slide) = template.slide {
             let target = Arc::make_mut(self.slides.get_mut(&id).ok_or("invalid_template")?);
             target.background = slide

@@ -77,13 +77,18 @@ impl Scene {
                         .show = false;
                 }
             }
-            Edit::ApplyTemplate { id, name, size } => {
+            Edit::ApplyTemplate {
+                id,
+                name,
+                size,
+                pdf_font,
+            } => {
                 if id != owner
                     && self.objects.get(&id).and_then(|o| o.parent.as_deref()) != Some(owner)
                 {
                     return Err("invalid_pose_edit");
                 }
-                next.apply_template(id, name, size, Some((&key, index)))?;
+                next.apply_template(id, name, size, pdf_font, Some((&key, index)))?;
                 self.animation = std::mem::take(&mut next.animation);
                 for added in &next.object_order[self.object_order.len()..] {
                     self.object_order.push(added.clone());

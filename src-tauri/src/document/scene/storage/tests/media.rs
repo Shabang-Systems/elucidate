@@ -397,3 +397,49 @@ fn resize_scales_picture_repeats_and_rounding_together() {
     assert_eq!(restored.issue, None);
     assert_eq!(restored.history.current().scene, f.0.history.current().scene);
 }
+
+#[test]
+fn legacy_pdf_template_keeps_its_resolved_face_after_reopening() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Slide\n** Text\nTarget\n** Keyframe\n");
+    let scene = &f.0.history.current().scene;
+    let target = scene.object_order[0].clone();
+    let owner = scene.order[0].clone();
+    let source = Uuid::new_v4().to_string();
+    let style = crate::document::scene::style::Style::from(&scene.objects[&target].content);
+    let font = "pdf:assets/source.pdf#Chart";
+    f.edit(
+        json!({"type":"importPdf","src":"assets/source.pdf","pages":[{
+            "id":Uuid::new_v4().to_string(),"pointer":{"x":20,"y":20},"items":[{
+                "id":source,"x":10,"y":10,"width":100,"height":70,"style":style,
+                "content":{"kind":"text","text":"Label"}
+            }]
+        }]}),
+    );
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Chart"}));
+    f.edit(json!({"type":"pose","owner":owner,"index":1,"edit":{
+        "type":"applyTemplate","id":target,"name":"Chart","pdfFont":font
+    }}));
+    f.edit(json!({"type":"setDefaultTemplate","kind":"text","name":"Chart","pdfFont":font}));
+    f.0 = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(f.0.issue, None);
+    let new = Uuid::new_v4().to_string();
+    f.edit(
+        json!({"type":"addObject","id":new,"origin":{"x":200,"y":100},
+        "width":100,"height":100,"content":{"kind":"text","text":"New"}}),
+    );
+    let scene = &f.0.history.current().scene;
+    let frame = &scene.animation.sequences[&owner][0].id;
+    assert_eq!(
+        scene.animation.transitions[frame].changes[&target]["style"]["typography"]["font"],
+        font
+    );
+    assert_eq!(
+        json!(scene.objects[&new])["style"]["typography"]["font"],
+        font
+    );
+    assert_ne!(
+        json!(scene.objects[&target])["style"]["typography"]["font"],
+        font
+    );
+}

@@ -191,15 +191,21 @@ pub(crate) enum Placement {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(crate) enum Edit {
     SaveTemplate {
+        #[serde(rename = "pdfFont")]
+        pdf_font: Option<String>,
         id: String,
         name: String,
     },
     ApplyTemplate {
+        #[serde(rename = "pdfFont")]
+        pdf_font: Option<String>,
         id: String,
         name: String,
         size: Option<[f64; 2]>,
     },
     SetDefaultTemplate {
+        #[serde(rename = "pdfFont")]
+        pdf_font: Option<String>,
         kind: String,
         name: Option<String>,
     },
@@ -438,11 +444,30 @@ impl Scene {
 
     pub(super) fn apply(&mut self, edit: Edit) -> Result<Change, &'static str> {
         let change = match edit {
-            Edit::SaveTemplate { id, name } => return self.save_template(id, name),
-            Edit::ApplyTemplate { id, name, size } => self.apply_template(id, name, size, None),
-            Edit::SetDefaultTemplate { kind, name } => {
+            Edit::SaveTemplate { id, name, pdf_font } => {
+                return self.save_template(id, name, pdf_font);
+            }
+            Edit::ApplyTemplate {
+                id,
+                name,
+                size,
+                pdf_font,
+            } => self.apply_template(id, name, size, pdf_font, None),
+            Edit::SetDefaultTemplate {
+                kind,
+                name,
+                pdf_font,
+            } => {
                 let library = Arc::make_mut(&mut self.library);
                 if let Some(name) = name {
+                    if pdf_font.is_some() {
+                        library
+                            .templates
+                            .iter_mut()
+                            .find(|t| t.kind == kind && t.name == name)
+                            .ok_or("unknown_template")?
+                            .bind_pdf_font(pdf_font)?;
+                    }
                     library.defaults.insert(kind, name);
                 } else {
                     library.defaults.remove(&kind);

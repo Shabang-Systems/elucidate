@@ -157,7 +157,7 @@ pub(super) struct Typography {
     strikethrough: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     kerning: Option<bool>,
-    font: String,
+    pub(super) font: String,
     face: String,
     pub(super) size: f64,
     line_height: f64,

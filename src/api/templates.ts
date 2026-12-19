@@ -17,10 +17,10 @@ type Template = {
 export type Library = { defaults?: Record<string, string>; templates: Template[]; swatches: string[] };
 export type LibraryEdit =
   | { type: "swatches"; colors: string[] }
-  | { type: "setDefaultTemplate"; kind: string; name: string | null }
+  | { type: "setDefaultTemplate"; pdfFont?: string; kind: string; name: string | null }
   | { type: "removeTemplate"; kind: string; name: string }
-  | { type: "saveTemplate"; id: string; name: string }
-  | { type: "applyTemplate"; id: string; name: string; size?: [number, number] };
+  | { type: "saveTemplate"; pdfFont?: string; id: string; name: string }
+  | { type: "applyTemplate"; pdfFont?: string; id: string; name: string; size?: [number, number] };
 
 export function libraryEdit(edit: SceneEdit): edit is LibraryEdit {
   return ["swatches", "setDefaultTemplate", "removeTemplate", "saveTemplate", "applyTemplate"].includes(edit.type);
@@ -31,6 +31,17 @@ export function templateKind(scene: Scene, id: string) {
   return content?.kind === "path" ? content.tool : content?.kind ?? "slide";
 }
 
+export function withTemplateFont(template: Template, pdfFont?: string): Template {
+  if (!pdfFont || template.kind !== "text") return template;
+  const objects: Template["objects"] = template.objects.map(([id, object]) => {
+    const style = object.style;
+    if (id !== template.root || !object.pdf || !pdfFont.startsWith(`pdf:${object.pdf}#`) || !style?.typography)
+      return [id, object];
+    return [id, { ...object, style: { ...style, typography: { ...style.typography, font: pdfFont } } }];
+  });
+  return { ...template, objects };
+}
+
 export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
   const library: Library = scene.library ??= { templates: [], swatches: [] };
   if (edit.type === "swatches") {
@@ -38,8 +49,11 @@ export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
     return;
   }
   if (edit.type === "setDefaultTemplate") {
-    if (edit.name) (library.defaults ??= {})[edit.kind] = edit.name;
-    else if (library.defaults) delete library.defaults[edit.kind];
+    if (edit.name) {
+      (library.defaults ??= {})[edit.kind] = edit.name;
+      if (edit.pdfFont) library.templates = library.templates.map(t =>
+        t.kind === edit.kind && t.name === edit.name ? withTemplateFont(t, edit.pdfFont) : t);
+    } else if (library.defaults) delete library.defaults[edit.kind];
     return;
   }
   const kind = edit.type === "removeTemplate" ? edit.kind : templateKind(scene, edit.id);
@@ -61,11 +75,12 @@ export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
     }
     const slide = kind === "slide" ? { ...source.slides[edit.id], notes: undefined } : undefined;
     const objects: Template["objects"] = source.objectOrder.filter(key => ids.has(key)).map(key => [key, source.objects[key]]);
-    library.templates.push(structuredClone({ name, kind, animation, root: edit.id, slide, objects }));
+    const template = structuredClone({ name, kind, animation, root: edit.id, slide, objects });
+    library.templates.push(withTemplateFont(template, edit.pdfFont));
     return;
   }
   const t = library.templates.find(matches);
-  if (t) applyTemplate(scene, edit.id, t, keyed, edit.size);
+  if (t) applyTemplate(scene, edit.id, withTemplateFont(t, edit.pdfFont), keyed, edit.size);
 }
 
 export function applyDefault(scene: Scene, id: string) {
