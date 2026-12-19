@@ -1,4 +1,4 @@
-import { effectClocks } from "./powerpoint-motion";
+import { clockSpeed, effectClocks } from "./powerpoint-motion";
 import { writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
 import { legDuration, writeCycles, writePeriod } from "./write-clock";
@@ -242,17 +242,23 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     const clocks = effectClocks(node);
     const condition = startCondition(node);
     const local = clocks.map(startCondition);
-    const wait = num(local[0], "delay");
-    if (condition && (delay !== undefined || (wait && (timing || visibility)))) {
+    const rate = clockSpeed(node);
+    const wait = num(local[0], "delay") / rate;
+    const retimed = !!(timing || visibility);
+    if (condition && (delay !== undefined || (wait && retimed))) {
       for (const start of local) start?.setAttribute("delay", "0");
-      condition.setAttribute("delay", delay === undefined ? String(num(condition, "delay") + wait) : milliseconds(delay));
-    } else if (delay !== undefined) {
+      condition.setAttribute("delay", delay === undefined ? String(Math.round(num(condition, "delay") + wait)) : milliseconds(delay));
+    } else if (delay !== undefined || (wait && retimed && rate !== 1)) {
       if (!local.length || local.some(c => !c)) return false;
-      for (const start of local) start?.setAttribute("delay", milliseconds(delay));
+      const localDelay = delay === undefined ? Math.round(wait) : Math.round(delay * 1000 * (retimed ? 1 : rate));
+      for (const start of local) start?.setAttribute("delay", String(localDelay));
     }
-    // The edited link already includes the local cycles and ramp.
-    if (visibility || timing) for (const clock of clocks) {
-      for (const attr of ["repeatCount", "autoRev", "accel", "decel"]) clock.removeAttribute(attr);
+    // The edited period already includes speed, cycles and ramp.
+    if (retimed) {
+      node.removeAttribute("spd");
+      for (const clock of clocks) {
+        for (const attr of ["repeatCount", "autoRev", "accel", "decel", "spd"]) clock.removeAttribute(attr);
+      }
     }
     if (visibility) {
       if (!writeFilter(node, visibility, next++)) return false;

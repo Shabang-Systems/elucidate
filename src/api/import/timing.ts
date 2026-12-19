@@ -5,7 +5,7 @@ import { paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
-import { effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
+import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintChannels, paintTextRange } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
@@ -87,7 +87,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     .map(node => {
       const [clock] = effectClocks(node);
       const wait = num(first(child(node,"stCondLst"),"cond"),"delay")
-        + num(first(child(clock,"stCondLst"),"cond"),"delay");
+        + num(first(child(clock,"stCondLst"),"cond"),"delay") / clockSpeed(node);
       const target = first(node,"spTgt");
       const shape = target?.getAttribute("spid") ?? "";
       const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
@@ -143,11 +143,15 @@ export function builds(data: Animation, page: Page, root: Element) {
     const repeat = num(node,"repeatCount",1000)/1000 * (num(clock,"repeatCount",1000)/1000);
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
-    const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
+    const instant = behaviors.length === 1 && !!first(node, "set");
+    const span = behaviors.reduce((max, behavior) => {
+      const action = child(behavior, "cTn");
+      return Math.max(max, num(action, "dur") / clockSpeed(action));
+    }, 1);
     const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
     const reverse = repeatable && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
-    const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
+    const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / (1000 * clockSpeed(node));
     const a = percentage(clock, "accel", percentage(node, "accel"));
     const b = percentage(clock, "decel", percentage(node, "decel"));
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
@@ -305,7 +309,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         });
         continue;
       }
-      const timing = duration <= .001 ? { ...travel, ease: "cut" } : travel;
+      const timing = duration <= .001 || instant ? { ...travel, ease: "cut" } : travel;
       const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
       const effect = transformName ?? zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
       if (paragraphs.has(id) && content.kind === "text") {
@@ -321,7 +325,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           rows[i]=Number(show);
         }
         step.changes[id] = combineEffect(step.changes[id], { paragraphs:[...rows], timing,
-          ...(duration > .001 ? { [show ? "appear" : "disappear"]: effect } : {})});
+          ...(timing.ease !== "cut" ? { [show ? "appear" : "disappear"]: effect } : {})});
       } else {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);

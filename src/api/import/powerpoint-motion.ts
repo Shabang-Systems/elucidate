@@ -23,6 +23,13 @@ export const zoomPresets: Readonly<Record<string, ZoomPreset>> = {
   zoomBottom: { ...zoomEffects.zoomBottom, enter: 36, exit: 20, expression: "(6*min(max(ppt_w*ppt_h,.3),1)-7.4)/-.7" },
 };
 
+// A time node scales its own duration and the timeline its children run on.
+// Its start condition is measured on the parent timeline.
+export function clockSpeed(clock: Element | undefined) {
+  const speed = percentage(clock, "spd", 1);
+  return speed > 0 ? speed : 1;
+}
+
 // Parallel paint commands can describe one effect. A visibility set
 // merely gates a filter and must never supply its 1 ms clock.
 export function effectClocks(node: Element) {
@@ -35,10 +42,12 @@ export function effectClocks(node: Element) {
     actions = ["anim", "animEffect"].flatMap(tag =>
       Array.from(node.getElementsByTagNameNS("*", tag), action => child(action, "cBhvr"))
         .filter(behavior => behavior !== undefined));
+    // A standalone visibility set owns its own delay.
+    if (!actions.length && behaviors.length === 1 && first(node, "set")) actions = behaviors;
     if (!actions.length) return [];
   } else if (kind === "emph" && first(node, "animClr")) {
     actions = Array.from(node.getElementsByTagNameNS("*", "animClr"), c => child(c, "cBhvr")).filter(b => b !== undefined);
-  } else if (kind !== "emph" || node.getAttribute("presetID") !== "9") {
+  } else if (kind !== "emph" || !["9", "35"].includes(node.getAttribute("presetID") ?? "")) {
     if (behaviors.length !== 1 || !["animMotion", "animRot", "animScale"].some(tag => first(node, tag))) return [];
   }
   const leader = child(actions[0], "cTn");
@@ -50,7 +59,7 @@ export function effectClocks(node: Element) {
   const clocks = (kind === "emph" ? behaviors : actions).map(b => child(b, "cTn")).filter(c => c !== undefined);
   const shared = clocks.filter(clock =>
     (first(child(clock, "stCondLst"), "cond")?.getAttribute("delay") ?? "0") === delay &&
-    clock.getAttribute("dur") === leader.getAttribute("dur") &&
+    clock.getAttribute("dur") === leader.getAttribute("dur") && clockSpeed(clock) === clockSpeed(leader) &&
     (clock.getAttribute("repeatCount") ?? "1000") === (leader.getAttribute("repeatCount") ?? "1000") &&
     reverse(clock) === reverse(leader) &&
     ramp(clock, "accel") === ramp(leader, "accel") && ramp(clock, "decel") === ramp(leader, "decel"));

@@ -108,7 +108,9 @@ PowerPoint can apply kerning only above a minimum font size. Import checks each 
 
 ## Effect timing
 
-For a scale, rotation, motion path, color change, temporary opacity change or visibility effect, the effect and action delays add together. Fly, Zoom, Peek, Spiral and Stretch can use several commands for position, size and masking. When those commands share the same timing, they count as one action. A separate instruction that shows or hides the object does not set the duration.
+For a scale, rotation, motion path, color change, blink, temporary opacity change or visibility effect, the effect delay starts at the trigger. A delay on the action itself runs at the effect’s speed. For example, at 200% speed a 500 ms action delay takes 250 ms. A separate 100 ms trigger delay still takes 100 ms.
+
+Elucidate shows the resulting duration on the link or emphasis marker. A 600 ms action at 150% speed inside an effect at 200% speed takes 200 ms. Changing that duration replaces the combined timing. Fly, Zoom, Peek, Spiral and Stretch can use several commands for position, size and masking. When those commands share the same timing, they count as one action. A separate instruction that shows or hides the object does not set the duration. A standalone Appear or Disappear keeps its delay and cuts instantly.
 
 For example, a 250 ms fade that reverses and repeats twice takes one second, plus any delay. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
 

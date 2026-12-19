@@ -3394,3 +3394,47 @@ test("a shorter emphasis keeps its own offset and duration during a move", () =>
     }
   }
 });
+
+test("nested animation speeds scale local starts and cycles once across PowerPoint edits", () => {
+  const slide = page("s", ["9", "8"]);
+  for (const effect of [{blinks:2}, {spin:5400000,cycles:2}, {show:true,filter:"fade",cycles:2}]) {
+    const root = node("sld");
+    writeBuilds(root, [{automatic:false, delay:100, effects:[
+      {target:"9",period:300,...effect}, {target:"8",period:500,spin:5400000},
+    ]}], new Map([["9",9],["8",8]]));
+    const owner = Array.from(root.getElementsByTagNameNS("*","cTn")).find(n => n.hasAttribute("presetID"))!;
+    owner.setAttribute("spd","200%");
+    const action = Array.from(owner.getElementsByTagNameNS("*","cTn")).find(n => n.getAttribute("dur") === "300")!;
+    action.setAttribute("spd","150000");
+    action.append(node("stCondLst",{},node("cond",{delay:"500"})));
+    const original = structuredClone(emptyAnimation);
+    const effects = builds(original, slide, root);
+    const [frame] = original.sequences.s;
+    expect(frame.delay).toBe(.1);
+    const timing = original.transitions[frame.id].changes["9"].timing!;
+    expect(timing).toMatchObject({offset:.25,duration:.2});
+    const next = structuredClone(original);
+    const revised = next.transitions[frame.id].changes["9"].timing!;
+    revised.duration = 1.2;
+    const edits = timingEdits(original,next,{s:{part:"slide",shape:"",effects}})!;
+    expect(writeTiming(root, edits.get("slide")!)).toBe(true);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy, slide, root);
+    expect(copy.transitions[copy.sequences.s[0].id].changes["9"].timing).toEqual(revised);
+  }
+});
+
+test("a standalone Appear command keeps its local delay without acquiring a fade", () => {
+  const root = node("sld");
+  writeBuilds(root, [{automatic:false, delay:100, effects:[
+    {target:"9",period:1,show:true,filter:"instant"},
+  ]}], new Map([["9",9]]));
+  const [action] = root.getElementsByTagNameNS("*","set");
+  action.getElementsByTagNameNS("*","cond")[0].setAttribute("delay","350");
+  action.getElementsByTagNameNS("*","cTn")[0].setAttribute("spd","50%");
+  const data = structuredClone(emptyAnimation);
+  builds(data, page("s",["9"]), root);
+  const [frame] = data.sequences.s;
+  expect(frame.delay).toBe(.45);
+  expect(data.transitions[frame.id].changes["9"].timing?.ease).toBe("cut");
+});
