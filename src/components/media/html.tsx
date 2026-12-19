@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { sanitizeHtml } from "../../api/media/html";
-import { sandboxHead, htmlSource } from "./html-source";
+import { playbackHead, sandboxHead, htmlSource } from "./html-source";
 
 export type HtmlProps = { source: string; width: number; height: number };
 
@@ -11,17 +11,17 @@ export type HtmlProps = { source: string; width: number; height: number };
 export function HtmlFrame({ source, onReady }: { source: string; onReady?: (doc: Document) => void }) {
   const animate = useAppSelector(state => state.studio.enabled);
   const synchronous = animate || !!onReady;
-  const page = useMemo(() => sandboxHead + sanitizeHtml(source), [source]);
+  const page = useMemo(() => sanitizeHtml(source), [source]);
   const frame = useRef<HTMLIFrameElement>(null);
   useLayoutEffect(() => {
-    if (frame.current) htmlSource.set(frame.current, page.slice(sandboxHead.length));
+    if (frame.current) htmlSource.set(frame.current, page);
     if (!synchronous) return;
     // srcDoc navigation can paint about:blank during the first motion tick.
     // Populate the sandbox synchronously before measuring either endpoint.
     const doc = frame.current?.contentDocument;
     if (!doc) return;
     doc.open();
-    doc.write(page);
+    doc.write(playbackHead + page);
     doc.close();
     onReady?.(doc);
   }, [page, onReady, synchronous]);
@@ -34,7 +34,7 @@ export function HtmlFrame({ source, onReady }: { source: string; onReady?: (doc:
       sandbox={synchronous ? "allow-same-origin" : ""}
       referrerPolicy="no-referrer"
       className="pointer-events-none block size-full border-0"
-      srcDoc={synchronous ? undefined : page}
+      srcDoc={synchronous ? undefined : sandboxHead + page}
     />
   );
 }

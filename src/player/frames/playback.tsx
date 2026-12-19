@@ -3,6 +3,10 @@ import { alignLayers } from "./layers";
 import type { Stage } from "../stage";
 import { Recorded, clipKey, frameIndex, type Film } from "./film";
 
+// Sandboxed pages have a fixed tree. Remember the original inline styles
+// for each mounted body, including whether the style attribute was absent.
+const pageElements = new WeakMap<HTMLElement, { node: Element; style: string | null }[]>();
+
 // Reuse the displayed nodes. In particular an unchanged picture or HTML
 // document keeps its decoded backing even when its parent moves every frame.
 export function draw(parent: Element, slot: number, film: Film, id: number, prior: number | undefined, prefix: string) {
@@ -39,14 +43,29 @@ export function draw(parent: Element, slot: number, film: Film, id: number, prio
   }
   if (art.page !== undefined) {
     const page = (node as HTMLIFrameElement).contentDocument!;
-    if (prev?.page !== art.page || prev.styles && !art.styles) {
+    if (prev?.page !== art.page) {
       page.open();
       page.write(film.pages[art.page]);
       page.close();
     }
-    if (art.styles) {
-      const elements = page.body.querySelectorAll<HTMLElement>("*");
-      for (const [i, style] of art.styles) if (elements[i]) elements[i].style.cssText = style;
+    const before = prev?.page === art.page ? prev.styles : undefined;
+    if (art.styles || before) {
+      let elements = pageElements.get(page.body);
+      if (!elements) {
+        elements = Array.from(page.body.querySelectorAll("*"), node => ({ node, style: node.getAttribute("style") }));
+        pageElements.set(page.body, elements);
+      }
+      // Capture emits both lists in document order. Restore only the
+      // elements that stopped moving, even on a jump between two clips.
+      let cursor = 0;
+      for (const [i] of before ?? []) {
+        while (art.styles && cursor < art.styles.length && art.styles[cursor][0] < i) cursor++;
+        if (art.styles?.[cursor]?.[0] === i || !elements[i]) continue;
+        const { node, style } = elements[i];
+        if (style === null) node.removeAttribute("style");
+        else node.setAttribute("style", style);
+      }
+      for (const [i, style] of art.styles ?? []) elements[i]?.node.setAttribute("style", style);
     }
     return;
   }

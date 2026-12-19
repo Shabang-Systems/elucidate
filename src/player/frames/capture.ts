@@ -1,6 +1,6 @@
 import { dataUrl } from "../../api/media/assets";
 import { animatedPaint } from "../../api/morph/html";
-import { sandboxHead, htmlSource } from "../../components/media/html-source";
+import { playbackHead, htmlSource } from "../../components/media/html-source";
 import { fontFiles } from "../../api/media/font-assets";
 import type { Artwork, Film, FrameAttributes } from "./film";
 
@@ -55,7 +55,7 @@ export class FrameCapture {
       art = { tag: node.localName, svg: node instanceof SVGElement, attrs,
         children: Array.from(node.childNodes, child => this.record(child, outlined)) };
       if (node instanceof HTMLIFrameElement) {
-        const page = sandboxHead + (htmlSource.get(node) ?? "");
+        const page = playbackHead + (htmlSource.get(node) ?? "");
         const known = this.film.pages.indexOf(page);
         art.page = known >= 0 ? known : this.film.pages.push(page) - 1;
         // Web Animations paint is absent from HTML serialization. Store the

@@ -72,6 +72,8 @@ function project(start: Layout, end: Layout, matches: Map<HTMLElement, HTMLEleme
     });
     motion.pause();
     const original = node.style.cssText;
+    // Seeking the projection must take effect on this frame.
+    node.style.setProperty("transition", "none", "important");
     // Each projection maps an endpoint's viewport to the current pose.
     // Undo the parent's projection before applying the child's local offset.
     animations.push({
