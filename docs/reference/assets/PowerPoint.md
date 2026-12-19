@@ -142,13 +142,15 @@ A relative scale multiplies the current size. A target scale uses the original s
 
 When a requested font is unavailable, the editor can use Carlito to display the label. PowerPoint rounds individual character widths. When a label uses Carlito throughout and shares one tracking value, Elucidate measures each run at its own size, weight and slant. For all-caps text, it measures the displayed capitals and keeps the original spelling for editing. It distributes the difference across the label as editable letter spacing. A long title can therefore have a small nonzero spacing value even when the original tracking was zero.
 
-This adjustment covers Latin text and common punctuation. Labels with separate font, size or spacing overrides keep their original tracking. When writing PowerPoint paragraphs, Elucidate subtracts the adjustment so it does not accumulate on reimport.
+This adjustment covers Latin text and common punctuation. Labels with separate font or spacing overrides keep their original tracking. When writing PowerPoint paragraphs, Elucidate subtracts the adjustment so it does not accumulate on reimport.
 
 ## Kerning
 
 PowerPoint can apply kerning only above a minimum font size. Import checks each run against that threshold, including the size reduction from AutoFit. The result is a [Kerning](../../usage/tools/text.md) setting on the box or the selected letters. It stays on or off when you resize the text.
 
 ## Effect timing
+
+An image filter without an opacity switch keeps its interval and leaves the object unchanged. A transparency switch sets the object’s opacity directly. **Hold** and **Freeze** also set its resting opacity on the keyframe. **Remove** restores the previous value. For example, a 40% object briefly set to 10% returns to 40%. Edit the interval on the [emphasis marker](../../usage/tools/emphasis.md) and the resting value in Properties.
 
 For a scale, rotation, motion path, color change, blink, temporary opacity change or visibility effect, the effect delay starts at the trigger. A delay on the action itself runs at the effect’s speed. For example, at 200% speed a 500 ms action delay takes 250 ms. A separate 100 ms trigger delay still takes 100 ms.
 

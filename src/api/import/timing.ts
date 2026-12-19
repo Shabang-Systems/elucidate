@@ -8,7 +8,7 @@ import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { linkProgress, setLinkTiming } from "../cels/timing";
 import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
-import { paintChannels, formatTextRange, textEmphasis, emphasisActions } from "./emphasis";
+import { paintChannels, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
@@ -43,7 +43,7 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
       if (marker.ease === primary.ease && equivalent(marker.ramp, primary.ramp) &&
           marker.duration === primary.duration && marker.offset === primary.offset &&
           marker.cycles === primary.cycles && marker.autoReverse === primary.autoReverse) {
-        combined.timing = { ...primary, [key]: marker[key] };
+        combined.timing = { ...primary, [key]: marker[key], ...(marker.absoluteOpacity && { absoluteOpacity: true }) };
       } else {
         combined.timing = { ...primary };
         for (const field of emphasisKinds) delete combined.timing[field];
@@ -279,10 +279,16 @@ export function builds(data: Animation, page: Page, root: Element) {
       continue;
     }
     if (opacity) {
-      const temporaryOpacity = num(first(node, "strVal"), "val", -1);
+      const temporaryOpacity = num(opacityValue(node), "val", -1);
       if (!(temporaryOpacity >= 0 && temporaryOpacity <= 1)) throw new Error("invalid_animation_opacity");
+      // A set replaces the current alpha. Its own clock determines the resting pose.
+      const fill = child(child(set, "cBhvr"), "cTn")?.getAttribute("fill");
+      const held = fill === "hold" || fill === "freeze";
       for (const {id} of layers) {
-        step.changes[id] = combineEffect(step.changes[id], {timing: {...travel, temporaryOpacity}});
+        step.changes[id] = combineEffect(step.changes[id], {
+          ...(held && { opacity: temporaryOpacity }),
+          timing: { ...travel, temporaryOpacity, ...(set && { absoluteOpacity: true }) },
+        });
       }
       continue;
     }
@@ -361,9 +367,15 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
-    // An unrecognized emphasis still owns its click, but it must never
-    // turn into an entrance and hide the target on earlier builds.
-    if (kind === "emph" && !blink) continue;
+    // Even an inert filter can delay the next build. Keep its interval on
+    // the slide so it cannot displace a simultaneous object animation.
+    if (kind === "emph" && !blink) {
+      const end = duration + (travel.offset ?? 0);
+      if (end > (step.changes[owner]?.timing?.duration ?? .001)) {
+        step.changes[owner] = { timing: { ease: "linear", duration: end } };
+      }
+      continue;
+    }
     const filter = first(node, "animEffect")?.getAttribute("filter");
     const subtype = num(node, "presetSubtype");
     const transformName = kind === "entr" || kind === "exit" ? Object.keys(movementPresets).find(name =>

@@ -168,11 +168,13 @@ export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?
     }
     if (!patch?.timing) return;
     for (const field of emphasisKinds) delete patch.timing[field];
+    delete patch.timing.absoluteOpacity;
     if (Object.keys(patch).length === 1 && !step.morphs.some(m => m.to === id)) delete step.changes[id];
     return;
   }
   const base = patch?.timing ?? linkTiming(step, id);
-  const { hue, temporaryOpacity, blinks, ...shared } = base;
+  const { hue, temporaryOpacity, blinks, absoluteOpacity, ...shared } = base;
+  const absolute = patch?.emphasisTiming?.absoluteOpacity ?? absoluteOpacity;
   const timing: Timing = separate ? { ...(patch?.emphasisTiming ?? shared) } : shared;
   if (separate) {
     for (const field of emphasisKinds) delete timing[field];
@@ -180,6 +182,8 @@ export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?
     delete timing.rgb;
     delete timing.flash;
   }
+  if (key === "temporaryOpacity" && absolute) timing.absoluteOpacity = true;
+  else delete timing.absoluteOpacity;
   if (timing.ease === "cut") timing.ease = "linear";
   if (!timing.duration) timing.duration = .6;
   const change = step.changes[id] ??= {};

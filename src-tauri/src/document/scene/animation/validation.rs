@@ -305,6 +305,7 @@ impl Scene {
                                     gap > 0. && gap * (offsets.len() - 2) as f64 <= 1. + 1e-9
                                 })
                         })
+                        || timing.get("absoluteOpacity").is_some_and(|v| !v.is_boolean())
                         || timing.get("rgb").is_some_and(|v| !v.is_boolean())
                         || timing
                             .get("temporaryOpacity")

@@ -157,7 +157,7 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
           ({ ...run, ...(run.fill && { fill: rotateHue(run.fill, turn) }),
             ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
-      if (alpha !== undefined) item.opacity = (start.opacity ?? 1) * alpha;
+      if (alpha !== undefined) item.opacity = effect?.absoluteOpacity ? alpha : (start.opacity ?? 1) * alpha;
       if (change.show !== undefined && item.reveal) delete item.reveal;
       const appearance = partialAppearance(t.changes[id], initial.show);
       if (appearance) {

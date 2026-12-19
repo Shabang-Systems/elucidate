@@ -60,9 +60,14 @@ export function writeHue(clock: Element, hue: number) {
   return true;
 }
 
+export function opacityValue(clock: Element) {
+  const target = child(first(clock, "set"), "to") ?? clock;
+  return first(target, "strVal") ?? first(target, "fltVal");
+}
+
 // PowerPoint stores the same amount on a style command and an image filter.
 export function writeOpacity(clock: Element, opacity: number) {
-  const value = first(clock, "strVal");
+  const value = opacityValue(clock);
   if (!value || first(clock, "attrName")?.textContent !== "style.opacity") return false;
   const filters = Array.from(clock.getElementsByTagNameNS("*", "animEffect"));
   for (const filter of filters) {

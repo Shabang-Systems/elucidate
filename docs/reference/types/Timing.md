@@ -9,6 +9,7 @@ Duration and offset use seconds. Ease selects the interpolation rule. The curve 
 | `:hue` | `number` |
 | `:rgb` | `t` or `nil` |
 | `:temporary-opacity` | `number` |
+| `:absolute-opacity` | `t` or `nil` |
 | `:flash` | `"in"` or `"out"` |
 | `:offset` | `number` |
 | `:cycles` | `number` |

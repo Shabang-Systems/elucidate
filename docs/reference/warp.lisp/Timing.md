@@ -22,6 +22,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:text-steps` | [Formatting steps](#formatting-steps) for text visibility, paragraph visibility or typography runs |
 | `:rgb` | Boolean RGB interpolation flag |
 | `:temporary-opacity` | Transient opacity in 0–1 |
+| `:absolute-opacity` | With `t`, use the temporary value directly. Omit to multiply it by the starting opacity. |
 | `:flash` | Flash direction, `in` or `out` |
 
 The explicit track overrides transition defaults. With neither set, a change affecting only visibility, opacity or paragraphs defaults to a cut unless the destination participates in a morph. Movement defaults to ease. The interval ends at the largest active offset plus that track's duration. A cut has zero duration. Shorter tracks hold their endpoints.

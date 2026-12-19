@@ -1360,6 +1360,21 @@ fn image_shear_keys_leave_the_source_and_previous_build_unchanged() {
 }
 
 #[test]
+fn absolute_opacity_restores_the_held_value() {
+    let (mut scene, [one, two, _]) = demo();
+    for (key, patch) in [
+        (one, json!({"opacity":0.4})),
+        (two, json!({"timing":{"ease":"linear","duration":1,"temporaryOpacity":0.7,"absoluteOpacity":true}})),
+    ] {
+        scene.animation.transitions.entry(key).or_default().changes.insert("a".into(), patch);
+    }
+    for (fraction, expected) in [(0., 0.4), (0.5, 0.7), (1., 0.4)] {
+        let sample = scene.evaluate("s", 2, fraction).unwrap();
+        assert_eq!(sample.objects["a"].properties()["opacity"], expected);
+    }
+}
+
+#[test]
 fn temporary_opacity_holds_through_turns_and_repeats() {
     let (mut scene, [one, two, _]) = demo();
     let marker = json!({"ease":"linear", "duration":1, "offset":0.25,

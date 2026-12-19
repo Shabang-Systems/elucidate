@@ -381,7 +381,12 @@ impl Animation {
                             let field = if marker.is_some() { "emphasisTiming" } else { "timing" };
                             let local = fraction * span - step.link_offset(id, field);
                             if local >= 0. && step.link_duration(id, field) - local > 1e-9 {
-                                sample["opacity"] = json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
+                                let base = if timing["absoluteOpacity"] == true {
+                                    1.
+                                } else {
+                                    old["opacity"].as_f64().unwrap_or(1.)
+                                };
+                                sample["opacity"] = json!(base * alpha);
                             }
                         }
                         // Carry the sampled appearance through subsequent edits to geometry.

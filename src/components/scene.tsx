@@ -184,7 +184,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
           const last = composites[composites.length-1];
           if (last?.group === group && last.end === index) last.end++;
           else composites.push({ group, start: index, end: index+1, opacity: alpha });
-          item = { ...item, opacity: before.get(id)?.opacity ?? 1 };
+          item = { ...item, opacity: marker.absoluteOpacity ? 1 : before.get(id)?.opacity ?? 1 };
         }
       }
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;

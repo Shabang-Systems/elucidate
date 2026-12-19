@@ -1,3 +1,4 @@
+import { writeOpacity } from "../src/api/import/emphasis";
 import { imageColorMatrix } from "../src/api/media/image-color";
 import { applyTextVisibility } from "../src/api/import/text-visibility";
 import { shadowGeometry } from "../src/api/shadow";
@@ -4278,6 +4279,36 @@ test("delayed text switches keep their own start during spin and temporary opaci
       else expect(item.opacity ?? 1).toBe(time === 1 ? 1 : .3);
     }
   }
+});
+
+test("opacity switches keep held amounts and restore them after a temporary override", () => {
+  const slide = page("s", ["a"]);
+  const commands = ["freeze", "hold", "remove"].map((fill, i) =>
+    node("cTn", {presetClass:"emph", presetID:"9", nodeType:"clickEffect", fill:"hold"},
+      node("set", {}, node("cBhvr", {}, node("cTn", {dur:"1000", fill}),
+        node("spTgt", {spid:"a"}), Object.assign(node("attrName"), {textContent:"style.opacity"})),
+        node("to", {}, node(i ? "fltVal" : "strVal", {val:["0.2","0.4","0.1"][i]})))));
+  const animation = structuredClone(emptyAnimation);
+  builds(animation, slide, node("timing", {}, ...commands));
+  const scene = {...emptyScene, animation, order:["s"], objectOrder:["a"],
+    objects:{a:{...slide.sheet.items[0],parent:"s"}}} as Scene;
+  for (const [index, start, active, end] of [[1,1,.2,.2],[2,.2,.4,.4],[3,.4,.1,.4]]) {
+    const pose = poseTracks(scene,{owner:"s",index});
+    expect(playbackDuration(animation.transitions[animation.sequences.s[index-1].id])).toBe(1);
+    for (const t of [0,.01,.5,.99,1]) {
+      expect(pose(t).objects.a.opacity ?? 1).toBeCloseTo(t === 0 ? start : t === 1 ? end : active);
+    }
+  }
+  const filter = node("cTn", {presetClass:"emph", presetID:"9", nodeType:"clickEffect"},
+    node("animEffect", {filter:"image", prLst:"opacity: 0.1"},
+      node("cBhvr", {}, node("cTn", {dur:"1000"}), node("spTgt", {spid:"a"}))));
+  builds(animation, slide, node("timing", {}, filter));
+  expect(playbackDuration(animation.transitions[animation.sequences.s[3].id])).toBe(1);
+  expect(poseTracks(scene,{owner:"s",index:4})(.5).objects.a.opacity).toBeCloseTo(.4);
+  expect(writeOpacity(commands[1], .7)).toBe(true);
+  expect(commands[1].getElementsByTagNameNS("*","fltVal")[0].getAttribute("val")).toBe("0.7");
+  writeOpacity(commands[1], 2);
+  expect(() => builds(structuredClone(emptyAnimation), slide, node("timing", {}, commands[1]))).toThrow("invalid_animation_opacity");
 });
 
 test("iterated text formatting preserves mixed runs and uses the entire link clock", () => {

@@ -38,6 +38,21 @@ export function EmphasisMarker({ id, zoom }: { id: string; zoom: number }) {
     <NumberField key={active} label={s[active]} min={field.min} max={field.max} unit={field.unit}
       wholeSteps={active === "blinks"} value={timing[active]! * field.scale}
       onChange={(n, preview) => { if (!preview) select(active, active === "blinks" ? Math.round(n) : n / field.scale); }} />
+    {active === "temporaryOpacity" &&
+      <label className="col-span-2 flex cursor-pointer items-center gap-2">
+        <input type="checkbox" className="accent-tool-active" checked={!!timing.absoluteOpacity}
+          onChange={event => {
+            const absolute = event.target.checked;
+            modify((_, step) => {
+              const change = step.changes[id];
+              const clock = change?.emphasisTiming ?? change?.timing;
+              if (!clock) return;
+              if (absolute) clock.absoluteOpacity = true;
+              else delete clock.absoluteOpacity;
+            });
+          }} />
+        {s.absoluteOpacity}
+      </label>}
     {(patch?.emphasisTiming || Object.keys(patch ?? {}).length > 1 || transition?.morphs.some(m => m.to === id)) &&
       <label className="col-span-2 flex cursor-pointer items-center gap-2">
         <input type="checkbox" className="accent-tool-active" checked={!!patch?.emphasisTiming}
