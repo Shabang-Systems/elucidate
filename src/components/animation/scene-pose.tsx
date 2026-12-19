@@ -4,7 +4,7 @@ import { inkMotion } from "../../api/cels/ink-motion";
 import { paint } from "../../api/morph/vector";
 import { ParagraphBuild } from "./paragraph-build";
 import { motionOffset } from "../../api/cels/motion";
-import { linkProgress } from "../../api/cels/timing";
+import { emphasisActive, linkProgress } from "../../api/cels/timing";
 import type { Morph } from "../../api/animation";
 import type { Item, SceneTransition } from "../scene";
 import { SceneObject, type SceneObjectProps } from "../scene-object";
@@ -26,9 +26,10 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
     const timing = transition.timings?.get(id);
     const marker = transition.changes[id]?.emphasisTiming;
     const blink = marker ?? timing;
-    if (blink?.blinks && transition.progress * transition.duration >= (blink.offset ?? 0)) {
+    if (blink?.blinks && emphasisActive(blink, transition.progress, transition.duration)) {
       const phase = linkProgress(blink, transition.progress, transition.duration);
-      if (phase < 1 && (phase * blink.blinks) % 1 < .5) return null;
+      // Snap floating-point noise at half-cycle boundaries to the next half.
+      if (phase < 1 && Math.floor(2 * Math.max(0, phase) * blink.blinks + 1e-9) % 2 === 0) return null;
     }
     if (timing?.offset && transition.progress * transition.duration < timing.offset) {
       const held = transition.changes[id]?.rotationTiming ? { ...from, rotation: item.rotation } : from;

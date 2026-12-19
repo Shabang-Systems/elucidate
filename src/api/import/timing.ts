@@ -164,7 +164,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     }, 1);
     const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
-    const reverse = repeatable && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
+    const reverse = (repeatable || blink) && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / (1000 * clockSpeed(node));
     const a = percentage(clock, "accel", percentage(node, "accel"));
     const b = percentage(clock, "decel", percentage(node, "decel"));

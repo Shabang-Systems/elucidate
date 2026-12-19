@@ -27,7 +27,7 @@ The explicit track overrides transition defaults. With neither set, a change aff
 
 ## Separate emphasis timing
 
-Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the object's timing. To give the marker its own interval, move the effect into `:emphasis-timing` with its own easing, duration and optional offset, curve, ramp, cycles or reversal. Both intervals use the same keyframe trigger. The longer interval determines when the next automatic keyframe can begin.
+Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the object's timing. To give the marker its own interval, move the effect into `:emphasis-timing` with its own easing, duration and optional offset, curve, ramp, cycles or reversal. Both intervals use the same keyframe trigger. A blink hides the object for the first half of each blink cycle. At the end of the marker, the object resumes its normal visibility even if the blink reverses and movement continues. The longer interval determines when the next automatic keyframe can begin.
 
 ```lisp
 (:x 500

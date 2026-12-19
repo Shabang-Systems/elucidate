@@ -7,7 +7,7 @@ import { emptyScene } from "../src/api/scene";
 import { setEmphasis, insertCel, removeCel, showAt, showGroupAt, showThroughout, splitCel, toggleParagraph } from "../src/api/cels/author";
 import { browserEdit, previewScene } from "../src/api/cels/preview";
 import { rebaseAnimation } from "../src/api/cels/rebase";
-import { activeOpacity, animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
+import { activeOpacity, emphasisActive, animationScopes, eased, linkTiming, playbackDuration } from "../src/api/cels/timing";
 import { assignField, mergeFields } from "../src/api/cels/values";
 import { solveWidgets } from "../src/api/cels/solve";
 import { defaultCircle, defaultText, defaultType } from "../src/api/style";
@@ -908,4 +908,12 @@ test("opacity spans the full marker even at cycle boundaries and spring overshoo
   expect([0,.1,.2,.3,.4,.5,.599,.6,.7,1].map(t => activeOpacity(marker,t,1)))
     .toEqual([undefined,undefined,0,0,0,0,0,undefined,undefined,undefined]);
   expect(activeOpacity({...marker,ease:"cut"},.3,1)).toBeUndefined();
+});
+
+test("a delayed reversing blink ends while a longer movement continues", () => {
+  const marker = { ease:"linear", offset:.2, duration:.4, blinks:1, autoReverse:true };
+  const frames = Array.from({length:61}, (_, i) => i).filter(i => emphasisActive(marker,i/60,1));
+  expect(frames).toEqual(Array.from({length:24}, (_, i) => i+12));
+  expect(emphasisActive({...marker,offset:0},0,1)).toBe(true);
+  expect(emphasisActive({...marker,ease:"cut"},.3,1)).toBe(false);
 });

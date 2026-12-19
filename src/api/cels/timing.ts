@@ -84,12 +84,17 @@ export function intervalSteps(scene: Scene, { owner, index }: Cursor) {
   return steps;
 }
 
-// A temporary opacity is held for the whole interval, including turns
-// and repeat boundaries where eased progress briefly equals zero or one.
-export function activeOpacity(timing: Timing | undefined, fraction: number, span: number) {
-  if (timing?.temporaryOpacity === undefined || timing.ease === "cut" || fraction <= 0 || fraction >= 1) return;
+// Reversals and repeats revisit the starting pose before the clock runs out.
+export function emphasisActive(timing: Timing, fraction: number, span: number) {
+  if (timing.ease === "cut" || fraction < 0 || fraction >= 1) return false;
   const elapsed = fraction * span - (timing.offset ?? 0);
-  if (elapsed >= 0 && (timing.duration ?? .6) - elapsed > 1e-9) return timing.temporaryOpacity;
+  return elapsed >= 0 && (timing.duration ?? .6) - elapsed > 1e-9;
+}
+
+export function activeOpacity(timing: Timing | undefined, fraction: number, span: number) {
+  if (timing?.temporaryOpacity !== undefined && fraction > 0 && emphasisActive(timing, fraction, span)) {
+    return timing.temporaryOpacity;
+  }
 }
 
 export function linkProgress(timing: Timing | undefined, fraction: number, span: number) {

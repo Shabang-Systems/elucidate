@@ -220,6 +220,16 @@ test("simultaneous appearances share one click and the next blink lasts five cyc
   expect(second.changes.y.timing).toEqual({ease:"linear", duration:1, blinks:5});
 });
 
+test("a reversing blink doubles the duration without counting repeats twice", () => {
+  const animation = structuredClone(emptyAnimation);
+  builds(animation, page("a", ["x"]), node("timing", {},
+    node("cTn", {presetClass:"emph", presetID:"35", repeatCount:"2000", autoRev:"1", nodeType:"clickEffect"},
+      node("cBhvr", {}, node("cTn", {dur:"100"}), node("spTgt", {spid:"x"}))),
+  ));
+  const step = animation.transitions[animation.sequences.a[0].id];
+  expect(step.changes.x.timing).toEqual({ease:"linear", blinks:2, duration:.4, autoReverse:true});
+});
+
 test("exit before re-entry keeps the original visible and uses the full fade duration", () => {
   const animation = structuredClone(emptyAnimation);
   const timing = {nodeType:"clickEffect", presetID:"10"};
