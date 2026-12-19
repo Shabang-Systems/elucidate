@@ -102,11 +102,14 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       const prior = start ? properties(start) : { opacity: 1, ...previous };
       const after = object ? properties(object) : { opacity: 1, ...current };
       const original = base.objects[id]?.content;
-      const text = start?.content.kind === "text" && object?.content.kind === "text" && original?.kind === "text" &&
-        start.content.text !== object.content.text
-        ? new TextEdit(animation, id, original.text, start.content.text, object.content.text) : undefined;
       const priorRuns = start?.style?.typography?.runs ?? [];
-      const editedRuns = text && !equivalent(priorRuns, object?.style?.typography?.runs ?? []);
+      const nextRuns = object?.style?.typography?.runs ?? [];
+      const editedRuns = !equivalent(priorRuns, nextRuns);
+      const text = start?.content.kind === "text" && object?.content.kind === "text" && original?.kind === "text" &&
+        (editedRuns || start.content.text !== object.content.text)
+        ? new TextEdit(animation, id, original.text, start.content.text, object.content.text) : undefined;
+      const formatting = text && start.content.kind === "text" && object.content.kind === "text" &&
+        start.content.text === object.content.text;
       for (const [key, step] of Object.entries(animation.transitions)) {
         if (!step.changes[id]) continue;
         // Several builds can share the same style or clock until their wording diverges.
@@ -114,15 +117,21 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
         const patch = step.changes[id];
         const runs = (patch.style as typeof object.style)?.typography?.runs;
         const match = text?.frames.has(key);
-        rebase(patch, prior, after, true, "", match === false);
-        if (text && match) text.apply(patch, !editedRuns || !equivalent(runs, priorRuns));
+        rebase(patch, prior, after, true, "", formatting || match === false);
+        if (text && match && formatting) {
+          const type = (patch.style as typeof object.style)?.typography;
+          if (type && runs) type.runs = text.format(runs, priorRuns, nextRuns);
+          for (const hold of patch.timing?.runHolds ?? []) hold.runs = text.format(hold.runs, priorRuns, nextRuns);
+        } else if (text && match) text.apply(patch, !editedRuns || !equivalent(runs, priorRuns));
       }
       if (object && (start !== base.objects[id] || text)) {
         const origin = structuredClone(properties(base.objects[id]));
         const runs = origin.style.typography?.runs;
         const match = start.content.kind === "text" && original?.kind === "text" && original.text === start.content.text;
-        rebase(origin, prior, after, false, "", !!text && !match);
-        if (text && match) text.apply(origin, !editedRuns || !equivalent(runs, priorRuns));
+        rebase(origin, prior, after, false, "", formatting || (!!text && !match));
+        if (text && match && formatting && origin.style.typography) {
+          origin.style.typography.runs = text.format(runs ?? [], priorRuns, nextRuns);
+        } else if (text && match) text.apply(origin, !editedRuns || !equivalent(runs, priorRuns));
         scene.objects[id] = origin;
       } else if (!object && before.slides[id] !== base.slides[id]) {
         const origin = structuredClone({ opacity: 1, ...base.slides[id] });

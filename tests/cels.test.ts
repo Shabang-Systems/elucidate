@@ -917,3 +917,29 @@ test("a delayed reversing blink ends while a longer movement continues", () => {
   expect(emphasisActive({...marker,offset:0},0,1)).toBe(true);
   expect(emphasisActive({...marker,ease:"cut"},.3,1)).toBe(false);
 });
+
+test("Design changes only the selected marks across earlier, intermediate and final styles", () => {
+  const slide = browserEdit(document(), {type:"addObject",id:"t",origin:{x:60,y:90},width:300,height:100,
+    content:{kind:"text",text:"Go now"}});
+  const animation = structuredClone(emptyAnimation);
+  const step = insertCel(animation,"s",0,false,"strike");
+  step.changes.t = {
+    style:{typography:{runs:[{start:0,end:6,bold:true,strikethrough:true}]}},
+    timing:{ease:"linear",duration:1,runHolds:[{until:1,runs:[{start:0,end:6,bold:true}]}]},
+  };
+  insertCel(animation,"s",1,false,"replace").changes.t = {
+    content:{text:"Other"},style:{typography:{runs:[{start:0,end:5,bold:true}]}},
+  };
+  const edit = {type:"setText" as const,id:"t",text:"Go now",runs:[
+    {start:0,end:2,bold:true,strikethrough:true,italic:true},{start:2,end:6,bold:true,strikethrough:true},
+  ]};
+  const revised = browserEdit({...slide,animation},edit,{s:"strike"},{owner:"s",index:1});
+  const at = (index:number, progress=1) => previewScene(revised,{owner:"s",index},progress).objects.t.style?.typography?.runs;
+  expect(at(0)).toEqual([{start:0,end:2,italic:true}]);
+  expect(at(1,.5)).toEqual([{start:0,end:2,bold:true,italic:true},{start:2,end:6,bold:true}]);
+  expect(at(1)).toEqual(edit.runs);
+  expect(at(2)).toEqual([{start:0,end:5,bold:true}]);
+  const removed = browserEdit(revised,{...edit,runs:[]},{s:"s"},{owner:"s",index:0});
+  expect(previewScene(removed,{owner:"s",index:1},.5).objects.t.style?.typography?.runs)
+    .toEqual([{start:0,end:6,bold:true}]);
+});

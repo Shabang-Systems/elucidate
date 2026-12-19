@@ -1,4 +1,5 @@
 import type { Animation, Change } from "../animation";
+import { replaceRuns, textParts } from "../text-runs";
 import type { TextRun } from "../style";
 import { segments } from "../morph/fragments";
 import { textOffsets } from "./text-steps";
@@ -53,6 +54,22 @@ export class TextEdit {
   readonly frames = new Set<string>();
 
   constructor(animation: Animation, id: string, base: string, private readonly before: string, private readonly after: string) {
+    for (const [key, transition] of Object.entries(animation.transitions)) {
+      const patch = transition.changes[id];
+      if (patch && ((patch.content as {text?: string} | undefined)?.text ?? base) === before) this.frames.add(key);
+    }
+    for (const [owner, frames] of Object.entries(animation.sequences)) {
+      let text = base;
+      for (const key of [owner, ...frames.map(f => f.id)]) {
+        const patch = animation.transitions[key]?.changes[id];
+        const content = patch?.content as {text?: string} | undefined;
+        const target = content?.text ?? text;
+        if (target === before) this.frames.add(key);
+        else this.frames.delete(key);
+        if (!patch?.timing?.autoReverse) text = target;
+      }
+    }
+    if (before === after) return;
     const left = segments(before, "grapheme"), right = segments(after, "grapheme");
     for (const {old, x, y} of editGaps(left.map(g => g.segment), right.map(g => g.segment))) {
       this.gaps.push({
@@ -71,21 +88,32 @@ export class TextEdit {
       row = x;
     }
     while (row < rows.length) this.sources.push(row++);
-    for (const [key, transition] of Object.entries(animation.transitions)) {
-      const patch = transition.changes[id];
-      if (patch && ((patch.content as {text?: string} | undefined)?.text ?? base) === before) this.frames.add(key);
-    }
-    for (const [owner, frames] of Object.entries(animation.sequences)) {
-      let text = base;
-      for (const key of [owner, ...frames.map(f => f.id)]) {
-        const patch = animation.transitions[key]?.changes[id];
-        const content = patch?.content as {text?: string} | undefined;
-        const target = content?.text ?? text;
-        if (target === before) this.frames.add(key);
-        else this.frames.delete(key);
-        if (!patch?.timing?.autoReverse) text = target;
+  }
+
+  // Compare all three run lists at shared boundaries. Only the marks
+  // changed by the edit can replace a matching value on another pose.
+  format(current: TextRun[], before: TextRun[], after: TextRun[]) {
+    const length = this.before.length;
+    const source = textParts(before, 0, length), target = textParts(after, 0, length);
+    const result: TextRun[] = [];
+    let i = 0, j = 0;
+    for (const run of textParts(current, 0, length)) {
+      for (let start = run.start; start < run.end;) {
+        const left = source[i], right = target[j];
+        const end = Math.min(left.end, right.end, run.end);
+        const part = { ...run, start, end };
+        for (const key of new Set([...Object.keys(left), ...Object.keys(right)] as (keyof TextRun)[])) {
+          if (key === "start" || key === "end" || left[key] === right[key] || part[key] !== left[key]) continue;
+          if (right[key] === undefined) delete part[key];
+          else Object.assign(part, { [key]:right[key] });
+        }
+        result.push(part);
+        if (end === left.end) i++;
+        if (end === right.end) j++;
+        start = end;
       }
     }
+    return replaceRuns([], 0, 0, length, result);
   }
 
   private boundary(at: number, opening: boolean) {

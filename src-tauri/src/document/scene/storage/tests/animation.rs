@@ -907,3 +907,43 @@ fn design_keeps_paragraph_builds_with_their_text_through_reopen() {
         }
     }
 }
+
+#[test]
+fn design_formats_matching_words_through_timed_styles_and_reopen() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Text\nGo now\n** Keyframe: Strike :click:\n** Keyframe: Other :click:\n");
+    let doc = f.0.history.current().clone();
+    let scene = &doc.scene;
+    let owner = &scene.order[0];
+    let text = &scene.object_order[0];
+    let key = &scene.animation.sequences[owner][0].id;
+    let other = &scene.animation.sequences[owner][1].id;
+    let mut animation = json!(&scene.animation);
+    animation["transitions"][key] = json!({"changes":{(text):{
+        "style":{"typography":{"runs":[{"start":0,"end":6,"bold":true,"strikethrough":true}]}},
+        "timing":{"ease":"linear","duration":1,"runHolds":[{"until":1,"runs":[{"start":0,"end":6,"bold":true}]}]}
+    }}});
+    animation["transitions"][other] = json!({"changes":{(text):{
+        "content":{"text":"Other"},"style":{"typography":{"runs":[{"start":0,"end":5,"bold":true}]}}
+    }}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    f.0.remember([(owner.clone(), key.clone())].into()).unwrap();
+    let runs = json!([{"start":0,"end":2,"italic":true,"bold":true,"strikethrough":true},
+        {"start":2,"end":6,"bold":true,"strikethrough":true}]);
+    f.edit(json!({"type":"setText","id":text,"text":"Go now","runs":runs}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let restored = &loaded.history.current().scene;
+    let at = |i, t| {
+        let pose = restored.evaluate_at(owner, i, t, &loaded.positions).unwrap();
+        json!(pose.objects[text].style)["typography"]["runs"].clone()
+    };
+    assert_eq!(at(0,1.), json!([{"start":0,"end":2,"italic":true}]));
+    assert_eq!(at(1,0.5), json!([{"start":0,"end":2,"italic":true,"bold":true},{"start":2,"end":6,"bold":true}]));
+    assert_eq!(at(1,1.), runs);
+    assert_eq!(at(2,1.), json!([{"start":0,"end":5,"bold":true}]));
+    f.0.remember([(owner.clone(), owner.clone())].into()).unwrap();
+    f.edit(json!({"type":"setText","id":text,"text":"Go now","runs":[]}));
+    let updated = &f.0.history.current().scene.animation.transitions[key].changes[text];
+    assert_eq!(updated["timing"]["runHolds"][0]["runs"], json!([{"start":0,"end":6,"bold":true}]));
+}

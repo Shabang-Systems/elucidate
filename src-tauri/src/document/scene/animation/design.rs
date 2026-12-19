@@ -21,7 +21,9 @@ impl Animation {
                 .zip(after.pointer("/content/text").and_then(Value::as_str))
                 .filter(|(a, b)| a != b)
                 .map(|(a, b)| TextEdit::new(a, b));
-            if text.is_some() {
+            let runs = "/style/typography/runs";
+            let formatting = text.is_none() && wording.is_some() && delta.pointer(runs).is_some();
+            if text.is_some() || formatting {
                 // Later wording can be independently authored and can have its own builds.
                 for (owner, frames) in &self.sequences {
                     let mut current = original;
@@ -42,7 +44,6 @@ impl Animation {
                     }
                 }
             }
-            let runs = "/style/typography/runs";
             let apply = |value: &mut Value, sparse: bool, matches: bool| {
                 let shift =
                     delta.pointer(runs).is_none() || value.pointer(runs) != before.pointer(runs);
@@ -52,15 +53,28 @@ impl Animation {
                     &delta,
                     sparse,
                     "",
-                    text.is_some() && !matches,
+                    formatting || (text.is_some() && !matches),
                 );
-                if matches && let Some(edit) = &text {
+                if formatting && matches {
+                    let from = before.pointer(runs).unwrap_or(&Value::Null);
+                    let to = after.pointer(runs).unwrap_or(&Value::Null);
+                    if let Some(typography) = value.pointer_mut("/style/typography").filter(|v| v.is_object())
+                        && (!sparse || typography.get("runs").is_some())
+                    {
+                        rebase_runs(&mut typography["runs"], from, to);
+                    }
+                    if let Some(holds) = value.pointer_mut("/timing/runHolds").and_then(Value::as_array_mut) {
+                        for hold in holds {
+                            rebase_runs(&mut hold["runs"], from, to);
+                        }
+                    }
+                } else if matches && let Some(edit) = &text {
                     edit.apply(value, shift);
                 }
             };
             for (key, step) in &mut self.transitions {
                 if let Some(patch) = step.changes.get_mut(id) {
-                    let matches = text.is_some()
+                    let matches = (text.is_some() || formatting)
                         && matching.get(key).copied().unwrap_or_else(|| {
                             patch
                                 .pointer("/content/text")
@@ -131,4 +145,53 @@ fn rebase(
             _ => shifted,
         });
     }
+}
+
+// Style spans need not line up across poses. Partition by all three sets
+// of boundaries and retain any independently animated marks.
+fn rebase_runs(current: &mut Value, before: &Value, after: &Value) {
+    let lists = [&*current, before, after].map(|v| v.as_array().map_or(&[][..], Vec::as_slice));
+    let mut edges: Vec<_> = lists.iter().flat_map(|list| list.iter())
+        .flat_map(|run| [run["start"].as_u64(), run["end"].as_u64()])
+        .flatten().collect();
+    edges.sort_unstable();
+    edges.dedup();
+    let mut result: Vec<Value> = Vec::new();
+    for pair in edges.windows(2) {
+        let (start, end) = (pair[0], pair[1]);
+        let [mut marks, from, to] = lists.map(|list| {
+            let i = list.partition_point(|r| r["end"].as_u64().unwrap_or_default() <= start);
+            let mut fields = list.get(i)
+                .filter(|r| r["start"].as_u64().is_some_and(|s| s <= start))
+                .and_then(Value::as_object).cloned().unwrap_or_default();
+            fields.remove("start");
+            fields.remove("end");
+            fields
+        });
+        for key in from.keys().chain(to.keys()) {
+            if from.get(key) == to.get(key) || marks.get(key) != from.get(key) {
+                continue;
+            }
+            if let Some(next) = to.get(key) {
+                marks.insert(key.clone(), next.clone());
+            } else {
+                marks.remove(key);
+            }
+        }
+        if marks.is_empty() {
+            continue;
+        }
+        if let Some(last) = result.last_mut()
+            && last["end"] == start
+            && last.as_object().is_some_and(|o| o.len() == marks.len() + 2)
+            && marks.iter().all(|(key, mark)| last[key] == *mark)
+        {
+            last["end"] = json!(end);
+        } else {
+            marks.insert("start".into(), json!(start));
+            marks.insert("end".into(), json!(end));
+            result.push(Value::Object(marks));
+        }
+    }
+    *current = Value::Array(result);
 }

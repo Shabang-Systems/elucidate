@@ -8,6 +8,8 @@ Design · <kbd>T</kbd>
 
 Click to place and type. A free text box grows or shrinks as you type, change typography or apply a text template. Resizing it by hand fixes the box dimensions. Turn **Auto-size text** back on to fit the text again. Inside a frame, the frame layout controls the box. Click existing text to place the caret. Dragging inside an active editor selects characters. Escape ends editing. An empty box is removed on blur.
 
+In Design, formatting selected words applies across keyframes that keep the same wording. For example, if a word becomes bold on click, italicizing it in Design keeps it italic throughout and still adds bold on click. A keyframe with replacement text keeps its own formatting. Use Animate to change the style from one keyframe forward.
+
 In a list, Enter starts another item. Shift+Enter adds a line aligned with the current item’s text, including in nested lists. Both lines share one visibility control in Animate.
 
 | Field | Scope |
