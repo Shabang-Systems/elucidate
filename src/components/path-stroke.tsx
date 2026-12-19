@@ -3,7 +3,7 @@ import { pathMarker } from "../api/path-marker";
 import type { ObjectStyle } from "../api/style";
 
 type Props = SVGProps<SVGPathElement> & {
-  paint: Pick<ObjectStyle, "startCap" | "endCap" | "startCapSize" | "endCapSize" | "stroke" | "strokeWidth">;
+  paint: Pick<ObjectStyle, "startCap" | "endCap" | "startCapSize" | "endCapSize" | "stroke" | "strokeWidth" | "strokeJoin" | "miterLimit">;
   closed?: boolean;
 };
 
@@ -31,7 +31,7 @@ export function PathStroke({ paint, closed, ...props }: Props) {
           (i ? endCap : startCap) === "arrow" ? <path d={d} fill="none" stroke="currentColor"
             strokeWidth={1} strokeLinecap="round" strokeLinejoin={inset ? "miter" : "round"} /> : <path d={d} />}
       </marker>)}</defs>}
-    <path strokeDasharray={dash} {...props} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap={simple ? "round" : "butt"}
+    <path strokeDasharray={dash} {...props} stroke={stroke} strokeWidth={strokeWidth} strokeLinejoin={paint.strokeJoin ?? "round"} strokeMiterlimit={paint.miterLimit ?? 10} strokeLinecap={simple ? "round" : "butt"}
       markerStart={simple || startCap === "flat" ? undefined : `url(#${id}-0)`}
       markerEnd={simple || endCap === "flat" ? undefined : `url(#${id}-1)`} />
   </>;

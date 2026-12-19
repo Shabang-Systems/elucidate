@@ -157,3 +157,17 @@ test("a single cubic encloses an editable PDF fill against its closing chord", a
   expect(items[0]).toMatchObject({width:10,height:6,content:{kind:"path",closed:true}});
   expect(nodes).toHaveLength(2);
 });
+
+test("solid PDF strokes keep centerline anchors, join and miter ratio", async () => {
+  const nodes = [{x:0,y:20},{x:5,y:0},{x:10,y:20}];
+  for (const [join, strokeJoin] of ["miter", "round", "bevel"].entries()) {
+    const items: Artwork[] = [];
+    const state = { transform: {a:1,b:0,c:0,d:1}, stroke:"#445566", width:3,
+      strokeAlpha:1, cap:0, join, miter:2.5 } as Graphics;
+    await paintPath(items, [{ nodes, closed:false }], state, OPS.stroke);
+    expect(items).toHaveLength(1);
+    expect(items[0].style).toMatchObject({ strokeJoin, miterLimit:2.5, strokeWidth:3 });
+    const { content } = items[0];
+    expect(content.kind === "path" && content.nodes.length).toBe(3);
+  }
+});

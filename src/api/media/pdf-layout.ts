@@ -1,3 +1,4 @@
+import { defaultJoin } from "../style";
 import type { Item } from "../../components/scene";
 import { incoming } from "../path";
 import { sameGradient } from "../gradient";
@@ -48,6 +49,8 @@ export function pageTransform(layout: Layout, members: Item[]) {
       (!style ||
         style.fill !== ref.style.fill ||
         style.stroke !== ref.style.stroke ||
+        (style.strokeJoin ?? defaultJoin(ref.content.kind)) !== (ref.style.strokeJoin ?? defaultJoin(ref.content.kind)) ||
+        (style.miterLimit ?? 10) !== (ref.style.miterLimit ?? 10) ||
         !near(style.strokeWidth, Math.min(100, ref.style.strokeWidth * scale)))
     )
       return;

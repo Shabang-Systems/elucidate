@@ -1,6 +1,6 @@
 import { mixContour } from "./contour";
 import type { Change } from "../animation";
-import { textTracking, type TextRun, type ObjectStyle } from "../style";
+import { defaultJoin, textTracking, type TextRun, type ObjectStyle } from "../style";
 import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
 import { mixAngle } from "../morph/contour";
@@ -26,6 +26,10 @@ export function animationStyle(saved: ObjectStyle, content?: Content) {
   if (saved.typography) {
     style.typography = { kerning: true, underline: false, strikethrough: false, bullet: "none", bulletAlign: "auto", bulletFont: "", bulletGap: saved.typography.size / 2, ...saved.typography };
     style.background ??= "#00000000";
+  }
+  if (content?.kind === "path" || content?.kind === "rectangle") {
+    style.strokeJoin ??= defaultJoin(content.kind);
+    style.miterLimit ??= 10;
   }
   if (content?.kind === "path" && !content.closed) {
     style.startCap ??= "flat";

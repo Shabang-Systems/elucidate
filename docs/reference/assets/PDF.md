@@ -36,6 +36,8 @@ A transparency group's opacity, blend mode and soft mask apply once to the combi
 
 When you move text on an imported PDF page, PDF export can keep the original glyphs, spacing and surrounding artwork. Moving a word that has its own text object leaves the following words and lines in place, even when they share a running text position. The page must retain its size and the other imported objects must stay unchanged. This also works with raw, ASCIIHex, ASCII85 and run-length encoded inline images. Text inside a reusable form, vertical writing and pages with unsupported inline image encodings use the regular artwork renderer. Those pages may lose selectable text on export.
 
+A uniform solid stroke keeps its centerline anchors, join and miter limit when imported as a path. Select the path to change **Join**. A stroke expanded into a filled outline has its corners built into the outline instead.
+
 A solid one-pixel image mask imports as a filled rectangle. You can move or recolor each copy independently. A skewed mask becomes an editable path. Small one-bit stencils of up to 65,536 pixels use a vector mask when the PDF requests sharp edges. The mask stays attached to the editable shape when you move, rotate or recolor it. Larger stencils and those that request interpolation use a bitmap mask.
 
 To replace an extracted picture, change its image link in `slides.org` and keep the `:PDF:` link to the source page. The replacement keeps its box and crop. When you reopen the deck, Elucidate checks the picture against the original before reusing the PDF page for display or export. If the page preview cannot render, the editor draws the individual objects.

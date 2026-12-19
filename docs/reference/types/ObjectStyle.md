@@ -18,6 +18,8 @@ Paint uses hexadecimal RGB or RGBA strings. Stroke width ranges from 0 to 100. T
 | `:fill` | `string` |
 | `:stroke` | `string` |
 | `:stroke-width` | `number` |
+| `:stroke-join` | [strokeJoins](strokeJoins.md) |
+| `:miter-limit` | `number` |
 | `:typography` | [Typography](Typography.md) or `null` |
 
 [Paint](../layout.lisp/Paint.md) · [Data types](../types.md)

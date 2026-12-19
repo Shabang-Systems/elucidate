@@ -43,6 +43,19 @@ impl Object {
                 typography["bullet"] = json!("none");
             }
         }
+        if matches!(self.content, Content::Path { .. } | Content::Rectangle) {
+            let style = &mut value["style"];
+            if style["strokeJoin"].is_null() {
+                style["strokeJoin"] = if matches!(self.content, Content::Rectangle) {
+                    json!("miter")
+                } else {
+                    json!("round")
+                };
+            }
+            if style["miterLimit"].is_null() {
+                style["miterLimit"] = json!(10.);
+            }
+        }
         if let Content::Path { closed: false, .. } = self.content {
             for key in ["startCap", "endCap"] {
                 if value["style"][key].is_null() {

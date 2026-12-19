@@ -11,7 +11,7 @@ import { ArcFields } from "./arc";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { editScene, previewLayout, previewStyle } from "../../api/slides";
 import { useAppDispatch, useAppSelector } from "../../api/store";
-import { hasCaps, hasFill, mixedKeys, savedStyle, styleChanges, type StylePatch } from "../../api/selection-style";
+import { hasJoins, hasCaps, hasFill, mixedKeys, savedStyle, styleChanges, type StylePatch } from "../../api/selection-style";
 import { selectionType } from "../../api/text-runs";
 import { STRINGS } from "../../assets/strings.js";
 import { useShortcutScope } from "../../api/useShortcutScope";
@@ -107,6 +107,6 @@ export default function Properties({ ids }: { ids: string[] }) {
     </>}
     {paths.length > 0 && <CapFields paths={paths} update={update} clearPreview={clearPreview} />}
     <PaintFields clearPreview={clearPreview} parents={parents} values={values} boxes={values.filter(style => style.typography)} fills={fills} update={update} />
-    <EffectFields values={values} kinds={ids.map(id => objects[id].content.kind)} update={update} cancel={clearPreview} />
+    <EffectFields joins={ids.every(id => hasJoins(objects[id]))} values={values} kinds={ids.map(id => objects[id].content.kind)} update={update} cancel={clearPreview} />
   </PropertyTray>;
 }

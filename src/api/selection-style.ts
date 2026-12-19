@@ -7,6 +7,10 @@ import { defaultFrame, defaultCircle, defaultText, defaultPath, type ObjectStyle
 export type Paint = Omit<ObjectStyle, "typography">;
 export type StylePatch = Partial<Paint> & { typography?: Partial<Typography> | ((type: Typography) => Partial<Typography>) };
 
+export function hasJoins({ content }: Scene["objects"][string]) {
+  return content.kind === "rectangle" || content.kind === "path" && content.nodes.length > 2;
+}
+
 export function hasCaps(object: Scene["objects"][string]) {
   return object.content.kind === "path" && !object.content.closed;
 }

@@ -1,4 +1,4 @@
-import { concatTransformationMatrix, popGraphicsState, pushGraphicsState, setLineJoin, rgb, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
+import { PDFOperator, asPDFNumber, concatTransformationMatrix, popGraphicsState, pushGraphicsState, setLineJoin, rgb, type PDFPage } from "../../vendor/export/pdf-lib.mjs";
 import { pageTransform, type Layout } from "../api/media/pdf-layout";
 import type { Page } from "../../vendor/pdfjs/pdf.min.mjs";
 import type { Item } from "../components/scene";
@@ -6,7 +6,7 @@ import paper from "../api/media/pdf-geometry";
 import { pathMarker } from "../api/path-marker";
 import { incoming, pathData, worldKnots, contours, type Knot } from "../api/path";
 import { layerMatrix, pdfBatches, type Batch } from "./pdf-batches";
-import { defaultCircle, type Cap } from "../api/style";
+import { defaultJoin, defaultCircle, type Cap } from "../api/style";
 
 export type Overlay = {
   matrix: [number, number, number, number, number, number];
@@ -79,13 +79,15 @@ function drawMarker(page: PDFPage, cap: Cap, marker: ReturnType<typeof pathMarke
 
 export function drawVectors(page: PDFPage, {height, layers}: Batch) {
   for (const layer of layers) {
-    const { fill, stroke, strokeWidth } = layer.style ?? defaultCircle;
+    const { fill, stroke, strokeWidth, strokeJoin = defaultJoin(layer.content?.kind), miterLimit = 10 } = layer.style ?? defaultCircle;
     const opacity = layer.opacity ?? 1;
     const paint = {
       color: ink(fill), opacity: alpha(fill) * opacity,
       borderColor: ink(stroke), borderWidth: strokeWidth, borderOpacity: strokeWidth ? alpha(stroke) * opacity : 0,
     };
-    if (layer.rotation) page.pushOperators(pushGraphicsState(),
+    page.pushOperators(pushGraphicsState(), setLineJoin(strokeJoin === "miter" ? 0 : strokeJoin === "round" ? 1 : 2),
+      PDFOperator.of("M", [asPDFNumber(miterLimit)]));
+    if (layer.rotation) page.pushOperators(
       concatTransformationMatrix(...layerMatrix(layer, height, layer.width, layer.height)));
     const x = layer.rotation ? 0 : layer.x;
     const y = layer.rotation ? 0 : height - layer.y - layer.height;
@@ -103,7 +105,6 @@ export function drawVectors(page: PDFPage, {height, layers}: Batch) {
           return start.inset ? path.splitAt(start.inset*strokeWidth)?.pathData ?? "" : path.pathData;
         }).join("");
       const top = y + layer.height;
-      page.pushOperators(pushGraphicsState(),setLineJoin(1));
       if (d) page.drawSvgPath(d, { ...paint, x, y:top, color:closed ? paint.color : undefined,
         borderLineCap: simple ? startCap === "square" ? 2 : startCap === "round" ? 1 : 0 : 0 });
       if (!simple && strokeWidth) {
@@ -111,11 +112,10 @@ export function drawVectors(page: PDFPage, {height, layers}: Batch) {
         drawMarker(page,startCap,start,points,true,paint);
         drawMarker(page,endCap,end,points,false,paint);
       }
-      page.pushOperators(popGraphicsState());
     } else if (layer.content?.kind === "circle") {
       const radius = layer.width / 2;
       page.drawEllipse({ ...paint, x: x + radius, y: y + layer.height / 2, xScale: radius, yScale: radius });
     } else page.drawRectangle({ ...paint, x, y, width: layer.width, height: layer.height });
-    if (layer.rotation) page.pushOperators(popGraphicsState());
+    page.pushOperators(popGraphicsState());
   }
 }

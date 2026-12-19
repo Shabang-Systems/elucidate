@@ -106,6 +106,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
             fontFamily={fontStack(resolvedFont(item, style?.typography?.font ?? defaultText.typography!.font))} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
     </g>;
   }
-  return <rect rx={style?.radius} fillOpacity={tint} x={x} y={y} width={width} height={height} data-object={id} pointerEvents={events}
+  return <rect strokeLinejoin={style?.strokeJoin} strokeMiterlimit={style?.miterLimit ?? 10}
+    rx={style?.radius} fillOpacity={tint} x={x} y={y} width={width} height={height} data-object={id} pointerEvents={events}
     className="cursor-move" style={{ fill: style?.fill ?? defaultCircle.fill, stroke: style?.stroke, strokeWidth: style?.strokeWidth }} />;
 }

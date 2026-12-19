@@ -1,7 +1,7 @@
 import { writeCells, type CellEdit } from "./write-table";
 import { writeEquation, type Formula } from "./write-equation";
 import type { CircularArc } from "../arc";
-import type { ObjectStyle } from "../style";
+import { strokeJoins, type ObjectStyle } from "../style";
 import type { PathContent } from "../path";
 import type { ImageCrop } from "../scene";
 import { setPictureCrop, setPictureOpacity } from "./write-pictures";
@@ -64,7 +64,9 @@ export function arcPreset({start, sweep, ratio}: CircularArc) {
   return { preset: ratio ? "blockArc" : "pie", guides, flip };
 }
 
-export type Revision = { arc?: ReturnType<typeof arcPreset>; cornerRatio?: number; pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
+export type Revision = {
+  join?: { kind: NonNullable<ObjectStyle["strokeJoin"]>; limit: number };
+  arc?: ReturnType<typeof arcPreset>; cornerRatio?: number; pictureCrop?: ImageCrop; cells?: CellEdit[]; pictureAxes?: [boolean, boolean]; gradient?: ObjectStyle["gradient"]; ends?: LineEnds; equation?: Formula; pictureOpacity?: number; curve?: PathContent; box?: ReturnType<typeof placement>; text?: string; lettering?: Lettering; fill?: string; stroke?: string; weight?: number };
 
 export function writeShape(shape: Element, change: Revision) {
   if (change.cells) {
@@ -102,10 +104,15 @@ export function writeShape(shape: Element, change: Revision) {
   }
   if (change.curve) writeCurve(props, change.curve);
   if (change.fill) writeFill(props, change.fill, change.gradient);
-  if (change.ends || change.stroke || change.weight !== undefined) {
+  if (change.join || change.ends || change.stroke || change.weight !== undefined) {
     const line = property(props, "ln", ["xfrm", "prstGeom", "custGeom", "solidFill", "gradFill", "noFill", "pattFill", "blipFill", "grpFill"]);
     if (change.weight !== undefined) line.setAttribute("w", String(change.weight));
     if (change.stroke) writeFill(line, change.stroke);
+    if (change.join) {
+      for (const name of strokeJoins) child(line, name)?.remove();
+      const join = property(line, change.join.kind, ["noFill", "solidFill", "gradFill", "pattFill", "prstDash", "custDash"]);
+      if (change.join.kind === "miter") join.setAttribute("lim", String(Math.round(change.join.limit * 100000)));
+    }
     if (change.ends) writeEnds(line, change.ends);
   }
   if (change.pictureAxes) {

@@ -1,3 +1,4 @@
+import { defaultJoin } from "../../api/style";
 import { mathGlyphs } from "../../api/media/math";
 import { glyphOutlines } from "../../api/media/math-contours";
 import { useMemo } from "react";
@@ -41,7 +42,10 @@ export function OutlineMorph({ from, to, progress: t, morph, left, right }: Prop
   const a = runPaint(paint(from), left?.offset), b = runPaint(paint(to), right?.offset);
   const blend = (x: string, y: string) => x === y ? x : `color-mix(in oklab, ${x}, ${y} ${100 * t}%)`;
   const d = plan.map(({ spans, closed }) => contourPath(spans, t, closed)).join("");
-  return <path d={d} fillRule="evenodd" strokeLinejoin="round" strokeLinecap="round"
+  const current = t < .5 ? from : to;
+  return <path d={d} fillRule="evenodd" strokeLinecap="round"
+    strokeLinejoin={paint(current).strokeJoin ?? defaultJoin(current.content?.kind)}
+    strokeMiterlimit={mix(paint(from).miterLimit ?? 10, paint(to).miterLimit ?? 10, t)}
     fill={blend(from.content?.kind === "path" && !from.content.closed ? "transparent" : a.fill,
       to.content?.kind === "path" && !to.content.closed ? "transparent" : b.fill)}
     strokeWidth={mix(a.strokeWidth, b.strokeWidth, t)} stroke={blend(a.stroke, b.stroke)}

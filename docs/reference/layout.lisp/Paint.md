@@ -5,6 +5,8 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | Optional style field | Values |
 | --- | --- |
 | `:background` | Text box background. Fill colors the glyphs. |
+| `:stroke-join` | `"round"`, `"miter"` or `"bevel"`. Paths default to round and rectangles to miter. |
+| `:miter-limit` | Ratio of miter length to stroke width, at least 1. Defaults to 10. A longer point becomes a bevel. |
 | `:radius` | 0–10000 |
 | `:blend` | `normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity` |
 | `:effect` | `none glass blur shadow glow` |

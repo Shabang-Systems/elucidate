@@ -6,7 +6,7 @@ import { fitPath, type Knot } from "../path";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
 import type { Palette } from "./paint";
-import { child, first, num } from "./xml";
+import { child, first, num, percentage } from "./xml";
 
 // Callout tips can sit outside the shape. Expand symmetrically so rotation
 // and animation keep the same pivot, and rescale tangents along with knots.
@@ -53,6 +53,12 @@ export function shapeLayers(node: Element, box: Box, palette: Palette, scale: nu
   const surface = palette.surface(props, transparent, fillRef);
   const strokeWidth = stroke === transparent && !child(line, "solidFill") ? 0 : Math.min(100,num(line,"w",12700)*scale);
   const style = { ...defaultCircle, ...surface, stroke, strokeWidth };
+  const miter = child(line, "miter");
+  if (miter) {
+    style.strokeJoin = "miter";
+    style.miterLimit = Math.max(1, percentage(miter, "lim", 8));
+  } else if (child(line, "bevel")) style.strokeJoin = "bevel";
+  else if (child(line, "round")) style.strokeJoin = "round";
   const {x,y,width,height} = box;
   if (preset === "roundRect") {
     const guides = child(geometry,"avLst")?.children ?? [];

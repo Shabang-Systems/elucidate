@@ -91,6 +91,10 @@ pub(crate) struct Style {
     fill: String,
     stroke: String,
     pub(super) stroke_width: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stroke_join: Option<StrokeJoin>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    miter_limit: Option<f64>,
     pub(super) typography: Option<Typography>,
 }
 
@@ -126,6 +130,14 @@ pub(super) struct Typography {
     align: String,
     vertical: String,
     casing: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum StrokeJoin {
+    Miter,
+    Round,
+    Bevel,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
@@ -259,6 +271,7 @@ impl Object {
                 .into_iter()
                 .flatten()
                 .any(|v| !(0.0..=100.0).contains(&v))
+            || style.miter_limit.is_some_and(|v| !v.is_finite() || v < 1.)
             || !(0.0..=100.0).contains(&style.stroke_width)
         {
             return Err("invalid_paint");
@@ -341,6 +354,8 @@ impl From<&Content> for Style {
             }
             .into(),
             stroke: "#0D1821".into(),
+            stroke_join: None,
+            miter_limit: None,
             stroke_width: if path { 5. } else { 0. },
             typography: text.then(|| Typography {
                 runs: Vec::new(),
@@ -448,7 +463,7 @@ mod tests {
         let mut history = History::new(Document::new(800.));
         let add = json!({"type":"addObject","id":"a","origin":{"x":10,"y":20},
             "width":240,"height":50,"content":{"kind":"text","text":"Hello"}});
-        let style = json!({"background":"#A0EEC080","fill":"#0D1821","stroke":"#00000000","strokeWidth":2.0,
+        let style = json!({"background":"#A0EEC080","fill":"#0D1821","stroke":"#00000000","strokeWidth":2.0,"strokeJoin":"miter","miterLimit":4.0,
             "typography":{"font":"Times New Roman","face":"boldItalic","size":80.0,"lineHeight":110.0,
             "align":"center","vertical":"bottom","casing":"uppercase",
             "runs":[{"start":0,"end":2,"stroke":"#B9314F","strokeWidth":0.0}]}});
@@ -465,6 +480,7 @@ mod tests {
             ("/background", json!("#1234567Z")),
             ("/fill", json!("#zzzzzz")),
             ("/strokeWidth", json!(-1)),
+            ("/miterLimit", json!(0.5)),
             ("/typography/runs/0/stroke", json!("oops")),
             ("/typography/runs/0/strokeWidth", json!(101)),
             ("/typography/size", json!(0)),

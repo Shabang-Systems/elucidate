@@ -5,7 +5,7 @@ import { pdfPaint } from "./pdf-graphics";
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPolygon, convexClip, type PdfClip } from "./pdf-clip";
 import { pathData, fitPath, type Knot } from "../path";
-import { defaultPath } from "../style";
+import { defaultPath, strokeJoins } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
 type Subpath = { nodes: Knot[]; closed: boolean; rectangle?: "aligned" | "rotated" };
@@ -191,7 +191,11 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
       continue;
     }
     const gradient = pattern && shadingPaint(pattern.shading, box, pattern.transform);
-    const appearance = gradient ? { ...style, ...gradient } : style;
+    const appearance = { ...style, ...gradient };
+    if (stroke && nodes.length > 2) {
+      appearance.strokeJoin = strokeJoins[state.join] ?? "miter";
+      if (state.miter >= 1) appearance.miterLimit = state.miter;
+    }
     items.push({
       ...box, opacity,
       style: close ? appearance : { ...appearance, startCap: cap, endCap: cap },

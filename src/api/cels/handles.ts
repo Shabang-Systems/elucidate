@@ -1,3 +1,4 @@
+import { strokeJoins } from "../style";
 import { STRINGS } from "../../assets/strings.js";
 import type { Change } from "../animation";
 import { field } from "./values";
@@ -6,6 +7,7 @@ const { properties: type, layout } = STRINGS;
 const sizing = { fill: layout.fill, fixed: layout.fixed, hug: layout.hug };
 const positions = { start: layout.start, center: layout.center, end: layout.end };
 export const choices: Record<string, Record<string,string>> = {
+  "style.strokeJoin": Object.fromEntries(strokeJoins.map(v => [v, STRINGS.appearance[v]])),
   "style.startCap": type.caps, "style.endCap": type.caps,
   "style.typography.face": type.faces, "style.typography.bullet": type.bullets,
   "style.typography.bulletAlign": { auto: type.autoAlign, start: type.left, end: type.right },
@@ -41,6 +43,7 @@ export function labelFor(path: string) {
 export function limits(path: string): [number, number] {
   const key = path.split(".").pop()!;
   if (key === "letterSpacing") return [-1024, 1024];
+  if (key === "miterLimit") return [1, 10000];
   if (key === "radius") return [0, 10000];
   if (key === "blur" || key === "depth" || key === "strokeWidth") return [0, 100];
   if (key === "lineHeight") return [50, 500];

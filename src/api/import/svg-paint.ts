@@ -3,7 +3,7 @@ import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
 import type { Box } from "../scene";
 import { incoming, transformKnot, type Knot } from "../path";
-import { defaultPath, type ObjectStyle } from "../style";
+import { defaultPath, strokeJoins, type ObjectStyle } from "../style";
 
 // Applying group opacity separately would darken overlapping ink. The
 // control hull bounds each curve even when its tangents overshoot the knots.
@@ -15,7 +15,8 @@ export function applySvgOpacity(layers: Artwork[], start: number, opacity: numbe
     for (let i = start; i < layers.length; i++) {
       const { content, style, width, height } = layers[i];
       if (content.kind !== "path") return false;
-      const radius = (style?.strokeWidth ?? 0) / 2;
+      const reach = style?.strokeJoin === "miter" && content.nodes.length > 2 ? style.miterLimit ?? 10 : 1;
+      const radius = (style?.strokeWidth ?? 0) * reach / 2;
       let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
       for (const knot of content.nodes) {
         for (const tangent of [undefined, knot.handle, incoming(knot)]) {
@@ -67,9 +68,9 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
   const style = { ...defaultPath, fill, strokeWidth: 0 };
   if (!outlined) return appendArtwork(layers, box, matrix, nodes, true, style);
   const cap = ["butt","round","square"].indexOf(paint.cap);
-  const join = ["miter","round","bevel"].indexOf(paint.join);
+  const join = strokeJoins.findIndex(value => value === paint.join);
   if (!Number.isFinite(paint.offset) || cap < 0 || join < 0 || !Number.isFinite(paint.miter) || paint.miter < 1) return false;
-  // A native stroke has a single screen-space width and round joins.
+  // A native stroke has a single screen-space width.
   const a = matrix.a * box.width, b = matrix.b * box.height;
   const c = matrix.c * box.width, e = matrix.d * box.height;
   const scale = Math.hypot(a, b);
@@ -81,12 +82,12 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
     if (!straight && !appendArtwork(layers, box, matrix, intersectFill(d, false, []), true, { ...style })) return false;
     style.fill = "#00000000";
   }
-  const smooth = join === 1 || nodes.length === 2 || ["circle","ellipse"].includes(kind);
-  if (!paint.pattern.length && uniform && smooth && (closed || cap !== 2) &&
+  if (!paint.pattern.length && uniform && (closed || cap !== 2) &&
       !nodes.some(k => k.move) && !/z\s*[^\s]/i.test(d)) {
     const tip = cap === 1 ? "round" : "flat";
     return appendArtwork(layers, box, matrix, nodes, closed, {
-      ...style, stroke, strokeWidth: paint.width * scale, ...(!closed && { startCap: tip, endCap: tip }),
+      ...style, stroke, strokeJoin: strokeJoins[join], miterLimit: paint.miter,
+      strokeWidth: paint.width * scale, ...(!closed && { startCap: tip, endCap: tip }),
     });
   }
   // Expand before transforming so the outline follows nonuniform scaling.

@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const files = {
   scene: "Point Box MathArtwork ImageCrop ImageTile",
-  style: "Bullet Cap CapSize TextRun Typography Gradient blends effects ObjectStyle",
+  style: "Bullet Cap CapSize TextRun Typography Gradient blends effects strokeJoins ObjectStyle",
   path: "DrawingTool Knot PathContent",
   arc: "CircularArc",
   frame: "Insets Layout Mode Sizing",
@@ -38,6 +38,7 @@ const notes = {
   TextRun: "Start is inclusive and end exclusive, in UTF-16 code units. Keep runs sorted and disjoint. Missing values inherit the base typography.",
   Typography: "Size uses logical units. Line height is a percentage. Letter spacing and bullet gap use logical units. Unspecified bullet gap defaults to half the font size.",
   Gradient: "The main fill or background supplies the base color. Stop offsets are ordered from zero to one. Angles use degrees.",
+  strokeJoins: "Stroke joins control the outer corners of paths and rectangles. The miter limit determines when a point becomes a bevel.",
   blends: "Blend modes composite an object against the artwork behind it. The ordinary mode is normal.",
   effects: "Surface treatments use the style blur and depth controls. The default has no effect.",
   ObjectStyle: "Paint uses hexadecimal RGB or RGBA strings. Stroke width ranges from 0 to 100. Text requires typography and supports a separate box background.",

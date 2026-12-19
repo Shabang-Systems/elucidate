@@ -67,3 +67,5 @@ Names in these tables use the [Lisp file syntax](storage.md#lisp-data-syntax). T
 [Effects](types/effects.md) · Surface treatments use the style blur and depth controls. The default has no effect.
 
 [Slide Effects](types/slideEffects.md) · Supported whole-slide transition names. Directional variants use SlideEffect.
+
+[Stroke Joins](types/strokeJoins.md) · Stroke joins control the outer corners of paths and rectangles. The miter limit determines when a point becomes a bevel.

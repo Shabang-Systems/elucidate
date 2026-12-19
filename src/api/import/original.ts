@@ -1,3 +1,4 @@
+import { defaultJoin } from "../style";
 import type { CellAddress } from "./table-grid";
 import { writeNotes } from "./notes";
 import { formula } from "./write-equation";
@@ -83,6 +84,13 @@ function revise(change: Revision, address: Address, before: Layer, after: Layer)
     } else {
       if (!corners && content.kind !== "path" && content.kind !== "circle") return false;
       const expected = { ...saved, fill, stroke, strokeWidth, gradient: style.gradient };
+      if (saved.strokeJoin !== style.strokeJoin || saved.miterLimit !== style.miterLimit) {
+        change.join = { kind: style.strokeJoin ?? defaultJoin(content.kind), limit: style.miterLimit ?? 10 };
+        if (style.strokeJoin) expected.strokeJoin = style.strokeJoin;
+        else delete expected.strokeJoin;
+        if (style.miterLimit) expected.miterLimit = style.miterLimit;
+        else delete expected.miterLimit;
+      }
       if (corners) {
         if ("radius" in style) expected.radius = style.radius;
         else delete expected.radius;

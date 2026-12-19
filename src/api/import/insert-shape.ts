@@ -4,7 +4,7 @@ import { formula } from "./write-equation";
 import { STRINGS } from "../../assets/strings.js";
 import type { Insertion } from "./write-slide";
 import type { Scene } from "../scene";
-import { defaultCircle, defaultPath, defaultText, transparent } from "../style";
+import { defaultJoin, defaultCircle, defaultPath, defaultText, transparent } from "../style";
 import { property } from "./write-paint";
 import { arcPreset, writeCorners, writeEnds, writeShape, type Revision } from "./write-shape";
 import { picturePlacement, rotatedOffset } from "./placement";
@@ -41,6 +41,9 @@ export function shapePlan(item: Layer, scale: number) {
   const emu = (n: number) => Math.round(n / scale);
   const box = { x: emu(item.x), y: emu(item.y), width: emu(item.width), height: emu(item.height), rotation: Math.round(rotation * 60000) };
   const change: Revision = { box, fill: color(style.fill), stroke: style.strokeWidth ? color(style.stroke) : transparent, weight: emu(style.strokeWidth * sx) };
+  if (content.kind === "rectangle" || content.kind === "path") {
+    change.join = { kind: style.strokeJoin ?? defaultJoin(content.kind), limit: style.miterLimit ?? 10 };
+  }
   if (style.gradient && style.gradient.kind !== "none" && (content.kind !== "path" || content.closed)) {
     change.gradient = { ...style.gradient, color: color(style.gradient.color),
       stops: style.gradient.stops?.map(stop => ({ ...stop, color: color(stop.color) })) };

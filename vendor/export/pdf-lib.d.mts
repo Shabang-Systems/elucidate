@@ -57,6 +57,7 @@ type Paint = { x: number; y: number; color: RGB; opacity: number; borderColor: R
 type RGB = { type: "RGB"; red: number; green: number; blue: number };
 export function rgb(red: number, green: number, blue: number): RGB;
 export function clip(): PDFOperator;
+export function asPDFNumber(value: number): PDFObject;
 export function setLineJoin(style: 0 | 1 | 2): PDFOperator;
 export function endPath(): PDFOperator;
 export function rectangle(x:number, y:number, width:number, height:number): PDFOperator;

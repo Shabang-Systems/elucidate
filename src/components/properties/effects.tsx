@@ -1,4 +1,4 @@
-import { blends, effects, type ObjectStyle } from "../../api/style";
+import { defaultJoin, strokeJoins, blends, effects, type ObjectStyle } from "../../api/style";
 import type { Content } from "../../api/scene";
 import type { StylePatch } from "../../api/selection-style";
 import { STRINGS } from "../../assets/strings.js";
@@ -7,18 +7,33 @@ import { Select } from "../ui/select";
 
 const s = STRINGS.appearance;
 type Props = {
+  joins: boolean;
   values: ObjectStyle[];
   kinds: Content["kind"][];
   update: (patch: StylePatch, preview?: boolean) => void;
   cancel: () => void;
 };
 
-export function EffectFields({ values, kinds, update, cancel }: Props) {
+export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
   const glass = kinds.every(kind => kind === "rectangle" || kind === "frame" || kind === "circle");
   const corners = kinds.every(kind => ["rectangle", "text", "image", "html"].includes(kind));
   const { blend = "normal", effect = "none" } = values[0];
+  const join = values[0].strokeJoin ?? defaultJoin(kinds[0]);
+  const mixedJoin = values.some((v, i) => (v.strokeJoin ?? defaultJoin(kinds[i])) !== join);
   const numbers = { radius: 0, blur: 12, depth: 18 };
   return <section className="grid grid-cols-[1fr_7rem] items-center gap-2 text-control-muted">
+    {joins && values.some(v => v.strokeWidth > 0) && <>
+      <span>{s.strokeJoin}</span>
+      <Select label={s.strokeJoin} options={[...strokeJoins]} value={join} name={v => s[v]} render={v => s[v]}
+        mixed={mixedJoin} onPreview={strokeJoin => update({ strokeJoin }, true)} onCancel={cancel}
+        onChange={strokeJoin => update({ strokeJoin })} />
+      {!mixedJoin && join === "miter" && <>
+        <span>{s.miterLimit}</span>
+        <NumberField label={s.miterLimit} min={1} max={10000} value={values[0].miterLimit ?? 10}
+          mixed={values.some(v => (v.miterLimit ?? 10) !== (values[0].miterLimit ?? 10))}
+          onCancel={cancel} onChange={(miterLimit, preview) => update({ miterLimit }, preview)} />
+      </>}
+    </>}
     <span>{s.blend}</span>
     <Select label={s.blend} options={[...blends]} value={blend} name={v => s[v]} render={v => s[v]}
       mixed={values.some(v => (v.blend ?? "normal") !== blend)}

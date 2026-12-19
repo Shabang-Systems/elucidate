@@ -1,3 +1,4 @@
+import { hasJoins } from "../../api/selection-style";
 import { labelFor } from "../../api/cels/handles";
 import { useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
@@ -10,6 +11,7 @@ export function PinMenu({ id }: { id: string }) {
   if (!item || link || !owner) return null;
   const { content } = item;
   const paths = ["x", "y", "width", "height", "rotation", "opacity", "style.fill", "style.stroke", "style.strokeWidth"];
+  if (hasJoins(item)) paths.push("style.strokeJoin", "style.miterLimit");
   if (["rectangle", "text", "image", "html"].includes(content.kind)) paths.push("style.radius");
   const effect = item.style?.effect;
   if (effect && effect !== "none") paths.push("style.blur");

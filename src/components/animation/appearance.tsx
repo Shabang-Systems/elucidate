@@ -1,3 +1,4 @@
+import { defaultJoin } from "../../api/style";
 import { objectEffects, objectPose } from "../../api/cels/object-effects";
 import { zoomEffects, zoomPose } from "../../api/cels/zoom";
 import { flightEdges, flightOffset, revealMask } from "../../api/cels/flight";
@@ -47,7 +48,8 @@ export function Appearance({ item, progress, effect, children, unit, exiting = f
     const temporary = !style.strokeWidth || style.stroke.endsWith("00") && style.stroke.length === 9;
     children = <path transform={`translate(${path.x} ${path.y})`} d={path.d} pathLength={1} strokeDasharray={`${t} 1`}
       stroke={temporary ? style.fill : style.stroke} strokeWidth={temporary ? 2 * (1 - fill) : style.strokeWidth}
-      strokeLinejoin="round" fill={style.fill} fillRule="evenodd" fillOpacity={fill} pointerEvents="none" />;
+      strokeLinejoin={style.strokeJoin ?? defaultJoin(item.content?.kind)} strokeMiterlimit={style.miterLimit ?? 10}
+      fill={style.fill} fillRule="evenodd" fillOpacity={fill} pointerEvents="none" />;
   } else if (reveal === "blinds") {
     // PowerPoint reveals six equal strips, each from its own top or left edge.
     const vertical = effect === "blindsVertical";

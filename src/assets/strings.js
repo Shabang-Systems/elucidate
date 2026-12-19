@@ -50,6 +50,7 @@ Copyright 2024 Mozilla Foundation`,
     failed: "Couldn’t export the deck. Check the deck assets and destination.",
   },
   appearance: {
+    strokeJoin: "Join", miterLimit: "Miter limit", miter: "Miter", round: "Round", bevel: "Bevel",
     blend: "Blend", effect: "Effect", radius: "Radius", depth: "Refraction", blur: "Blur",
     "normal": "Normal", "multiply": "Multiply", "screen": "Screen", "overlay": "Overlay", "darken": "Darken", "lighten": "Lighten", "color-dodge": "Color dodge", "color-burn": "Color burn", "hard-light": "Hard light", "soft-light": "Soft light", "difference": "Difference", "exclusion": "Exclusion", "hue": "Hue", "saturation": "Saturation", "color": "Color", "luminosity": "Luminosity", "none": "None", "glass": "Glass", "shadow": "Shadow", "glow": "Glow",
   },

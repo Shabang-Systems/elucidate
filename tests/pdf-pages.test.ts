@@ -279,6 +279,18 @@ async function pageOperators(data: Uint8Array) {
   return new TextDecoder().decode(decodePDFRawStream(streams.lookup(0) as PDFRawStream).decode());
 }
 
+test("PDF vectors preserve a limited miter and the next rectangle's bevel independently", async () => {
+  const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:400,height:300};
+  const corner: Item = {kind:"object",id:"corner",x:40,y:90,width:120,height:100,
+    style:{...defaultPath,strokeJoin:"miter",miterLimit:2.5},
+    content:{kind:"path",tool:"pen",closed:false,nodes:[{x:0,y:1},{x:.5,y:0},{x:1,y:1}]}};
+  const rect: Item = {...corner,id:"rect",x:200,style:{...defaultPath,strokeJoin:"bevel"},content:{kind:"rectangle"}};
+  const batches = pdfBatches([surface,corner,rect])!;
+  const ops = await pageOperators(await exportPdf([{width:400,height:300,batches}]));
+  expect(ops).toContain("0 j\n2.5 M");
+  expect(ops).toContain("2 j\n10 M");
+});
+
 test("a rotated cubic with a dot and arrow keeps its shaft and both tips as PDF vectors", async () => {
   const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:400,height:300};
   const curve: Item = {kind:"object",id:"curve",x:40,y:90,width:240,height:100,rotation:15,
