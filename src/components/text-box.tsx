@@ -150,9 +150,14 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
             {visible ? textParts(type.runs, 0, visible.length).map(part => {
               const value = visible.slice(part.start, part.end);
               const row = paragraphs?.length ? visible.slice(0, part.start).split("\n").length - 1 : 0;
-              return <span key={part.start} style={{ ...runFont(type, part), color: part.fill }}>
-                {paragraphs?.length ? value.split("\n").map((line, index) =>
-                  <span key={index} style={textPaint({ ...appearance, ...part }, paragraphs[row + index])}>{index > 0 && "\n"}{line}</span>) : value}
+              const font = runFont(type, part);
+              if (!paragraphs?.length) return <span key={part.start} style={{ ...font, color: part.fill }}>{value}</span>;
+              const { background, textDecorationLine, ...face } = font;
+              return <span key={part.start} style={face}>
+                {value.split("\n").map((line, index) =>
+                  <span key={index} style={{ ...textPaint({ ...appearance, ...part }, paragraphs[row + index]), background, textDecorationLine }}>
+                    {index > 0 && "\n"}{line}
+                  </span>)}
               </span>;
             }) : null}
           </div>

@@ -19,7 +19,9 @@ Click to place and type. Automatic growth ends on the first manual resize. Click
 | Bullet gap | Horizontal space between the marker column and text. |
 | Fill · Stroke · Box | Letter interiors · outlines · text box background |
 
-Selected words accept bold, italic, underline and strikethrough. **AV** toggles kerning, the spacing adjustments a font makes for specific pairs of letters. Select the entire box to change kerning throughout. Letter spacing stays the same. Select a word and choose **Case** to change its appearance without rewriting its letters. At the caret, case and formatting shortcuts affect subsequent typing. Press Escape to leave text editing and apply a case to the entire box.
+Selected words accept bold, italic, underline and strikethrough. You can combine underline and strikethrough. The lines follow the word’s color and fade with the paragraph. Bullet markers stay undecorated.
+
+**AV** toggles kerning, the spacing adjustments a font makes for specific pairs of letters. Select the entire box to change kerning throughout. Letter spacing stays the same. Select a word and choose **Case** to change its appearance without rewriting its letters. At the caret, case and formatting shortcuts affect subsequent typing. Press Escape to leave text editing and apply a case to the entire box.
 
 Select letters and change **Fill**, **Stroke** or **Stroke width** to style just those letters. Choosing a stroke color on an unoutlined selection starts at 1 px. Set the width to zero to remove the outline. With no text selected, changing a paint field applies that field across the box. **Box** always changes the background. The Resize tool scales inline sizes and outlines along with the box.
 

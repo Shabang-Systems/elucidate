@@ -1,4 +1,5 @@
 import { markerType } from "../api/list";
+import { renderedFont } from "../api/media/font-family";
 import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts, type Marks } from "../api/text-runs";
 import type { CSSProperties } from "react";
@@ -42,12 +43,26 @@ export function textDecorationLine(t: Pick<Typography, "underline" | "strikethro
   return [t.underline && "underline", t.strikethrough && "line-through"].filter(Boolean).join(" ") || "none";
 }
 
+// Native line-through placement differs between browser engines. Carlito's
+// inline box starts 1950 units above the baseline and its strike starts 512
+// units above it. Keep the rule on the ink span so it wraps and fades with it.
+export function runDecoration(type: Typography): CSSProperties {
+  if (type.strikethrough && renderedFont(type.font) === "Carlito") {
+    const top = (1950 - 512) / 2048;
+    return {
+      textDecorationLine: type.underline ? "underline" : "none",
+      background: `linear-gradient(currentColor,currentColor) 0 ${top}em / 100% 0.0625em no-repeat`,
+    };
+  }
+  return { textDecorationLine: textDecorationLine(type) };
+}
+
 export function runFont(type: Typography, marks: Marks): CSSProperties {
   const face = runType(type, marks);
   return { ...fontFace(face),
     ...(marks.stroke && { WebkitTextStrokeColor: marks.stroke }),
     ...(marks.strokeWidth !== undefined && { WebkitTextStrokeWidth: marks.strokeWidth + "px" }),
-    fontSize: marks.size ? marks.size + "px" : undefined, textDecorationLine: textDecorationLine(face) };
+    fontSize: marks.size ? marks.size + "px" : undefined, ...runDecoration(face) };
 }
 
 export function textLayout(t: Typography): CSSProperties {

@@ -35,6 +35,16 @@ test("decoration toggles are independent and both render", () => {
   expect(textDecorationLine({ ...both, ...toggleFormat(both, "underline", false) })).toBe("line-through");
 });
 
+test("Carlito strikes follow the run color and keep the underline independent", () => {
+  const type = { ...defaultType, font: "Carlito", underline: true, strikethrough: true };
+  const both = runFont(type, {});
+  expect(both.background).toContain("currentColor");
+  expect(both.textDecorationLine).toBe("underline");
+  expect(runFont(type, { strikethrough: false }).background).toBeUndefined();
+  expect(runFont(type, { underline: false }).background).toBe(both.background);
+  expect(runFont(type, { font: "Arial" }).textDecorationLine).toBe("underline line-through");
+});
+
 test("marquee formatting applies to each face and clears only matching overrides", () => {
   const box = { parent: null, x: 0, y: 0, width: 100, height: 100 };
   const text = { ...box, content: { kind: "text" as const, text: "Hello" } };

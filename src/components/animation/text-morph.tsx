@@ -8,7 +8,7 @@ import { runPaint } from "../../api/text-runs";
 import type { Item } from "../scene";
 import { displayText } from "../../api/references";
 import { useAppSelector } from "../../api/store";
-import { textLayout, textPaint } from "../text-metrics";
+import { runDecoration, textLayout, textPaint } from "../text-metrics";
 import { OutlineMorph } from "./outline-morph";
 import { textRuns } from "./text-runs";
 
@@ -18,10 +18,13 @@ function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: numbe
   const style = paint(item);
   // Match the settled HTML text's line box and pixel rounding at fractional zoom.
   const ink = runPaint(style,run.offset);
+  const type = run.marker ? markerType(ink.type) : ink.type;
   return <foreignObject x={run.marker === "end" ? run.x - run.width : run.x} y={run.y}
     width={run.width} height={run.height} overflow="visible">
-    <div className="whitespace-pre" style={{ ...textLayout(run.marker ? markerType(ink.type) : ink.type), ...textPaint(ink, opacity * run.opacity),
-      paddingLeft: 0, textAlign: run.marker === "end" ? "right" : "left" }}>{run.text}</div>
+    <div className="whitespace-pre" style={{ ...textLayout(type), ...textPaint(ink, opacity * run.opacity),
+      paddingLeft: 0, textAlign: run.marker === "end" ? "right" : "left", textDecorationLine: "none" }}>
+      {!run.marker && (type.strikethrough || type.underline) ? <span style={runDecoration(type)}>{run.text}</span> : run.text}
+    </div>
   </foreignObject>;
 }
 
