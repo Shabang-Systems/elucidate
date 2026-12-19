@@ -452,6 +452,22 @@ test("a click between movie ticks retains the first moving pose", () => {
   expect(Array.from(timeline({"b/0":frames}, events, 1020), s=>s.frame)).toEqual([60,...frames]);
 });
 
+test("fractional durations keep every motion sample regardless of click phase or delay", () => {
+  for (const duration of [.001, .017, .101, .333, .999]) {
+    for (const delay of [0, .007, .124]) {
+      const cue = {...beginning(deck), duration, delay};
+      const frames = Array.from(samples(cue), (_, i) => i);
+      for (let at = 1; at <= 17; at++) {
+        const deadline = at + (delay + duration) * 1000;
+        const take = [{cue, at:0, deadline:0, black:false}, {cue, at, deadline, black:false}];
+        const video = Array.from(timeline({"b/0":frames}, take, deadline + 50), s => s.frame);
+        const first = Math.ceil((at + delay * 1000) * 60 / 1000);
+        expect(video.slice(first, first + frames.length)).toEqual(frames);
+      }
+    }
+  }
+});
+
 test("a click exactly on a video tick retains every pose at any clock origin", () => {
   const cue = {...beginning(deck), duration: 0.1 + 0.2};
   const frames = Array.from(samples(cue), (_, i) => i);

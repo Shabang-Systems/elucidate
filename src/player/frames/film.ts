@@ -89,9 +89,13 @@ export function frameAtOrAfter(milliseconds: number) {
   return Math.ceil((milliseconds - 1e-6) * fps / 1000);
 }
 
-export function* samples({ duration, delay }: Cue) {
-  const count = frameAtOrAfter(duration * 1000);
-  if (delay && !count) yield 0;
+export function motionFrames(cue: Cue) {
+  return frameAtOrAfter(cue.duration * 1000);
+}
+
+export function* samples(cue: Cue) {
+  const count = motionFrames(cue);
+  if (cue.delay && !count) yield 0;
   for (let i = 0; i < count; i++) yield i / count;
   yield 1;
 }

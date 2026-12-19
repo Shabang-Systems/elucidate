@@ -1,5 +1,5 @@
 import type { Take } from "./frames/take";
-import { Recorded, clipKey, prepareFrame, nextFrame } from "./frames/film";
+import { Recorded, clipKey, fps, motionFrames, prepareFrame, nextFrame } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Scene } from "../api/scene";
 import { beginning, cueProgress, previewHistory, successors, type Cue } from "./sequence";
@@ -24,13 +24,27 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     if (!take) return;
     const last = take[take.length - 1];
     if (last?.cue === current && last.black === black && running === !!last.deadline) return;
-    take.push({at: performance.now(), cue: current, deadline: running ? deadline.current : 0, black});
+    const now = performance.now();
+    // A late refresh must not add a hold to the recording. Early skips
+    // and changes to blackout still take effect at the actual input time.
+    const settled = last?.cue === current && last.black === black && last.deadline && !running;
+    const at = Math.max(last?.at ?? now, settled ? Math.min(now, last.deadline) : now);
+    take.push({at, cue: current, deadline: running ? last.deadline : 0, black});
   }, [current, running, black, take]);
-  const advance = useCallback((cue: Cue, start: number, time: number) => {
+  const advance = useCallback((target: Cue, start: number, time: number, automatic = false) => {
+    // Give the recorder a full tick for every stored pose before the
+    // presenter settles or advances automatically. Leave click delays alone.
+    const cue = take ? { ...target, duration: motionFrames(target) / fps } : target;
     displayed.current = 0;
-    deadline.current = start + (cue.delay + cue.duration) * 1000;
-    // Keep the intended boundary when an automatic advance arrives late.
-    take?.push({at: Math.max(start, take[take.length - 1]?.at ?? start), cue, deadline: deadline.current, black: false});
+    const span = (cue.delay + cue.duration) * 1000;
+    deadline.current = start + span;
+    if (take) {
+      // The live presenter can lag the film. Chain automatic cues to the
+      // recorded boundary, keeping at least one tick for consecutive cuts.
+      const prior = take[take.length - 1];
+      const at = automatic ? prior.at + (span ? 0 : 1000 / fps) : Math.max(start, prior.at);
+      take.push({at, cue, deadline: span ? at + span : 0, black: false});
+    }
     visit(h => [...h.slice(-4095), cue]);
     seek(cueProgress(cue, deadline.current, time));
   }, [take]);
@@ -98,7 +112,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       }
       if (fraction === 1 && automatic && !(projector && running)) {
         // Zero-duration chains take at most one step per display refresh.
-        advance(next, running ? deadline.current : time, time);
+        advance(next, running ? deadline.current : time, time, true);
         return;
       }
       // Both recorded screens paint on the same refresh. React only needs

@@ -1,5 +1,5 @@
 import type { Cue } from "../sequence";
-import { clipKey, fps, frameAtOrAfter, type Film } from "./film";
+import { clipKey, fps, frameAtOrAfter, motionFrames, type Film } from "./film";
 
 export type Take = { at: number; cue: Cue; deadline: number; black: boolean }[];
 
@@ -9,13 +9,18 @@ export function* timeline(clips: Film["clips"], take: Take, stop: number) {
   if (!take.length) return;
   const start = take[0].at;
   const count = Math.max(1, frameAtOrAfter(stop - start));
-  const events = take.map(({at, cue, deadline, black}) => ({
-    at: frameAtOrAfter(at - start),
-    first: frameAtOrAfter(deadline - start - cue.duration * 1000),
-    end: frameAtOrAfter(deadline - start),
-    frames: clips[clipKey(cue)],
-    black,
-  }));
+  const events = take.map(({at, cue, deadline, black}) => {
+    // Rounding both boundaries independently can drop the last moving
+    // pose when the click and duration fall between different ticks.
+    const first = frameAtOrAfter(deadline - start - cue.duration * 1000);
+    return {
+      at: frameAtOrAfter(at - start),
+      first,
+      end: deadline ? first + motionFrames(cue) : 0,
+      frames: clips[clipKey(cue)],
+      black,
+    };
+  });
   let index = 0;
   for (let i = 0; i < count; i++) {
     while (index + 1 < events.length && events[index + 1].at <= i) index++;
