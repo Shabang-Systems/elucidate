@@ -1,4 +1,4 @@
-import { child, first } from "./xml";
+import { child, first, percentage } from "./xml";
 import { flightEdges } from "../cels/flight";
 import { objectEffects } from "../cels/object-effects";
 import { zoomEffects } from "../cels/zoom";
@@ -30,8 +30,12 @@ export function effectClocks(node: Element) {
   const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
   let actions = behaviors;
   if (kind === "entr" || kind === "exit") {
-    actions = behaviors.filter(b => first(b, "attrName")?.textContent !== "style.visibility");
-    if (actions.length !== 1 || !first(node, "animEffect")) return [];
+    // Fly and zoom split position and size across simultaneous axis commands.
+    // Peek and fading zoom add a filter. Ignore the separate visibility gate.
+    actions = ["anim", "animEffect"].flatMap(tag =>
+      Array.from(node.getElementsByTagNameNS("*", tag), action => child(action, "cBhvr"))
+        .filter(behavior => behavior !== undefined));
+    if (!actions.length) return [];
   } else if (kind === "emph" && first(node, "animClr")) {
     actions = Array.from(node.getElementsByTagNameNS("*", "animClr"), c => child(c, "cBhvr")).filter(b => b !== undefined);
   } else if (kind !== "emph" || node.getAttribute("presetID") !== "9") {
@@ -39,12 +43,17 @@ export function effectClocks(node: Element) {
   }
   const leader = child(actions[0], "cTn");
   if (!leader) return [];
-  const fields = ["dur", "autoRev", "repeatCount", "accel", "decel"];
+  // Equivalent XML spellings must agree even when one axis omits a default.
+  const reverse = (clock: Element) => ["true","1"].includes(clock.getAttribute("autoRev") ?? "");
+  const ramp = (clock: Element, field: string) => percentage(clock, field, percentage(node, field));
   const delay = first(child(leader, "stCondLst"), "cond")?.getAttribute("delay") ?? "0";
   const clocks = (kind === "emph" ? behaviors : actions).map(b => child(b, "cTn")).filter(c => c !== undefined);
   const shared = clocks.filter(clock =>
     (first(child(clock, "stCondLst"), "cond")?.getAttribute("delay") ?? "0") === delay &&
-    fields.every(key => clock.getAttribute(key) === leader.getAttribute(key)));
+    clock.getAttribute("dur") === leader.getAttribute("dur") &&
+    (clock.getAttribute("repeatCount") ?? "1000") === (leader.getAttribute("repeatCount") ?? "1000") &&
+    reverse(clock) === reverse(leader) &&
+    ramp(clock, "accel") === ramp(leader, "accel") && ramp(clock, "decel") === ramp(leader, "decel"));
   const synchronized = new Set(shared);
   return actions.every(b => synchronized.has(child(b, "cTn")!)) ? shared : [];
 }

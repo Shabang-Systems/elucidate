@@ -3292,3 +3292,41 @@ test("turning a picture within a horizontally stretched group retains its source
     box:{x:0,y:0,width:200,height:100,rotation:5400000},pictureAxes:[false,false],
   });
 });
+
+test("parallel entrance and exit axes inherit their shared action timing once", () => {
+  for (const show of [true, false]) for (const effect of [
+    { flight: 8 }, { zoom: "zoomFade" }, { zoom: "zoomCenter" },
+    { preset: "peekLeft" }, { preset: "spiral" }, { preset: "stretchHorizontal" },
+  ]) {
+    const slide = page("s", ["9", "8"]);
+    const root = node("sld");
+    const ids = new Map([["9",9],["8",8]]);
+    writeBuilds(root, [{ automatic:false, delay:100, effects:[
+      { target:"9", period:250, show, ...effect }, { target:"8", period:300, spin:5400000 },
+    ] }], ids);
+    let axis = 0;
+    for (const tag of ["anim", "animEffect"]) for (const action of root.getElementsByTagNameNS("*",tag)) {
+      const clock = action.getElementsByTagNameNS("*","cTn")[0];
+      const alternate = axis++ % 2 === 1;
+      clock.setAttribute("decel",alternate ? "100%" : "100000");
+      clock.setAttribute("repeatCount","2000");
+      clock.setAttribute("autoRev",alternate ? "true" : "1");
+      clock.append(node("stCondLst",{},node("cond",{delay:"500"})));
+    }
+    const data = structuredClone(emptyAnimation);
+    builds(data,slide,root);
+    const [frame] = data.sequences.s;
+    expect(frame.delay).toBe(.1);
+    const step = data.transitions[frame.id];
+    const track = step.changes["9"].timing!;
+    expect(track).toMatchObject({offset:.5,duration:1,cycles:2,autoReverse:true,ease:"smooth",ramp:[0,1]});
+    expect(playbackDuration(step)).toBeCloseTo(1.5);
+    for (const [time, fraction] of [[.4,0],[.75,1],[1,0],[1.25,1],[1.5,0]])
+      expect(linkProgress(track,time/1.5,1.5)).toBeCloseTo(fraction);
+    const rebuilt = node("sld");
+    writeBuilds(rebuilt,nativeBuilds(data,"s",[{id:"s",x:0,y:0,width:1920,height:1080},...slide.sheet.items])!,ids);
+    const copy = structuredClone(emptyAnimation);
+    builds(copy,slide,rebuilt);
+    expect(copy.transitions[copy.sequences.s[0].id].changes["9"]).toEqual(step.changes["9"]);
+  }
+});
