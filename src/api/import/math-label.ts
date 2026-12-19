@@ -50,8 +50,10 @@ export function labelBoundary({data, width, height}: Pick<ImageData, "width" | "
     labelStart:spans[spans.indexOf(close)+1].left, end:spans[spans.length-1].right };
 }
 
-export function inkColumns({data, width, height}: Pick<ImageData, "width" | "height" | "data">) {
-  // A run of occupied columns must be separated by transparent pixels.
+export function inkColumns({data, width, height}: Pick<ImageData, "width" | "height" | "data">, separateRows = false) {
+  // Labels need a fully transparent column for cropping. When counting
+  // glyphs, adjacent columns can also be separated by a vertical gap.
+  let lastTop = height, lastBottom = 0;
   const spans: { left: number; right: number; top: number; bottom: number }[] = [];
   for (let x = 0; x < width; x++) {
     let top = height, bottom = 0;
@@ -62,7 +64,10 @@ export function inkColumns({data, width, height}: Pick<ImageData, "width" | "hei
     }
     if (!bottom) continue;
     const previous = spans[spans.length-1];
-    if (previous?.right === x) {
+    const gap = separateRows && (lastBottom < top || bottom < lastTop);
+    lastTop = top;
+    lastBottom = bottom;
+    if (previous?.right === x && !gap) {
       previous.right++;
       previous.top = Math.min(previous.top, top);
       previous.bottom = Math.max(previous.bottom, bottom);

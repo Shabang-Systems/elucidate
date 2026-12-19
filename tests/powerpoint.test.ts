@@ -1518,6 +1518,19 @@ test("a shortened prime gains room without moving the heading or clipping its ne
   expect(primePlacement(pixels,1,3,20,8,"left",5)).toBeUndefined();
 });
 
+test("a subscript can sit beside the preceding glyph if their strokes are separated", () => {
+  const width = 32, height = 28;
+  const data = new Uint8ClampedArray(width*height*4);
+  const pixels = {width,height,data} as ImageData;
+  const ink = (x:number, y:number) => data[4*(y*width+x)+3] = 255;
+  for (let y=0; y<9; y++) ink(5,y);
+  for (let y=10; y<24; y++) ink(6,y);
+  for (let y=10; y<15; y++) ink(11,y);
+  expect(primePlacement(pixels,2,3,20,0,"left",5)).toMatchObject({baseline:24,right:4});
+  ink(5,9); // Diagonal contact makes the boundary ambiguous.
+  expect(primePlacement(pixels,2,3,20,0,"left",5)).toBeUndefined();
+});
+
 test("a trailing math label requires one isolated matching delimiter and preserves the formula", () => {
   const data = new Uint8ClampedArray(24*16*4);
   const image = { data, width:24, height:16 };

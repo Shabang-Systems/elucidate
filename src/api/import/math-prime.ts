@@ -6,7 +6,9 @@ import { inkColumns, type MathPreview } from "./math-label";
 export function primePlacement(pixels: ImageData, index: number, count: number, size: number,
   top: number, align: MathPreview["align"], advance: number) {
   const { width, height, data } = pixels;
-  const spans = inkColumns({width, height:height-top, data:data.subarray(4*width*top)});
+  const row = {width, height:height-top, data:data.subarray(4*width*top)};
+  let spans = inkColumns(row);
+  if (spans.length < count) spans = inkColumns(row, true);
   if (spans.length !== count) return;
   const mark = spans[index], base = spans[index-1];
   if (!mark || !base || Math.abs(mark.top-base.top) > 1 || mark.bottom-mark.top > size*.32 ||
