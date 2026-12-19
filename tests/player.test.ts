@@ -99,6 +99,37 @@ test("nested tracks use the parent clock, carry translation and inherit visibili
   expect(scene.objects.x.x).toBe(10);
 });
 
+test("disconnected frames hold their children until a sibling finishes moving", () => {
+  const animation = structuredClone(emptyAnimation);
+  animation.sequences.a = [{id:"k", name:"", automatic:false, delay:0}];
+  const step = entrance(animation, "k");
+  step.changes.f = { x:80, show:false, unlinked:true, disappear:"fade" };
+  step.changes.y = { x:100, timing:{ ease:"linear", duration:1 } };
+  const box = {x:0, y:0, width:100, height:100};
+  const scene: Scene = { ...emptyScene, animation, slides:{a:{...box,name:null,children:["f","x","y"]}}, order:["a"],
+    objectOrder:["f","x","y"], objects:{
+      f:{...box,parent:"a",content:{kind:"rectangle"}},
+      x:{...box,x:10,parent:"a",frame:"f",content:{kind:"circle"}},
+      y:{...box,parent:"a",content:{kind:"rectangle"}},
+    } };
+  const cue = {owner:"a",index:1};
+  const at = playbackPose(scene,cue,"a");
+  for (const t of [1/60,.5,59/60]) {
+    const [,frame,child,sibling] = at(t);
+    expect(frame.x).toBe(0);
+    expect(child.x).toBe(10);
+    expect(child.show).not.toBe(false);
+    expect(sibling.x).toBeCloseTo(100*t);
+  }
+  expect(at(1)[2]).toMatchObject({x:90,show:false});
+  expect(intervalMotion(scene,cue,at(1)).changes.x.unlinked).toBe(true);
+  step.changes.x = { x:60, timing:{ease:"linear", duration:1} };
+  const moving = intervalMotion(scene,cue,at(1));
+  expect(moving.heldVisibility).toEqual(new Set(["x"]));
+  expect(moving.timings.get("x")).toEqual(step.changes.x.timing);
+  expect(playbackPose(scene,cue,"a")(.5)[2].x).toBe(35);
+});
+
 import { slideTransition } from "../src/components/cels/slide-transition";
 
 test("a whole-slide fade composites once and a linked object still moves independently", () => {

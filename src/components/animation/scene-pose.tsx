@@ -22,7 +22,7 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
   const ink = useMemo(() => from && length && patch && (patch.appear || patch.disappear)
     ? inkMotion(paint(from), patch, length, steps) : undefined, [from, length, patch, steps]);
   const object = <SceneObject {...props} />;
-  if (transition && from && to) {
+  if (transition && from && to && !patch?.unlinked) {
     const timing = transition.timings?.get(id);
     const marker = transition.changes[id]?.emphasisTiming;
     const blink = marker ?? timing;
@@ -40,11 +40,11 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
       if (timing.flash === "out" && progress < .5) return null;
       return <ScenePose {...props} item={{ ...item, show: true }} />;
     }
-    if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
+    if (!morph && from.show !== false && to.show !== false && from.content?.kind === "text" &&
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };
     }
-    if (!morph && !transition.changes[id]?.unlinked && (from.content?.kind === "math" || from.content?.kind === "html") &&
+    if (!morph && (from.content?.kind === "math" || from.content?.kind === "html") &&
         to.content?.kind === from.content.kind && from.content.source !== to.content.source) {
       morph = { from: id, to: id, mode: "morph", matching: "content", unit: "textbox" };
     }

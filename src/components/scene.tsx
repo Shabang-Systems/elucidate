@@ -28,6 +28,7 @@ export type SceneTransition = {
   progress: number;
   duration: number;
   timings?: Map<string, Timing>;
+  heldVisibility?: ReadonlySet<string>;
   emphasisGroups?: Map<string, { id: string }>;
   flights?: Map<string, Box & { id: string }>;
   morphs: Morph[];
@@ -132,7 +133,10 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       if (pdf.has(id)) return pdf.get(id) ? clipped(id, <g key={id} id={prefix+"-art-"+id} style={{transform}}>{pdf.get(id)}</g>) : null;
       const morph = morphs.get(id);
       if (!morph && consumed.has(id)) return null;
-      const from = before.get(morph?.from ?? id), to = after.get(id);
+      const from = before.get(morph?.from ?? id), destination = after.get(id);
+      // Keep a pending frame switch out of the child's own move or blink.
+      const to = from && destination && !morph && transition?.heldVisibility?.has(id) && transition.progress < 1
+        ? { ...destination, show: from.show } : destination;
       const fade = transition && from && to && fadePose(from, to, transition, morph);
       if (fade) item = fade;
       const group = transition?.emphasisGroups?.get(id)?.id;

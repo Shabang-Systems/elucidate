@@ -33,6 +33,7 @@ export function effectGroups(items: FlightLayer[], changes: Record<string, Chang
   const targets = new Map<string, Box & { id: string }>();
   const signatures = new Map<string, unknown>();
   for (const [id, patch] of Object.entries(changes)) {
+    if (patch.unlinked) continue;
     const { hue, temporaryOpacity, blinks, ...clock } = patch.timing ?? {};
     if (track === "emphasis") {
       if (patch.emphasisTiming) signatures.set(id, patch.emphasisTiming);
@@ -40,7 +41,7 @@ export function effectGroups(items: FlightLayer[], changes: Record<string, Chang
       continue;
     }
     const name = patch.show ? patch.appear : patch.disappear;
-    const mask = patch.show !== undefined && !patch.unlinked && !patch.paragraphs && revealMask(name);
+    const mask = patch.show !== undefined && !patch.paragraphs && revealMask(name);
     if (name && (mask || flightEdges[name] || zoomEffects[name] || objectEffects[name])) {
       signatures.set(id, [patch.show, name, clock]);
     }

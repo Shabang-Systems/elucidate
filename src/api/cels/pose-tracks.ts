@@ -104,6 +104,8 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
     const span = key === target ? duration : playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
     for (const [id, { timing: _timing, emphasisTiming, rotationTiming, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
+      // A cut starts immediately, but a disconnected pose waits for the whole cue.
+      if (unlinked && raw < 1) continue;
       const waiting = _timing?.offset && raw < 1 && raw * span < _timing.offset;
       if (waiting && !rotationTiming && !emphasisTiming) continue;
       const timing = linkTiming(t, id);
@@ -111,7 +113,6 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       const effect = emphasisTiming ?? timing;
       const alpha = activeOpacity(effect, raw, span);
       if (alpha === undefined && !emphasisTiming && !rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
-      if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
       const start = objects[id];

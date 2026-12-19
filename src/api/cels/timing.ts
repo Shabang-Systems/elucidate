@@ -163,17 +163,23 @@ export function intervalMotion(base: Scene, cursor: Cursor, items: FlightLayer[]
     Object.assign(changes, step.changes);
     morphs.push(...step.morphs);
   }
+  const heldVisibility = new Set<string>();
   // Frame membership is in parent-first order. Inherit only visibility and
   // its clock, never the frame's position, paint or unrelated motion.
   for (const { id } of items) {
     const frame = base.objects[id]?.frame;
-    if (!frame || changes[id] || changes[frame]?.show === undefined) continue;
-    const { show, appear, disappear } = changes[frame];
+    if (!frame) continue;
+    const parent = changes[frame];
+    if (changes[id]?.show === undefined && (heldVisibility.has(frame) || (parent?.unlinked && parent.show !== undefined))) {
+      heldVisibility.add(id);
+    }
+    if (changes[id] || parent?.show === undefined) continue;
+    const { show, appear, disappear, unlinked } = parent;
     const timing = timings.get(frame);
     if (!timing) continue;
-    changes[id] = { show, appear, disappear, timing };
+    changes[id] = { show, appear, disappear, timing, unlinked };
     timings.set(id, timing);
   }
-  return { changes, morphs, timings, duration, flights: effectGroups(items, changes, "flight"),
+  return { changes, morphs, timings, duration, heldVisibility, flights: effectGroups(items, changes, "flight"),
     emphasisGroups: effectGroups(items, changes, "emphasis") };
 }
