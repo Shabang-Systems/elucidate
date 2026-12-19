@@ -1616,6 +1616,38 @@ test("repeating entrances and exits preserve the length of each pass through tim
   ]);
 });
 
+test("whole text exits allow later paragraph entrances and whole entrances restore hidden rows", () => {
+  const root = node("sld"), slide = page("s", ["9"]);
+  slide.sheet.items[0].content = {kind:"text",text:"One\nTwo\ncontinued\nThree"};
+  slide.drawing.paragraphOffsets.set("9",[0,1,3,4]);
+  const steps = [{show:false}, {show:true,paragraph:1}, {show:true}, {show:false,paragraph:0},
+    {show:false,autoReverse:true}, {show:true,paragraph:0}];
+  writeBuilds(root, steps.map(effect => ({automatic:false,delay:0,effects:[
+    {target:"9",period:500,filter:"fade",...effect},
+  ]})), new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data, slide, root);
+  const changes = ["s", ...data.sequences.s.map(f => f.id)].map(id => data.transitions[id].changes["9"]);
+  expect(changes.map(change => change.paragraphs)).toEqual([
+    [1,1,1,1], [0,0,0,0], [0,1,1,0], [1,1,1,1], [0,1,1,1], [0,0,0,0], [1,1,1,1],
+  ]);
+  expect(changes.every(change => change.show === undefined)).toBe(true);
+});
+
+test("a whole entrance following paragraph exits leaves the label visible before the first click", () => {
+  const root = node("sld"), slide = page("s", ["9"]);
+  slide.sheet.items[0].content = {kind:"text",text:"One\nTwo"};
+  writeBuilds(root, [{show:false,paragraph:0},{show:true}].map(effect => ({
+    delay:0,automatic:false,effects:[{target:"9",period:500,filter:"fade",...effect}],
+  })), new Map([["9",9]]));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  expect(data.transitions.s.changes["9"]).toEqual({paragraphs:[1,0]});
+  const [exit,enter] = data.sequences.s.map(f => data.transitions[f.id].changes["9"]);
+  expect(exit.paragraphs).toEqual([0,0]);
+  expect(enter.paragraphs).toEqual([1,1]);
+});
+
 test("a reversing paragraph reveal returns to its previous state before the next click", () => {
   const root = node("sld"), slide = page("s", ["9"]);
   slide.sheet.items[0].content = {kind:"text",text:"One\nTwo"};

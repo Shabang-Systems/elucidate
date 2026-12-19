@@ -102,6 +102,10 @@ A relative scale multiplies the current size. A target scale uses the original s
 
 For a scale, rotation, motion path, color change, temporary opacity change or visibility filter, the effect and action delays add together. Parallel commands that share the same timing count as one action. For example, a 250 ms fade that reverses and repeats twice takes one second, plus any delay. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
 
+## Paragraph visibility
+
+When a text box has both whole-box and paragraph builds, whole-box entrances reveal every paragraph and exits hide every paragraph. A later build can reveal just one paragraph. For example, hide a list, reveal the second item, then reveal the whole list. The second item stays visible while its neighbors appear. Manual line breaks stay with their paragraph.
+
 ## Animated text color
 
 A font color effect can target the whole label, a range of characters or one or more paragraphs. A manual line break stays inside its paragraph. Each word starts from its own color and keeps its other formatting. Later builds inherit the resulting colors unless the effect reverses.

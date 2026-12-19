@@ -56,22 +56,28 @@ export function builds(data: Animation, page: Page, root: Element) {
       const [clock] = effectClocks(node);
       const wait = num(first(child(node,"stCondLst"),"cond"),"delay")
         + num(first(child(clock,"stCondLst"),"cond"),"delay");
-      return {node, clock, type:node.getAttribute("nodeType"), wait};
+      const target = first(node,"spTgt");
+      const shape = target?.getAttribute("spid") ?? "";
+      const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
+      const chart = child(child(target,"graphicEl"),"chart");
+      const marks = chart && page.drawing.chartTargets.get(shape);
+      const series = num(chart,"seriesIdx",-1), category = num(chart,"categoryIdx",-1);
+      const targets = marks && (series >= 0 || category >= 0)
+        ? Array.from(marks).filter(([,p]) => (series < 0 || series === p.series) && (category < 0 || category === p.category)).map(([layer]) => layer)
+        : (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
+      const range = first(target,"pRg");
+      const background = child(target,"bg");
+      const kind = node.getAttribute("presetClass");
+      // A whole-label exit must not mask a later paragraph entrance.
+      // Resolve all targets first so both use the same row visibility.
+      if (range && (kind === "entr" || kind === "exit")) {
+        for (const layer of targets ?? []) if (layer.content.kind === "text") paragraphs.add(layer.id);
+      }
+      return {node, clock, type:node.getAttribute("nodeType"), wait, target, shape, targets, range, background, kind};
     });
   let earliest = 0;
-  for (const [index, {node, clock, type, wait}] of tracks.entries()) {
-    const target = first(node,"spTgt");
-    const shape = target?.getAttribute("spid") ?? "";
-    const member = child(child(target, "graphicEl"), "dgm")?.getAttribute("id");
-    const chart = child(child(target,"graphicEl"),"chart");
-    const marks = chart && page.drawing.chartTargets.get(shape);
-    const series = num(chart,"seriesIdx",-1), category = num(chart,"categoryIdx",-1);
-    const targets = marks && (series >= 0 || category >= 0)
-      ? Array.from(marks).filter(([,p]) => (series < 0 || series === p.series) && (category < 0 || category === p.category)).map(([layer]) => layer)
-      : (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
-    const range = first(target,"pRg");
-    const background = child(target,"bg");
-    const kind = node.getAttribute("presetClass");
+  for (const [index, track] of tracks.entries()) {
+    const {node, clock, type, wait, target, shape, targets, range, background, kind} = track;
     const color = kind === "emph" ? first(node, "animClr") : undefined;
     const attribute = first(color, "attrName")?.textContent;
     const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
@@ -261,19 +267,18 @@ export function builds(data: Animation, page: Page, root: Element) {
       const timing = duration <= .001 ? { ...travel, ease: "cut" } : travel;
       const mapped = Object.entries(appearanceFilters(show)).find(([, [name]]) => name === filter);
       const effect = transformName ?? zoom ?? flight ?? mapped?.[0] ?? (preset === 1 ? "instant" : preset === 22 ? "wipe" : preset === 23 ? "scale" : "fade");
-      if (range) {
-        if (content.kind !== "text") continue;
+      if (paragraphs.has(id) && content.kind === "text") {
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
-        const [firstRow, limit] = paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length);
+        const [firstRow, limit] = range
+          ? paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length) : [0, rows.length];
         for (let i = firstRow; i < limit; i++) {
           const row = id + "/" + i;
           if (show && !visibleAtStart.has(row)) initial.paragraphs[i] = 0;
           if (!show) visibleAtStart.add(row);
           rows[i]=Number(show);
         }
-        paragraphs.add(id);
         step.changes[id] = combineEffect(step.changes[id], { paragraphs:[...rows], timing,
           ...(duration > .001 ? { [show ? "appear" : "disappear"]: effect } : {})});
       } else {
@@ -284,8 +289,10 @@ export function builds(data: Animation, page: Page, root: Element) {
     }
   }
   // A later paragraph entrance must already be hidden on preceding builds.
-  for (const id of paragraphs.keys()) {
-    const rows = [...data.transitions[owner].changes[id].paragraphs!];
+  for (const id of paragraphs) {
+    const initial = data.transitions[owner]?.changes[id]?.paragraphs;
+    if (!initial) continue;
+    const rows = [...initial];
     for (const frame of data.sequences[owner]) {
       const patch = data.transitions[frame.id].changes[id];
       if (!patch?.paragraphs) continue;
