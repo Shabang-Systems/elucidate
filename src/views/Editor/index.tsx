@@ -102,10 +102,10 @@ export default function Editor() {
   }, options);
   useHotkeys(SHORTCUTS.views.files.export, () => void runPresentation("html"), { ...options, enabled: !isTauri() });
   const openTemplates = (event: Event) => {
-    if (templateTarget || document.querySelector("dialog[open], :popover-open")) return;
+    if (templateTarget || document.querySelector("dialog[open]") || document.activeElement?.closest(":popover-open")) return;
     // Tab belongs to the canvas even when there is no template target.
     event.preventDefault();
-    if (gesture || selection.ids.length > 1) return;
+    if (gesture || selection.ids.length > 1 || document.querySelector(":popover-open")) return;
     const target = selection.ids[0] ?? slideUnderPointer(true);
     if (target) dispatch(showTemplates(target));
   };
