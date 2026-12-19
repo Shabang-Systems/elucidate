@@ -58,3 +58,16 @@ node tests/visual/live.mjs chromium talk.html 16
 ```
 
 The test opens the presenter window, keeps the audience at 1920 × 1080 and advances 150 ms after each manual stop. Each output row reports the 95th percentile and longest gaps in milliseconds between DOM updates to the current stage within a cue. Compare slide and build numbers across windows. Intentional holds can produce long gaps. These timestamps measure browser updates, so they cannot prove that a display showed every frame or detect tearing.
+
+## Check a save and reopen
+
+Add `--reopen` to run the same schedule twice. This requires Cargo and the desktop build dependencies.
+
+```sh
+node tests/visual/capture.mjs webkit talk.pptx reference.mov samples.json reopened --reopen
+python3 tests/visual/compare.py reference.mov reopened > reopened.csv
+```
+
+The first pass renders the imported scene in memory. The Rust fixture applies the same import to a temporary deck and reads the saved Org and Lisp files. The second pass renders that scene with the same browser assets. The check compares the route and timing, then compares PNG bytes at the same slide, build and progress for every sample. A difference fails the run and leaves both `before-90.png` and `90.png` for a changed frame 90.
+
+For a PDF, use one sample per page with build 0 and progress 1. Use a reference movie with matching page order and dimensions for visual comparisons. A successful reopen check verifies the scene with shared assets. It cannot detect missing files when copying a deck or differences from the original presentation that already existed at import.

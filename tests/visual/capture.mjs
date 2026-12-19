@@ -1,10 +1,12 @@
+import { deepStrictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { build } from "vite";
 
-const [engine, deck, movie, schedule, output] = process.argv.slice(2);
+const [engine, deck, movie, schedule, output, option] = process.argv.slice(2);
+if (option && option !== "--reopen") throw new Error("Unknown option " + option);
 if (!output) throw new Error("Expected engine, deck, reference movie, schedule.json and new output directory");
 const frames = JSON.parse(await readFile(schedule, "utf8"));
 const seen = new Set();
@@ -37,23 +39,50 @@ try {
   });
   await page.goto("http://localhost/");
   if (errors.length) throw errors[0];
-  const route = await page.evaluate(name => window.loadDeck(name), basename(deck));
+  const payload = await page.evaluateHandle(name => window.decodeFixture(name), basename(deck));
+  const route = await page.evaluate(payload => window.loadDeck({ payload }), payload);
+  const compare = option === "--reopen";
+  const changed = [];
+  // Both passes share exactly the same asset blobs and sample schedule.
+  for (const pass of compare ? ["import", "reopen"] : ["import"]) {
+    if (pass === "reopen") {
+      const input = join(outDir, "import.json");
+      const reopened = join(outDir, "scene.json");
+      await writeFile(input, await payload.evaluate(edit => JSON.stringify(edit)));
+      execFileSync("cargo", ["test", "--lib", "local_import_fixture", "--", "--ignored"], {
+        cwd: "src-tauri", stdio: "inherit",
+        env: { ...process.env, ELUCIDATE_IMPORT_FIXTURE: input, ELUCIDATE_REOPENED_SCENE: reopened },
+      });
+      const scene = await readFile(reopened, "utf8");
+      deepStrictEqual(await page.evaluate(scene => window.loadDeck({ scene }), scene), route);
+    }
+    for (const sample of frames) {
+      await page.evaluate(windowSample => window.renderFrame(windowSample), sample);
+      await page.waitForFunction(() => !document.querySelector("[data-asset-pending]"));
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      if (errors.length) throw errors[0];
+      if (await page.locator("[data-asset-failed]").count()) throw new Error("Missing asset at frame " + sample[0]);
+      const file = sample[0] + ".png";
+      const target = compare && pass === "import" ? outDir : output;
+      const capture = await page.screenshot({ path: join(target, file) });
+      if (pass === "reopen") {
+        const original = await readFile(join(outDir, file));
+        if (!capture.equals(original)) {
+          changed.push(sample[0]);
+          await writeFile(join(output, "before-" + file), original);
+        }
+      }
+    }
+  }
   const coverage = route.map(cue => {
     const samples = frames.filter(([, slide, index]) => slide === cue.slide && index === cue.build);
     return { ...cue, intermediate: samples.filter(([, , , t]) => t > 0 && t < 1).length,
       settled: samples.some(([, , , t]) => t === 1) };
   });
-  for (const sample of frames) {
-    await page.evaluate(windowSample => window.renderFrame(windowSample), sample);
-    await page.waitForFunction(() => !document.querySelector("[data-asset-pending]"));
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    if (errors.length) throw errors[0];
-    if (await page.locator("[data-asset-failed]").count()) throw new Error("Missing asset at frame " + sample[0]);
-    await page.screenshot({ path: join(output, sample[0] + ".png") });
-  }
   await writeFile(join(output, "samples.json"), JSON.stringify(frames));
   await writeFile(join(output, "coverage.json"), JSON.stringify(coverage, null, 2));
   console.log(coverage.length, "cues,", frames.length, "samples,", coverage.filter(c => !c.settled).length, "missing settled poses");
+  if (changed.length) throw new Error("PNG changed after reopening at frames " + changed.join(", "));
 } finally {
   await browser.close();
   await rm(outDir, { recursive: true, force: true });

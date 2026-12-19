@@ -9,13 +9,19 @@ import { Stage } from "../../src/player/stage";
 import "../../src/App.css";
 
 const root = createRoot(document.getElementById("root"));
-const deck = structuredClone(emptyScene);
+let deck;
 const cues = new Map();
 
-window.loadDeck = async name => {
+window.decodeFixture = async name => {
   const file = new File([await (await fetch("/fixture")).blob()], name);
-  const payload = await decodeDeck(file, deck);
-  editScene(deck, { type: "edit", payload });
+  return decodeDeck(file, emptyScene);
+};
+
+window.loadDeck = ({ payload, scene }) => {
+  if (scene) flushSync(() => root.render(null));
+  deck = scene ? JSON.parse(scene) : structuredClone(emptyScene);
+  if (payload) editScene(deck, { type: "edit", payload });
+  cues.clear();
   const route = [];
   for (let cue = beginning(deck); cue; ) {
     const slide = deck.order.indexOf(cue.owner) + 1;

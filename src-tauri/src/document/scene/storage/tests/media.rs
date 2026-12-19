@@ -235,6 +235,9 @@ fn local_import_fixture() {
         let output = fs::File::create_new(path).unwrap();
         serde_json::to_writer(output, scene).unwrap();
     }
+    for (id, slide) in &source.slides {
+        assert_eq!(&scene.slides[id], slide, "imported slide {id}");
+    }
     for (id, object) in &source.objects {
         assert_eq!(&scene.objects[id], object, "imported object {id}");
     }
@@ -250,6 +253,10 @@ fn local_import_fixture() {
         }
     }
     for actual in [&source.animation, &scene.animation] {
+        assert_eq!(actual.start, expected.start);
+        assert_eq!(actual.ends, expected.ends);
+        assert_eq!(actual.introduced, expected.introduced);
+        assert_eq!(actual.handles, expected.handles);
         assert_eq!(actual.sequences, expected.sequences);
         assert_eq!(actual.end_delays, expected.end_delays);
         assert_eq!(actual.slide_links, expected.slide_links);
