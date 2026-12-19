@@ -28,6 +28,8 @@ One object can have one effect. When the source combines effects, import prefers
 
 ## Picture placement
 
+Import fits each edge of an ordinary, standalone bitmap to the nearest pixel on the 1920-pixel-wide slide. Rotated, grouped, cropped and tiled pictures keep their fractional coordinates. You can move and animate pictures by fractions of a pixel after import.
+
 When a picture has unequal margins, its visible area can sit away from the center of the PowerPoint shape. Import rotates and flips the picture around that shape’s center. The selection box fits the visible picture. Resizing it scales the margins proportionally when exporting back to the original PowerPoint shape.
 
 ## Picture opacity

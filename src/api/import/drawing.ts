@@ -153,8 +153,9 @@ export class Drawing {
         const properties = child(node, "spPr");
         const line = child(properties, "ln");
         const geometry = child(properties, "prstGeom");
-        const vectors = fill && (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
-          (!geometry || geometry.getAttribute("prst") === "rect")
+        const plain = (!line || child(line, "noFill")) && !child(properties, "custGeom") &&
+          (!geometry || geometry.getAttribute("prst") === "rect");
+        const vectors = fill && plain
           ? await this.pictures.vectors?.(fill, box, this.links) : undefined;
         const image = fill && !vectors ? await pictureLayer(fill, box, this.links, this.pictures, mirror, scale) : undefined;
         const frame = image && (image.width !== box.width || image.height !== box.height) ? {
@@ -166,6 +167,16 @@ export class Drawing {
           const offset = pictureFrame(image, frame, image.content, angle);
           image.x = shape.center.x + offset.x - image.width / 2;
           image.y = shape.center.y + offset.y - image.height / 2;
+        }
+        // PowerPoint fits standalone bitmaps to the two nearest pixel edges.
+        // Snap once in slide space so motion between poses stays continuous.
+        if (image && plain && node.localName === "pic" && !groups.length && !angle && !frame &&
+            !image.content.tile && !image.content.crop && image.width >= 1 && image.height >= 1) {
+          const left = Math.round(image.x), top = Math.round(image.y);
+          image.width = Math.round(image.x + image.width) - left;
+          image.height = Math.round(image.y + image.height) - top;
+          image.x = left;
+          image.y = top;
         }
         const shapes = vectors ?? shapeLayers(node,image ?? box,this.palette,scale,image);
         const outline = geometry ?? child(properties, "custGeom");

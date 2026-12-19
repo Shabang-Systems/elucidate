@@ -1356,6 +1356,25 @@ test("master and layout shapes share neither animation targets nor placeholder t
   expect(new Set(drawing.identities.values()).size).toBe(2);
 });
 
+test("standalone raster edges align independently while rotated pictures keep their pivot", async () => {
+  const theme = node("theme"), master = node("master");
+  const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
+    {save:async path => ({src:path})}, new Map([["rId1","plot.png"]]), 1);
+  const matrix = { a:.1, b:0, c:0, d:.1, transformPoint:(p:DOMPoint) => ({x:p.x/10,y:p.y/10}) } as DOMMatrix;
+  for (const rot of ["0", "900000"]) {
+    const image = node("pic", {}, node("cNvPr", {id:"2"}), node("blipFill", {}, node("blip", {"r:embed":"rId1"})),
+      node("spPr", {}, node("xfrm", {rot}, node("off",{x:"16",y:"22"}), node("ext",{cx:"518",cy:"334"}))));
+    const [layer] = await drawing.layers(node("spTree", {}, image), matrix);
+    if (rot === "0") expect(layer).toMatchObject({x:2,y:2,width:51,height:34});
+    else {
+      expect(layer.x).toBeCloseTo(1.6);
+      expect(layer.height).toBeCloseTo(33.4);
+    }
+    const original = {...layer, parent:"slide"};
+    expect(placement(drawing.spaces.get(layer.id)!, original, original)).toMatchObject({x:16,y:22,width:518,height:334});
+  }
+});
+
 test("a reflected parent reverses child turns, arrow direction and local rotation edits", async () => {
   const theme = node("theme"), master = node("master");
   const drawing = new Drawing(theme, master, node("layout"), new Palette(theme, master),
