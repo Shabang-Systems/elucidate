@@ -1162,6 +1162,26 @@ test("hyperlinks use the master link color without recoloring adjacent text", ()
   expect(new Palette(theme, node("master")).paint(node("rPr", {}, ink, link), "#000000")).toBe("#102030");
 });
 
+test("Office delimiters typeset before variables and retain editable middle arguments", () => {
+  const entry = (textContent: string) => node("e", {}, Object.assign(node("t"), {textContent}));
+  const field = (key: string, mark: string) => node(key, {"m:val":mark});
+  for (const [left, right] of [["⟨","⟩"],["⌊","⌋"],["⌈","⌉"],["‖","‖"],["","}"],["↑","↓"],["⟮","⟯"]]) {
+    const props = node("dPr", {}, field("begChr",left), field("endChr",right), field("sepChr","‖"));
+    const source = latex(node("d", {}, props, entry("x"), entry("y")));
+    expect(mathML(source + "z")).toMatch(/<mi>x<\/mi>[\s\S]*&#x2016;[\s\S]*<mi>y<\/mi>[\s\S]*<mi>z<\/mi>/);
+  }
+  const fixed = node("dPr", {}, field("grow","0"), field("sepChr",""));
+  expect(latex(node("d", {}, fixed, entry("x"), entry("y")))).toBe("(xy)");
+  const atom = (tag: string, textContent: string, mode = "") =>
+    Object.assign(node(tag, {"data-mjx-texclass":mode}), {textContent});
+  const row = node("mrow", {"data-mjx-texclass":"INNER"}, atom("mo","⟨","OPEN"),
+    atom("mi","x"), atom("mrow","","CLOSE"), atom("mo","‖"), atom("mrow","","OPEN"),
+    atom("mi","y"), atom("mo","⟩","CLOSE"));
+  const body = node("txBody");
+  writeEquation(body, {root:node("math", {}, row), fill:"#0D1821", size:2400});
+  expect(latex(body.getElementsByTagNameNS("*","oMath")[0]).trim()).toBe("\\left\\langle x\\middle\\Vert y\\right\\rangle");
+});
+
 test("Office fractions retain their layout when the editable source is typeset", () => {
   const token = (textContent: string) => Object.assign(node("t"), { textContent });
   for (const [type, source] of [

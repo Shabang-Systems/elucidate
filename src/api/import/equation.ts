@@ -48,6 +48,23 @@ function literal(text: string) {
   return text.replace(/[\\{}&%#$_^~−]/g, c => escaped[c] ?? "\\" + c);
 }
 
+// TeX accepts only delimiter tokens after left, middle and right.
+// A space terminates a named delimiter before a following variable.
+const fences = new Map([
+  ["⟨", "langle"], ["⟩", "rangle"], ["〈", "langle"], ["〉", "rangle"],
+  ["⌈", "lceil"], ["⌉", "rceil"], ["⌊", "lfloor"], ["⌋", "rfloor"],
+  ["‖", "Vert"], ["∥", "Vert"], ["∣", "vert"], ["\\", "backslash"],
+  ["↑", "uparrow"], ["↓", "downarrow"], ["↕", "updownarrow"],
+  ["⇑", "Uparrow"], ["⇓", "Downarrow"], ["⇕", "Updownarrow"],
+  ["⟮", "lgroup"], ["⟯", "rgroup"], ["⎰", "lmoustache"], ["⎱", "rmoustache"],
+]);
+
+function delimiter(symbol: string, position: string, grow: boolean) {
+  if (!grow) return literal(symbol);
+  const command = fences.get(symbol);
+  return position + (command ? "\\" + command + " " : literal(symbol) || ".");
+}
+
 function value(node: Element | undefined, fallback = "") {
   return node?.getAttributeNS(math, "val") ?? node?.getAttribute("m:val") ?? fallback;
 }
@@ -166,11 +183,15 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
       return "\\sqrt"+(degree ? "["+degree+"]" : "")+"{"+arg("e")+"}";
     }
     case "d": {
-      const left = literal(value(child(props, "begChr"), "(")) || ".";
-      const right = literal(value(child(props, "endChr"), ")")) || ".";
-      const sep = literal(value(child(props, "sepChr"), "|"));
+      const left = value(child(props, "begChr"), "(");
+      const right = value(child(props, "endChr"), ")");
+      const sep = value(child(props, "sepChr"), "|");
       const entries = Array.from(node.children).filter(n => n.localName === "e");
-      return "\\left"+left+entries.map(read).join("\\middle"+sep)+"\\right"+right;
+      const grow = enabled("grow", true) && [left, right, entries.length > 1 ? sep : ""]
+        .every(mark => (mark === "" || (mark.length === 1 && "()[]{}|/<>".includes(mark))) || fences.has(mark));
+      const middle = delimiter(sep, "\\middle", grow);
+      return delimiter(left, "\\left", grow) + entries.map(read).join(middle) +
+        delimiter(right, "\\right", grow);
     }
   }
   const parts = Array.from(node.children).map(read);

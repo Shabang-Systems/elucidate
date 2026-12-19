@@ -108,6 +108,7 @@ function expression(parent: Element, element: Element, format: Format) {
     }
     return;
   }
+  let division: { fence: Element; separators: Set<Element> } | undefined;
   if (name === "menclose") {
     const marks = new Set(element.getAttribute("notation")?.split(/\s+/));
     if (marks.has("box")) for (const side of ["top", "bottom", "left", "right"]) marks.add(side);
@@ -169,12 +170,27 @@ function expression(parent: Element, element: Element, format: Format) {
     const open = children[0]?.getAttribute("data-mjx-texclass") === "OPEN" ? children.shift() : undefined;
     const close = children[children.length-1]?.getAttribute("data-mjx-texclass") === "CLOSE" ? children.pop() : undefined;
     mathNode(props, "begChr", open?.textContent ?? "");
+    // MathJax surrounds each middle delimiter with two empty rows.
+    // Office uses a single separator shared by all arguments.
+    const breaks = children.filter((part, i) => part.localName === "mo" &&
+      children[i-1]?.localName === "mrow" && children[i-1].getAttribute("data-mjx-texclass") === "CLOSE" &&
+      children[i+1]?.localName === "mrow" && children[i+1].getAttribute("data-mjx-texclass") === "OPEN");
+    const separator = breaks[0]?.textContent;
+    if (separator != null && breaks.every(part => part.textContent === separator)) {
+      mathNode(props, "sepChr", separator);
+      division = { fence, separators: new Set(breaks) };
+    }
     mathNode(props, "endChr", close?.textContent ?? "");
     lettering(mathNode(props, "ctrlPr"), format);
     parent = mathNode(fence, "e");
   }
   let slot: Element | undefined;
-  for (const part of children) slot = writeTerm(slot ?? parent, part, format);
+  for (const part of children) {
+    if (division?.separators.has(part)) {
+      parent = mathNode(division.fence, "e");
+      slot = undefined;
+    } else slot = writeTerm(slot ?? parent, part, format);
+  }
 }
 
 export function writeEquation(body: Element, value: Formula) {
