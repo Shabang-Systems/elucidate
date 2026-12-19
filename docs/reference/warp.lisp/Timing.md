@@ -26,6 +26,16 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 
 The explicit track overrides transition defaults. With neither set, a change affecting only visibility, opacity or paragraphs defaults to a cut unless the destination participates in a morph. Movement defaults to ease. The interval ends at the largest active offset plus that track's duration. A cut has zero duration. Shorter tracks hold their endpoints.
 
+## Glide
+
+Glide starts and ends at rest. It covers about half the distance in the first third of the duration, then eases into the destination. For a forward pass, let `t` be the elapsed fraction of the duration from 0 to 1.
+
+```text
+travel    = t² × (9.88 + 1.983t − 0.14t²)
+remaining = (1 − t)² × (1 + 4.232t + 1.986t²)
+progress  = travel / (travel + remaining)
+```
+
 ## Separate emphasis timing
 
 Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the object's timing. To give the marker its own interval, move the effect into `:emphasis-timing` with its own easing, duration and optional offset, curve, ramp, cycles or reversal. Both intervals use the same keyframe trigger. A blink hides the object for the first half of each blink cycle. At the end of the marker, the object resumes its normal visibility even if the blink reverses and movement continues. The longer interval determines when the next automatic keyframe can begin.

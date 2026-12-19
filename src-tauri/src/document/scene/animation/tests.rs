@@ -933,7 +933,7 @@ fn morph_motion_matches_recorded_positions() {
     scene.validate_animation().unwrap();
     for (ms, distance) in [(66., 114.36), (231., 790.57), (429., 1383.09)] {
         let sample = scene.evaluate("s", 1, ms / 700.).unwrap();
-        assert!((sample.objects["a"].local.x - 100. - distance).abs() < 0.5);
+        assert!((sample.objects["a"].local.x - 100. - distance).abs() < 0.15);
     }
 }
 

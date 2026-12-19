@@ -126,9 +126,9 @@ export function eased(t: Timing | undefined, progress: number) {
   if (t.ease === "linear") return progress;
   if (t.ease === "quadratic") return progress < .5 ? 2*progress*progress : 1-2*(1-progress)**2;
   if (t.ease === "glide") {
-    // Fit to PowerPoint's normalized travel at 0.5, 0.7 and 2 seconds.
-    const travel = progress ** 2 * (10 - 2 * progress);
-    const remaining = (1 - progress) ** 2 * (1 + 4 * progress);
+    // Fit to 500 and 700 ms Morph travel. Squared weights give zero speed at both ends.
+    const travel = progress ** 2 * (9.88 + progress * (1.983 - 0.14 * progress));
+    const remaining = (1 - progress) ** 2 * (1 + progress * (4.232 + 1.986 * progress));
     return travel / (travel + remaining);
   }
   if (t.ease === "smooth") {

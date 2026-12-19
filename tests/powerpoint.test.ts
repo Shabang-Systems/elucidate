@@ -332,8 +332,21 @@ test("untimed Morph uses half a second and shortening the slide also retimes inh
   for (const id of ["b", "y"]) {
     const timing = linkTiming(step, id);
     for (const [ms, distance] of [[33, 59.83], [66, 205.22], [165, 790.57], [330, 1440.02], [462, 1593.89]]) {
-      expect(Math.abs(1600 * linkProgress(timing, ms / 500, .5) - distance)).toBeLessThan(.5);
+      expect(Math.abs(1600 * linkProgress(timing, ms / 500, .5) - distance)).toBeLessThan(.15);
     }
+    // Independent two-second recording of the same move.
+    const slow = { ...timing, duration: 2 };
+    for (const [ms, distance] of [[99, 34.91], [330, 296.34], [462, 494.6], [1485, 1515.27]]) {
+      expect(Math.abs(1600 * linkProgress(slow, ms / 2000, 2) - distance)).toBeLessThan(.15);
+    }
+    let previous = linkProgress(slow, 0, 2);
+    expect(previous).toBe(0);
+    for (let i = 1; i <= 1000; i++) {
+      const progress = linkProgress(slow, i / 1000, 2);
+      expect(progress).toBeGreaterThan(previous);
+      previous = progress;
+    }
+    expect(previous).toBe(1);
   }
   setLinkTiming(step, "b", { ease: "ease", duration: .25 }, "b");
   expect(playbackDuration(step)).toBe(.25);

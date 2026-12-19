@@ -108,8 +108,8 @@ impl Transition {
                 };
             }
             "glide" => {
-                let travel = t * t * (10. - 2. * t);
-                let remaining = (1. - t).powi(2) * (1. + 4. * t);
+                let travel = t * t * (9.88 + t * (1.983 - 0.14 * t));
+                let remaining = (1. - t).powi(2) * (1. + t * (4.232 + 1.986 * t));
                 return travel / (travel + remaining);
             }
             "smooth" => {
