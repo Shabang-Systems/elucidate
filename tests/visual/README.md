@@ -1,0 +1,47 @@
+# Compare imported builds with a reference movie
+
+Use a local PPTX, a recording of the same show and a schedule of frames to compare. The browser imports the deck with the production decoder and renders the player stage directly. The movie supplies the reference pixels and dimensions. The importer never reads its frames.
+
+Run from the repository root with Node, Playwright Core, a matching Chromium or WebKit browser, FFmpeg, FFprobe and Python with NumPy and Pillow. Set `PLAYWRIGHT_MODULE` to the absolute path of Playwright Core's `index.mjs` if it lives outside this checkout. Set `BROWSER_PATH` for a custom browser executable.
+
+## Choose samples
+
+Start with an empty JSON array to list the route. Use a fresh output directory each time.
+
+```sh
+printf '[]\n' > empty.json
+node tests/visual/capture.mjs webkit talk.pptx reference.mov empty.json route
+cat route/coverage.json
+```
+
+Each row of the schedule contains four numbers, in order.
+
+| Value | Meaning |
+| --- | --- |
+| Frame | Zero-based frame in the decoded movie, unique across the schedule |
+| Slide | One-based position in the imported deck |
+| Build | Zero for the incoming slide transition, then one for the first build and so on |
+| Progress | Fraction of the animation elapsed, from 0 to 1. Use 1 for a settled pose or cut |
+
+For example, if the first build on slide 2 starts at frame 90 and finishes at 120 in a constant-rate movie, save these samples as `samples.json`.
+
+```json
+[[89, 2, 0, 1], [90, 2, 1, 0], [105, 2, 1, 0.5], [120, 2, 1, 1]]
+```
+
+For variable-rate recordings, compute progress from decoded timestamps. Check the first motion and the final hold visually. Account for pauses and automatic delays before assigning frame numbers. To list timestamps in display order, run
+
+```sh
+ffprobe -v error -select_streams v:0 -show_entries frame=best_effort_timestamp_time -of csv=p=0 reference.mov
+```
+
+## Inspect differences
+
+```sh
+node tests/visual/capture.mjs webkit talk.pptx reference.mov samples.json captures
+python3 tests/visual/compare.py reference.mov captures > errors.csv
+```
+
+Inspect the numbered PNGs at the movie's original dimensions. The CSV reports the mean absolute RGB channel difference on a 0–255 scale, the number of pixels that differ in any channel and the largest channel difference. Compression, colour conversion and font substitution can contribute to all three. An average can hide missing objects, so inspect the affected region and neighboring frames.
+
+Check `coverage.json` for missing settled poses and timed cues with no intermediate samples. The test follows a single linear route and rejects branches and cycles. It checks the requested poses independently of wall-clock playback. Verify click handling, timing and dropped frames separately in the exported player.

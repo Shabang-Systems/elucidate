@@ -1,0 +1,39 @@
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
+import { store } from "../../src/api/store";
+import { decodeDeck } from "../../src/api/import/deck";
+import { editScene, emptyScene } from "../../src/api/scene";
+import { beginning, successors } from "../../src/player/sequence";
+import { Stage } from "../../src/player/stage";
+import "../../src/App.css";
+
+const root = createRoot(document.getElementById("root"));
+const deck = structuredClone(emptyScene);
+const cues = new Map();
+
+window.loadDeck = async name => {
+  const file = new File([await (await fetch("/fixture")).blob()], name);
+  const payload = await decodeDeck(file, deck);
+  editScene(deck, { type: "edit", payload });
+  const route = [];
+  for (let cue = beginning(deck); cue; ) {
+    const slide = deck.order.indexOf(cue.owner) + 1;
+    const key = slide + "/" + cue.index;
+    if (cues.has(key)) throw new Error("Cyclic route at " + key);
+    cues.set(key, cue);
+    route.push({ slide, build: cue.index, duration: cue.duration, delay: cue.delay, automatic: cue.automatic });
+    const next = successors(deck, cue);
+    if (next.length > 1) throw new Error("Ambiguous route at " + key);
+    cue = next[0];
+  }
+  return route;
+};
+
+window.renderFrame = ([, slide, build, progress]) => {
+  const cue = cues.get(slide + "/" + build);
+  if (!cue) throw new Error("Unknown slide/build " + slide + "/" + build);
+  flushSync(() => root.render(<Provider store={store}>
+    <Stage deck={deck} cue={cue} progress={progress} />
+  </Provider>));
+};

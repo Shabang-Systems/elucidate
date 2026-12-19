@@ -1,0 +1,54 @@
+"""Compare native-resolution stage captures with decoded reference frames."""
+
+import csv
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+movie, directory = map(Path, sys.argv[1:])
+samples = sorted(json.loads((directory / "samples.json").read_text()))
+if not samples or len(samples) != len({sample[0] for sample in samples}):
+    raise ValueError("Expected unique, nonempty reference frame numbers")
+
+# Preserve decoded frame numbers even for variable-rate recordings. Select
+# contiguous ranges together to keep the filter small for long transitions.
+ranges = []
+for frame, *_ in samples:
+    if ranges and frame == ranges[-1][1] + 1:
+        ranges[-1][1] = frame
+    else:
+        ranges.append([frame, frame])
+    if not (directory / f"{frame}.png").is_file():
+        raise FileNotFoundError(f"Missing capture for frame {frame}")
+selection = "+".join(f"between(n,{first},{last})" for first, last in ranges)
+command = [
+    "ffmpeg", "-v", "error", "-i", str(movie), "-map", "0:v:0",
+    "-vf", f"select='{selection}'", "-fps_mode", "passthrough",
+    "-frames:v", str(len(samples)), "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+]
+metadata = subprocess.check_output([
+    "ffprobe", "-v", "error", "-select_streams", "v:0",
+    "-show_entries", "stream=width,height", "-of", "json", str(movie),
+])
+video = json.loads(metadata)["streams"][0]
+width, height = video["width"], video["height"]
+writer = csv.writer(sys.stdout)
+writer.writerow(["frame", "slide", "build", "progress", "mean_abs_rgb", "changed_pixels", "max_channel_error"])
+with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
+    for sample in samples:
+        frame = sample[0]
+        raw = decoder.stdout.read(width * height * 3)
+        if len(raw) != width * height * 3:
+            raise ValueError(f"Missing reference frame {frame}")
+        reference = np.frombuffer(raw, np.uint8).reshape(height, width, 3)
+        with Image.open(directory / f"{frame}.png") as image:
+            if image.size != (width, height):
+                raise ValueError(f"Unexpected capture size {image.size} at frame {frame}")
+            delta = np.abs(np.asarray(image.convert("RGB"), np.int16) - reference)
+        writer.writerow([*sample, delta.mean(), np.any(delta, axis=2).sum(), delta.max()])
+    if decoder.wait():
+        raise subprocess.CalledProcessError(decoder.returncode, command)
