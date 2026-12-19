@@ -1246,3 +1246,23 @@ fn design_detach_skips_the_constraint_trial_for_the_old_frame() {
         0.5
     );
 }
+
+
+#[test]
+fn animated_text_paint_uses_the_inherited_and_explicit_inks() {
+    let (mut scene, [one, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"ink","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABC"}}),
+    );
+    scene.animation.transitions.entry("s".into()).or_default().changes.insert("ink".into(),
+        json!({"style":{"fill":"#000000","typography":{"runs":[{"start":1,"end":2,"bold":true,"fill":"#0000FF"}]}}}));
+    scene.animation.transitions.entry(one).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":0,"end":1,"fill":"#FF0000"},{"start":1,"end":2,"bold":true,"fill":"#FF0000"}]}},
+            "timing":{"rgb":true,"ease":"linear","duration":1}}));
+    let mid = scene.evaluate("s", 1, 0.5).unwrap().objects["ink"].properties();
+    let runs = &mid["style"]["typography"]["runs"];
+    assert_eq!(runs[0]["fill"], "#800000");
+    assert_eq!(runs[1]["fill"], "#800080");
+    assert_eq!(runs[1]["bold"], true);
+}

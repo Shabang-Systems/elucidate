@@ -1,3 +1,5 @@
+import { textParts } from "../text-runs";
+import type { TextRun } from "../style";
 import { child, first } from "./xml";
 
 // DrawingML uses different attributes for a shape's paint and its label.
@@ -6,6 +8,16 @@ export const paintChannels = [
   { attribute: "stroke.color", field: "stroke", text: false, preset: 7, enable: [["stroke.on", "true"]] },
   { attribute: "style.color", field: "fill", text: true, preset: 3, enable: [] },
 ] as const;
+
+// Keep boundaries even when two adjacent runs now share a color. Each
+// needs its own starting ink while the transition is in progress.
+export function paintTextRange(runs: TextRun[], from: number, to: number, fill: string) {
+  return [
+    ...runs.filter(run => run.start < from).map(run => ({ ...run, end: Math.min(run.end, from) })),
+    ...textParts(runs, from, to).map(part => ({ ...part, fill })),
+    ...runs.filter(run => run.end > to).map(run => ({ ...run, start: Math.max(run.start, to) })),
+  ];
+}
 
 // The three color presets share an HSL rotation, expressed in 1/60000°.
 export function writeHue(clock: Element, hue: number) {

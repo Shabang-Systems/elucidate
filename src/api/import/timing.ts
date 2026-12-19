@@ -1,9 +1,11 @@
 import { emphasisKind } from "../cels/author";
+import type { TextRun } from "../style";
+import { paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { setLinkTiming } from "../cels/timing";
 import { movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
-import { paintChannels } from "./emphasis";
+import { paintChannels, paintTextRange } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
 import { entrance, slideEffects, type Animation, type Change, type Keyframe, type Timing } from "../animation";
@@ -42,6 +44,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
   const effects: EffectMap = {};
   let frame: Keyframe | undefined;
+  const textPaints = new Map<string, TextRun[]>();
   const paragraphs = new Set<string>();
   const visibleAtStart = new Set<string>();
   const poses = new Map<string, Scalable & { id: string }>();
@@ -111,8 +114,32 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (channel) {
       const paint = page.drawing.palette.paint(child(color, "to"), "");
       if (!paint) throw new Error("invalid_animation_color");
-      for (const {id} of layers) {
-        const style = { ...step.changes[id]?.style as object, [channel.field]: paint };
+      const chars = first(target, "charRg");
+      for (const {id, content, style: base} of layers) {
+        const style: Record<string, unknown> = { ...step.changes[id]?.style as object };
+        if (!channel.text || (!range && !chars)) style[channel.field] = paint;
+        if (channel.text && content.kind === "text") {
+          const runs = textPaints.get(id) ?? base?.typography?.runs ?? [];
+          let next: TextRun[] | undefined;
+          if (range) {
+            const rows = content.text.split("\n");
+            const [start, end] = paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length);
+            const from = rows.slice(0, start).join("\n").length + Number(start > 0);
+            const to = rows.slice(0, end).join("\n").length;
+            if (from >= to) continue;
+            next = paintTextRange(runs, from, to, paint);
+          } else if (chars) {
+            const from = Math.max(0, num(chars, "st")), to = Math.min(content.text.length, num(chars, "end") + 1);
+            if (from >= to) continue;
+            next = paintTextRange(runs, from, to, paint);
+          } else if (runs.some(run => run.fill)) {
+            next = runs.map(run => run.fill ? { ...run, fill: paint } : run);
+          }
+          if (next) {
+            style.typography = { runs: next };
+            if (!reverse) textPaints.set(id, next);
+          }
+        }
         step.changes[id] = combineEffect(step.changes[id], { style, timing: { ...travel, rgb: true } });
       }
       continue;
@@ -206,10 +233,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         const rows = step.changes[id]?.paragraphs ?? content.text.split("\n").map(():number => -1);
         const initial = entrance(data,owner).changes[id] ??= {};
         initial.paragraphs ??= rows.map(() => 1);
-        const offsets = page.drawing.paragraphOffsets.get(id);
-        const start = num(range,"st"), end = num(range,"end") + 1;
-        const firstRow = offsets ? offsets[start] ?? rows.length : start;
-        const limit = offsets ? offsets[end] ?? rows.length : Math.min(rows.length, end);
+        const [firstRow, limit] = paragraphSpan(range, page.drawing.paragraphOffsets.get(id), rows.length);
         for (let i = firstRow; i < limit; i++) {
           const row = id + "/" + i;
           if (show && !visibleAtStart.has(row)) initial.paragraphs[i] = 0;

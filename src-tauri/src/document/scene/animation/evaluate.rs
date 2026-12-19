@@ -1,7 +1,7 @@
 use super::super::Scene;
 use super::{
     Animation,
-    interpolate::{merge, mix},
+    interpolate::{merge, mix, mix_rgb_paint},
 };
 use crate::document::viewport::Viewport;
 use serde_json::{Value, json};
@@ -370,14 +370,17 @@ impl Animation {
                                 json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
                         }
                         if patch["timing"]["rgb"] == true {
-                            for field in ["fill", "stroke"] {
-                                if let Some(color) = super::interpolate::mix_rgb(
-                                    &old["style"][field],
-                                    &patch["style"][field],
-                                    t,
-                                ) {
-                                    sample["style"][field] = color;
+                            let style = &old["style"];
+                            let paint = &patch["style"];
+                            mix_rgb_paint(style, paint, &mut sample["style"], t);
+                            if let Some(runs) =
+                                paint.pointer("/typography/runs").and_then(Value::as_array)
+                            {
+                                let mut colors = runs.clone();
+                                for (target, color) in runs.iter().zip(&mut colors) {
+                                    mix_rgb_paint(style, target, color, t);
                                 }
+                                sample["style"]["typography"]["runs"] = Value::Array(colors);
                             }
                         }
                     }

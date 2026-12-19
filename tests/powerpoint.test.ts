@@ -2809,3 +2809,38 @@ test("projected columns honor hidden depth labels and keep bars on a common fron
   expect(layers[0].y).toBe(layers[1].y);
   expect(layers[0].x).not.toBe(layers[1].x);
 });
+
+import { mergeFields } from "../src/api/cels/values";
+
+test("font color builds follow paragraph breaks and animate the ink of styled words", () => {
+  const slide = page("s", ["9"]);
+  const label = slide.sheet.items[0];
+  label.content = {kind:"text",text:"😀\nA\nBC\nD"};
+  const mark = { start: 5, end: 6, bold: true, fill: "#0000FF" };
+  label.style = { ...defaultCircle, fill: "#000000", typography: { ...defaultType, runs:[mark] } };
+  slide.drawing.paragraphOffsets.set("9",[0,1,3,4]);
+  Object.assign(slide.drawing, {palette:new Palette(node("theme"), node("master"))});
+  const root = node("sld");
+  writeBuilds(root, ["#FF0000","#00FF00","#FFFF00"].map(color => ({
+    automatic:false, delay:0, effects:[{target:"9",period:1000,paint:{attribute:"style.color",color}}],
+  })), new Map([["9",9]]));
+  root.getElementsByTagNameNS("*","spTgt")[0].append(node("txEl",{},node("pRg",{st:"1",end:"1"})));
+  root.getElementsByTagNameNS("*","spTgt")[2].append(node("txEl",{},node("charRg",{st:"3",end:"3"})));
+  const data = structuredClone(emptyAnimation);
+  builds(data,slide,root);
+  const [first, second, third] = data.sequences.s.map(({id}) => data.transitions[id].changes["9"]);
+  expect(first.style).toEqual({typography:{runs:[
+    {start:3,end:5,fill:"#FF0000"}, {...mark,fill:"#FF0000"}, {start:6,end:7,fill:"#FF0000"},
+  ]}});
+  const mid = mergeFields({style:label.style},first,.5,true);
+  expect(mid.style.typography.runs.map(r => r.fill)).toEqual([
+    "color-mix(in srgb, #000000 50%, #FF0000)", "color-mix(in srgb, #0000FF 50%, #FF0000)",
+    "color-mix(in srgb, #000000 50%, #FF0000)",
+  ]);
+  expect(second.style.fill).toBe("#00FF00");
+  expect(second.style.typography.runs[1]).toEqual({...mark,fill:"#00FF00"});
+  expect(third.style.typography.runs.slice(0,2)).toEqual([
+    {start:3,end:4,fill:"#FFFF00"}, {start:4,end:5,fill:"#00FF00"},
+  ]);
+  expect(label.style.typography.runs).toEqual([mark]);
+});

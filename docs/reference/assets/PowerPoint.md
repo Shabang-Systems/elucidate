@@ -60,6 +60,10 @@ Import resolves theme colors for each slide. A slide can override its layout’s
 
 The resulting colors and gradient stops are editable in Elucidate. Changing a fill affects that object alone. Other objects that used the same PowerPoint theme color keep their imported values.
 
+## Animated text color
+
+A font color effect can target the whole label, a range of characters or one or more paragraphs. A manual line break stays inside its paragraph. Each word starts from its own color and keeps its other formatting. Later builds inherit the resulting colors unless the effect reverses.
+
 ## Embedded fonts
 
 When a presentation includes an installable TrueType or OpenType face, Elucidate keeps its original bytes in `assets/<uuid>.fntdata`. Choose a family marked **PPTX** in the font picker to use it elsewhere in the deck. Copying formatted objects to another deck carries the referenced faces with them. HTML embeds those faces for offline playback. PDF export embeds a subset of each face used for [selectable text](../../how-to/import-export.md). A subset contains only the glyphs used in the export. Native PPTX export can include the original font parts.

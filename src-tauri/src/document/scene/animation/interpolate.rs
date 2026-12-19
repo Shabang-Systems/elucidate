@@ -38,7 +38,26 @@ pub(super) fn mix_angle(from: f64, to: f64, t: f64) -> f64 {
 }
 
 // DrawingML RGB tracks interpolate encoded channels, unlike ordinary Oklab edits.
-pub(super) fn mix_rgb(start: &Value, end: &Value, t: f64) -> Option<Value> {
+// A build can split a run into several pieces. Locate its prior paint by
+// UTF-16 offset, falling back to the text box in an unformatted gap.
+pub(super) fn mix_rgb_paint(style: &Value, target: &Value, sample: &mut Value, t: f64) {
+    let prior = target["start"].as_u64().and_then(|offset| {
+        let runs = style.pointer("/typography/runs")?.as_array()?;
+        let index = runs.partition_point(|run| run["end"].as_u64().unwrap_or(0) <= offset);
+        runs.get(index)
+            .filter(|run| run["start"].as_u64().is_some_and(|start| start <= offset))
+    });
+    for field in ["fill", "stroke"] {
+        let source = prior
+            .and_then(|run| run.get(field))
+            .unwrap_or(&style[field]);
+        if let Some(color) = mix_rgb(source, &target[field], t) {
+            sample[field] = color;
+        }
+    }
+}
+
+fn mix_rgb(start: &Value, end: &Value, t: f64) -> Option<Value> {
     let (a, b) = (start.as_str()?, end.as_str()?);
     if !valid_color(a) || !valid_color(b) || a.len() != 7 || b.len() != 7 {
         return None;

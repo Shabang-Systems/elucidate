@@ -1,6 +1,6 @@
 import { mixContour } from "./contour";
 import type { Change } from "../animation";
-import { textTracking, type ObjectStyle } from "../style";
+import { textTracking, type TextRun, type ObjectStyle } from "../style";
 import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
 import { mixAngle } from "../morph/contour";
@@ -92,6 +92,23 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false): Change {
       else next[k] = prior + (v - prior) * p;
     } else if (v && typeof v === "object" && !Array.isArray(v)) {
       const nested = mergeFields((prior as Fields) ?? {}, v as Fields, p, rgb);
+      // Paint ranges can split a word or fill a previously unstyled gap.
+      // Keep UTF-16 boundaries discrete while interpolating the ink.
+      if (k === "typography" && rgb && p > 0 && p < 1 && "runs" in v && Array.isArray(v.runs)) {
+        const runs = (prior as { runs?: TextRun[] })?.runs ?? [];
+        let i = 0;
+        nested.runs = v.runs.map((run: TextRun) => {
+          while (i < runs.length && runs[i].end <= run.start) i++;
+          const old = runs[i]?.start <= run.start ? runs[i] : undefined;
+          const sampled = { ...run };
+          for (const key of ["fill", "stroke"] as const) {
+            const source = old?.[key] ?? a[key];
+            if (run[key] && run[key] !== source)
+              sampled[key] = mergeFields({ [key]: source }, { [key]: run[key] }, p, rgb)[key] as string;
+          }
+          return sampled;
+        });
+      }
       next[k] = Array.isArray(prior) ? Object.assign([...prior], nested) : nested;
     } else if (Array.isArray(v) && Array.isArray(prior) && v.length === prior.length && p !== 1) {
       next[k] = Object.values(mergeFields({ ...prior }, { ...v }, p, rgb));
