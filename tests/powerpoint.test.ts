@@ -1,3 +1,4 @@
+import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
 import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
 import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
 import { svgText, readSvgRuns } from "../src/api/import/svg-text";
@@ -3696,4 +3697,54 @@ test("cycles fit their frame and hierarchy connectors share one build target", (
   const cycle = diagramTree(node("dataModel",{},model.children[0]),node("ext",{cx:"720000",cy:"540000"}),
     node("layoutDef",{},node("alg",{type:"cycle"})));
   expect(Array.from(cycle.children,s=>s.getAttribute("modelId"))).toEqual(["a","a-next","b","b-next"]);
+});
+
+test("picture strips fit the painted label, wrap across columns and center the final row", () => {
+  // First image positions in points from reference renders at different frame sizes.
+  for (const [width,height,columns,x,y] of [
+    [280,400,1,0,15.8], [400,400,1,37.5,21.47], [480,320,1,102.66,9.1],
+    [480,240,2,0,35.59], [480,160,2,20.93,2.29], [480,120,2,79.68,3.23],
+    [480,60,3,8.55,4.09], [480,52,3,23.38,1.75],
+  ]) {
+    const cells = stripCells({x:0,y:0,width,height},3,3,1.03,.1);
+    expect(cells.filter(cell=>cell.y===cells[0].y)).toHaveLength(columns);
+    expect(Math.abs(cells[0].x-x)).toBeLessThan(1);
+    expect(Math.abs(cells[0].y-y)).toBeLessThan(.6);
+    if (columns<3) expect(cells[2].x+cells[2].width/2).toBeCloseTo(width/2);
+    for (const cell of cells) {
+      expect(cell.y).toBeGreaterThanOrEqual(0);
+      expect(cell.y+1.03*cell.height).toBeLessThanOrEqual(height+.001);
+      expect(cell.x+cell.width).toBeLessThanOrEqual(width+.001);
+    }
+  }
+});
+
+test("picture strip captions honor the font limit and keep separate build targets", async () => {
+  const root = node("dataModel",{},node("ptLst",{},
+    node("pt",{modelId:"entry"},node("t",{},node("p",{},node("r",{},node("t"))))),
+    node("pt",{modelId:"composite",type:"pres"},node("prSet",{presAssocID:"entry"})),
+    node("pt",{modelId:"caption",type:"pres"},node("prSet",{presAssocID:"entry",presName:"rect1"})),
+    node("pt",{modelId:"image",type:"pres"},node("prSet",{presAssocID:"entry"}),
+      node("spPr",{},node("blipFill",{},node("blip",{"r:embed":"photo"}))))));
+  const tree = node("spTree");
+  const layout = node("layoutDef",{},node("alg",{type:"snake"}),node("param",{type:"ar",val:"2"}),
+    node("constr",{type:"primFontSz",val:"24"}));
+  pictureStrip(tree,{x:0,y:0,width:400*12700,height:300*12700},diagramRoots(root),
+    new Map(),layout,(_type,_name,fallback)=>fallback);
+  const [caption,picture] = tree.children;
+  expect(caption.getElementsByTagNameNS("*","defRPr")[0].getAttribute("sz")).toBe("2400");
+  expect(caption.getElementsByTagNameNS("*","blip")).toHaveLength(0);
+  expect(relationship(picture.getElementsByTagNameNS("*","blip")[0],"embed")).toBe("photo");
+  expect(picture.getAttribute("modelId")).toBe("image");
+  expect(caption.getAttribute("modelId")).toBe("caption");
+  const frame = node("graphicFrame",{},node("relIds",{"r:dm":"data","r:lo":"layout"}),
+    node("xfrm",{},node("ext",{cx:"5080000",cy:"3810000"})));
+  const graphics = await readGraphics(node("spTree",{},frame),new Map([["data","data.xml"],["layout","layout.xml"]]),{
+    xml:async path=>path==="data.xml" ? root : layout, relations:async()=>new Map(),
+  });
+  const graphic = graphics.get(frame)!;
+  if (!("tree" in graphic)) throw Error("Expected diagram");
+  expect(graphic.aliases).toEqual(new Map([
+    ["entry",["caption","image"]],["composite",["caption","image"]],
+  ]));
 });

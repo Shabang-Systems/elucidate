@@ -1,3 +1,4 @@
+import { pictureStrip } from "./diagram-strip";
 import { diagramBox, diagramCycle, diagramRoots, diagramRow, hierarchyRows, type DiagramNode } from "./diagram-layout";
 import { diagramPart, diagramShape } from "./diagram-shapes";
 import { child, first, num } from "./xml";
@@ -49,7 +50,7 @@ export function diagramTree(model:Element, extent:Element, layout?:Element, colo
   if (!roots.length || !(width>0 && height>0)) return tree;
   const styles = new Map(Array.from(colors?.children ?? []).map(s=>[s.getAttribute("name") ?? "",s]));
   const constraints = Array.from(layout?.getElementsByTagNameNS("*","constr") ?? []);
-  const factor = (type:string, name:string, fallback:number) => num(constraints.find(c=>
+  const factor = (type:string, name:string | null, fallback:number) => num(constraints.find(c=>
     c.getAttribute("type")===type && c.getAttribute("forName")===name && c.hasAttribute("fact")),"fact",fallback);
   const algorithm = first(layout,"alg")?.getAttribute("type");
   const shapes = Array.from(layout?.getElementsByTagNameNS("*","shape") ?? []).map(s=>s.getAttribute("type"));
@@ -63,18 +64,8 @@ export function diagramTree(model:Element, extent:Element, layout?:Element, colo
       diagramShape(tree,box,"ellipse",diagramPart(node,styles,box.width*.54));
       arrow(tree,node,connector,x,y,box.width*.26,box.height*.34,angle);
     }
-  } else if (!branched && algorithm === "snake" && roots.some(node=>node.parts.some(p=>first(p,"blipFill")))) {
-    const gap = Math.max(0,factor("h","sibTrans",.1));
-    // Reserve space around the strip as well as between the rows.
-    const h = Math.min(height/(n+(n-1)*gap+3*gap),width/3), w = 3*h;
-    for (const [i,node] of roots.entries()) {
-      const row = {x:(width-w)/2,y:(height-h*(n+(n-1)*gap))/2+i*h*(1+gap),width:w,height:h};
-      const label = diagramBox(row,factor("l","rect1",.04),factor("t","rect1",.13),factor("w","rect1",.96),factor("h","rect1",.9));
-      diagramShape(tree,label,"rect",{...diagramPart(node,styles,h*.53,"rect1"),inset:w*.245});
-      const part = node.parts.find(p=>first(p,"blipFill"));
-      if (part) diagramShape(tree,diagramBox(row,0,0,factor("w","rect2",.21),3*factor("h","rect2",.315)),
-        "rect",{id:node.id,picture:first(part,"blipFill")});
-    }
+  } else if (layout && !branched && algorithm === "snake" && roots.some(node=>node.parts.some(p=>first(p,"blipFill")))) {
+    pictureStrip(tree,frame,roots,styles,layout,factor);
   } else if (branched && algorithm === "lin" && shapes.includes("roundRect")
     && roots.every(node=>node.children.every(c=>!c.children.length))) {
     const rows = diagramRow(frame,n,1/3,1.08);
@@ -95,9 +86,10 @@ export function diagramTree(model:Element, extent:Element, layout?:Element, colo
     const gap = Math.max(-.9,chevron ? factor("w","parTxOnlySpace",-.1) : factor("w","sibTrans",.1));
     const ratio = chevron ? .4 : Math.max(.01,factor("h","node",.6));
     const rows = diagramRow(frame,n,gap,ratio);
+    const margins: [number,number] = [factor("lMarg",null,0),factor("rMarg",null,0)];
     for (const [i,node] of roots.entries()) {
       diagramShape(tree,rows[i],chevron ? "chevron" : "rect",
-        diagramPart(node,styles,rows[i].height*.76));
+        {...diagramPart(node,styles,rows[i].height*.76),margins});
     }
   }
   return tree;

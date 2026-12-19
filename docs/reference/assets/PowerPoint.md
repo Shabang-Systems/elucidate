@@ -90,6 +90,8 @@ When the presentation includes a saved drawing of a diagram, import uses its sha
 
 If the saved drawing is empty or absent, Elucidate uses the diagram’s connections to order the items and reconstructs an editable group. It recognizes chevrons, cycles, picture strips, accent processes and organization charts. Other layouts use a row or hierarchy. Check spacing, label alignment and connectors in Practice. These reconstructed layouts are approximate.
 
+Picture strips wrap according to the diagram frame at import. A wide frame can fit multiple pictures per row. A short final row is centered. Each caption remains editable separately from its picture. A build targeting the picture leaves the caption alone. A build targeting the whole entry includes both.
+
 After import, edit the individual shapes and labels like any other group. Changing a label does not rearrange the diagram.
 
 ## Theme colors

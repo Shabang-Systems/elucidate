@@ -54,19 +54,24 @@ export async function readGraphics(source: Element, links: Map<string,string>, p
     // Builds can refer either to a presentation shape or to the logical
     // node that supplies text to several shapes.
     const aliases = new Map<string,string[]>();
+    const generated = new Set(cached ? [] : Array.from(tree.children,c=>c.getAttribute("modelId")));
+    const indirect = new Map<string,string>();
     for (const point of model.getElementsByTagNameNS("*", "pt")) {
       const shape = point.getAttribute("modelId");
       const source = child(point, "prSet")?.getAttribute("presAssocID");
       if (source && shape) {
-        if (!cached) {
-          aliases.set(shape,[source]);
+        if (!cached && !generated.has(shape)) {
+          indirect.set(shape,source);
           continue;
         }
-        const ids = aliases.get(source) ?? [];
+        const ids = aliases.get(source) ?? (generated.has(source) ? [source] : []);
         ids.push(shape);
         aliases.set(source, ids);
       }
     }
+    // Resolve container references after collecting the individual pictures
+    // and captions. A build can address either part or the whole entry.
+    for (const [shape,source] of indirect) aliases.set(shape,aliases.get(source) ?? [source]);
     const bg = child(model, "bg");
     if (bg?.children.length && extent) {
       const shape = tree.ownerDocument.createElementNS(tree.namespaceURI, "sp");

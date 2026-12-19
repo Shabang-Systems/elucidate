@@ -15,7 +15,7 @@ function solid(parent:Element, source:Element | undefined, fallback:string) {
   else append(fill,"schemeClr",{val:fallback});
 }
 
-type Part = { id:string; style?:Element; source?:DiagramNode; size?:number; picture?:Element; inset?:number; top?:number; bullet?:boolean };
+type Part = { id:string; style?:Element; source?:DiagramNode; size?:number; picture?:Element; inset?:number; margins?:[number,number]; top?:number; bullet?:boolean };
 
 // Produce ordinary DrawingML shapes for the same import pass as cached drawings.
 export function diagramShape(tree: Element, box:Box, preset:string, part:Part, rotation = 0) {
@@ -40,12 +40,23 @@ export function diagramShape(tree: Element, box:Box, preset:string, part:Part, r
   const label = child(source?.point,"t");
   if (!label || !size) return;
   const body = append(shape,"txBody");
-  append(body,"bodyPr",{anchor:top ? "t" : "ctr",lIns:inset ?? 0,rIns:0,tIns:top ?? 0,bIns:0});
+  // Diagram labels sit higher than an ordinary middle-aligned text box.
+  // Express that offset through the body margins so normal text editing
+  // and the PowerPoint writer retain the same position.
+  const em = 12700*Math.max(1,Math.round(size/12700));
+  const [left,right] = part.margins ?? [0,0];
+  append(body,"bodyPr",{anchor:top ? "t" : "ctr",lIns:inset ?? left*em,rIns:right*em,
+    tIns:top ?? 0,bIns:top ? 0 : .13*em});
   const para = append(append(body,"lstStyle"),"defPPr",{algn:inset ? "l" : "ctr"});
   if (bullet) append(para,"buChar",{char:"•"});
-  const font = append(para,"defRPr",{sz:100*Math.max(1,Math.round(size/12700))});
+  const paragraphs = Array.from(label.children).filter(p=>p.localName==="p");
+  if (paragraphs.length>1) {
+    // SmartArt leaves about a third of an em between paragraphs.
+    append(append(para,"lnSpc"),"spcPct",{val:Math.round(100000*(1+1/3/1.2))});
+  }
+  const font = append(para,"defRPr",{sz:em/127});
   solid(font,child(style,"txFillClrLst")?.children[0],inset && (!top || bullet) ? "dk1" : "lt1");
-  for (const p of label.children) if (p.localName === "p") body.append(p.cloneNode(true));
+  for (const p of paragraphs) body.append(p.cloneNode(true));
 }
 
 export function diagramPart(node:DiagramNode, styles:Map<string,Element>, size:number, role?:string) {
@@ -54,5 +65,6 @@ export function diagramPart(node:DiagramNode, styles:Map<string,Element>, size:n
     return role ? attrs?.getAttribute("presName") === role : attrs?.getAttribute("presStyleLbl");
   });
   const label = child(part,"prSet")?.getAttribute("presStyleLbl") ?? "node1";
-  return { id:node.id, source:node, style:styles.get(label), size, picture:first(node.point,"blipFill") };
+  return { id:role && part?.getAttribute("modelId") || node.id, source:node, style:styles.get(label),
+    size, picture:first(node.point,"blipFill") };
 }
