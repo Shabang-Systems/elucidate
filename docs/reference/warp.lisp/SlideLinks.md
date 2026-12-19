@@ -24,4 +24,6 @@ The transition menu defaults to `:ease "quadratic"` for Push, `:ease "glide"` fo
 
 Fade blends the two complete slides, including transparent backgrounds and gradients. With `:through-black t`, the outgoing slide fades to solid black before the incoming slide appears.
 
+With `:staged-fade t`, Morph moves linked objects through the layer stack as they travel. If one rises three layers while another drops one and they start one layer apart, they switch order a quarter of the way through the eased motion.
+
 Morph pairs matching pictures independently of the speed curve. Older links with `:ease "morph"` are rewritten on first open as `:effect (:kind "morph")` and `:ease "glide"`. Choosing a whole-slide effect keeps existing pairs for the next time you choose Morph. See [route defaults and numbering](../animation.md#slide-routes).

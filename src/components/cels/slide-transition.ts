@@ -59,12 +59,17 @@ export function slideTransition(route: SlideLink, step: Transition, before: Item
     ...before.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*outgoing })),
     ...after.slice(1).map(item => ({ ...item, opacity: (item.opacity ?? 1)*incoming })),
   ];
-  // Preserve occlusion while objects leave the original stack. The renderer
-  // draws linked objects at the destination ID, even at the first tick.
-  if (staged && t < .5 && morphs.length) {
+  // Linked artwork renders at the destination ID. Interpolate its stack
+  // position too, so unequal layer distances cross at different times.
+  if (staged && morphs.length) {
     const depth = new Map(before.map((item, index) => [item.id, index]));
-    for (const pair of morphs) depth.set(pair.to, depth.get(pair.from)!);
-    sample.sort((a, b) => (depth.get(a.id) ?? before.length) - (depth.get(b.id) ?? before.length));
+    const sources = new Map(morphs.map(pair => [pair.to, pair.from]));
+    after.forEach((item, index) => {
+      const from = sources.get(item.id);
+      const start = from === undefined ? undefined : depth.get(from);
+      depth.set(item.id, start === undefined ? index : start + (index - start) * t);
+    });
+    sample.sort((a, b) => depth.get(a.id)! - depth.get(b.id)!);
   }
   return { motion, sample };
 }

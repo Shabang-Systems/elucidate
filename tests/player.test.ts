@@ -207,7 +207,7 @@ test("a whole-slide fade composites once and a linked object still moves indepen
   expect(slideTransition(route, step, from, to, .5).motion.morphs).toHaveLength(1);
 });
 
-test("PowerPoint Morph starts behind the original foreground and lands in the new stack", () => {
+test("Staged Morph crosses layers in proportion to their stacking distances", () => {
   const route = { from: "a", to: "b", automatic: false, delay: 0, stagedFade: true };
   const step = entrance(structuredClone(emptyAnimation), "link");
   step.ease = "linear";
@@ -218,9 +218,18 @@ test("PowerPoint Morph starts behind the original foreground and lands in the ne
   for (const id of ["face", "strip"]) {
     step.morphs.push({from:id, to:id+"2", mode:"move", matching:"content", unit:"textbox"});
   }
-  for (const t of [0, .2, .8, 1]) {
-    const ids = slideTransition(route, step, from, to, t).sample.map(o => o.id).filter(id => id.endsWith("2"));
-    expect(ids).toEqual(t < .5 ? ["strip2", "face2"] : ["face2", "strip2"]);
+  for (const extra of [0, 2]) {
+    const layers = Array.from({ length: extra }, (_, i) => ({ ...page, kind: "object" as const, id: "layer" + i }));
+    const stacked = [page, to[1], ...layers, to[2]];
+    const reverse = { ...step, morphs: step.morphs.map(pair => ({ ...pair, from: pair.to, to: pair.from })) };
+    for (const t of [0, .2, .3, .6, .8, 1]) {
+      const forward = slideTransition(route, step, from, stacked, t).sample;
+      expect(forward.findIndex(o => o.id === "strip2") < forward.findIndex(o => o.id === "face2"))
+        .toBe(t < 1 / (2 + extra));
+      const backward = slideTransition(route, reverse, stacked, from, t).sample;
+      expect(backward.findIndex(o => o.id === "strip") < backward.findIndex(o => o.id === "face"))
+        .toBe(t > 1 - 1 / (2 + extra));
+    }
   }
 });
 
