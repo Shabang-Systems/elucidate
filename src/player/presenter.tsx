@@ -1,8 +1,9 @@
+import { PresenterClock } from "./clock";
 import { buildsLeft } from "./sequence";
 import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
 import { ArrowLeft, ArrowRight, GitBranch, MonitorOff, Pause, Play, RotateCcw, SkipBack, Square, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { STRINGS } from "../assets/strings.js";
 import type { Scene } from "../api/scene";
 import { RecordedStage } from "./frames/playback";
@@ -12,27 +13,25 @@ import type { Take } from "./frames/take";
 
 const s = STRINGS.player;
 export type PresenterLayout = "next" | "current" | "both";
-type Controls = { Stage?: typeof RecordedStage; showNotes?: boolean; recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
+type Controls = { clock?: PresenterClock; Stage?: typeof RecordedStage; showNotes?: boolean; recording?: boolean; layout?: PresenterLayout; progress?: number; send: (action: Action) => void; deck: Scene; monitor: Monitor };
 
-function Timer() {
-  const [paused, pause] = useState(false);
-  const [seconds, display] = useState(0);
-  const elapsed = useRef(0);
+function Timer({ clock: shared }: Pick<Controls, "clock">) {
+  const [clock] = useState(() => shared ?? new PresenterClock());
+  const [paused, pause] = useState(clock.paused);
+  const [seconds, display] = useState(() => clock.seconds());
   useEffect(() => {
     if (paused) return;
-    let last = Date.now();
-    const timer = setInterval(() => {
-      const now = Date.now();
-      elapsed.current += now - last;
-      last = now;
-      display(Math.floor(elapsed.current / 1000));
-    }, 200);
+    const timer = setInterval(() => display(clock.seconds()), 200);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [clock, paused]);
   return <div className="flex items-center gap-3">
     <time className="text-3xl font-medium tabular-nums">{[Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2,"0")).join(":")}</time>
-    <button title={paused ? s.resume : s.pause} onClick={() => pause(!paused)}>{paused ? <Play/> : <Pause/>}</button>
-    <button title={s.reset} onClick={() => { elapsed.current = 0; display(0); }}><RotateCcw/></button>
+    <button title={paused ? s.resume : s.pause} onClick={() => {
+      clock.toggle();
+      pause(clock.paused);
+      display(clock.seconds());
+    }}>{paused ? <Play/> : <Pause/>}</button>
+    <button title={s.reset} onClick={() => { clock.reset(); display(0); }}><RotateCcw/></button>
   </div>;
 }
 
@@ -44,7 +43,7 @@ export function RecordingPresenter({ deck, take, layout, showNotes, exit }: {
   return <Presenter {...show} deck={deck} recording showNotes={showNotes} layout={layout === "next" ? "both" : layout}/>;
 }
 
-export function Presenter({ Stage = RecordedStage, send, deck, monitor, layout = "next", recording, progress, showNotes = true }: Controls) {
+export function Presenter({ clock, Stage = RecordedStage, send, deck, monitor, layout = "next", recording, progress, showNotes = true }: Controls) {
   const { current, next, black, options, canBack } = monitor;
   return <div className="flex h-dvh bg-canvas text-tray-icon">
     <SlideList Stage={Stage} deck={deck} current={current.owner} send={send}/>
@@ -52,7 +51,7 @@ export function Presenter({ Stage = RecordedStage, send, deck, monitor, layout =
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <TransitionStatus running={monitor.running} remaining={buildsLeft(deck, current)}/>
-          <Timer/>
+          <Timer clock={clock}/>
         </div>
         <div className="flex items-center gap-2">
           <button title={s.restart} onClick={() => send("restart")}><SkipBack/></button>

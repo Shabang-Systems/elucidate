@@ -20,7 +20,6 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
   const next = options[branch];
   const running = progress < 1;
   const deadline = useRef(0);
-  const displayed = useRef(0);
   useLayoutEffect(() => {
     if (!take) return;
     const last = take[take.length - 1];
@@ -36,7 +35,7 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     // Give the recorder a full tick for every stored pose before the
     // presenter settles or advances automatically. Leave click delays alone.
     const cue = take ? { ...target, duration: motionFrames(target) / fps } : target;
-    displayed.current = 0;
+    if (projector) projector.frame = 0;
     const span = (cue.delay + cue.duration) * 1000;
     deadline.current = start + span;
     if (take) {
@@ -122,9 +121,9 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     let request = 0;
     const tick = (time: number) => {
       let fraction = running ? cueProgress(current, deadline.current, time) : 1;
-      if (frames && running && frames.length > 1) {
-        displayed.current = nextFrame(frames, displayed.current, fraction, !!take);
-        fraction = displayed.current / (frames.length - 1);
+      if (projector && frames && running && frames.length > 1) {
+        projector.frame = nextFrame(frames, projector.frame, fraction, !!take);
+        fraction = projector.frame / (frames.length - 1);
       }
       if (fraction === 1 && automatic) {
         // A timed successor opens on the shared boundary. An instant cut

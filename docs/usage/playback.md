@@ -131,7 +131,7 @@ The HTML launch screen shows a scrollable grid of the slides in the show. Each t
 
 The presenter starts with the slide list closed. Use the top-left button to open it. Clicking a thumbnail immediately shows that slide’s first pose to the audience. **Previous** returns to the cue you left. Clicking the current slide’s thumbnail while already at its first pose adds no history entry. From a later build, the same click goes back to the first pose and **Previous** restores the build you left.
 
-The dot beside the timer is red during a transition, including its delay, and green when playback settles. Only the presenter sees it. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback.
+The dot beside the timer is red during a transition, including its delay, and green when playback settles. Only the presenter sees it. In an exported HTML player, choose **Current**, **Current and next** or **Next** before presenting. The next preview can be the next build of the same slide. Pause and reset affect the timer independently of playback. When you reopen the presenter window during a transition, the current preview joins the audience at the same frame. The timer keeps counting unless you paused it. Starting a new show resets the timer.
 
 ### Recorded HTML playback
 

@@ -1,3 +1,4 @@
+import { PresenterClock } from "./clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isTauri, invoke } from "@tauri-apps/api/core";
@@ -15,6 +16,7 @@ type Props = { showNotes: boolean; layout: PresenterLayout; deck: Scene; popup: 
 
 export function Audience({ deck, popup, exit, layout, showNotes }: Props) {
   const { monitor, send, progress } = useShow(deck, exit);
+  const [clock] = useState(() => new PresenterClock());
   const [full, fullscreen] = useState(!!document.fullscreenElement);
   const pending = useRef(!isTauri() && document.fullscreenEnabled && !full);
   useEffect(() => {
@@ -66,6 +68,6 @@ export function Audience({ deck, popup, exit, layout, showNotes }: Props) {
         className="absolute right-3 bottom-3 rounded bg-black/60 p-2 text-white opacity-60 hover:opacity-100 focus:opacity-100"
         onClick={e => { e.stopPropagation(); void document.documentElement.requestFullscreen().catch(console.error); }}><Maximize size={18}/></button>}
     </main>
-    {popup && !popup.closed && createPortal(<Presenter deck={deck} showNotes={showNotes} layout={layout} progress={progress} monitor={monitor} send={send}/>, popup.document.body)}
+    {popup && !popup.closed && createPortal(<Presenter clock={clock} deck={deck} showNotes={showNotes} layout={layout} progress={progress} monitor={monitor} send={send}/>, popup.document.body)}
   </>;
 }

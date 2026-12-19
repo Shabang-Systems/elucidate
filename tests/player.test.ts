@@ -1,3 +1,4 @@
+import { PresenterClock } from "../src/player/clock";
 import { frameImages, prepareImages, preparePlayback } from "../src/player/frames/pictures";
 import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
@@ -620,4 +621,21 @@ test("recorded playback waits for the selected branch and releases pictures from
     if (original) globalThis.Image = original;
     else Reflect.deleteProperty(globalThis, "Image");
   }
+});
+
+test("presenter time survives gaps between displays and retains fractional seconds across pauses", () => {
+  const clock = new PresenterClock(100);
+  clock.toggle(1950);
+  expect(clock.paused).toBe(true);
+  expect(clock.seconds(8000)).toBe(1);
+  clock.toggle(9000);
+  expect(clock.seconds(9150)).toBe(2);
+  clock.reset(9150);
+  expect(clock.seconds(11150)).toBe(2);
+  clock.toggle(11200);
+  clock.reset(12000);
+  expect(clock.paused).toBe(true);
+  expect(clock.seconds(20000)).toBe(0);
+  clock.toggle(20100);
+  expect(clock.seconds(21100)).toBe(1);
 });

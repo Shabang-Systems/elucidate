@@ -25,7 +25,7 @@ function localUrl(url: string) {
 for (const [src, url] of Object.entries(data.assets)) embeddedAssets.set(src, localUrl(url));
 const originals = data.film.images.map(src => data.assets[src] ?? src);
 data.film.images = data.film.images.map(src => embeddedAssets.get(src) ?? localUrl(src));
-const projector: Projector = { film: data.film, originals, screens: new Set(), pictures: new Map() };
+const projector: Projector = { frame: 0, film: data.film, originals, screens: new Set(), pictures: new Map() };
 const first = beginning(data.deck);
 const next = successors(data.deck, first)[0];
 const cover = prepareImages(projector, frameImages(data.film, first));

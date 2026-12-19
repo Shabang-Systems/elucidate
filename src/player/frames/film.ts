@@ -21,6 +21,7 @@ export type Film = {
 
 export type Picture = { image: HTMLImageElement; pending?: Promise<void> };
 export type Projector = {
+  frame: number;
   film: Film;
   originals: string[];
   screens: Set<(progress: number) => void>;

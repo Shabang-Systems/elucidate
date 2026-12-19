@@ -102,7 +102,8 @@ export const RecordedStage: typeof Stage = memo(function RecordedStage({ deck, c
       draw(host, 0, projector.film, frame, prior.current, prefix);
       prior.current = frame;
     };
-    show(progress);
+    // A presenter can join while the audience is partway through this clip.
+    show(progress < 1 && frames.length > 1 ? projector.frame / (frames.length - 1) : progress);
     // The cover, next slide and navigation thumbnails always stay settled.
     if (progress < 1) projector.screens.add(show);
     return () => {
