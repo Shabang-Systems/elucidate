@@ -22,7 +22,7 @@ export class ChartTrace {
   constructor(plot:Element, row:Series, samples:Sample[], palette:Palette, scale:number, blanks:string, split:boolean, radar?:RadarLayout) {
     const scatter = child(plot,"scatterStyle")?.getAttribute("val");
     const filled = child(plot,"radarStyle")?.getAttribute("val")==="filled";
-    const area = plot.localName === "areaChart" || filled;
+    const area = plot.localName.startsWith("area") || filled;
     const accent = palette.scheme("accent"+(1+row.index%6),"#3E7CB1");
     const props = child(row.series,"spPr");
     const surface = area ? palette.surface(props,accent) : {fill:transparent};

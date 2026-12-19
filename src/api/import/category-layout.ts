@@ -42,7 +42,7 @@ export class CategoryRanges {
     let min = 0, max = 0;
     this.ranges = series.flatMap((row,i) => row.data.map(pt => {
       const share = pt.value/(totals.get(pt.idx) || 1);
-      const stack = plot.localName === "barChart" && pt.value < 0 ? negative : positive;
+      const stack = plot.localName.startsWith("bar") && pt.value < 0 ? negative : positive;
       const from = stacked ? stack.get(pt.idx) ?? 0 : 0;
       const to = from+(normalized ? share : pt.value);
       stack.set(pt.idx,to);
@@ -86,7 +86,7 @@ export class CategoryLayout {
     for (let i=0;i<count;i+=skip) {
       this.category.ticks.push({at:this.category.at(i+.5),label:categories.get(i) ?? String(i+1)});
     }
-    if (plot.localName !== "barChart") {
+    if (!plot.localName.startsWith("bar")) {
       for (const {row,pt,from,to,share} of ranges) {
         const samples = this.traces.get(row) ?? [];
         samples.push({pt,x:this.category.at(pt.idx+.5),y:this.value.at(to),base:this.value.at(from),percent:share*100});
@@ -95,7 +95,8 @@ export class CategoryLayout {
       return;
     }
     const gap = Math.max(0,num(child(plot,"gapWidth"),"val",150)/100);
-    const overlap = Math.min(1,num(child(plot,"overlap"),"val",stacked ? 100 : 0)/100);
+    const depth = plot.localName==="bar3DChart" && (child(plot,"grouping")?.getAttribute("val") ?? "standard")==="standard";
+    const overlap = depth ? 1 : Math.min(1,num(child(plot,"overlap"),"val",stacked ? 100 : 0)/100);
     const stride = 1-overlap;
     const thickness = slot/(1+(series.length-1)*stride+gap);
     for (const {row,i,pt,from,to,share} of ranges) {

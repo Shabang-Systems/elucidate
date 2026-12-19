@@ -2781,3 +2781,31 @@ test("radar categories use cached dates and preserve explicit marker suppression
   const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
   expect(chart.layers(seriesChart(plot),2e6,1e6)).toHaveLength(1);
 });
+
+test("3D areas project back to front and preserve every face of a category build", () => {
+  const plot = node("area3DChart",{},node("grouping",{val:"standard"}),barSeries(0,[3,5,3]),barSeries(1,[4,8,6]));
+  const root = seriesChart(plot);
+  const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+  const layers = chart.layers(root,2e6,1e6,true);
+  expect(chart.targets.get(layers[0])?.series).toBe(1);
+  expect(chart.targets.get(layers[layers.length-1])?.series).toBe(0);
+  for (const series of [0,1]) for (const category of [1,2]) {
+    const marks = layers.filter(l=>chart.targets.get(l)?.series===series && chart.targets.get(l)?.category===category);
+    expect(marks.length).toBeGreaterThan(1);
+    expect(new Set(marks.map(l=>chart.targets.get(l)?.role)).size).toBe(marks.length);
+    expect(marks.every(l=>l.content.kind==="path" && l.content.closed)).toBe(true);
+  }
+});
+
+test("projected columns honor hidden depth labels and keep bars on a common front plane when clustered", () => {
+  const plot = node("bar3DChart",{},node("grouping",{val:"clustered"}),barSeries(0,[3]),barSeries(1,[3]));
+  const area = node("plotArea",{},node("layout",{},node("manualLayout")),plot,node("catAx",{},node("delete")),
+    node("valAx",{},node("delete")),node("serAx",{},node("tickLblPos",{val:"none"})));
+  const root = node("chartSpace",{},node("chart",{},node("view3D",{},node("rotX",{val:"0"}),node("rotY",{val:"0"})),area));
+  const chart = new Chart(chartMatrix,["series"],new Palette(node("theme"),node("master")));
+  const layers = chart.layers(root,2e6,1e6);
+  expect(layers).toHaveLength(2);
+  expect(layers.every(l=>l.content.kind==="path" && l.content.closed)).toBe(true);
+  expect(layers[0].y).toBe(layers[1].y);
+  expect(layers[0].x).not.toBe(layers[1].x);
+});

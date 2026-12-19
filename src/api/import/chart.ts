@@ -2,6 +2,7 @@ import { shade } from "./shapes";
 import { ChartTrace, chartMarker } from "./chart-trace";
 import { ChartFrame } from "./chart-frame";
 import type { ChartAxis } from "./chart-axis";
+import { ChartProjection } from "./chart-projection";
 import { RadarLayout } from "./radar-layout";
 import { XYLayout } from "./xy-layout";
 import { CategoryLayout } from "./category-layout";
@@ -15,7 +16,7 @@ import type { Layer } from "./deck";
 import type { Palette } from "./paint";
 import { child, first, num } from "./xml";
 
-type Member = { series:number; category:number; role?: "trace" | "marker" };
+type Member = { series:number; category:number; role?: "trace" | "marker" | `face-${number}` };
 type Series = ReturnType<typeof chartSeries>[number];
 
 export class Chart {
@@ -110,10 +111,22 @@ export class Chart {
     }
   }
 
-  private cartesian(plot:Element, layout:CategoryLayout | XYLayout, blanks:string, split:boolean, vary:boolean) {
+  private mark(row:Series, art:Artwork, member:Member, projection?:ChartProjection) {
+    if (!projection) return this.add(art,member);
+    for (const face of projection.faces(row,art)) {
+      this.add(face.art,face.edge<0 ? member : {...member,role:`face-${face.edge}`});
+    }
+  }
+
+  private cartesian(plot:Element, layout:CategoryLayout | XYLayout, blanks:string, split:boolean, vary:boolean, projection?:ChartProjection) {
     const numeric = layout instanceof XYLayout;
-    this.axis(numeric ? layout.x : layout.value,layout.box);
-    this.axis(numeric ? layout.y : layout.category,layout.box);
+    if (projection) {
+      for (const art of projection.grid) this.add(art);
+      for (const {text,at,width,source} of projection.labels) this.text(text,at.x,at.y,width,source);
+    } else {
+      this.axis(numeric ? layout.x : layout.value,layout.box);
+      this.axis(numeric ? layout.y : layout.category,layout.box);
+    }
     const marks = numeric ? layout.bubbles : layout.bars;
     for (const mark of marks) {
       const {row,pt,box} = mark;
@@ -125,21 +138,26 @@ export class Chart {
         style.gradient = {kind:"radial",ellipse:[.34,.29,.72,.72],color:shade(color,"darken"),
           stops:[{offset:.5,color}]};
       }
-      this.add({...box,content:numeric ? {kind:"circle"} : {kind:"rectangle"},style},member);
+      this.mark(row,{...box,content:numeric ? {kind:"circle"} : {kind:"rectangle"},style},member,projection);
       const label = this.label(row,pt,mark.percent);
-      if (label) this.text(label,box.x+box.width/2,box.y+box.height/2,Math.max(box.width,this.em*3),pt.label ?? row.labels,member);
+      const x = box.x+box.width/2, y = box.y+box.height/2;
+      const at = projection ? projection.project(x,y,projection.planes.get(row)!.front) : {x,y};
+      if (label) this.text(label,at.x,at.y,Math.max(box.width,this.em*3),pt.label ?? row.labels,member);
     }
-    this.seriesTraces(plot,layout,blanks,split);
+    this.seriesTraces(plot,layout,blanks,split,projection);
   }
 
-  private seriesTraces(plot:Element, layout:CategoryLayout | XYLayout | RadarLayout, blanks:string, split:boolean) {
-    for (const [row,samples] of layout.traces) {
+  private seriesTraces(plot:Element, layout:CategoryLayout | XYLayout | RadarLayout, blanks:string, split:boolean, projection?:ChartProjection) {
+    const traces = Array.from(layout.traces);
+    if (projection && !projection.reversed) traces.reverse();
+    for (const [row,samples] of traces) {
       const trace = new ChartTrace(plot,row,samples,this.palette,this.scale,blanks,split,layout instanceof RadarLayout ? layout : undefined);
-      for (const {art,category} of trace.paths) this.add(art,{series:row.index,category,role:"trace"});
+      for (const {art,category} of trace.paths) this.mark(row,art,{series:row.index,category,role:"trace"},projection);
       for (const {art,category} of trace.markers) this.add(art,{series:row.index,category,role:"marker"});
       for (const {pt,x,y,percent} of samples) {
         const label = this.label(row,pt,percent);
-        if (label) this.text(label,x,y-this.em,this.em*5,pt.label ?? row.labels,{series:row.index,category:pt.idx});
+        const at = projection ? projection.project(x,y,projection.planes.get(row)!.front) : {x,y};
+        if (label) this.text(label,at.x,at.y-this.em,this.em*5,pt.label ?? row.labels,{series:row.index,category:pt.idx});
       }
     }
   }
@@ -147,7 +165,8 @@ export class Chart {
   layers(root:Element, width:number, height:number, split = false) {
     const chart = child(root,"chart"), area = child(chart,"plotArea");
     const numeric = child(area,"scatterChart") ?? child(area,"bubbleChart");
-    const cartesian = numeric ?? child(area,"barChart") ?? child(area,"lineChart") ?? child(area,"areaChart");
+    const volume = child(area,"area3DChart") ?? child(area,"bar3DChart");
+    const cartesian = numeric ?? volume ?? child(area,"barChart") ?? child(area,"lineChart") ?? child(area,"areaChart");
     const radar = child(area,"radarChart");
     const plot = cartesian ?? radar ?? child(area,"doughnutChart") ?? child(area,"pieChart");
     if (!chart || !area || !plot || width <= 0 || height <= 0) return [];
@@ -174,7 +193,10 @@ export class Chart {
     } else if (numeric) {
       this.cartesian(plot,new XYLayout(plot,series,area,frame.box,this.em),blanks,split,vary);
     } else if (cartesian) {
-      this.cartesian(plot,new CategoryLayout(plot,series,area,frame.box,this.em),blanks,split,vary);
+      const layout = new CategoryLayout(plot,series,area,frame.box,this.em);
+      const projection = volume && new ChartProjection(chart,plot,series,layout,this.em,this.palette);
+      if (projection && !projection.reversed) layout.bars.reverse();
+      this.cartesian(plot,layout,blanks,split,vary,projection);
     } else if (plot.localName === "pieChart") this.ring(plot, series[0], center, 0, radius);
     else {
       const hole = Math.max(0,Math.min(.9,num(child(plot,"holeSize"),"val",50)/100));

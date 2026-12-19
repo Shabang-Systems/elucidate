@@ -42,7 +42,7 @@ export function chartSeries(plot: Element, blanks = "gap", date1904 = false) {
     const sizes = points(child(series,"bubbleSize"));
     const values = points(child(series,"val") ?? child(series,"yVal"));
     const count = num(first(child(series,"cat"),"ptCount"),"val",num(first(child(series,"val"),"ptCount"),"val"));
-    if (blanks === "zero" && (plot.localName === "lineChart" || plot.localName === "areaChart" || plot.localName === "radarChart")) {
+    if (blanks === "zero" && (plot.localName === "lineChart" || plot.localName.startsWith("area") || plot.localName === "radarChart")) {
       // Do not allocate arbitrarily many blank cells from a declared cache size.
       const end = Math.min(32000, Math.max(count,categories.size,values.size));
       for (let idx=0;idx<end;idx++) if (!values.has(idx)) values.set(idx,"0");

@@ -20,6 +20,12 @@ Two-dimensional line charts import as editable paths with separate markers and l
 
 A continuous line normally stays one path. If the show builds by category, the importer splits the path at the data points. Each category then controls its marker, label and the segment ending at that point. Select a segment to edit its knots independently.
 
+### 3D areas, bars and columns
+
+The importer projects the chart into editable paths using the saved rotation, perspective and depth settings. A series or category build targets the corresponding faces together. Editing a face changes that path alone. There is no live 3D camera after import.
+
+Depth, lighting, overlap and label placement are approximate. Shaped columns such as cylinders use flat faces.
+
 ### Scatter and bubble charts
 
 Scatter plots pair X and Y values by point index. Connecting lines follow the original point order, even when the path doubles back. Markers and straight or smooth paths are editable separately.
