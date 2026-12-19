@@ -18,6 +18,20 @@ export const accents = [
   ["˘", "\u0306", "breve"], ["´", "\u0301", "acute"], ["`", "\u0300", "grave"],
 ] as const;
 
+// Office stores the alphabet separately from the weight and slant.
+export const alphabets = [
+  ["double-struck", "p", "double-struck", "mathbb"],
+  ["monospace", "p", "monospace", "mathtt"],
+  ["script", "p", "script", "mathscr"],
+  ["script", "b", "bold-script", "mathbfscr"],
+  ["fraktur", "p", "fraktur", "mathfrak"],
+  ["fraktur", "b", "bold-fraktur", "mathbffrak"],
+  ["sans-serif", "p", "sans-serif", "mathsf"],
+  ["sans-serif", "b", "bold-sans-serif", "mathbfsf"],
+  ["sans-serif", "i", "sans-serif-italic", "mathsfit"],
+  ["sans-serif", "bi", "sans-serif-bold-italic", "mathbfsfit"],
+] as const;
+
 const escaped: Record<string, string> = {
   "\\": "\\backslash{}", "^": "\\hat{}", "~": "\\sim{}", "−": "-",
 };
@@ -56,11 +70,24 @@ export function latex(node?: Element, paint?: { palette: Palette; fill: string }
           : (bold ? "\\textbf{" : "\\textsf{") + text + "}";
       } else {
         const style = value(child(props, "sty"));
+        const script = value(child(props, "scr"));
+        const alphabet = alphabets.find(([family, weight]) => family === script && weight === style)
+          ?? alphabets.find(([family]) => family === script);
         if (child(props, "nor")) text = "\\text{" + text + "}";
+        else if (alphabet) text = "\\" + alphabet[3] + "{" + text + "}";
         else if (style === "p" && /[a-zA-Z]/.test(text)) text = "\\mathrm{" + text + "}";
         else if (style === "b" || style === "bi") text = (style === "b" ? "\\mathbf{" : "\\mathbfit{") + text + "}";
       }
       return colored(text, drawing);
+    }
+    case "groupChr": {
+      const mark = value(child(props, "chr"), "⏟");
+      const top = value(child(props, "pos")) === "top";
+      const base = arg("e");
+      if (!mark) return base;
+      if (top && mark === "⏞") return colored("\\overbrace{" + base + "}");
+      if (!top && mark === "⏟") return colored("\\underbrace{" + base + "}");
+      return colored((top ? "\\overset{" : "\\underset{") + literal(mark) + "}{" + base + "}");
     }
     case "bar":
     case "acc": {

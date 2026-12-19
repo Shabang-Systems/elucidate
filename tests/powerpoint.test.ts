@@ -1072,6 +1072,32 @@ test("Office left scripts precede their base and hidden degrees stay hidden", ()
   expect(latex(root)).toBe("\\sqrt{x}");
 });
 
+test("Office grouping braces keep the alphabet and position of editable terms", () => {
+  for (const [side, symbol, variant, command] of [
+    ["over", "⏞", "double-struck", "mathbb"],
+    ["under", "⏟", "bold-script", "mathbfscr"],
+    ["over", "⏞", "monospace", "mathtt"],
+    ["under", "⏟", "fraktur", "mathfrak"],
+    ["over", "⏞", "sans-serif-bold-italic", "mathbfsfit"],
+  ]) {
+    const term = Object.assign(node("mi", {mathvariant: variant}), {textContent: "R"});
+    const mark = Object.assign(node("mo"), {textContent: symbol});
+    const root = node("math", {}, node("m"+side, {}, term, mark));
+    const body = node("txBody");
+    writeEquation(body, { root, fill: "#0D1821", size: 3600 });
+    const math = body.getElementsByTagNameNS("*","oMath")[0];
+    expect(math.getElementsByTagNameNS("*","groupChr")).toHaveLength(1);
+    const source = latex(math);
+    expect(source).toBe("\\"+side+"brace{\\"+command+"{R}}");
+    const edited = mathML(source.replace("R", "Q"));
+    expect(edited).toContain("<m"+side+">");
+    expect(edited).toContain('mathvariant="'+variant+'">Q</mi>');
+  }
+  const arg = node("e", {}, Object.assign(node("t"), {textContent: "x"}));
+  expect(latex(node("groupChr", {}, arg))).toBe("\\underbrace{x}");
+  expect(latex(node("groupChr", {}, node("groupChrPr", {}, node("chr", {"m:val":""})), arg))).toBe("x");
+});
+
 test("Office accents and bars keep their operands when equations are edited", () => {
   const token = (textContent: string) => Object.assign(node("mi"), { textContent });
   const mark = (textContent: string) => Object.assign(node("mo"), { textContent });

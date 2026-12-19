@@ -1,4 +1,4 @@
-import { accents, operators } from "./equation";
+import { accents, alphabets, operators } from "./equation";
 import { equationLabel, equationLines } from "./equation-lines";
 import { mathML } from "../../../vendor/mathjax/tex.js";
 import { equation } from "../media/math";
@@ -47,8 +47,12 @@ function token(parent: Element, element: Element, format: Format) {
   const run = mathNode(parent, "r");
   const variant = element.getAttribute("mathvariant") ?? "";
   const style = mathNode(run, "rPr");
+  const alphabet = alphabets.find(([, , name]) => name === variant);
   if (element.localName === "mtext") mathNode(style, "nor");
-  else if (variant.includes("bold")) mathNode(style, "sty", variant.includes("italic") ? "bi" : "b");
+  else if (alphabet) {
+    mathNode(style, "scr", alphabet[0]);
+    mathNode(style, "sty", alphabet[1]);
+  } else if (variant.includes("bold")) mathNode(style, "sty", variant.includes("italic") ? "bi" : "b");
   else if (variant === "normal") mathNode(style, "sty", "p");
   // The DrawingML run properties follow the Office Math style.
   lettering(run, format);
@@ -123,15 +127,18 @@ function expression(parent: Element, element: Element, format: Format) {
     const mark = children[1];
     const symbol = mark?.localName === "mo" && mark.getAttribute("accent") !== "false" ? mark.textContent : null;
     const bar = (name === "mover" || name === "munder") && symbol === "―";
+    const brace = (name === "mover" && symbol === "⏞") || (name === "munder" && symbol === "⏟");
     const accent = name === "mover" && accents.find(([spacing]) => spacing === symbol);
-    const [tag, ...slots] = bar ? ["bar", "e"] : accent ? ["acc", "e"] : args[name];
+    const [tag, ...slots] = brace ? ["groupChr", "e"] : bar ? ["bar", "e"] : accent ? ["acc", "e"] : args[name];
     const node = mathNode(parent, tag);
     const props = mathNode(node, tag + "Pr");
     if (name === "mfrac" && /^0(?:pt|px|em|ex|%)?$/.test(element.getAttribute("linethickness") ?? "")) {
       mathNode(props, "type", "noBar");
     }
     if (accent) mathNode(props, "chr", accent[1]);
-    if (bar) mathNode(props, "pos", name === "mover" ? "top" : "bot");
+    if (brace) mathNode(props, "chr", symbol);
+    if (bar || brace) mathNode(props, "pos", name === "mover" ? "top" : "bot");
+    if (brace) mathNode(props, "vertJc", name === "mover" ? "bot" : "top");
     lettering(mathNode(props, "ctrlPr"), format);
     slots.forEach((slot, i) => expression(mathNode(node, slot), children[i], format));
     return;
