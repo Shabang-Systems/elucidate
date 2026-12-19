@@ -1,5 +1,5 @@
+import { interpolateRunMetrics } from "./run-metrics";
 import { steppedRuns } from "./text-steps";
-import type { TextRun } from "../style";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
 import { activeOpacity, intervalSteps, linkProgress, linkTiming, playbackDuration } from "./timing";
@@ -128,16 +128,23 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
       const start = objects[id];
-      const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb, _timing?.textSteps) };
+      const initial = properties(start);
+      const item = objects[id] = { ...start, ...mergeFields(initial, change, p, _timing?.rgb, _timing?.textSteps) };
       const hold = _timing?.runHolds && !waiting && raw > 0 && p < 1 &&
         (p > 0 || raw * span === _timing.offset) && _timing.runHolds.find(h => p + 1e-9 < h.until);
       if (hold && item.style?.typography) {
         item.style = { ...item.style, typography: { ...item.style.typography, runs: hold.runs } };
-      } else if (_timing?.textSteps && !_timing.rgb && item.style?.typography && p > 0 && p < 1) {
-        const next = (change.style as { typography?: { runs?: TextRun[] } } | undefined)?.typography?.runs;
-        if (next) {
-          const runs = steppedRuns(start.style?.typography?.runs ?? [], next, _timing.textSteps, p);
+      } else if (!_timing?.rgb && !_timing?.runHolds && item.style?.typography && p !== 0 && p !== 1) {
+        const next = (change.style as typeof item.style | undefined)?.typography?.runs;
+        if (next && _timing?.textSteps && p > 0 && p < 1) {
+          const runs = steppedRuns(initial.style.typography?.runs ?? [], next, _timing.textSteps, p);
           item.style = { ...item.style, typography: { ...item.style.typography, runs } };
+        } else if (next && !_timing?.textSteps && start.content.kind === "text") {
+          const target = { ...initial, ...mergeFields(initial, change) };
+          if (target.content.kind === "text" && target.content.text === start.content.text) {
+            const runs = interpolateRunMetrics(initial.style, target.style, p);
+            if (runs) item.style = { ...item.style, typography: { ...item.style.typography, runs } };
+          }
         }
       }
       const phase = emphasisTiming ? linkProgress(emphasisTiming, raw, span) : p;

@@ -1487,3 +1487,34 @@ fn group_turn_preserves_independent_axis_scales_in_both_orders() {
         }
     }
 }
+
+#[test]
+fn inline_measurements_follow_overlaps_and_return_to_box_defaults() {
+    let (mut scene, [one, two, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"ink","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABCD"}}),
+    );
+    scene.animation.transitions.entry("s".into()).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"letterSpacing":2,"size":48,"runs":[{"start":0,"end":2,"letterSpacing":-2,"bold":true}]}}}));
+    scene.animation.transitions.entry(one).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"letterSpacing":4,"runs":[{"start":1,"end":3,"letterSpacing":0,"size":32,"strokeWidth":4}]}},
+            "timing":{"ease":"linear","duration":1}}));
+    scene.animation.transitions.entry(two).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[]}},"timing":{"ease":"linear","duration":1}}));
+    let runs = |index| scene.evaluate("s", index, 0.5).unwrap().objects["ink"].properties()["style"]["typography"]["runs"].clone();
+    assert_eq!(runs(1), json!([
+        {"start":0,"end":1,"letterSpacing":1.,"bold":true},
+        {"start":1,"end":2,"letterSpacing":-1.,"bold":true,"size":40.,"strokeWidth":2.},
+        {"start":2,"end":3,"letterSpacing":1.,"size":40.,"strokeWidth":2.}
+    ]));
+    assert_eq!(runs(2), json!([{"start":1,"end":3,"letterSpacing":2.,"size":40.,"strokeWidth":2.}]));
+}
+
+#[test]
+fn inline_springs_can_overshoot_without_invalid_sizes() {
+    let from = json!({"typography":{"runs":[{"start":0,"end":2,"size":64,"letterSpacing":6,"strokeWidth":4}]}});
+    let to = json!({"strokeWidth":0,"typography":{"runs":[],"size":1,"letterSpacing":0}});
+    let result = super::run_metrics::interpolate(&from, &to, 1.25);
+    assert_eq!(result, Some(json!([{"start":0,"end":2,"size":1.,"letterSpacing":-1.5,"strokeWidth":0.}])));
+}

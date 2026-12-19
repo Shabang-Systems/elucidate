@@ -15,6 +15,13 @@ To soften an instant reveal, click the object’s transition line on the canvas 
 
 Edits carry forward until another keyframe changes the same property. A blank keyframe keeps the previous pose until the next advance. To stagger two changes, put the second on a later keyframe. To change how long each takes, edit its own link.
 
+## Spread out one word
+
+1. In Animate, advance to a new keyframe and double-click a text box.
+2. Select one word. Set **Letter spacing** to 6 and press Enter. Press Escape to leave text editing.
+3. Scrub the interval. The selected letters spread apart while the following words shift to make room. Leave enough space at the end of the line to avoid wrapping.
+4. To bring the letters back together, add another keyframe and set the selected word’s spacing back to its starting value.
+
 ## Turn one object into another
 
 Create the source on the earlier keyframe. Advance, switch to Design with Shift+Tab and draw the destination. Switch back to Animate, enable **Show shadows** and choose **Connect** (<kbd>C</kbd>). Drag from the previous object’s shadow to the current object. Release when the destination snaps into focus.

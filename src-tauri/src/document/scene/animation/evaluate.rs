@@ -387,6 +387,16 @@ impl Animation {
                     {
                         sample["style"]["typography"]["runs"] = hold["runs"].clone();
                     } else if let Some(patch) = change
+                        && t != 0. && t != 1.
+                        && patch["style"]["typography"]["runs"].is_array()
+                        && patch["timing"]["rgb"] != true
+                        && patch["timing"]["textSteps"].is_null()
+                        && patch["timing"]["runHolds"].is_null()
+                        && old["content"]["text"] == value["content"]["text"]
+                        && let Some(runs) = super::run_metrics::interpolate(&old["style"], &value["style"], t)
+                    {
+                        sample["style"]["typography"]["runs"] = runs;
+                    } else if let Some(patch) = change
                         && t > 0.
                         && t < 1.
                     {

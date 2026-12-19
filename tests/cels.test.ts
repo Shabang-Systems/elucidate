@@ -1,3 +1,4 @@
+import { interpolateRunMetrics } from "../src/api/cels/run-metrics";
 import { defaultLayout } from "../src/api/frame";
 import { interpolateLine } from "../src/api/cels/line";
 import { expect, test } from "bun:test";
@@ -960,4 +961,38 @@ test("Design applies object templates at the displayed pose and keeps relative m
   const reset = browserEdit(result,{type:"applyTemplate",id:"a",name:"Plain"},
     {s:"first"},{owner:"s",index:1});
   expect([0,1,2].map(index => previewScene(reset,{owner:"s",index}).objects.a.rotation ?? 0)).toEqual([-30,0,60]);
+});
+
+test("inline measurements ease across overlapping runs and back to inherited values", () => {
+  const slide = browserEdit(document(), {type:"addObject",id:"t",origin:{x:60,y:90},width:300,height:100,
+    content:{kind:"text",text:"ABCD"}});
+  const animation = structuredClone(emptyAnimation);
+  const before = [{start:0,end:2,letterSpacing:-2,bold:true}];
+  const after = [{start:1,end:3,letterSpacing:0,size:32,strokeWidth:4}];
+  entrance(animation,"s").changes.t = {style:{typography:{letterSpacing:2,size:48,runs:before}}};
+  insertCel(animation,"s",0,false,"adjust").changes.t = {
+    style:{typography:{letterSpacing:4,runs:after}},timing:{ease:"linear",duration:1},
+  };
+  insertCel(animation,"s",1,false,"reset").changes.t = {
+    style:{typography:{runs:[]}},timing:{ease:"linear",duration:1},
+  };
+  const at = (index:number, progress:number) => previewScene({...slide,animation},{owner:"s",index},progress)
+    .objects.t.style?.typography?.runs;
+  expect(at(1,0)).toEqual(before);
+  expect(at(1,.5)).toEqual([
+    {start:0,end:1,letterSpacing:1,bold:true},
+    {start:1,end:2,letterSpacing:-1,bold:true,size:40,strokeWidth:2},
+    {start:2,end:3,letterSpacing:1,size:40,strokeWidth:2},
+  ]);
+  expect(at(1,1)).toEqual(after);
+  expect(at(2,.5)).toEqual([{start:1,end:3,letterSpacing:2,size:40,strokeWidth:2}]);
+  expect(at(2,1)).toEqual([]);
+});
+
+test("inline springs overshoot without negative stroke widths or font sizes", () => {
+  const from = { ...defaultText, typography: { ...defaultType, runs: [
+    {start:0,end:2,size:64,letterSpacing:6,strokeWidth:4},
+  ] } };
+  const to = { ...defaultText, typography: { ...defaultType, size:1, letterSpacing:0 } };
+  expect(interpolateRunMetrics(from,to,1.25)).toEqual([{start:0,end:2,size:1,letterSpacing:-1.5,strokeWidth:0}]);
 });

@@ -38,6 +38,19 @@ Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the o
 
 The object moves to X = 500 over one second. At 0.2 seconds it switches to half its starting opacity. At 0.6 seconds it restores the original opacity. Repeats, reversals and spring overshoot leave this hold uninterrupted.
 
+## Inline measurements
+
+When the wording stays the same, the link eases each [text run’s](../layout.lisp/Typography.md) letter spacing, font size and stroke width. Each end of the interval inherits missing values from its own text box. A word can return to the box settings by removing its override in the destination run list. Overlapping ranges use their original UTF-16 offsets.
+
+For example, if the box spacing is 2, a linear link to the following change gives the first four letters a spacing of 4 halfway through and 6 at the end.
+
+```lisp
+(:style (:typography (:runs ((:start 0 :end 4 :letter-spacing 6))))
+ :timing (:ease "linear" :duration 1))
+```
+
+Timed holds, formatting steps and RGB effects use their own run timing. A change to the wording uses the text transition.
+
 ## Timed styles
 
 To make **Go** bold, then italic too, then leave it underlined, use one change on the text box.

@@ -99,6 +99,7 @@ mod links;
 mod migrate;
 mod motion;
 mod properties;
+mod run_metrics;
 mod timing;
 mod validation;
 mod view;
