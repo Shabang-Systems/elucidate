@@ -81,8 +81,15 @@ export function* filmCues(deck: Scene) {
   }
 }
 
+export const fps = 60;
+
+// Ignore sub-nanosecond rounding noise when adding and subtracting cue times.
+export function frameAtOrAfter(milliseconds: number) {
+  return Math.ceil((milliseconds - 1e-6) * fps / 1000);
+}
+
 export function* samples({ duration, delay }: Cue) {
-  const count = Math.ceil(duration * 60);
+  const count = frameAtOrAfter(duration * 1000);
   if (delay && !count) yield 0;
   for (let i = 0; i < count; i++) yield i / count;
   yield 1;

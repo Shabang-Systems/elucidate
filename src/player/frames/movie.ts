@@ -1,8 +1,8 @@
 import { StreamTarget, Muxer } from "../../../vendor/export/mp4-muxer.mjs";
 import { paintVideo } from "../snapshot";
 import { draw } from "./playback";
-import { fps, timeline, type Take } from "./take";
-import type { Projector } from "./film";
+import { timeline, type Take } from "./take";
+import { fps, type Projector } from "./film";
 
 const width = 1920, height = 1080;
 export const videoConfig: VideoEncoderConfig = {

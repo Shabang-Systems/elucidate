@@ -452,6 +452,22 @@ test("a click between movie ticks retains the first moving pose", () => {
   expect(Array.from(timeline({"b/0":frames}, events, 1020), s=>s.frame)).toEqual([60,...frames]);
 });
 
+test("a click exactly on a video tick retains every pose at any clock origin", () => {
+  const cue = {...beginning(deck), duration: 0.1 + 0.2};
+  const frames = Array.from(samples(cue), (_, i) => i);
+  expect(frames.length).toBe(19);
+  for (const start of [0, 1000, 3_600_000]) {
+    for (let tick = 0; tick < 60; tick++) {
+      const at = start + tick * 1000 / 60;
+      const events = [{cue, at:start, deadline:0, black:false},
+        {cue, at, deadline:at + cue.duration * 1000, black:false}];
+      const stop = start + (tick + frames.length) * 1000 / 60;
+      const video = Array.from(timeline({"b/0":frames}, events, stop), s => s.frame);
+      expect(video.slice(tick)).toEqual(frames);
+    }
+  }
+});
+
 test("jump preparation decodes only distinct images visible in the destination pose", () => {
   const cue = beginning(deck);
   const film: Film = {
