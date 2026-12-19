@@ -23,6 +23,11 @@ export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
 
 export type EffectMap = Record<string, { node: string; spin?: boolean; emphasis?: boolean; targets: string[] }[]>;
 
+// A track can point at a single command or its enclosing effect.
+function effectCommand(action: Element, name: string) {
+  return action.localName === name ? action : first(action, name);
+}
+
 // Spin and another effect can target the same shape in either XML order.
 function combineEffect(previous: Change | undefined, next: Change): Change {
   if (!previous) return next;
@@ -146,10 +151,10 @@ export function builds(data: Animation, page: Page, root: Element) {
   let earliest = 0;
   for (const [index, track] of tracks.entries()) {
     const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
-    const color = kind === "emph" ? first(action, "animClr") : undefined;
+    const color = kind === "emph" ? effectCommand(action, "animClr") : undefined;
     const attribute = first(color, "attrName")?.textContent;
     const channel = child(color, "to") && paintChannels.find(c => c.attribute === attribute);
-    const set = kind === "emph" && !color ? (action.localName === "set" ? action : first(action,"set")) : undefined;
+    const set = kind === "emph" && !color ? effectCommand(action, "set") : undefined;
     const format = set && textEmphasis(set);
     const layers = channel ? targets?.filter(layer => (layer.content.kind === "text") === channel.text)
       : range || format ? targets?.filter(layer => layer.content.kind === "text")
@@ -169,8 +174,8 @@ export function builds(data: Animation, page: Page, root: Element) {
     const source = node.getAttribute("id");
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
-    const spin = action.localName === "animRot" ? action : first(action, "animRot");
-    const scale = action.localName === "animScale" ? action : first(action, "animScale");
+    const spin = effectCommand(action, "animRot");
+    const scale = effectCommand(action, "animScale");
     const preset = num(node,"presetID");
     const hsl = kind === "emph" && [21,22,23].includes(preset) ? child(child(color, "by"), "hsl") : undefined;
     const opacity = kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity";

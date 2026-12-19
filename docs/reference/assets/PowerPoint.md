@@ -150,6 +150,8 @@ PowerPoint can apply kerning only above a minimum font size. Import checks each 
 
 ## Effect timing
 
+A single emphasis can change a shape’s fill, outline and text color on one click. The fill and outline share the shape’s animation link. The text has its own link, so it can start later. For example, if both links last one second and the text starts 250 ms later, the build finishes after 1.25 seconds.
+
 An image filter without an opacity switch keeps its interval and leaves the object unchanged. A transparency switch sets the object’s opacity directly. **Hold** and **Freeze** also set its resting opacity on the keyframe. **Remove** restores the previous value. For example, a 40% object briefly set to 10% returns to 40%. Edit the interval on the [emphasis marker](../../usage/tools/emphasis.md) and the resting value in Properties.
 
 For a scale, rotation, motion path, color change, blink, temporary opacity change or visibility effect, the effect delay starts at the trigger. A delay on the action itself runs at the effect’s speed. For example, at 200% speed a 500 ms action delay takes 250 ms. A separate 100 ms trigger delay still takes 100 ms.

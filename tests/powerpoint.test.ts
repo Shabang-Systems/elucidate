@@ -2451,6 +2451,45 @@ test("Flash Once leaves the object hidden after each click", () => {
   expect(nativeBuilds(data, "s")).toEqual(steps);
 });
 
+test("one emphasis can recolor a shape, its outline and a delayed label on the same click", () => {
+  const slide = page("s", ["box","label"]);
+  const [shape,label] = slide.sheet.items;
+  label.content = {kind:"text",text:"Hello"};
+  shape.style = {...defaultCircle,fill:"#112233",stroke:"#AABBCC",strokeWidth:2};
+  label.style = {...defaultCircle,typography:defaultType,fill:"#000000"};
+  slide.drawing.targets.set("9", [shape,label]);
+  Object.assign(slide.drawing,{palette:new Palette(node("theme"),node("master"))});
+  const behavior = (name: string, dur: string, delay = "0") => node("cBhvr", {},
+    node("cTn", {dur}, node("stCondLst", {}, node("cond",{delay}))),
+    node("tgtEl", {}, node("spTgt",{spid:"9"})),
+    node("attrNameLst", {}, Object.assign(node("attrName"),{textContent:name})));
+  const paint = (name: string, val: string, delay = "0") => node("animClr",{clrSpc:"rgb"},
+    behavior(name,"500",delay), node("to",{},node("srgbClr",{val})));
+  const root = node("timing",{},node("cTn",{id:"17",nodeType:"clickEffect",presetClass:"emph"},
+    node("childTnLst",{},
+      node("set",{},behavior("fill.on","1"),node("to",{},node("strVal",{val:"true"}))),
+      paint("style.color","FFFFFF","250"),paint("fillcolor","CC0000"),paint("stroke.color","336699"))));
+  const animation = structuredClone(emptyAnimation);
+  const effects = builds(animation,slide,root);
+  expect(animation.sequences.s).toHaveLength(1);
+  const [frame] = animation.sequences.s;
+  expect(frame).toMatchObject({automatic:false,delay:0});
+  expect(effects[frame.id]).toEqual([{node:"17",targets:["label","box"]}]);
+  const step = animation.transitions[frame.id];
+  expect(step.changes.box.style).toEqual({fill:"#CC0000",stroke:"#336699"});
+  expect(step.changes.label.style).toEqual({fill:"#FFFFFF"});
+  expect(playbackDuration(step)).toBe(.75);
+  const scene = {...emptyScene,animation,order:["s"],objectOrder:["box","label"],
+    objects:{box:{...shape,parent:"s"},label:{...label,parent:"s"}}} as Scene;
+  const pose = poseTracks(scene,{owner:"s",index:1});
+  const early = pose(.2).objects;
+  expect(early.box.style?.fill).toContain("color-mix(in srgb");
+  expect(early.box.style?.stroke).toContain("color-mix(in srgb");
+  expect(early.label.style?.fill).toBe("#000000");
+  expect(pose(.8).objects.label.style?.fill).toContain("color-mix(in srgb");
+  expect(pose(1).objects.label.style?.fill).toBe("#FFFFFF");
+});
+
 test("PowerPoint emphasis targets shape paint, label paint and temporary opacity separately", () => {
   const slide = page("s", ["9","10"]);
   const [shape, label] = slide.sheet.items;

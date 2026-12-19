@@ -35,6 +35,13 @@ export function emphasisActions(node: Element) {
   const count = node.getElementsByTagNameNS("*", "cBhvr").length;
   const sets = Array.from(node.getElementsByTagNameNS("*", "set"));
   if (sets.length === count) return sets.filter(textEmphasis);
+  // Explicit color destinations can target different layers and clocks.
+  // Relative hue commands together represent one rotation of the object.
+  const colors = Array.from(node.getElementsByTagNameNS("*", "animClr"));
+  if (colors.length && colors.length + sets.length === count &&
+      colors.every(color => child(color, "to"))) {
+    return [...colors, ...sets.filter(textEmphasis)];
+  }
   if (count < 2 || sets.length) return [];
   const transforms = ["animScale", "animRot"].flatMap(tag => Array.from(node.getElementsByTagNameNS("*", tag)));
   return transforms.length === count ? transforms : [];
