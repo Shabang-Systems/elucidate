@@ -1492,11 +1492,11 @@ test("group emphasis and movement survive together without repeating either per 
   }
 });
 
-test("motion and emphasis share one click in either effect order", () => {
+test.each([false, true])("motion and emphasis share one click in either order (distinct easing %s)", separate => {
   const slide = page("s", ["9"]);
   Object.assign(slide.sheet, { width: 1000, height: 500 });
   const initial = [{ ...slide.sheet, x: 0, y: 0 }, ...slide.sheet.items];
-  const motion = { target: "9", path: "M 0 0 L 0.1 0.2 E", period: 1000, ramp: [.25, .5] as [number, number] };
+  const motion = { target: "9", path: "M 0 0 L 0.1 0.2 E", period: 1000, ...(separate && { ramp: [.25, .5] as [number, number] }) };
   for (const effect of [{ hue: 120 }, { temporaryOpacity: .5 }, { blinks: 5, period: 200 }]) {
     const marker = { target: "9", period: 1000, ...effect };
     for (const effects of [[motion, marker], [marker, motion]]) {
@@ -1505,21 +1505,26 @@ test("motion and emphasis share one click in either effect order", () => {
       const data = structuredClone(emptyAnimation);
       const addresses = { s: { part: "one", shape: "", effects: builds(data, slide, xml) } };
       const edited = structuredClone(data);
-      const timing = edited.transitions[data.sequences.s[0].id].changes["9"].timing!;
+      const change = edited.transitions[data.sequences.s[0].id].changes["9"];
+      const timing = separate ? change.emphasisTiming! : change.timing!;
+      expect(timing).toMatchObject({ease:"linear",duration:1});
+      expect(linkProgress(timing,.25,1)).toBeCloseTo(.25);
+      expect(linkProgress(change.timing,.25,1)).toBeCloseTo(separate ? .2 : .25);
       timing.duration = 2;
       if (timing.hue !== undefined) timing.hue = -92;
       if (timing.temporaryOpacity !== undefined) timing.temporaryOpacity = 0;
       if (timing.blinks) timing.blinks = 8;
       const revisions = timingEdits(data, edited, addresses)!.get("one")!;
-      expect(revisions.effects.size).toBe(2);
+      expect(revisions.effects.size).toBe(separate ? 1 : 2);
       expect(writeTiming(xml, revisions)).toBe(true);
       const restored = structuredClone(emptyAnimation);
       builds(restored, slide, xml);
       expect(restored.transitions[restored.sequences.s[0].id].changes).toEqual(edited.transitions[data.sequences.s[0].id].changes);
       const commands = Array.from(xml.getElementsByTagNameNS("*", "cBhvr"));
       for (const command of commands) {
-        const blink = command.getElementsByTagNameNS("*", "attrName")[0]?.textContent === "style.visibility";
-        expect(command.getElementsByTagNameNS("*", "cTn")[0].getAttribute("dur")).toBe(blink ? "250" : "2000");
+        const name = command.getElementsByTagNameNS("*", "attrName")[0]?.textContent;
+        const duration = command.getElementsByTagNameNS("*", "cTn")[0].getAttribute("dur");
+        expect(duration).toBe(name === "style.visibility" ? "250" : separate && name === "ppt_x" ? "1000" : "2000");
       }
       const output = nativeBuilds(data, "s", initial);
       expect(output).toHaveLength(1);

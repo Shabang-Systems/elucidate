@@ -106,7 +106,7 @@ For a scale, rotation, motion path, color change, temporary opacity change or vi
 
 For example, a 250 ms fade that reverses and repeats twice takes one second, plus any delay. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
 
-When a move and an emphasis effect on one object start or finish at different times, the [emphasis marker](../../usage/tools/emphasis.md) keeps its own timing. Both play on the same click. You can change the marker’s offset or duration without moving the endpoint of the motion path.
+When a move and an emphasis effect on one object start or finish at different times or use different easing, the [emphasis marker](../../usage/tools/emphasis.md) keeps its own timing. Both play on the same click. You can change the marker’s offset, duration or easing independently of the motion path.
 
 ## Paragraph visibility
 

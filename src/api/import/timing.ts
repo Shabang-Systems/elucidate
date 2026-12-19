@@ -1,3 +1,4 @@
+import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
 import { paragraphSpan } from "./paragraphs";
@@ -17,7 +18,7 @@ import { child, first, num, percentage, timingNamespace } from "./xml";
 
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
 
-export type EffectMap = Record<string, { node: string; spin?: boolean; targets: string[] }[]>;
+export type EffectMap = Record<string, { node: string; spin?: boolean; emphasis?: boolean; targets: string[] }[]>;
 
 // Spin and another effect can target the same shape in either XML order.
 function combineEffect(previous: Change | undefined, next: Change): Change {
@@ -29,14 +30,15 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
   } else if (previous.timing?.spin && !next.timing?.spin) {
     combined.rotationTiming = previous.timing;
   } else if (previous.timing && next.timing) {
-    // A simultaneous marker shares the motion unless its interval differs.
+    // A simultaneous marker shares the motion only when both progress together.
     const added = emphasisKind(next.timing);
     const existing = emphasisKind(previous.timing);
     const key = added ?? existing;
     if (key) {
       const marker = added ? next.timing : previous.timing;
       const primary = added ? previous.timing : next.timing;
-      if (marker.duration === primary.duration && marker.offset === primary.offset &&
+      if (marker.ease === primary.ease && equivalent(marker.ramp, primary.ramp) &&
+          marker.duration === primary.duration && marker.offset === primary.offset &&
           marker.cycles === primary.cycles && marker.autoReverse === primary.autoReverse) {
         combined.timing = { ...primary, [key]: marker[key] };
       } else {
@@ -107,15 +109,20 @@ export function builds(data: Animation, page: Page, root: Element) {
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
     const spin = first(node, "animRot");
-    if (source) (effects[frame.id] ??= []).push({ node: source, ...(spin && layers?.length && { spin: true }), targets: layers?.map(layer => layer.id) ?? [] });
+    const preset = num(node,"presetID");
+    const hsl = kind === "emph" && [21,22,23].includes(preset) ? child(child(color, "by"), "hsl") : undefined;
+    const opacity = kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity";
+    const blink = kind === "emph" && preset === 35;
+    if (source) (effects[frame.id] ??= []).push({
+      node: source, ...(spin && layers?.length && { spin: true }),
+      ...((hsl || opacity || blink) && { emphasis: true }), targets: layers?.map(layer => layer.id) ?? [],
+    });
     if (!layers?.length) continue;
     const repeat = num(node,"repeatCount",1000)/1000 * (num(clock,"repeatCount",1000)/1000);
     // PowerPoint often puts a 1 ms visibility set before the actual effect.
     const behaviors = Array.from(node.getElementsByTagNameNS("*", "cBhvr"));
     const span = behaviors.reduce((max, behavior) => Math.max(max, num(child(behavior, "cTn"), "dur")), 1);
-    const hsl = kind === "emph" && [21,22,23].includes(num(node, "presetID")) ? child(child(color, "by"), "hsl") : undefined;
     const transform = !!hsl || !!channel || kind === "path" || (kind === "emph" && !!(first(node, "animScale") || first(node, "animRot")));
-    const preset = num(node,"presetID");
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
     const reverse = repeatable && [node, clock].some(c => ["1","true"].includes(c?.getAttribute("autoRev") ?? ""));
     const duration = num(node, "dur", span) * repeat * (reverse ? 2 : 1) / 1000;
@@ -166,7 +173,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
-    if (kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity") {
+    if (opacity) {
       const temporaryOpacity = num(first(node, "strVal"), "val", -1);
       if (!(temporaryOpacity >= 0 && temporaryOpacity <= 1)) throw new Error("invalid_animation_opacity");
       for (const {id} of layers) {
@@ -258,7 +265,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       ? Object.keys(flightPresets).find(key => flightPresets[key] === num(node, "presetSubtype"))
       : undefined;
     for (const {id,content} of layers) {
-      if (kind === "emph" && preset === 35) {
+      if (blink) {
         step.changes[id] = combineEffect(step.changes[id], {timing:{...travel,ease:"linear",blinks:repeat}});
         continue;
       }

@@ -104,16 +104,19 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
       if (!update || !step || !target) return;
       const effects = addresses[owner]?.effects?.[frame.id];
       if (!effects?.length) continue;
-      for (const { node, targets, spin } of effects) {
+      const markers = new Set(effects.flatMap(effect => effect.emphasis ? effect.targets : []));
+      for (const { node, targets, spin, emphasis } of effects) {
         const patch: EffectEdit = {};
         if (node === effects[0].node && frame.automatic !== update.automatic) patch.automatic = update.automatic;
         // Multiple XML effects may share a single object clock. Compare each
         // one against the untouched source, even after projecting its sibling.
         const source: Change | undefined = original.transitions[frame.id]?.changes[targets[0]];
-        // Rebuild split markers when editing their click. A shared source
-        // patch would overwrite the separate period on the sibling command.
-        if (source?.emphasisTiming && (!equivalent(source, target.changes[targets[0]]) || update.delay !== frame.delay)) return;
-        const field = spin && source?.rotationTiming ? "rotationTiming" : "timing";
+        // Older source indexes did not identify marker commands. Never
+        // rewrite a separate interval using the motion command's timing.
+        if (source?.emphasisTiming && !markers.has(targets[0]) &&
+            (!equivalent(source, target.changes[targets[0]]) || update.delay !== frame.delay)) return;
+        const field = spin && source?.rotationTiming ? "rotationTiming"
+          : emphasis && source?.emphasisTiming ? "emphasisTiming" : "timing";
         const timing = target.changes[targets[0]]?.[field];
         const delay = update.delay + (timing?.offset ?? 0);
         if (delay !== frame.delay + (source?.[field]?.offset ?? 0)) patch.delay = delay;
@@ -125,7 +128,7 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
             if (timing.offset === undefined) delete change[field].offset;
           }
         }
-        const revision = !spin && filterRevision(step.changes[targets[0]], target.changes[targets[0]]);
+        const revision = !spin && !emphasis && filterRevision(step.changes[targets[0]], target.changes[targets[0]]);
         if (revision) {
           for (const key of targets) {
             if (!equivalent(revision, filterRevision(step.changes[key], target.changes[key]))) return;
