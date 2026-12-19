@@ -11,6 +11,44 @@ pub(crate) struct View {
 }
 
 impl View {
+    pub(in crate::document) fn preview(
+        &self,
+        scene: &Scene,
+        edit: Edit,
+    ) -> Result<Scene, &'static str> {
+        let action = match &edit {
+            Edit::Pose { edit, .. } => edit.as_ref(),
+            other => other,
+        };
+        let Edit::ApplyTemplate { id, .. } = action else {
+            let mut visible = self.visible(scene)?;
+            visible.apply(edit)?;
+            visible.inherit_visibility();
+            return Ok(visible);
+        };
+
+        // A frame template can replace children or key their parent's layout.
+        // Run the real edit before evaluating the playhead, then send just
+        // the resulting subtree to the dialog, without the library or tracks.
+        let root = id.clone();
+        let mut trial = scene.clone();
+        trial.edit_visible(edit, self)?;
+        let mut visible = self.visible(&trial)?;
+        visible.inherit_visibility();
+        let mut preview = Scene::default();
+        // Object order is preorder. Keep slide-local coordinates and the
+        // parent ID so the caller can resolve page fields in the full deck.
+        for id in visible.object_order {
+            let object = &visible.objects[&id];
+            if id != root && !object.frame.as_ref().is_some_and(|key| preview.objects.contains_key(key)) {
+                continue;
+            }
+            preview.objects.insert(id.clone(), object.clone());
+            preview.object_order.push(id);
+        }
+        Ok(preview)
+    }
+
     pub(in crate::document) fn visible(&self, scene: &Scene) -> Result<Scene, &'static str> {
         scene.evaluate_local(
             &self.owner,

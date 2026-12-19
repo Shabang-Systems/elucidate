@@ -772,3 +772,23 @@ test("separate emphasis can finish before a move starts and rejoin its timing", 
   setEmphasis(step, "a");
   expect(patch).toEqual({ x:120, timing:motion });
 });
+
+test("frame templates translate every descendant once and keep foreground siblings above them", () => {
+  const base = document();
+  const frame = { kind:"frame" as const, layout:defaultLayout };
+  const item = base.objects.a;
+  base.objects.a = { ...item, content:frame };
+  base.objects.inner = { ...item, x:25, y:20, frame:"a", content:frame };
+  base.objects.label = { ...item, x:32, y:24, frame:"inner" };
+  base.objects.target = { ...item, x:820, y:310, content:frame };
+  base.objects.front = { ...item };
+  base.objectOrder = base.slides.s.children = ["a","inner","label","target","front"];
+  const saved = browserEdit(base, {type:"saveTemplate", id:"a", name:"Nested"});
+  const after = browserEdit(saved, {type:"applyTemplate", id:"target", name:"Nested"});
+  const [, , , , inner, label, front] = after.objectOrder;
+  expect(front).toBe("front");
+  expect(after.slides.s.children).toEqual(after.objectOrder);
+  expect(after.objects[inner]).toMatchObject({ x:825, y:320, frame:"target" });
+  expect(after.objects[label]).toMatchObject({ x:832, y:324, frame:inner });
+  expect(saved.objects.label).toMatchObject({ x:32, y:24, frame:"inner" });
+});

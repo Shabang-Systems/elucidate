@@ -118,10 +118,7 @@ pub(crate) fn preview_layout(
     edit: Edit,
     view: View,
 ) -> Result<Scene, &'static str> {
-    let mut scene = view.visible(current_scene(&window)?.as_ref())?;
-    scene.apply(edit)?;
-    scene.inherit_visibility();
-    Ok(scene)
+    view.preview(current_scene(&window)?.as_ref(), edit)
 }
 
 // Never hold the WebView event loop while saving a large deck.

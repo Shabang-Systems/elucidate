@@ -75,6 +75,7 @@ export function applyDefault(scene: Scene, id: string) {
 export function applyTemplate(scene: Scene, id: string, t: Template, keyed = false) {
   const target = scene.objects[id];
   const slide = scene.slides[id];
+  let dx = 0, dy = 0;
   if (slide && t.slide) {
     slide.background = t.slide.background ?? (keyed && slide.background != null ? "#FFFFFF" : undefined);
     slide.gradient = t.slide.gradient;
@@ -87,6 +88,9 @@ export function applyTemplate(scene: Scene, id: string, t: Template, keyed = fal
     target.rotation = root.rotation ?? (keyed && target.rotation != null ? 0 : undefined);
     if (root.content.kind === "circle" || root.content.kind === "frame") target.content = root.content;
     if (root.content.kind !== "frame" || keyed) return;
+    // Frame children are slide-local, even through several nested frames.
+    dx = target.x - root.x;
+    dy = target.y - root.y;
   }
   const removed = subtree(scene, [id]);
   removed.delete(id);
@@ -115,12 +119,17 @@ export function applyTemplate(scene: Scene, id: string, t: Template, keyed = fal
     if (!ids.has(key)) ids.set(key, crypto.randomUUID());
     return ids.get(key)!;
   };
+  const children: string[] = [];
   for (const [key, object] of t.objects) {
     if (key === t.root) continue;
     const fresh = copy(key);
-    scene.objects[fresh] = { ...object, parent, frame: object.frame ? copy(object.frame) : undefined, groups: object.groups?.map(copy) };
-    scene.objectOrder.push(fresh);
-    if (page) page.children.push(fresh);
+    scene.objects[fresh] = { ...object, x: object.x + dx, y: object.y + dy, parent,
+      frame: object.frame ? copy(object.frame) : undefined, groups: object.groups?.map(copy) };
+    children.push(fresh);
   }
+  // Keep the subtree together, behind any foreground siblings.
+  if (slide) scene.objectOrder.push(...children);
+  else scene.objectOrder.splice(scene.objectOrder.indexOf(id) + 1, 0, ...children);
+  if (page) page.children.splice(page.children.indexOf(id) + 1, 0, ...children);
   if (slide && t.animation) copyTracks(t.animation, scene.animation ??= structuredClone(emptyAnimation), ids);
 }

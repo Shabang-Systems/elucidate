@@ -696,3 +696,67 @@ fn framed_motion_survives_reopen_and_does_not_move_a_sibling() {
     assert_eq!(moved.objects[&text].local.x, origin.x - 450.);
     assert_eq!(moved.objects[&sibling].local.x, other.x + 50.);
 }
+
+#[test]
+fn frame_preview_reflows_the_target_and_uses_the_active_keys_children() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Test\n** Frame\n*** Frame\n**** Rectangle\n** Frame\n*** Text\nOriginal\n** Keyframe: Second\n");
+    let scene = &f.0.history.current().scene;
+    let owner = scene.order[0].clone();
+    let [source, _, _, target, label]: [String; 5] = scene.object_order.clone().try_into().unwrap();
+    f.edit(json!({"type":"setPlacement","id":target,"field":"x","value":1000.0}));
+    f.edit(json!({"type":"setPlacement","id":target,"field":"width","value":400.0}));
+    f.edit(json!({"type":"setLayout","id":source,"layout":{"padding":[20,30,20,30]}}));
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Inset"}));
+    let apply = json!({"type":"applyTemplate","name":"Inset","id":target});
+    let pose = json!({"type":"pose","owner":owner,"index":1,"edit":apply});
+    let base = &f.0.history.current().scene;
+    let key = base.animation.sequences[&owner][0].id.clone();
+    let view = crate::document::View {
+        owner: owner.clone(),
+        positions: [(owner.clone(), key)].into(),
+    };
+    let design = view
+        .preview(base, serde_json::from_value(apply.clone()).unwrap())
+        .unwrap();
+    assert_eq!(design.object_order.len(), 3);
+    assert!(!design.objects.contains_key(&label));
+    for id in &design.object_order[1..] {
+        assert_eq!(design.objects[id].local.x, 1030.);
+        assert_eq!(design.objects[id].width, 340.);
+    }
+    let preview = view
+        .preview(base, serde_json::from_value(pose.clone()).unwrap())
+        .unwrap();
+    assert_eq!(preview.object_order, [target.clone(), label.clone()]);
+    assert_eq!(preview.objects[&label].local.x, 1030.);
+    assert_eq!(base.objects[&label].local.x, 1000.);
+    f.edit(pose);
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    assert_eq!(
+        scene.evaluate(&owner, 0, 1.).unwrap().objects[&label]
+            .local
+            .x,
+        1000.
+    );
+    let applied = view.visible(scene).unwrap();
+    assert_eq!(preview.objects[&label].local, applied.objects[&label].local);
+    assert_eq!(preview.objects[&label].width, applied.objects[&label].width);
+
+    f.0.history.undo();
+    f.0.refresh();
+    f.edit(apply);
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let applied = view.visible(&loaded.history.current().scene).unwrap();
+    assert!(!applied.objects.contains_key(&label));
+    let start = applied.object_order.iter().position(|id| id == &target).unwrap();
+    for (i, id) in design.object_order.iter().enumerate() {
+        let saved = &applied.objects[&applied.object_order[start + i]];
+        assert_eq!(design.objects[id].local, saved.local);
+        assert_eq!(design.objects[id].width, saved.width);
+        assert_eq!(design.objects[id].height, saved.height);
+    }
+}

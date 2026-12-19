@@ -3,6 +3,8 @@ import { Plus, Star, Trash2, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { inheritVisibility } from "../api/cels/pose-tracks";
 import { previewScene } from "../api/cels/preview";
+import { selectIndex, selectOwner } from "../api/cels/studio";
+import { useLayoutPreview } from "../views/Editor/useForecast";
 import { subtree } from "../api/frame";
 import { emptyScene } from "../api/scene";
 import { editScene } from "../api/slides";
@@ -37,7 +39,16 @@ export function Templates({ id }: { id: string }) {
   const toggleDefault = (name: string) => dispatch(editScene({
     type: "setDefaultTemplate", kind, name: name === defaultName ? null : name,
   }));
+  const owner = useAppSelector(selectOwner);
+  const at = useAppSelector(selectIndex);
+  const frame = useMemo(() => {
+    if (active?.kind !== "frame") return;
+    const edit = { type: "applyTemplate", id, name: active.name } as const;
+    return keyed && owner ? { type: "pose" as const, owner, index: at, edit } : edit;
+  }, [active, id, keyed, owner, at]);
+  const layout = useLayoutPreview(frame);
   const preview = useMemo(() => {
+    if (layout) return sceneItems({ ...layout, slides: scene.slides }, scene);
     if (active?.slide) {
       const page = { ...emptyScene, order: [id], slides: { [id]: { ...scene.slides[id], children: [] } } };
       const applied = createNextState(page, draft => applyTemplate(draft, id, active, keyed));
@@ -46,8 +57,9 @@ export function Templates({ id }: { id: string }) {
     }
     const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active, keyed)) : scene;
     const ids = subtree(pose, [id]);
-    return sceneItems(pose).filter(item => ids.has(item.id));
-  }, [scene, active, id, keyed]);
+    return sceneItems({ ...pose, order: pose.slides[id] ? [id] : [],
+      objectOrder: pose.objectOrder.filter(key => ids.has(key)) }, scene);
+  }, [scene, active, id, keyed, layout]);
   const root = preview.find(item => item.id === id);
   const close = () => {
     dialog.current?.close();

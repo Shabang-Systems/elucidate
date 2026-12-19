@@ -45,6 +45,8 @@ To animate a change, switch to **Animate**, select the keyframe and edit the pro
 
 For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd>. For an object, select it and press <kbd>Tab</kbd>. Type a new name and press <kbd>Enter</kbd> to save a template in this deck. Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.
 
+To reuse a frame, select the destination frame and press Tab. Hover over a template to check how its children fit at the destination. In Design, applying it replaces the frame’s children. In Animate, the preview uses the children already in the frame. Press Escape to leave the frame unchanged.
+
 To change the look of an object starting at keyframe 3, switch to **Animate**, select 3 and apply the template there. Keyframes 0 through 2 keep their appearance. A frame keeps its children and takes the new layout and style. Applying a slide template hides the old artwork at 3, introduces the new artwork there and inserts any template builds before the next existing keyframe. Use **Design** to replace the entire slide or the contents of a frame.
 
 To use a template automatically, open **Edit → Templates** (<kbd>Tab</kbd>), highlight the saved template and click the star at the lower left (**Make Default**). Press <kbd>Escape</kbd> to leave the current object alone. Draw a new object of the same kind to try it. Click the filled star to clear the [default for this deck](../reference/template.lisp/Defaults.md).
