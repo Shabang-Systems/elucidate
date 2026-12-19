@@ -1,5 +1,5 @@
 import { dataUrl } from "../../api/media/assets";
-import { animatedPaint } from "../../api/morph/html";
+import { projectedStyles } from "../../api/morph/html";
 import { playbackHead, htmlSource } from "../../components/media/html-source";
 import { fontFiles } from "../../api/media/font-assets";
 import type { Artwork, Film, FrameAttributes } from "./film";
@@ -58,19 +58,9 @@ export class FrameCapture {
         const page = playbackHead + (htmlSource.get(node) ?? "");
         const known = this.film.pages.indexOf(page);
         art.page = known >= 0 ? known : this.film.pages.push(page) - 1;
-        // Web Animations paint is absent from HTML serialization. Store the
-        // projected box and resolved paint for each moving element instead.
         const doc = node.contentDocument;
         if (doc?.body) {
-          const styles: [number,string][] = [];
-          doc.body.querySelectorAll<HTMLElement>("*").forEach((element, i) => {
-            if (!element.getAnimations().length) return;
-            const computed = doc.defaultView!.getComputedStyle(element);
-            const copy = doc.createElement("div").style;
-            copy.cssText = element.style.cssText;
-            for (const key of animatedPaint) copy[key] = computed[key];
-            styles.push([i, copy.cssText]);
-          });
+          const styles = projectedStyles(doc);
           if (styles.length) art.styles = styles;
         }
       }

@@ -1,3 +1,4 @@
+import { projectedStyles } from "../api/morph/html";
 import { paintedBounds } from "./painted-bounds";
 import type { Box } from "../api/scene";
 import { fontFiles } from "../api/media/font-assets";
@@ -9,22 +10,34 @@ const serializer = new XMLSerializer();
 
 // Data URLs preserve canvas readback for SVG foreignObjects in WebKit.
 // Convert the sandboxed frame separately so viewport units stay local.
-async function decode(svg: SVGSVGElement, width: number, height: number) {
+function svgUrl(svg: SVGSVGElement, width: number, height: number) {
   svg.setAttribute("width", String(width));
   svg.setAttribute("height", String(height));
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(serializer.serializeToString(svg));
+}
+
+async function decode(svg: SVGSVGElement, width: number, height: number) {
   const image = new Image();
-  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(serializer.serializeToString(svg));
+  image.src = svgUrl(svg, width, height);
   await image.decode();
   return image;
 }
 
-async function raster(svg: SVGSVGElement, width: number, height: number, bounds?: Box) {
+export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>, bounds?: Box) {
+  const svg = await portableSlide(original, images, officeFonts);
+  width = Math.max(1, width);
+  height = Math.max(1, height);
   const image = await decode(svg, width, height);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d")!;
   ctx.drawImage(image, 0, 0);
+  const stage = original.parentElement;
+  if (stage?.hasAttribute("data-stage") && stage.childElementCount > 1) {
+    const scale = Math.min(width / stage.clientWidth, height / stage.clientHeight);
+    if (Number.isFinite(scale)) await paintHtml(ctx, stage, scale, width, height);
+  }
   if (bounds) {
     const source = ctx.getImageData(0,0,width,height);
     const area = paintedBounds(source);
@@ -46,10 +59,6 @@ async function raster(svg: SVGSVGElement, width: number, height: number, bounds?
   return pixels;
 }
 
-export async function snapshot(original: SVGSVGElement, width: number, height: number, images?: Map<string,string>, bounds?: Box) {
-  return raster(await portableSlide(original, images, officeFonts), Math.max(1,width), Math.max(1,height), bounds);
-}
-
 export async function paintVideo(ctx: CanvasRenderingContext2D, original: SVGSVGElement) {
   const box = original.viewBox.baseVal;
   const stage = original.parentElement!;
@@ -61,6 +70,11 @@ export async function paintVideo(ctx: CanvasRenderingContext2D, original: SVGSVG
   const left = Math.floor((width-w)/2), top = Math.floor((height-h)/2);
   const image = await decode(await portableSlide(original), w, h);
   ctx.drawImage(image, left, top);
+  if (stage.childElementCount > 1) await paintHtml(ctx, stage, scale, w, h, left, top);
+}
+
+async function paintHtml(ctx: CanvasRenderingContext2D, stage: HTMLElement, scale: number,
+  w: number, h: number, left = 0, top = 0) {
   // HtmlMorph projects onto sibling layers in stage coordinates. Blend
   // each pair in isolation so the slide background isn't added as well.
   for (const layer of stage.querySelectorAll<HTMLElement>(":scope > div")) {
@@ -70,9 +84,9 @@ export async function paintVideo(ctx: CanvasRenderingContext2D, original: SVGSVG
     const blend = surface.getContext("2d")!;
     blend.globalCompositeOperation = "lighter";
     for (const child of layer.querySelectorAll("iframe")) {
-      const img = new Image();
-      img.src = await pageImage(child, child.clientWidth, child.clientHeight);
-      await img.decode();
+      const { clientWidth: width, clientHeight: height } = child;
+      if (!width || !height) continue;
+      const img = await decode(pageArtwork(child, width, height), width, height);
       blend.globalAlpha = Number(child.parentElement!.style.opacity);
       blend.drawImage(img, 0, 0, surface.width, surface.height);
     }
@@ -91,7 +105,7 @@ export async function paintVideo(ctx: CanvasRenderingContext2D, original: SVGSVG
   }
 }
 
-async function pageImage(node: HTMLIFrameElement, w: number, h: number) {
+function pageArtwork(node: HTMLIFrameElement, w: number, h: number) {
   const ns = "http://www.w3.org/2000/svg";
   const art = document.createElementNS(ns, "svg");
   const body = document.createElementNS(ns, "foreignObject");
@@ -102,15 +116,23 @@ async function pageImage(node: HTMLIFrameElement, w: number, h: number) {
   // Playback has per-frame inline styles. Design has an opaque iframe
   // and only exposes the sanitized source, parsed in a detached document.
   const source = htmlSource.get(node);
-  if (source !== undefined) {
+  const doc = node.contentDocument;
+  if (doc && !node.hasAttribute("srcdoc")) {
+    const page = doc.documentElement.cloneNode(true) as HTMLElement;
+    if (source !== undefined) {
+      // Live previews use Web Animations. Recorded pages already have
+      // these values inline and need no second style measurement.
+      const elements = page.querySelectorAll("body *");
+      for (const [i, style] of projectedStyles(doc)) elements[i].setAttribute("style", style);
+    }
+    body.append(page);
+  } else if (source !== undefined) {
     const page = document.implementation.createHTMLDocument().documentElement;
     page.innerHTML = sandboxHead + source;
     body.append(page);
-  } else if (node.contentDocument) {
-    body.append(node.contentDocument.documentElement.cloneNode(true));
   }
   art.append(body);
-  return raster(art, Math.ceil(w), Math.ceil(h));
+  return art;
 }
 
 async function portableSlide(original: SVGSVGElement, images?: Map<string,string>, bundledFonts?: string) {
@@ -124,7 +146,7 @@ async function portableSlide(original: SVGSVGElement, images?: Map<string,string
       const box = node.closest("foreignObject")!;
       const w = box.width.baseVal.value, h = box.height.baseVal.value;
       const image = document.createElementNS(svg.namespaceURI!, "image");
-      image.setAttribute("href", await pageImage(node, w, h));
+      image.setAttribute("href", svgUrl(pageArtwork(node, w, h), w, h));
       image.setAttribute("width", String(w));
       image.setAttribute("height", String(h));
       copy.parentElement!.replaceWith(image);

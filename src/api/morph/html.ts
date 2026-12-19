@@ -1,6 +1,6 @@
 // Measure both endpoints in their own viewport. IDs survive reparenting,
 // text survives reordering, and structural paths handle edited labels.
-export const animatedPaint = [
+const animatedPaint = [
   "backgroundColor",
   "color",
   "borderColor",
@@ -11,6 +11,21 @@ export const animatedPaint = [
   "outlineColor",
   "textShadow",
 ] as const;
+
+// Web Animations paint is absent from HTML serialization. Include the
+// projected box and resolved paint in both stills and recorded frames.
+export function projectedStyles(doc: Document) {
+  const styles: [number,string][] = [];
+  doc.body.querySelectorAll<HTMLElement>("*").forEach((element, i) => {
+    if (!element.getAnimations().length) return;
+    const computed = doc.defaultView!.getComputedStyle(element);
+    const copy = doc.createElement("div").style;
+    copy.cssText = element.style.cssText;
+    for (const key of animatedPaint) copy[key] = computed[key];
+    styles.push([i, copy.cssText]);
+  });
+  return styles;
+}
 
 function layout(doc: Document) {
   const entries = new Map<
