@@ -20,3 +20,14 @@ In CanvasGraphics.genericComposeSMask, replace the two SVG filter assignments
 after backdrop composition with maskPixels from soft-mask.mjs. It applies
 the same RGB weights and transfer table to a scratch canvas before the
 destination-in operation. WebKit can ignore SVG URL filters on canvas.
+
+The PDF worker loads qcms from pdfjs-dist 5.4.624 for PDF/X documents with a
+four-channel output profile. qcms/wasm.mjs contains the base64 bytes of
+wasm/qcms_bg.wasm, with both upstream notices included for offline packaging.
+The local adapter in qcms/print.mjs owns a WebAssembly instance per profile.
+XRef.printSpaces caches the document's DeviceCMYK and black-only DeviceGray
+conversions. Both the color space parser and direct fill and stroke operators
+use these spaces. Unsupported profiles fall back to the stock conversions.
+
+Vite bundles the worker and its imports together. The main module's fallback
+reads the worker's registered global handler if the bundle omits named exports.

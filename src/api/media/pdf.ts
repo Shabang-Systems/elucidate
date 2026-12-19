@@ -3,7 +3,7 @@ import { pageGlyphs } from "./pdf-glyphs";
 import { readAsset, saveAsset } from "./assets";
 import { CMapReaderFactory, StandardFontDataFactory } from "./pdf-fonts";
 import { AnnotationMode, getDocument, GlobalWorkerOptions, OPS, type OptionalContent, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
-import worker from "../../../vendor/pdfjs/pdf.worker.min.mjs?url";
+import worker from "../../../vendor/pdfjs/pdf.worker.min.mjs?worker&url";
 import { convexClip, type PdfClip } from "./pdf-clip";
 import type { Box, Content } from "../scene";
 import type { ObjectStyle } from "../style";
