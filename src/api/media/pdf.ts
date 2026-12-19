@@ -14,11 +14,12 @@ import type { Shading } from "./pdf-gradient";
 import { paintResource, paintShading } from "./pdf-shading";
 import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
 import type { Raster } from "./pdf-raster";
+import { patternCell, renderTile, type TilePaint } from "./pdf-tile";
 import { paintImage } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
-export type Artwork = Box & { raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
-type Pattern = { shading: Shading; transform: DOMMatrix };
+export type Artwork = Box & { tileMask?: SoftMask; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
   patternBase: DOMMatrix;
@@ -117,6 +118,15 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
     else if (op === OPS.setDash) applyGraphics(state, "D", args);
     else if (op === OPS.setFillColorN || op === OPS.setStrokeColorN) {
       const field = op === OPS.setFillColorN ? "fillPattern" : "strokePattern";
+      if (args[0] === "TilingPattern") {
+        const transform = state.patternBase;
+        const basis = transform.multiply(new DOMMatrix((args[3] ?? undefined) as number[] | undefined));
+        const cell = patternCell(basis, Number(args[5]), Number(args[6]));
+        const tile: TilePaint = { page, args, transform, persist, cell };
+        if (cell) tile.source = await renderTile(tile, cell);
+        state[field] = tile;
+        continue;
+      }
       const shading = args[0] === "Shading" ? await paintResource(page, args[1]) : undefined;
       // Pattern coordinates are relative to the page or enclosing form,
       // independent of transforms applied to the individual paths.

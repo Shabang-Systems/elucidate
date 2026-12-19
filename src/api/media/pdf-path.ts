@@ -1,5 +1,6 @@
 import type { PathKit } from "../../../vendor/pathkit/pathkit.mjs";
 import { shadingPaint } from "./pdf-gradient";
+import { renderTile } from "./pdf-tile";
 import { pdfPaint } from "./pdf-graphics";
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { clipPolygon, convexClip, type PdfClip } from "./pdf-clip";
@@ -116,7 +117,7 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
   const style = { ...defaultPath, ...paint };
   const pattern = fill && state.fillPattern;
   const masks = fill && !stroke ? state.clips ?? [] : [];
-  const clips = pattern && pattern.shading[2]
+  const clips = pattern && "shading" in pattern && pattern.shading[2]
     ? [...masks, boundsClip(pattern.transform, pattern.shading[2])] : masks;
   const original = paths;
   let intersect = evenOdd && paths.length > 1;
@@ -161,6 +162,21 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
     for (const node of content.nodes) {
       node.x = Math.min(1, Math.max(0, node.x));
       node.y = Math.min(1, Math.max(0, node.y));
+    }
+    if (pattern && "args" in pattern) {
+      const { cell } = pattern;
+      const source = cell ? pattern.source : await renderTile(pattern, box);
+      if (!source) continue;
+      const tile = cell && {
+        enabled: true, flipX: false, flipY: false, width: cell.width, height: cell.height,
+        x: (cell.x - box.x) % cell.width, y: (cell.y - box.y) % cell.height,
+      };
+      items.push({
+        ...box, opacity, raster: source.raster,
+        content: { kind: "image", src: source.src, tile },
+        ...(rectangle !== "aligned" && { tileMask: { ...box, path: pathData(nodes, true) } }),
+      });
+      continue;
     }
     const gradient = pattern && shadingPaint(pattern.shading, box, pattern.transform);
     const appearance = gradient ? { ...style, ...gradient } : style;

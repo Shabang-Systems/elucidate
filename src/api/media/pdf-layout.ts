@@ -75,7 +75,11 @@ export function pageTransform(layout: Layout, members: Item[]) {
     }
     if (item.content.kind === "image" && ref.content.kind === "image") {
       const image = item.content, source = ref.content;
-      if (image.tile?.enabled) return;
+      const tile = image.tile, cell = source.tile;
+      if (!!tile?.enabled !== !!cell?.enabled) return;
+      if (tile?.enabled && cell && (tile.flipX !== cell.flipX || tile.flipY !== cell.flipY ||
+          !near(tile.x, cell.x * scale) || !near(tile.y, cell.y * scale) ||
+          !near(tile.width, cell.width * scale) || !near(tile.height, cell.height * scale))) return;
       if (source.src ? source.src !== image.src : !ref.raster?.matches.has(image.src)) return;
       if ((image.shear ?? 0) !== (source.shear ?? 0) || !!image.transpose !== !!source.transpose ||
           !!image.mirror?.[0] !== !!source.mirror?.[0] || !!image.mirror?.[1] !== !!source.mirror?.[1] ||

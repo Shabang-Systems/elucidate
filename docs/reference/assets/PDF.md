@@ -24,6 +24,8 @@ Open solid lines with uniform width keep their flat, round or square ends. Chang
 
 A PDF can stretch or shear a stroke so its thickness depends on direction. Elucidate imports these strokes and strokes wider than 100 slide units as editable outlines. Select the outline to change its fill or adjust its Bézier points. If the original shape also had a fill, you can edit that separately.
 
+Repeating patterns such as hatching import as tiled images when the grid aligns with the page axes. You can edit the tile size and offset. Adjacent shapes keep the same pattern origin. For a slanted grid, each shape gets a single image of the pattern. The original contour clips the image in both cases. Marks inside a tile are pixels and cannot be selected individually.
+
 Linear and concentric radial shading patterns become editable gradients on shapes. Each shape keeps its portion of the original color ramp. A gradient stroke becomes a filled outline, so you can change its colors independently of the interior. The pattern’s own bounds and the surrounding clip both limit the painted area.
 
 A transparency group's opacity, blend mode and soft mask apply once to the combined artwork. Overlapping objects share the same mask. When you move the group, its mask follows. If you move individual objects, the mask follows the placement shared by the most members. A tie favors the first placement to reach that count. The source PDF supplies the group boundaries. If you move an unrelated object between group members in the stacking order, the objects on either side blend separately.

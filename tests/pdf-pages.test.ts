@@ -346,6 +346,16 @@ test("PDF list markers trace the local font at the text baseline and reuse geome
   }
 });
 
+import { patternCell } from "../src/api/media/pdf-tile";
+
+test("PDF tiling keeps the pattern origin and swaps periods for a quarter turn", () => {
+  const matrix = { a: 0, b: 2, c: -3, d: 0, e: 11, f: 21 } as DOMMatrix;
+  expect(patternCell(matrix, -4, 5)).toEqual({ x: 11, y: 21, width: 15, height: 8 });
+  expect(patternCell(matrix, 0, 5)).toBeUndefined();
+  matrix.a = 1;
+  expect(patternCell(matrix, 4, 5)).toBeUndefined();
+});
+
 test("a reopened PDF can only substitute its original page for verified image assets", () => {
   const original = globalThis.DOMMatrix;
   globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
@@ -359,6 +369,12 @@ test("a reopened PDF can only substitute its original page for verified image as
     const verified = { ...layout, items: [{ ...image, raster }] };
     expect(pageTransform(verified, [item])).toBeDefined();
     expect(pageTransform(verified, [{ ...item, content: { kind: "image", src: "assets/blue.png" } }])).toBeUndefined();
+    const tile = { enabled: true, x: -2, y: 3, width: 20, height: 30, flipX: false, flipY: false };
+    const tiled = { ...layout, items: [{ ...image, raster, content: { ...image.content, tile } }] };
+    const content = { kind: "image" as const, src: "assets/red.png", tile };
+    expect(pageTransform(tiled, [{ ...item, content }])).toBeDefined();
+    expect(pageTransform(tiled, [item])).toBeUndefined();
+    expect(pageTransform(tiled, [{ ...item, content: { ...content, tile: { ...tile, x: 1 } } }])).toBeUndefined();
   } finally {
     if (original) globalThis.DOMMatrix = original;
     else Reflect.deleteProperty(globalThis, "DOMMatrix");

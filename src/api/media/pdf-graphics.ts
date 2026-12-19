@@ -36,9 +36,13 @@ export function groupGraphics(state: Graphics, isolated = false, knockout = fals
 export function paintComposite(state: Graphics, item: Artwork, masks: Map<number, MaskLayer>, index: number, stencil?: SoftMask) {
   const { blend, mask } = state;
   if (blend) item.style = { ...(item.style ?? { ...defaultFrame, fill: transparent }), blend };
-  if (stencil || mask || state.isolation) {
+  if (stencil || mask || item.tileMask || state.isolation) {
     const active = mask ? [mask] : [];
     if (stencil) active.push(stencil);
+    if (item.tileMask) {
+      active.push(item.tileMask);
+      delete item.tileMask;
+    }
     masks.set(index, { original: item, isolation: state.isolation, masks: active });
   }
 }
