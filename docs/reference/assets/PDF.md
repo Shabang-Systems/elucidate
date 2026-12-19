@@ -12,6 +12,8 @@ Revenue
 
 The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-index` (zero-based). Preserve both across edits and reordering. Keep the source for intact-page rendering and embedded font references in the form `pdf:assets/chart.pdf#FaceName`. A subsetted face may lack a glyph. Edits update the extracted object rather than the PDF bytes. Complex transparencies or clipping can then render differently.
 
+Font changes in a PDF graphics state apply to the enclosed text. Restoring the previous graphics state restores its font and size, even after you edit other objects on the page.
+
 When you edit a single line of basic Latin text, Elucidate keeps the PDF’s custom spacing in unchanged portions of the label. Replacing a digit with another of the same width keeps the following characters in place. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
 
 A PDF font with vertical writing places characters down a column. Consecutive text objects can continue in the same column. Each remains separately editable. Replacing a character with one available in the same vertical font keeps its own horizontal offset and vertical advance. While typing, the editor uses upright browser text, so spacing can differ from the finished column.

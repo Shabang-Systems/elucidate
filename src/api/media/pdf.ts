@@ -181,6 +181,8 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
         if (key === "SMask") {
           state.mask = value ? pending : undefined;
           pending = undefined;
+        } else if (key === "Font" && Array.isArray(value)) {
+          await textOperator(page, items, state, OPS.setFont, value);
         } else applyGraphics(state, key, value);
       }
     } else if (op === OPS.constructPath)
