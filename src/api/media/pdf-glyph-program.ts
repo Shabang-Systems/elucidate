@@ -1,9 +1,9 @@
 import { OPS } from "../../../vendor/pdfjs/pdf.min.mjs";
 import { pathData } from "../path";
+import { stencilPath, type Stencil } from "./pdf-stencil";
 import { appendPath } from "./pdf-path";
 
 export type GlyphProgram = { fnArray: number[]; argsArray: unknown[][] };
-type Mask = { width: number; height: number; data: Uint8Array };
 
 // Type 3 fonts encode glyphs as PDF drawing commands, sometimes using a
 // one-bit stencil. Keep the ink geometry independent of the current color.
@@ -23,21 +23,9 @@ export function glyphProgram(program: GlyphProgram, matrix: number[] | undefined
       appendPath(paths, m, args[0] as number[], args[1] as number[]);
       for (const path of paths) d += pathData(path.nodes, path.closed);
     } else if (op === OPS.paintImageMaskXObject) {
-      const { width, height, data } = args[0] as Mask;
-      if (!data || width * height > 65536 || m.b || m.c) return;
-      const stride = Math.ceil(width / 8);
-      for (let y = 0; y < height; y++) {
-        let start = -1;
-        for (let x = 0; x <= width; x++) {
-          const ink = x < width && !(data[stride * y + (x >> 3)] & (128 >> x % 8));
-          if (ink && start < 0) start = x;
-          if (!ink && start >= 0) {
-            const w = (m.a * (x - start)) / width;
-            d += `M${m.e + (m.a * start) / width} ${m.f + m.d * (1 - y / height)}h${w}v${-m.d / height}h${-w}Z`;
-            start = -1;
-          }
-        }
-      }
+      const outline = stencilPath(args[0] as Stencil, m);
+      if (outline === undefined) return;
+      d += outline;
     }
   }
   compiled.set(program, d);

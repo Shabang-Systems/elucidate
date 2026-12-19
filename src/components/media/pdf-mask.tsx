@@ -42,8 +42,9 @@ export function PdfMask(props: Props) {
   return <>
     <mask id={id} style={{ maskType: "alpha" }}>
       <g style={{ transform: drag ? "translate(var(--drag-x), var(--drag-y))" : undefined }}>
-        <image transform={transform.toString()} href={mask.url} x={mask.x} y={mask.y}
-          width={mask.width} height={mask.height} preserveAspectRatio="none" />
+        {"path" in mask ? <path transform={transform.toString()} d={mask.path} fill="white" /> :
+          <image transform={transform.toString()} href={mask.url} x={mask.x} y={mask.y}
+            width={mask.width} height={mask.height} preserveAspectRatio="none" />}
       </g>
     </mask>
     {/* WebKit applies the mask to each draw unless the contents composite first. */}

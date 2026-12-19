@@ -119,3 +119,16 @@ test("translated glyph clips keep their counters and transform tangent vectors w
   expect(Math.min(...result.map(n => n.x))).toBe(20);
   expect(Math.max(...result.map(n => n.x))).toBe(60);
 });
+
+import { stencilPath } from "../src/api/media/pdf-stencil";
+
+test("one-bit PDF stencils ignore row padding and reuse merged spans under rotation", () => {
+  const mask = {width: 4, height: 2, data: new Uint8Array([0x90, 0x9f])};
+  const matrix = {a: 8, b: 0, c: 0, d: 6, e: 1, f: 2} as DOMMatrix;
+  expect(stencilPath(mask, matrix)).toBe("M3 8l4 0l0 -6l-4 0Z");
+  const rotated = {a: 0, b: 8, c: -6, d: 0, e: 1, f: 2} as DOMMatrix;
+  expect(stencilPath(mask, rotated)).toBe("M-5 4l0 4l6 0l0 -4Z");
+  expect(stencilPath({...mask, interpolate: true}, matrix)).toBeUndefined();
+  expect(stencilPath({...mask, width: 65536}, matrix)).toBeUndefined();
+  expect(stencilPath({...mask, data: new Uint8Array([255,255])}, matrix)).toBe("");
+});

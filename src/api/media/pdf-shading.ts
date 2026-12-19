@@ -1,4 +1,5 @@
 import { OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import { stencilPath, type Stencil } from "./pdf-stencil";
 import { rasterSource } from "./pdf-raster";
 import { shadingPaint, type Shading } from "./pdf-gradient";
 import { maskFromPaint, renderPaint } from "./pdf-mask";
@@ -29,6 +30,11 @@ export async function paintShading(page: Page, items: Artwork[], state: Graphics
     const { x, y, width, height } = shape;
     const box = { x, y, width, height };
     if (stencil) {
+      const path = stencilPath(resource as Stencil, state.transform);
+      if (path !== undefined) {
+        items.push(shape);
+        return { ...box, path };
+      }
       const layer = await renderPaint(page, state.transform, [op], [args], box);
       if (!layer) return;
       items.push(shape);
