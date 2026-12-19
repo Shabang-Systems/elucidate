@@ -36,14 +36,7 @@ function useImageSource(src: string) {
 }
 
 export function PreloadImage({ src }: { src: string }) {
-  const { url } = useImageSource(src);
-  useEffect(() => {
-    if (!url) return;
-    const image = new Image();
-    image.src = url;
-    void image.decode().catch(() => {});
-    return () => image.removeAttribute("src");
-  }, [url]);
+  useImageSource(src);
   return null;
 }
 

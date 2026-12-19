@@ -31,8 +31,11 @@ export function prepareImages({ pictures }: Projector, urls: Set<string>) {
       const image = new Image();
       image.src = url;
       const entry: Picture = { image };
-      // A broken image must not stall the entire presentation.
-      entry.pending = image.decode().catch(() => {}).finally(() => { delete entry.pending; });
+      // WebKit can resample a cached SVG image differently on a second decode.
+      if (!image.complete || !image.naturalWidth) {
+        // A broken image must not stall the entire presentation.
+        entry.pending = image.decode().catch(() => {}).finally(() => { delete entry.pending; });
+      }
       pictures.set(url, entry);
       picture = entry;
     }

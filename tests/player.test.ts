@@ -614,6 +614,8 @@ test("recorded playback waits for the selected branch and releases pictures from
   const slow = new Promise<void>(resolve => { release = resolve; });
   globalThis.Image = class {
     src = "";
+    get complete() { return decoded.includes(this.src); }
+    get naturalWidth() { return this.complete && this.src !== "missing" ? 32 : 0; }
     async decode() {
       decoded.push(this.src);
       if (this.src === "middle") await slow;
@@ -640,6 +642,9 @@ test("recorded playback waits for the selected branch and releases pictures from
     await pending;
     expect(preparePlayback(projector, deck, current, right)).toBeUndefined();
     expect(decoded).toEqual(images);
+    expect(preparePlayback(projector, deck, current, left)).toBeUndefined();
+    await preparePlayback(projector, deck, current, right);
+    expect(decoded).toEqual([...images, "missing"]);
   } finally {
     if (original) globalThis.Image = original;
     else Reflect.deleteProperty(globalThis, "Image");

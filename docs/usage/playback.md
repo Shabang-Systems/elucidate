@@ -117,6 +117,8 @@ The list on the left starts at Start and groups slides by distance from it. Ties
 
 The dot beside the slide name is red during a delay or transition and green when playback settles. Full screen hides it.
 
+Practice and the HTML player preload upcoming images. When you jump back to a slide, the player reuses pictures that are still loaded.
+
 If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. If the opening slide is outside the route, Practice opens at Start.
 
 Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it, including on the last build. Route selection becomes available once the transition finishes. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
