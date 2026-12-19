@@ -192,7 +192,15 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
         animation.handles.push({ ...handle, start: handle.start === owner ? id : handle.start });
       const first = tracks.transitions[owner];
       if (first) {
-        Object.assign(t.changes, first.changes);
+        const opening = first.changes[owner];
+        if (opening) {
+          const slide = after.slides[owner];
+          const { background, gradient, opacity } = mergeFields(slide, opening);
+          Object.assign(slide, { background, gradient, opacity });
+        }
+        for (const [key, patch] of Object.entries(first.changes)) {
+          t.changes[key] = mergeFields(t.changes[key] ?? {}, patch);
+        }
         t.connect.push(...first.connect);
         t.disconnect.push(...first.disconnect);
         t.morphs.push(...first.morphs);

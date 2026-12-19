@@ -1,4 +1,8 @@
-use super::{Change, Content, Object, Scene, Slide, animation::Animation, style::valid_color};
+use super::{
+    Change, Content, Object, Scene, Slide,
+    animation::{Animation, merge},
+    style::valid_color,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -241,7 +245,17 @@ impl Scene {
                         .transitions
                         .entry(start.to_owned())
                         .or_default();
-                    step.changes.extend(initial.changes);
+                    // The pose recorder compares the slide after this edit. Give it
+                    // the opening fill, including any overrides on key zero.
+                    if let Some(patch) = initial.changes.get(&id) {
+                        let target = Arc::make_mut(self.slides.get_mut(&id).unwrap());
+                        let mut value = target.properties();
+                        merge(&mut value, patch);
+                        target.apply_properties(value)?;
+                    }
+                    for (key, patch) in initial.changes {
+                        merge(step.changes.entry(key).or_default(), &patch);
+                    }
                     step.connect.extend(initial.connect);
                     step.disconnect.extend(initial.disconnect);
                     step.morphs.extend(initial.morphs);

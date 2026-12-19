@@ -76,10 +76,7 @@ impl Scene {
             clocks.insert(id, at);
             if animated(id) {
                 scopes.insert((0, id), (at, id == owner));
-                values.insert(
-                    id.clone(),
-                    json!({"opacity": slide.opacity, "gradient":slide.gradient, "background":slide.background.as_deref().unwrap_or("#FFFFFF")}),
-                );
+                values.insert(id.clone(), slide.properties());
             }
         }
         for (id, o) in &self.objects {
@@ -159,11 +156,7 @@ impl Scene {
         }
         for (id, value) in values {
             if let Some(slide) = scene.slides.get_mut(&id) {
-                let slide = Arc::make_mut(slide);
-                slide.opacity = value["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
-                slide.gradient = serde_json::from_value(value["gradient"].clone())
-                    .map_err(|_| "invalid_gradient")?;
-                slide.background = value["background"].as_str().map(str::to_owned);
+                Arc::make_mut(slide).apply_properties(value)?;
             } else {
                 let object = self.objects[&id].resolved(value, true)?;
                 scene.objects.insert(id, Arc::new(object));

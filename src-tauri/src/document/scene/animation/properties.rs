@@ -1,5 +1,27 @@
-use super::super::{Content, Object, style::Style};
+use super::super::{Content, Object, Slide, style::Style};
 use serde_json::{Value, json};
+
+impl Slide {
+    pub(in crate::document::scene) fn properties(&self) -> Value {
+        json!({
+            "opacity": self.opacity,
+            "gradient": self.gradient,
+            "background": self.background.as_deref().unwrap_or("#FFFFFF"),
+        })
+    }
+
+    pub(in crate::document::scene) fn apply_properties(
+        &mut self,
+        value: Value,
+    ) -> Result<(), &'static str> {
+        self.opacity = value["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
+        self.gradient =
+            serde_json::from_value(value["gradient"].clone()).map_err(|_| "invalid_gradient")?;
+        self.background = value["background"].as_str().map(str::to_owned);
+        Ok(())
+    }
+}
+
 impl Object {
     pub(super) fn properties(&self) -> Value {
         let mut value = json!(self);

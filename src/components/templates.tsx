@@ -1,7 +1,10 @@
 import { createNextState } from "@reduxjs/toolkit";
 import { Plus, Star, Trash2, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { inheritVisibility } from "../api/cels/pose-tracks";
+import { previewScene } from "../api/cels/preview";
 import { subtree } from "../api/frame";
+import { emptyScene } from "../api/scene";
 import { editScene } from "../api/slides";
 import { useAppDispatch, useAppSelector } from "../api/store";
 import { applyTemplate, templateKind } from "../api/templates";
@@ -35,6 +38,12 @@ export function Templates({ id }: { id: string }) {
     type: "setDefaultTemplate", kind, name: name === defaultName ? null : name,
   }));
   const preview = useMemo(() => {
+    if (active?.slide) {
+      const page = { ...emptyScene, order: [id], slides: { [id]: { ...scene.slides[id], children: [] } } };
+      const applied = createNextState(page, draft => applyTemplate(draft, id, active, keyed));
+      const opening = previewScene(applied, { owner: id, index: 0 });
+      return sceneItems(inheritVisibility(opening), scene);
+    }
     const pose = active ? createNextState(scene, draft => applyTemplate(draft, id, active, keyed)) : scene;
     const ids = subtree(pose, [id]);
     return sceneItems(pose).filter(item => ids.has(item.id));

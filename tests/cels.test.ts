@@ -693,6 +693,21 @@ test("slide templates clear keyed gradients without leaking prior geometry", () 
   expect(previewScene(saved, {owner:"s", index:2}).slides.s).toMatchObject({opacity:1, background:"#FFFFFF"});
 });
 
+test("a slide template uses its opening key over the base fill when inserted", () => {
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation, "s", 0);
+  insertCel(animation, "dest", 0);
+  const base = browserEdit({ ...document(), animation }, { type: "addSlide", id: "dest", origin: { x: 2500, y: 0 } });
+  const source = browserEdit(base, { type: "pose", owner: "s", index: 0,
+    edit: { type: "setBackground", id: "s", color: "#A0EEC0" } });
+  const target = browserEdit(source, { type: "setBackground", id: "dest", color: "#B9314F" });
+  const saved = browserEdit(target, { type: "saveTemplate", id: "s", name: "Mint" });
+  const result = browserEdit(saved, { owner: "dest", index: 1, type: "pose",
+    edit: { type: "applyTemplate", id: "dest", name: "Mint" } });
+  expect([0, 1, 2].map(index => previewScene(result, { owner: "dest", index }).slides.dest.background))
+    .toEqual(["#B9314F", "#A0EEC0", "#A0EEC0"]);
+});
+
 test("an animated slide template inserts its builds after the playhead", () => {
   const animation = structuredClone(emptyAnimation);
   insertCel(animation, "s", 0).changes.a = { x: 940 };

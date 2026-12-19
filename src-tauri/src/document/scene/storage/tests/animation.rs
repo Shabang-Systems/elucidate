@@ -563,6 +563,30 @@ fn legacy_morph_links_rewrite_once_without_changing_object_pairs() {
 }
 
 #[test]
+fn slide_template_keeps_its_key_zero_fill_when_inserted_mid_sequence() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Source\n** Keyframe: Later\n* Target\n** Keyframe: Apply\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let [source, target] = [scene.order[0].clone(), scene.order[1].clone()];
+    f.edit(json!({"type":"pose","owner":source,"index":0,
+        "edit":{"type":"setBackground","id":source,"color":"#A0EEC0"}}));
+    f.edit(json!({"type":"setBackground","id":target,"color":"#B9314F"}));
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Mint"}));
+    f.edit(json!({"type":"pose","owner":target,"index":1,
+        "edit":{"type":"applyTemplate","id":target,"name":"Mint"}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    for (index, expected) in ["#B9314F", "#A0EEC0", "#A0EEC0"].into_iter().enumerate() {
+        let pose = scene.evaluate(&target, index, 1.).unwrap();
+        assert_eq!(pose.slides[&target].background.as_deref(), Some(expected));
+    }
+}
+
+#[test]
 fn keyed_slide_templates_replace_and_clear_gradient_geometry_on_reopen() {
     let mut f = Fixture::new();
     f.replace("slides.org", "* Plain\n* Target\n** Keyframe: Linear\n** Keyframe: Clear\n");

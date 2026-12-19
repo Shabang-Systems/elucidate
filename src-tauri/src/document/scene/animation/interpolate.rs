@@ -256,7 +256,7 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
     }
 }
 
-pub(super) fn merge(base: &mut Value, patch: &Value) {
+pub(in crate::document::scene) fn merge(base: &mut Value, patch: &Value) {
     if let (Some(items), Some(fields)) = (base.as_array_mut(), patch.as_object()) {
         for (index, value) in fields {
             if let Some(item) = index.parse::<usize>().ok().and_then(|i| items.get_mut(i)) {
