@@ -81,3 +81,28 @@ test("isolated PDF groups composite inside out, separating copies and intervenin
     documentMasks.delete(pdf);
   }
 });
+
+test("knockout forms keep one replacement boundary across nested fills and strokes", () => {
+  const pdf = "assets/knockout.pdf";
+  const masks = new Map<number, MaskLayer>();
+  const base = { alpha: 1, groupAlpha: 1, groupMasks: [] } as unknown as Graphics;
+  for (const isolated of [false, true]) {
+    const outer = groupGraphics(base, isolated, true);
+    const form = groupGraphics({ ...outer, alpha: 0, blend: "multiply" });
+    const layers = [outer, form, form].map((state, pdfIndex) => {
+      const item: Artwork = { x: 0, y: 0, width: 10, height: 10, content: { kind: "rectangle" } };
+      paintComposite(state, item, masks, pdfIndex);
+      expect(item.opacity).toBeUndefined();
+      return { id: String(pdfIndex), pdf, pdfIndex };
+    });
+    documentMasks.set(pdf, [masks]);
+    try {
+      expect(isolationRuns(layers, new Map())).toEqual([
+        { start: 1, end: 3, group: { blend: "multiply", opacity: 0 } },
+        { start: 0, end: 3, group: { blend: undefined, opacity: 1, knockout: isolated ? "isolated" : "backdrop" } },
+      ]);
+    } finally {
+      documentMasks.delete(pdf);
+    }
+  }
+});

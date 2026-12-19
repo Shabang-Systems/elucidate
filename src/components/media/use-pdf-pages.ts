@@ -31,6 +31,9 @@ export function usePdfPages(sources: string, zoom: number | undefined) {
       if (!entry) {
         const ready = import("../../api/media/pdf").then(async ({ pdfSource }) => {
           const { page, layout } = await pdfSource(src, number);
+          // PDF.js ignores knockout groups. Keep their editable compositor active.
+          for (const layer of layout.masks.values())
+            if (layer.isolation?.some(group => group.knockout)) return { layout, url: undefined };
           const scale = Math.min(
             detail * Math.min(1920 / layout.width, 1920 / layout.height),
             6144 / Math.max(layout.width, layout.height),

@@ -95,7 +95,8 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent)
     }
     if (op === OPS.beginGroup) {
       stack.push(state);
-      state = groupGraphics(state, (args[0] as { isolated?: boolean }).isolated);
+      const group = args[0] as { isolated?: boolean; knockout?: boolean };
+      state = groupGraphics(state, group.isolated, group.knockout);
     } else if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
       stack.push({ ...state });
       if (args[0]) state.transform = state.transform.multiply(new DOMMatrix(args[0] as number[]));

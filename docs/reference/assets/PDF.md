@@ -29,3 +29,5 @@ When you move text on an imported PDF page, PDF export can keep the original gly
 A solid one-pixel image mask imports as a filled rectangle. You can move or recolor each copy independently. A skewed mask becomes an editable path.
 
 To replace an extracted picture, change its image link in `slides.org` and keep the `:PDF:` link to the source page. The replacement keeps its box and crop. When you reopen the deck, Elucidate checks the picture against the original before reusing the PDF page for display or export. If the page preview cannot render, the editor draws the individual objects.
+
+In a knockout group, a later shape clears earlier paint where they overlap. Setting the later shape to 0% opacity still clears that area. Hide the shape to reveal the earlier paint. A nested group counts as one shape. Elucidate draws pages containing knockout groups from their editable objects even before your first edit.

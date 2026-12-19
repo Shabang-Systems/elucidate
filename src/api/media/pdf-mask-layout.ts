@@ -4,7 +4,7 @@ import type { Box } from "../scene";
 
 type Placement = Box & { rotation?: number };
 type Source = { pdf?: string; pdfPage?: number; pdfIndex?: number };
-type Isolation = { blend?: ObjectStyle["blend"]; opacity: number };
+export type Isolation = { knockout?: "isolated" | "backdrop"; blend?: ObjectStyle["blend"]; opacity: number };
 export type MaskLayer = { original: Placement; masks: SoftMask[]; isolation?: Isolation[] };
 export const documentMasks = new Map<string, Map<number, MaskLayer>[]>();
 

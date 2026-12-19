@@ -1,7 +1,7 @@
 import { blends, defaultFrame, transparent } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 import type { SoftMask } from "./pdf-mask";
-import type { MaskLayer } from "./pdf-mask-layout";
+import type { Isolation, MaskLayer } from "./pdf-mask-layout";
 
 // Direct stroke operators and extended graphics dictionaries set the same fields.
 export function applyGraphics(state: Graphics, key: string, value: unknown) {
@@ -18,16 +18,20 @@ export function applyGraphics(state: Graphics, key: string, value: unknown) {
 
 // A group starts with normal paint. Resetting its inner graphics state must
 // leave the enclosing transparency mask and blend in effect.
-export function groupGraphics(state: Graphics, isolated = false): Graphics {
+export function groupGraphics(state: Graphics, isolated = false, knockout = false): Graphics {
   const blend = state.blend ?? state.groupBlend;
   const opacity = state.groupAlpha * state.alpha;
+  // A nested form inside a knockout group replaces earlier siblings as one shape.
+  const composite = isolated || knockout || !!state.isolation?.[state.isolation.length - 1]?.knockout;
+  const group: Isolation = { blend, opacity };
+  if (knockout) group.knockout = isolated ? "isolated" : "backdrop";
   return {
     ...state,
     groupMasks: state.mask ? [...state.groupMasks, state.mask] : state.groupMasks,
     // An isolated group blends with its backdrop once, after its children.
-    isolation: isolated ? [...(state.isolation ?? []), { blend, opacity }] : state.isolation,
-    groupBlend: isolated ? undefined : blend,
-    groupAlpha: isolated ? 1 : opacity,
+    isolation: composite ? [...(state.isolation ?? []), group] : state.isolation,
+    groupBlend: composite ? undefined : blend,
+    groupAlpha: composite ? 1 : opacity,
     mask: undefined, blend: undefined, alpha: 1, strokeAlpha: 1,
   };
 }
