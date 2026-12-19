@@ -11,6 +11,13 @@ Paint uses hexadecimal RGB or RGBA strings. Stroke width ranges from 0 to 100. T
 | `:effect-color` | `string` |
 | `:shadow-x` | `number` |
 | `:shadow-y` | `number` |
+| `:shadow-scale-x` | `number` |
+| `:shadow-scale-y` | `number` |
+| `:shadow-skew-x` | `number` |
+| `:shadow-skew-y` | `number` |
+| `:shadow-origin-x` | `number` |
+| `:shadow-origin-y` | `number` |
+| `:shadow-rotate` | `t` or `nil` |
 | `:depth` | `number` |
 | `:gradient` | [Gradient](Gradient.md) |
 | `:start-cap` | [Cap](Cap.md) |

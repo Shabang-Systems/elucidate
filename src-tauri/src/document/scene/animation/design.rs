@@ -48,7 +48,8 @@ fn rebase(value: &mut Value, before: &Value, delta: &Value, sparse: bool, field:
         *value = json!(match field {
             "width" | "height" => shifted.max(0.001),
             "opacity" | "offset" => shifted.clamp(0., 1.),
-            "strokeWidth" | "blur" | "depth" => shifted.clamp(0., 100.),
+            "strokeWidth" | "blur" | "depth" | "shadowOriginX" | "shadowOriginY" => shifted.clamp(0., 100.),
+            "shadowSkewX" | "shadowSkewY" => shifted.clamp(-89.99999, 89.99999),
             "size" => shifted.clamp(1., 1024.),
             "bulletGap" => shifted.clamp(0., 1024.),
             "lineHeight" => shifted.clamp(50., 500.),

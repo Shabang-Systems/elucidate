@@ -65,7 +65,7 @@ export class Palette {
       ...(kind === "linear" && { angle, scaled }) } };
   }
 
-  effect(node: Element | undefined, scale: number, rotation: number, ref?: Element): Partial<ObjectStyle> | undefined {
+  effect(node: Element | undefined, scale: number, ref?: Element): Partial<ObjectStyle> | undefined {
     const theme = child(this.styles, "effectStyleLst")?.children[num(ref, "idx") - 1];
     const list = child(node, "effectLst") ?? child(theme, "effectLst");
     if (!list) return;
@@ -78,11 +78,20 @@ export class Palette {
     if (!ink) return child(list, "blur") ? { effect: "blur", blur } : undefined;
     const effectColor = this.paint(ink, this.paint(ref, "#000000"));
     if (!shadow) return { effect: "glow", effectColor, blur };
-    const turn = ["false", "0"].includes(shadow.getAttribute("rotWithShape") ?? "") ? 0 : rotation;
-    const angle = (num(shadow, "dir") / 60000 + turn) * Math.PI / 180;
+    const local = !["false", "0"].includes(shadow.getAttribute("rotWithShape") ?? "");
+    const angle = num(shadow, "dir") * Math.PI / 10800000;
+    const align = shadow.getAttribute("algn") ?? "b";
+    const sx = percentage(shadow,"sx",1), sy = percentage(shadow,"sy",1);
+    const kx = num(shadow,"kx")/60000, ky = num(shadow,"ky")/60000;
     const distance = num(shadow, "dist") * scale;
     const x = distance * Math.cos(angle), y = distance * Math.sin(angle);
     return { effect: "shadow", effectColor, blur,
+      ...(local && { shadowRotate: true }),
+      ...(sx !== 1 || sy !== 1 || kx || ky ? {
+        shadowScaleX: sx*100, shadowScaleY: sy*100, shadowSkewX: kx, shadowSkewY: ky,
+        shadowOriginX: align.endsWith("l") ? 0 : align === "ctr" ? 50 : align.endsWith("r") ? 100 : 50,
+        shadowOriginY: align.startsWith("t") ? 0 : align.startsWith("b") ? 100 : 50,
+      } : {}),
       shadowX: Math.abs(x) < 1e-9 ? 0 : x, shadowY: Math.abs(y) < 1e-9 ? 0 : y };
   }
 

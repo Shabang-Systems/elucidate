@@ -1,3 +1,4 @@
+import { Shadow } from "./shadow";
 import { revealMask } from "../api/cels/flight";
 import { Appearance } from "./animation/appearance";
 import { fadePose } from "../api/cels/fade";
@@ -10,7 +11,7 @@ import { PdfGroup } from "./media/pdf-group";
 import { usePdfLayers } from "./media/pdf-layer";
 import { PageTurn } from "./cels/page-turn";
 import type { SlideEffect, Change, Morph, Pose, Timing } from "../api/animation";
-import { effectInk, type ObjectStyle } from "../api/style";
+import type { ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
 import { memo, useCallback, useId, useState, type CSSProperties } from "react";
 import { useAppSelector } from "../api/store";
@@ -164,10 +165,10 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
         }
       }
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
-      const blur = style?.blur ?? 12;
-      const filter = style?.effect === "blur" ? `blur(${blur}px)`
-        : style?.effect === "shadow" ? `drop-shadow(${style.shadowX ?? 0}px ${style.shadowY ?? blur/2}px ${blur}px ${effectInk(style)})`
-        : style?.effect === "glow" ? `drop-shadow(0 0 ${blur}px ${effectInk(style)})` : undefined;
+      const artId = prefix+"-art-"+id;
+      const pose = { item, flightBox: bounds, groupMasked, page: after.get(item.parent ?? ""), from, to,
+        zoom: zoom && item.content?.kind !== "path" ? 1 : zoom, morph, transition: fade ? undefined : transition };
+      const filter = style?.effect === "blur" ? `blur(${style.blur ?? 12}px)` : undefined;
       const glass = style?.effect === "glass" && item.show !== false;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.
       return clipped(id, <g key={id} style={{ mixBlendMode: style?.blend, filter }}>
@@ -175,9 +176,13 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
           <Glass item={{ ...item, style }} prefix={prefix} moving={moving}
             behind={items.slice(0, index).filter(other => other.id === item.parent || (other.kind === "object" && other.parent === item.parent))} />
         </g>}
-        <g id={prefix+"-art-"+id} style={{ transform }}>
-        <ArtworkPose item={item} flightBox={bounds} groupMasked={groupMasked} page={after.get(item.parent ?? "")} from={from} to={to}
-          zoom={zoom && item.content?.kind !== "path" ? 1 : zoom} interactive={interactive} ghost={ghost} morph={morph} transition={fade ? undefined : transition} />
+        {(style?.effect === "shadow" || style?.effect === "glow") &&
+          <Shadow item={item} style={style} artId={artId} moving={moving}>
+            {[item, from, to].some(v => v?.content?.kind === "text" || v?.content?.kind === "html")
+              ? <ArtworkPose {...pose} ghost /> : null}
+          </Shadow>}
+        <g id={artId} style={{ transform }}>
+          <ArtworkPose {...pose} interactive={interactive} ghost={ghost} />
         </g>
       </g>);
     }

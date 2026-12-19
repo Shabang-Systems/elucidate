@@ -168,10 +168,10 @@ export class Drawing {
         }
         const shapes = vectors ?? shapeLayers(node,image ?? box,this.palette,scale,image);
         const text = typeLayer(chain,caption.box,this.palette,this.theme,scale,this.slide);
-        const effect = this.palette.effect(properties, scale, angle, child(child(node, "style"), "effectRef"));
+        const effect = this.palette.effect(properties, scale, child(child(node, "style"), "effectRef"));
         // A filled backing casts the shadow for its label. An unbacked
         // textbox casts it from the letters themselves.
-        const textEffect = text && this.palette.effect(first(child(node, "txBody"), "rPr"), scale, caption.angle);
+        const textEffect = text && this.palette.effect(first(child(node, "txBody"), "rPr"), scale);
         const label = text?.label;
         if (label) delete text.label;
         if (text?.content.kind === "math" && text.style && node.parentElement?.localName === "Choice") {

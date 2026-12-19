@@ -1,3 +1,4 @@
+import { shadowGeometry } from "../src/api/shadow";
 import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
 import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
 import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
@@ -4017,15 +4018,33 @@ test("shadow offsets follow rotation and explicit effects replace the theme", ()
     node("effectStyle", {}, node("effectLst", {}, shadow)))));
   const ref = node("effectRef", {idx:"1"}, node("srgbClr", {val:"B9314F"}));
   const palette = new Palette(theme, node("master"));
-  const style = palette.effect(node("spPr"), .01, 90, ref);
+  const style = palette.effect(node("spPr"), .01, ref);
   expect(style).toMatchObject({effect:"shadow", blur:4, effectColor:"#B9314F80"});
-  expect(style?.shadowX).toBeCloseTo(-12);
-  expect(style?.shadowY).toBeCloseTo(0);
+  const box = { x:10, y:20, width:80, height:40, rotation:90 };
+  const projected = shadowGeometry({ ...defaultCircle, ...style }, box);
+  expect(projected.x).toBeCloseTo(-12);
+  expect(projected.y).toBeCloseTo(0);
   const fixed = node("outerShdw", {rotWithShape:"0", dist:"200"}, node("srgbClr", {val:"112233"}));
-  expect(palette.effect(node("spPr", {}, node("effectLst", {}, fixed)), .01, 90, ref))
+  expect(palette.effect(node("spPr", {}, node("effectLst", {}, fixed)), .01, ref))
     .toEqual({effect:"shadow", blur:0, effectColor:"#112233", shadowX:2, shadowY:0});
-  expect(palette.effect(node("spPr", {}, node("effectLst")), .01, 90, ref)).toBeUndefined();
+  expect(palette.effect(node("spPr", {}, node("effectLst")), .01, ref)).toBeUndefined();
   const glow = node("glow", {rad:"600"}, node("srgbClr", {val:"A0EEC0"}));
-  expect(palette.effect(node("rPr", {}, node("effectLst", {}, glow)), .01, 0))
+  expect(palette.effect(node("rPr", {}, node("effectLst", {}, glow)), .01))
     .toEqual({effect:"glow", blur:3, effectColor:"#A0EEC0"});
+});
+
+test("projected shadows keep their pivot through rotation and resizing", () => {
+  const palette = new Palette(node("theme"),node("master"));
+  const fixed = node("outerShdw", {sx:"-50000",sy:"75%",kx:"1800000",algn:"tr",rotWithShape:"0"});
+  const style = { ...defaultCircle, ...palette.effect(node("spPr", {}, node("effectLst", {}, fixed)), 1) };
+  expect(style).toMatchObject({ shadowScaleX:-50, shadowScaleY:75, shadowSkewX:30, shadowOriginX:100, shadowOriginY:0 });
+  const box = { x:0, y:0, width:200, height:100, rotation:90 };
+  // At 90 degrees the page-aligned top right is (150,-50). In the
+  // unrotated object's own axes it is (200,0).
+  expect(shadowGeometry(style, box).transform).toContain("0.75 150 -50)");
+  const local = { ...style, shadowRotate:true };
+  expect(shadowGeometry(local, box).transform).toContain("0.75 200 0)");
+  expect(shadowGeometry(local, { ...box, width:300 }).transform).toContain("0.75 300 0)");
+  expect(shadowGeometry({ ...style, shadowScaleX:100, shadowScaleY:100, shadowSkewX:0 }, box).transform)
+    .toBe("translate(0 0)");
 });

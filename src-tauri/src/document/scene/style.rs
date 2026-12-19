@@ -81,6 +81,20 @@ pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
     shadow_y: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_scale_x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_scale_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_skew_x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_skew_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_origin_x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_origin_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_rotate: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     depth: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     gradient: Option<Gradient>,
@@ -273,12 +287,16 @@ impl Object {
         }) || !valid_color(&style.fill)
             || !valid_color(&style.stroke)
             || style.effect_color.as_ref().is_some_and(|c| !valid_color(c))
-            || [style.shadow_x, style.shadow_y]
+            || [style.shadow_x, style.shadow_y, style.shadow_scale_x, style.shadow_scale_y]
                 .into_iter()
                 .flatten()
                 .any(|v| !v.is_finite())
+            || [style.shadow_skew_x, style.shadow_skew_y]
+                .into_iter()
+                .flatten()
+                .any(|v| !(v.abs() < 90.))
             || style.radius.is_some_and(|r| !(0.0..=10000.0).contains(&r))
-            || [style.depth, style.blur]
+            || [style.depth, style.blur, style.shadow_origin_x, style.shadow_origin_y]
                 .into_iter()
                 .flatten()
                 .any(|v| !(0.0..=100.0).contains(&v))
@@ -348,6 +366,13 @@ impl From<&Content> for Style {
             effect_color: None,
             shadow_x: None,
             shadow_y: None,
+            shadow_scale_x: None,
+            shadow_scale_y: None,
+            shadow_skew_x: None,
+            shadow_skew_y: None,
+            shadow_origin_x: None,
+            shadow_origin_y: None,
+            shadow_rotate: None,
             depth: None,
             gradient: None,
             background: None,

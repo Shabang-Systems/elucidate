@@ -100,7 +100,13 @@ Open a color chip for HEX, RGB, HSV and HSL. **Transparent** removes visible pai
 
 ### Blend and effects
 
-Choose **Shadow** to adjust **Offset X** and **Offset Y** in pixels. Negative values move the shadow left or up. **Color** sets the tint and opacity of a shadow or glow independently of the object fill.
+Choose **Shadow** and read each pair of fields as X on the left and Y on the right. **Color** sets the tint and opacity independently of the object fill.
+
+- **Offset** moves the shadow in pixels. Negative values move it left or up.
+- **Scale** stretches the shadow. Negative percentages reflect it.
+- **Skew** slants it horizontally or vertically in degrees.
+- **Origin** sets the point that stays in place during scale and skew. For example, leave the origin at 50% and 100% and reduce Y scale to 50% to flatten the shadow against the bottom edge.
+- **Rotate with object** makes these directions follow the artwork as it turns. Leave it off for a light fixed to the slide.
 
 **Blend** changes how the object combines with the layers behind it. **Multiply** darkens, **Screen** lightens and **Difference** exposes contrasting areas. Other modes include Overlay, Darken, Lighten, Color dodge, Color burn, Hard light, Soft light, Exclusion, Hue, Saturation, Color and Luminosity.
 

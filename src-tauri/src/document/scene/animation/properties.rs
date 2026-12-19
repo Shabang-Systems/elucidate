@@ -13,11 +13,19 @@ impl Object {
         }
         let style = &mut value["style"];
         if style["effect"] == "shadow" {
-            if style["shadowX"].is_null() {
-                style["shadowX"] = json!(0.);
+            let y = style["blur"].as_f64().unwrap_or(12.) / 2.;
+            for (key, default) in [
+                ("shadowX", 0.), ("shadowY", y),
+                ("shadowScaleX", 100.), ("shadowScaleY", 100.),
+                ("shadowSkewX", 0.), ("shadowSkewY", 0.),
+                ("shadowOriginX", 50.), ("shadowOriginY", 100.),
+            ] {
+                if style[key].is_null() {
+                    style[key] = json!(default);
+                }
             }
-            if style["shadowY"].is_null() {
-                style["shadowY"] = json!(style["blur"].as_f64().unwrap_or(12.) / 2.);
+            if style["shadowRotate"].is_null() {
+                style["shadowRotate"] = json!(false);
             }
             if style["effectColor"].is_null() {
                 style["effectColor"] = json!("#0D182140");
@@ -86,9 +94,13 @@ impl Object {
         sampling: bool,
     ) -> Result<Self, &'static str> {
         if sampling {
-            for (key, max) in [("radius", 10000.), ("blur", 100.), ("depth", 100.)] {
+            for (key, min, max) in [
+                ("radius", 0., 10000.), ("blur", 0., 100.), ("depth", 0., 100.),
+                ("shadowOriginX", 0., 100.), ("shadowOriginY", 0., 100.),
+                ("shadowSkewX", -89.99999, 89.99999), ("shadowSkewY", -89.99999, 89.99999),
+            ] {
                 if let Some(n) = value["style"][key].as_f64() {
-                    value["style"][key] = json!(n.clamp(0., max));
+                    value["style"][key] = json!(n.clamp(min, max));
                 }
             }
             // Spring curves can overshoot. Keep physical domain limits on

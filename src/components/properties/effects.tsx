@@ -1,3 +1,5 @@
+import { shadowStyle } from "../../api/shadow";
+import { limits } from "../../api/cels/handles";
 import { ColorField } from "../ui/color-field";
 import { effectInk, defaultJoin, strokeJoins, blends, effects, type ObjectStyle } from "../../api/style";
 import type { Content } from "../../api/scene";
@@ -21,6 +23,7 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
   const { blend = "normal", effect = "none" } = values[0];
   const join = values[0].strokeJoin ?? defaultJoin(kinds[0]);
   const mixedJoin = values.some((v, i) => (v.strokeJoin ?? defaultJoin(kinds[i])) !== join);
+  const shadows = effect === "shadow" ? values.map(shadowStyle) : [];
   const numbers = { radius: 0, blur: 12, depth: 18 };
   return <section className="grid grid-cols-[1fr_7rem] items-center gap-2 text-control-muted">
     {joins && values.some(v => v.strokeWidth > 0) && <>
@@ -49,15 +52,27 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
         mixed={values.some(v => effectInk(v) !== effectInk(values[0]))} onCancel={cancel}
         onChange={(effectColor, preview) => update({ effectColor }, preview)} />
     </>}
-    {effect === "shadow" && (["shadowX", "shadowY"] as const).map(key => {
-      const offsets = values.map(v => v[key] ?? (key === "shadowX" ? 0 : (v.blur ?? 12) / 2));
-      return <div key={key} className="contents">
-        <span>{s[key]}</span>
-        <NumberField label={s[key]} min={-100000} max={100000} value={offsets[0]}
-          mixed={offsets.some(n => n !== offsets[0])} unit={STRINGS.properties.pixels}
-          onCancel={cancel} onChange={(n, preview) => update({ [key]: n }, preview)} />
-      </div>;
-    })}
+    {shadows.length > 0 && <>
+      <div className="col-span-2 grid grid-cols-[auto_1fr_1fr] items-center gap-2">
+        {([["shadowX","shadowY"], ["shadowScaleX","shadowScaleY"], ["shadowSkewX","shadowSkewY"],
+          ["shadowOriginX","shadowOriginY"]] as const).map(([x,y], i) => <div className="contents" key={x}>
+          <span>{s.shadowAxes[i]}</span>
+          {[x,y].map(key => {
+            const [min,max] = limits(key);
+            const unit = [STRINGS.properties.pixels, STRINGS.properties.percent, STRINGS.properties.degrees, STRINGS.properties.percent][i];
+            return <NumberField key={key} label={s[key]} min={min} max={max} value={shadows[0][key]}
+              mixed={shadows.some(v => v[key] !== shadows[0][key])} unit={unit}
+              onCancel={cancel} onChange={(n, preview) => update({ [key]: n }, preview)} />;
+          })}
+        </div>)}
+      </div>
+      <label className="col-span-2 flex items-center gap-2">
+        <input type="checkbox" className="accent-tool-active" checked={shadows[0].shadowRotate}
+          ref={el => { if (el) el.indeterminate = shadows.some(v => v.shadowRotate !== shadows[0].shadowRotate); }}
+          onChange={e => update({ shadowRotate:e.target.checked })} />
+        {s.shadowRotate}
+      </label>
+    </>}
     {(["blur", "depth", "radius"] as const).map(key => {
       if (key === "radius" ? !corners : key === "depth" ? effect !== "glass" : effect === "none") return null;
       const value = values[0][key] ?? numbers[key];

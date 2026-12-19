@@ -1,3 +1,4 @@
+import { shadowDefaults } from "../../api/shadow";
 import { hasJoins } from "../../api/selection-style";
 import { labelFor } from "../../api/cels/handles";
 import { useAppSelector } from "../../api/store";
@@ -16,7 +17,7 @@ export function PinMenu({ id }: { id: string }) {
   const effect = item.style?.effect;
   if (effect && effect !== "none") paths.push("style.blur");
   if (effect === "shadow" || effect === "glow") paths.push("style.effectColor");
-  if (effect === "shadow") paths.push("style.shadowX", "style.shadowY");
+  if (effect === "shadow") paths.push(...Object.keys(shadowDefaults).map(key => "style." + key));
   if (effect === "glass") paths.push("style.depth");
   if (content.kind === "text") {
     paths.push("content.text", "style.background", ...["font", "size", "face", "lineHeight", "letterSpacing", "align", "vertical",

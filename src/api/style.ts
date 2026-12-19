@@ -69,6 +69,13 @@ export type ObjectStyle = {
   effectColor?: string;
   shadowX?: number;
   shadowY?: number;
+  shadowScaleX?: number;
+  shadowScaleY?: number;
+  shadowSkewX?: number;
+  shadowSkewY?: number;
+  shadowOriginX?: number;
+  shadowOriginY?: number;
+  shadowRotate?: boolean;
   depth?: number;
   gradient?: Gradient;
   startCap?: Cap;

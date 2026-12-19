@@ -13,6 +13,10 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:blur :depth` | 0–100 each |
 | `:effect-color` | Shadow or glow color, including optional alpha. Defaults to `"#0D182140"` for a shadow and the fill for a glow. |
 | `:shadow-x :shadow-y` | Signed pixel offsets to the right and down. Defaults are zero and half the blur, respectively. |
+| `:shadow-scale-x :shadow-scale-y` | Signed percentages. Both default to 100. Negative values reflect the shadow. |
+| `:shadow-skew-x :shadow-skew-y` | Shear angles in degrees strictly between −90 and 90. Both default to 0. |
+| `:shadow-origin-x :shadow-origin-y` | Percentages from 0 to 100, measured from the left and top. Defaults are 50 and 100. |
+| `:shadow-rotate` | `t` applies scale, skew and offset in the object's coordinate system. The default `nil` uses the slide axes and the rotated object's enclosing rectangle. |
 | `:gradient` | Required `:kind` (`none horizontal vertical diagonal linear radial`) and `:color`. Optional `:angle`, `:scaled`, `:ellipse` and `:stops`. Each stop has `:offset` in 0–1 and `:color`. Sort by increasing offset. |
 | `:start-cap :end-cap` | Open paths in drawing order. `flat round square arrow triangle stealth dot diamond` |
 | `:start-cap-size :end-cap-size` | Each has `:width` and `:length`, each one of `sm med lg`. |

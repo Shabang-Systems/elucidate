@@ -50,6 +50,9 @@ export function limits(path: string): [number, number] {
   if (key === "size") return [1, 1024];
   if (key === "bulletGap") return [0, 1024];
   if (key === "start") return [0, 360];
+  if (key === "shadowOriginX" || key === "shadowOriginY") return [0, 100];
+  if (key === "shadowSkewX" || key === "shadowSkewY") return [-89.99999, 89.99999];
+  if (key === "shadowScaleX" || key === "shadowScaleY") return [-100000, 100000];
   if (key === "opacity") return [0, 1];
   if (key === "ratio") return [0, 99];
   if (key === "sweep") return [-360, 360];

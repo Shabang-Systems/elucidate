@@ -16,9 +16,9 @@ A custom shape can use named measurements to place its points and size its arcs.
 
 ## Shadows, glows and blur
 
-An outer shadow becomes an editable **Shadow** with a color, blur and horizontal and vertical offsets. Import resolves the direction at the object's initial rotation. You can change the offsets later in **Blend and effects**. Glow color includes the original transparency.
+An outer shadow becomes an editable **Shadow** with a color, blur and horizontal and vertical offsets. Import keeps the scale, skew, alignment point and **Rotate with object** setting. Edit them in **Blend and effects**. Glow color includes the original transparency.
 
-One object can have one effect. When the source combines effects, import prefers an outer shadow, then a glow, then a blur. Text uses the first run's effect for the box. Shadow skew and stretching are omitted. A shape split into several paths can cast separate shadows.
+One object can have one effect. When the source combines effects, import prefers an outer shadow, then a glow, then a blur. Text uses the first run's effect for the box. A shape split into several paths can cast separate shadows.
 
 ## Picture placement
 

@@ -1,3 +1,4 @@
+import { shadowStyle } from "../shadow";
 import { stepProgress } from "./text-steps";
 import { mixContour } from "./contour";
 import type { Change, TextSteps } from "../animation";
@@ -26,8 +27,7 @@ export function animationStyle(saved: ObjectStyle, content?: Content) {
   const style = { radius: 0, blur: 12, depth: 18, ...saved };
   if (style.effect === "shadow" || style.effect === "glow") style.effectColor = effectInk(style);
   if (style.effect === "shadow") {
-    style.shadowX ??= 0;
-    style.shadowY ??= style.blur / 2;
+    Object.assign(style, shadowStyle(style));
   }
   if (saved.typography) {
     style.typography = { kerning: true, underline: false, strikethrough: false, bullet: "none", bulletAlign: "auto", bulletFont: "", bulletGap: saved.typography.size / 2, ...saved.typography };
