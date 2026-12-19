@@ -223,7 +223,7 @@ export const STRINGS = {
       cut: "Cut", fade: "Fade", morph: "Morph", push: "Push", cover: "Cover", pull: "Pull", wipe: "Wipe",
       split: "Split", blinds: "Blinds", checker: "Checkerboard", comb: "Comb", randomBar: "Random bars",
       dissolve: "Dissolve", wheel: "Wheel", strips: "Strips", diamond: "Diamond", plus: "Plus",
-      circle: "Circle", zoom: "Zoom", wedge: "Wedge", newsflash: "Newsflash", random: "Random",
+      circle: "Circle", zoom: "Zoom", wedge: "Wedge", flash: "Flash", newsflash: "Newsflash", random: "Random",
     },
     throughBlack: "Through black", stagedFade: "Stagger fades", variant: "Variant", endAfter: "End after",
     flash: "Flash", flashes: { none: "None", in: "In", out: "Out" },

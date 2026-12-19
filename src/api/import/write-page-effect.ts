@@ -49,7 +49,10 @@ export function writePageEffect(root: Element, timing: PageEffect) {
       const effect = timing.effect;
       const { kind, dir, orient, spokes } = effect.dir || effect.orient || effect.spokes
         ? resolvedEffect(effect) : effect;
-      presentationNode(transition, kind, {
+      if (kind === "flash") {
+        if (tag === "Choice") transition.append(xml.createElementNS(timingNamespace, "p14:flash"));
+        else presentationNode(transition, "fade", {});
+      } else presentationNode(transition, kind, {
         ...(kind === "cut" && timing.black && { thruBlk: 1 }),
         ...(dir && { dir }), ...(orient && { orient }), ...(spokes && { spokes }),
       });

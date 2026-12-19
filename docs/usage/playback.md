@@ -95,6 +95,8 @@ In Design, hover over a slide to see its incoming and outgoing arrows. Both stay
 
 Choose **Transition → Push** and a direction to move both slides together. **Left** moves the outgoing slide left and brings the next slide in from the right. Choose **Easing → Linear** for constant speed. **Cut** switches slides instantly unless **Through black** is enabled.
 
+**Flash** briefly brightens the outgoing slide and restores the incoming slide’s colors. **Newsflash** spins the next slide into view. To avoid a bright flash, choose **Fade** instead.
+
 Changing a timed transition keeps its duration. If its easing is still at the default, the next effect uses its own default. A custom curve stays in place. Switching from Cut to a timed effect starts at 0.6 seconds. Switching to Morph enables staggered fades for unmatched objects. The previous object matches remain available.
 
 With **Morph**, visible images that use the same asset on both slides move and resize together. Explicit links take priority. Repeated copies pair in stacking order.

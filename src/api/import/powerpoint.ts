@@ -76,7 +76,8 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
     const notes = notePart && readNotes(await parts.xml(notePart));
     const sheet = {id:crypto.randomUUID(),name:first(root,"cSld")?.getAttribute("name") || null,
       width:1920,height,x:0,y:0,items,background, ...(notes && { notes }), ...(gradient && { gradient })};
-    const page = {sheet,drawing,transition:first(root,"transition")};
+    const [transition, ...alternatives] = Array.from(root.getElementsByTagNameNS("*", "transition"));
+    const page = {sheet, drawing, transition, alternatives};
     addresses[sheet.id] = { part: key, shape: "", effects: builds(data, page, root) };
     pages.push(page);
     // Keep hidden slides in the outline, but take both Morph endpoints

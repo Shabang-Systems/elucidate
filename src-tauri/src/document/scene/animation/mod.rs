@@ -52,6 +52,7 @@ pub(crate) enum SlideEffectKind {
     Circle,
     Zoom,
     Wedge,
+    Flash,
     Newsflash,
 }
 

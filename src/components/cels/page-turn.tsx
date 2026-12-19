@@ -31,6 +31,22 @@ export function PageTurn({ box, effect, before, after }: Props) {
     const leave = <g transform={`translate(${dx*p} ${dy*p})`}>{source}</g>;
     const enter = <g transform={`translate(${dx*(p-1)} ${dy*(p-1)})`}>{target}</g>;
     pages = kind === "pull" ? <>{target}{leave}</> : <>{kind === "push" ? leave : source}{enter}</>;
+  } else if (kind === "flash") {
+    // A short exposure ramp, a white peak, then a slower recovery.
+    // Raise black as well as gain so even dark slides flash.
+    const exposure = Math.max(0, t < .1125 ? 5.4*t : (.9-t)/.74);
+    const lift = Math.max(0, exposure - (t < .1125 ? .07 : .02));
+    const gain = 1 + 2.8*exposure;
+    pages = <>
+      <filter id={id+"flash"} colorInterpolationFilters="sRGB">
+        <feComponentTransfer>
+          <feFuncR type="linear" slope={gain} intercept={lift} />
+          <feFuncG type="linear" slope={gain} intercept={lift} />
+          <feFuncB type="linear" slope={gain} intercept={lift} />
+        </feComponentTransfer>
+      </filter>
+      <g filter={`url(#${id}flash)`}>{t < .21 ? source : target}</g>
+    </>;
   } else if (kind === "newsflash") {
     const cx = x+w/2, cy = y+h/2;
     pages = <>{source}<g opacity={Math.min(1, t*5)} transform={`translate(${cx} ${cy}) rotate(${396*(1-t)}) scale(${t}) translate(${-cx} ${-cy})`}>{target}</g></>;

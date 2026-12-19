@@ -10,6 +10,10 @@ For Morph, matching names beginning with `!!` force a pair. Otherwise, the impor
 
 Import into an existing deck keeps its pinned markers. If every source slide is hidden, there is no visible starting point and the editor falls back to outline order. Check the route in Practice before sharing.
 
+## Slide transitions
+
+Flash imports as an editable **Flash** transition. When a presentation supplies several versions of a transition, Elucidate uses the first effect it recognizes and keeps the duration of the primary version. For example, an unsupported effect with a Fade fallback plays as a fade.
+
 ## Custom shapes
 
 A custom shape can use named measurements to place its points and size its arcs. Import evaluates those measurements at the original shape size. You can edit the resulting Bézier anchors and tangents. Resizing scales the path without recalculating the original formulas.

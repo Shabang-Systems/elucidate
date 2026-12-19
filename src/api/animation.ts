@@ -29,7 +29,7 @@ export type Transition = {
 export const slideEffects = [
   "push", "cover", "pull", "wipe", "split", "blinds", "checker", "comb",
   "randomBar", "dissolve", "random", "cut",
-  "wheel", "strips", "diamond", "plus", "circle", "zoom", "wedge", "newsflash",
+  "wheel", "strips", "diamond", "plus", "circle", "zoom", "wedge", "flash", "newsflash",
 ] as const;
 export type SlideEffect = {
   kind: typeof slideEffects[number] | "morph" | "fade";

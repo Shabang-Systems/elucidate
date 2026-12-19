@@ -19,7 +19,7 @@ import { motionTravel } from "../cels/motion-travel";
 import { motionLine, motionPoint, motionRest, readMotionPath } from "./motion";
 import { child, first, num, percentage, timingNamespace } from "./xml";
 
-export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element };
+export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element; alternatives?: Element[] };
 
 export type EffectMap = Record<string, { node: string; spin?: boolean; emphasis?: boolean; targets: string[] }[]>;
 
@@ -514,19 +514,23 @@ function pairByGeometry(from: Page, to: Page, pairs: Map<string, Layer>, candida
 export function connect(data: Animation, from: Page, to: Page, slideIndex = 1) {
   const key = crypto.randomUUID(), target = to.sheet.id;
   const advance = from.transition;
-  const morph = first(to.transition,"morph");
-  const fade = first(to.transition, "fade");
-  const cut = child(to.transition, "cut");
+  // A newer extension may carry a standard fallback in another branch.
+  // Retain the primary clock even when using the fallback artwork.
+  const incoming = [to.transition, ...(to.alternatives ?? [])].find(entry =>
+    child(entry, "morph") || child(entry, "fade") || slideEffects.some(tag => child(entry, tag)));
+  const morph = child(incoming, "morph");
+  const fade = child(incoming, "fade");
+  const cut = child(incoming, "cut");
   const black = (fade ?? cut)?.getAttribute("thruBlk");
   const throughBlack = black === "1" || black === "true";
   // An ordinary cut has no playback interval, even with an Office speed.
-  const kind = slideEffects.find(tag => child(to.transition, tag));
+  const kind = slideEffects.find(tag => child(incoming, tag));
   // Random carries no Office seed. Freeze a repeatable choice in the deck
   // so a fresh import, scrub and standalone player all use the same effect.
   const choices = ["wheel", "push", "diamond", "circle", "wipe", "blinds", "dissolve"] as const;
   const seed = Math.imul(slideIndex, 0x9e3779b1) >>> 0;
   const variant = kind === "random" && choices[seed % choices.length];
-  const node = kind && child(to.transition, kind);
+  const node = kind && child(incoming, kind);
   const dir = node?.getAttribute("dir"), orient = node?.getAttribute("orient");
   const spokes = num(node, "spokes");
   (data.slideLinks ??= {})[key] = {from:from.sheet.id,to:target,

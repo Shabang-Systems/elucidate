@@ -296,6 +296,20 @@ test("plain cuts ignore Office duration hints", () => {
   expect(root.getElementsByTagNameNS("*","cut")).toHaveLength(2);
 });
 
+test("extensions prefer a supported transition and retain primary timing with a fallback", () => {
+  for (const name of ["flash", "unsupported"]) {
+    const animation = structuredClone(emptyAnimation);
+    const target = page("b", [], node("transition", { "p14:dur": "1230" }, node(name)));
+    target.alternatives = [node("transition", {}, node("fade", { thruBlk: "1" }))];
+    connect(animation, page("a", []), target);
+    const [route] = Object.values(animation.slideLinks!);
+    expect(route.effect?.kind).toBe(name === "flash" ? "flash" : undefined);
+    expect(!!route.throughBlack).toBe(name !== "flash");
+    const [step] = Object.values(animation.transitions);
+    expect(linkTiming(step, "b")).toMatchObject({ duration: 1.23, ease: "linear" });
+  }
+});
+
 test("ordinary slide fades retain their cosine opacity across the editable clock", () => {
   const animation = structuredClone(emptyAnimation);
   connect(animation, page("a", []), page("b", [], node("transition", {"p14:dur":"1500"}, node("fade"))));
@@ -814,7 +828,11 @@ test("native page effects survive both Office branches and the final build keeps
       const root = node("sld");
       expect(writeTransition(root, pages.get(2)!)).toBe(true);
       const effects = Array.from(root.getElementsByTagNameNS("*", kind));
-      expect(effects).toHaveLength(2);
+      expect(effects).toHaveLength(kind === "flash" ? 1 : 2);
+      if (kind === "flash") {
+        expect(effects[0].namespaceURI).toBe("http://schemas.microsoft.com/office/powerpoint/2010/main");
+        expect(root.getElementsByTagNameNS("*", "fade")).toHaveLength(1);
+      }
       for (const effect of effects) {
         for (const [key, value] of Object.entries(attrs)) expect(String(effect.getAttribute(key))).toBe(value);
       }
