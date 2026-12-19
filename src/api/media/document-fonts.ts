@@ -2,7 +2,7 @@ import { fontAsset, loadFontAsset } from "./font-assets";
 export { fontFiles } from "./font-assets";
 import { renderedFont } from "./font-family";
 import { useSyncExternalStore } from "react";
-import type { GlyphRun } from "./pdf-glyphs";
+import { pageGlyphs, type GlyphRun } from "./pdf-glyphs";
 import type { Scene } from "../scene";
 
 type Source = { pdf?: string; pdfPage?: number; pdfIndex?: number };
@@ -49,9 +49,30 @@ export function fontReferences(objects: Scene["objects"], animation: Scene["anim
   return [...sources].sort();
 }
 
-export async function loadAssetFonts(scene: Scene) {
+export async function loadPdfGlyphs(sources: string[]) {
+  const { pdfPages } = await import("./pdf");
+  const documents = await Promise.allSettled(
+    sources.map(async src => (await pdfPages(src)).map(({ page }) => pageGlyphs(page))),
+  );
+  return new Map(documents.flatMap((result, i) =>
+    result.status === "fulfilled" ? [[sources[i], result.value] as const] : [],
+  ));
+}
+
+export async function loadAssetFonts(scene: Scene, mode: "capture" | "playback" = "capture") {
   const refs = fontReferences(scene.objects, scene.animation);
-  await Promise.all(refs.map(loadFontAsset));
+  const fonts = refs.filter(key => key.startsWith("font:"));
+  await Promise.all(fonts.map(loadFontAsset));
+  // Recorded frames already contain the outlines. The player loads live faces separately.
+  if (mode === "playback") return;
+  const missing = refs.filter(key => !key.startsWith("font:") && !runs.has(key));
+  if (!missing.length) return;
+  // An export can start before the editor effect has published PDF outlines.
+  // Its route may omit other slides whose fonts the editor still needs.
+  const previous = runs;
+  const pages = await loadPdfGlyphs(missing);
+  if (runs === previous && pages.size)
+    setDocumentFonts(new Map([...runs, ...pages]), [...families.keys(), ...fonts]);
 }
 
 export function fontSources(objects: Scene["objects"], animation: Scene["animation"]) {

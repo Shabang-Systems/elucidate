@@ -32,7 +32,7 @@ store.dispatch(publish(data.deck));
 store.dispatch(restoreScene(data.deck));
 store.dispatch(setDesk({ enabled: true }));
 void Promise.all([
-  loadAssetFonts(data.deck),
+  loadAssetFonts(data.deck, "playback"),
   prepareFrame(data.film, beginning(data.deck)),
 ]).then(() => createRoot(document.getElementById("root")!).render(
   <Provider store={store}>

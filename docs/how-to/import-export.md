@@ -76,6 +76,8 @@ Press <kbd>F5</kbd> to preview the slide with the largest visible area. If the s
 
 Click the export button below the preview. Choose the highlighted **HTML** option for interactive playback, or choose **PDF** or **PPTX**. HTML and PPTX include presenter notes. Anyone with either file can read them. PDF omits notes.
 
+You can export immediately after opening a deck. Elucidate waits for available embedded PDF glyphs before recording edited slides.
+
 ## Choose a delivery format
 
 | Deliverable | File menu | What to check |
