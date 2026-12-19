@@ -159,20 +159,36 @@ export function emphasisKind(timing?: Timing) {
   return emphasisKinds.find(key => timing?.[key] !== undefined);
 }
 
-export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?: number) {
+export function setEmphasis(step: Transition, id: string, key?: Emphasis, value?: number, separate = !!step.changes[id]?.emphasisTiming) {
   const patch = step.changes[id];
   if (!key || value === undefined) {
+    if (patch?.emphasisTiming) {
+      delete patch.emphasisTiming;
+      return;
+    }
     if (!patch?.timing) return;
-    delete patch.timing.hue;
-    delete patch.timing.temporaryOpacity;
-    delete patch.timing.blinks;
+    for (const field of emphasisKinds) delete patch.timing[field];
     if (Object.keys(patch).length === 1 && !step.morphs.some(m => m.to === id)) delete step.changes[id];
     return;
   }
-  const { hue, temporaryOpacity, blinks, ...timing } = patch?.timing ?? linkTiming(step, id);
+  const base = patch?.timing ?? linkTiming(step, id);
+  const { hue, temporaryOpacity, blinks, ...shared } = base;
+  const timing: Timing = separate ? { ...(patch?.emphasisTiming ?? shared) } : shared;
+  if (separate) {
+    for (const field of emphasisKinds) delete timing[field];
+    delete timing.spin;
+    delete timing.rgb;
+    delete timing.flash;
+  }
   if (timing.ease === "cut") timing.ease = "linear";
   if (!timing.duration) timing.duration = .6;
   const change = step.changes[id] ??= {};
   delete change.unlinked;
-  change.timing = { ...timing, [key]: value };
+  if (separate) {
+    change.timing = shared;
+    change.emphasisTiming = { ...timing, [key]: value };
+  } else {
+    delete change.emphasisTiming;
+    change.timing = { ...timing, [key]: value };
+  }
 }

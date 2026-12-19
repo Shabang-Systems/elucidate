@@ -253,7 +253,7 @@ impl Scene {
                 {
                     return Err("invalid_motion_path");
                 }
-                for timing in ["timing", "rotationTiming"]
+                for timing in ["timing", "rotationTiming", "emphasisTiming"]
                     .into_iter()
                     .filter_map(|field| patch.get(field))
                 {

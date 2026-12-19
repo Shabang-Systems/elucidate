@@ -106,6 +106,8 @@ For a scale, rotation, motion path, color change, temporary opacity change or vi
 
 For example, a 250 ms fade that reverses and repeats twice takes one second, plus any delay. Actions on the same click share the earliest start, with later starts stored as offsets. The animation link carries the easing, repeats and reversal. A reversed scale returns to its starting size before the next build.
 
+When a move and an emphasis effect on one object start or finish at different times, the [emphasis marker](../../usage/tools/emphasis.md) keeps its own timing. Both play on the same click. You can change the marker’s offset or duration without moving the endpoint of the motion path.
+
 ## Paragraph visibility
 
 When a text box has both whole-box and paragraph builds, whole-box entrances reveal every paragraph and exits hide every paragraph. A later build can reveal just one paragraph. For example, hide a list, reveal the second item, then reveal the whole list. The second item stays visible while its neighbors appear. Manual line breaks stay with their paragraph.

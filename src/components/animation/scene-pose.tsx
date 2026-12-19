@@ -16,15 +16,21 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
   const object = <SceneObject {...props} />;
   if (transition && from && to) {
     const timing = transition.timings?.get(id);
+    const marker = transition.changes[id]?.emphasisTiming;
+    const blink = marker ?? timing;
+    if (blink?.blinks && transition.progress * transition.duration >= (blink.offset ?? 0)) {
+      const phase = linkProgress(blink, transition.progress, transition.duration);
+      if (phase < 1 && (phase * blink.blinks) % 1 < .5) return null;
+    }
     if (timing?.offset && transition.progress * transition.duration < timing.offset) {
-      return <ScenePose {...props} item={transition.changes[id]?.rotationTiming ? { ...from, rotation: item.rotation } : from} />;
+      const held = transition.changes[id]?.rotationTiming ? { ...from, rotation: item.rotation } : from;
+      return <ScenePose {...props} item={marker ? item : held} />;
     }
     const progress = linkProgress(timing, transition.progress, transition.duration);
     if (timing?.flash && progress > 0 && progress < 1) {
       if (timing.flash === "out" && progress < .5) return null;
       return <ScenePose {...props} item={{ ...item, show: true }} />;
     }
-    if (timing?.blinks && progress < 1 && (progress * timing.blinks) % 1 < .5) return null;
     if (!morph && !transition.changes[id]?.unlinked && from.show !== false && to.show !== false && from.content?.kind === "text" &&
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };

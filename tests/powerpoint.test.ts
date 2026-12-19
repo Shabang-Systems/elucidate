@@ -3330,3 +3330,31 @@ test("parallel entrance and exit axes inherit their shared action timing once", 
     expect(copy.transitions[copy.sequences.s[0].id].changes["9"]).toEqual(step.changes["9"]);
   }
 });
+
+test("a shorter emphasis keeps its own offset and duration during a move", () => {
+  const slide = page("s", ["9"]);
+  Object.assign(slide.sheet, { width:1000, height:500 });
+  const initial = [{ ...slide.sheet, x:0, y:0 }, ...slide.sheet.items];
+  const move = { target:"9", path:"M 0 0 L 0.1 0.2 E", period:1000 };
+  const ids = new Map([["9",9]]);
+  for (const marker of [{hue:120}, {temporaryOpacity:.4}, {blinks:2,period:200}]) {
+    const effect = {target:"9",offset:.2,period:400,...marker};
+    for (const effects of [[move,effect],[effect,move]]) {
+      const root = node("sld");
+      writeBuilds(root,[{delay:0,automatic:false,effects}],ids);
+      const data = structuredClone(emptyAnimation);
+      builds(data,slide,root);
+      expect(data.sequences.s).toHaveLength(1);
+      const patch = data.transitions[data.sequences.s[0].id].changes["9"];
+      expect(patch.timing).toEqual({ease:"linear",duration:1});
+      expect(patch.emphasisTiming).toMatchObject({offset:.2,duration:.4});
+      const saved = nativeBuilds(data,"s",initial)!;
+      expect(saved[0].effects[0]).toMatchObject(effect);
+      const rebuilt = node("sld");
+      writeBuilds(rebuilt,saved,ids);
+      const copy = structuredClone(emptyAnimation);
+      builds(copy,slide,rebuilt);
+      expect(copy.transitions[copy.sequences.s[0].id].changes["9"]).toEqual(patch);
+    }
+  }
+});

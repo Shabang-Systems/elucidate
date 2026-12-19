@@ -56,7 +56,7 @@ export function playbackDuration(step?: Transition) {
   let span = 0;
   for (const id of [...Object.keys(step.changes), ...step.morphs.map(m => m.to)]) {
     const patch = step.changes[id];
-    for (const timing of [linkTiming(step, id), !patch?.unlinked && patch?.rotationTiming]) {
+    for (const timing of [linkTiming(step, id), !patch?.unlinked && patch?.emphasisTiming, !patch?.unlinked && patch?.rotationTiming]) {
       if (timing) span = Math.max(span, (timing.offset ?? 0) + (timing.ease === "cut" ? 0 : timing.duration ?? 0.6));
     }
   }

@@ -17,7 +17,8 @@ const point = { x: 10, y: 10 };
 
 export function EmphasisMarker({ id, zoom }: { id: string; zoom: number }) {
   const { transition, modify } = useCel();
-  const timing = transition?.changes[id]?.timing;
+  const patch = transition?.changes[id];
+  const timing = patch?.emphasisTiming ?? patch?.timing;
   const active = emphasisKind(timing);
   if (!active || !timing) return null;
   const field = choices[active];
@@ -37,9 +38,18 @@ export function EmphasisMarker({ id, zoom }: { id: string; zoom: number }) {
     <NumberField key={active} label={s[active]} min={field.min} max={field.max} unit={field.unit}
       wholeSteps={active === "blinks"} value={timing[active]! * field.scale}
       onChange={(n, preview) => { if (!preview) select(active, active === "blinks" ? Math.round(n) : n / field.scale); }} />
+    {(patch?.emphasisTiming || Object.keys(patch ?? {}).length > 1 || transition?.morphs.some(m => m.to === id)) &&
+      <label className="col-span-2 flex cursor-pointer items-center gap-2">
+        <input type="checkbox" className="accent-tool-active" checked={!!patch?.emphasisTiming}
+          onChange={event => {
+            const separate = event.target.checked;
+            modify((_, step) => setEmphasis(step, id, active, timing[active], separate));
+          }} />
+        {s.separateEmphasis}
+      </label>}
   </div>;
   return <SelectableEdge start={point} end={point} path="" zoom={1} transform={`scale(${1/zoom})`}
-    label={s.emphasis} fields={<>{fields}<LinkTiming id={id} /></>} removeLabel={s.removeEmphasis}
+    label={s.emphasis} fields={<>{fields}<LinkTiming key={String(!!patch?.emphasisTiming)} id={id} emphasis /></>} removeLabel={s.removeEmphasis}
     remove={() => modify((_, step) => setEmphasis(step, id))}>
     <g data-emphasis={id} aria-label={s.emphasis} pointerEvents="all">
       <circle r={9} fill="transparent" />

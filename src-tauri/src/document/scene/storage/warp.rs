@@ -211,7 +211,7 @@ impl Warp {
                 transition.ease = "glide".into();
             }
             for patch in transition.changes.values_mut() {
-                for field in ["timing", "rotationTiming"] {
+                for field in ["timing", "rotationTiming", "emphasisTiming"] {
                     if patch[field]["ease"] == "morph" {
                         patch[field]["ease"] = Value::from("glide");
                     }

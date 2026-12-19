@@ -695,3 +695,28 @@ test("framed drag keys only the offset and Design detaches at the displayed orig
   expect(end.frame).toBeUndefined();
   expect(end.x).toBe(520);
 });
+
+test("separate emphasis can finish before a move starts and rejoin its timing", () => {
+  const data = structuredClone(emptyAnimation);
+  const step = insertCel(data, "s", 0, false, "cue");
+  const motion = {ease:"linear",duration:1,offset:1};
+  step.changes.a = { x:120, timing:motion };
+  setEmphasis(step, "a", "temporaryOpacity", .4, true);
+  const patch = step.changes.a;
+  patch.emphasisTiming = { ...patch.emphasisTiming!, offset:.1, duration:.5 };
+  const base = { ...document(), animation:data };
+  const cursor = { owner:"s", index:1 };
+  expect(previewScene(base, cursor, .2).objects.a).toMatchObject({x:20, opacity:.4});
+  expect(previewScene(base, cursor, .75).objects.a.x).toBe(70);
+  expect(previewScene(base, cursor, .75).objects.a.opacity ?? 1).toBe(1);
+  setEmphasis(step, "a", "blinks", 3);
+  expect(patch.emphasisTiming).toEqual({ease:"linear",duration:.5,offset:.1,blinks:3});
+  expect(patch.timing).toEqual(motion);
+  patch.emphasisTiming!.duration = 3;
+  expect(playbackDuration(step)).toBe(3.1);
+  setEmphasis(step, "a", "blinks", 3, false);
+  expect(patch).toEqual({ x:120, timing:{...motion,blinks:3} });
+  setEmphasis(step, "a", "hue", 45, true);
+  setEmphasis(step, "a");
+  expect(patch).toEqual({ x:120, timing:motion });
+});

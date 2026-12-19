@@ -40,7 +40,7 @@ export function Controls({ items, before, zoom, hidden, widgets = new Map<string
       const { x, y, width } = item;
       const patch = transition?.changes[item.id];
       const hiddenHere = item.show === false ? hidden.has(item.id) : item.paragraphs?.includes(0);
-      const emphasis = tool !== "visibility" && index > 0 && emphasisKind(patch?.timing);
+      const emphasis = tool !== "visibility" && index > 0 && emphasisKind(patch?.emphasisTiming ?? patch?.timing);
       if (!emphasis && !hiddenHere) return null;
       return <g key={item.id} transform={`translate(${x + width} ${y})`}>
         {emphasis &&

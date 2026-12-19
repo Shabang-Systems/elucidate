@@ -54,6 +54,12 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     if (step.morphs.length || step.connect.length || step.disconnect.length) return;
     const effects: Effect[] = [];
     const changes = { ...step.changes };
+    const markers: Record<string, Change> = {};
+    for (const [id, { emphasisTiming, ...rest }] of Object.entries(changes)) {
+      if (!emphasisTiming) continue;
+      markers[id] = { timing: emphasisTiming };
+      changes[id] = rest;
+    }
     const turns: Record<string, Change> = {};
     for (const [id, patch] of Object.entries(changes)) {
       if (!patch.rotationTiming) continue;
@@ -86,15 +92,15 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
       changes[id] = rest;
     }
     const transforms = transformTargets(bases, changes, offsets);
-    const emphasis = effectGroups(objects, changes, "emphasis");
-    for (const [target, change] of [...Object.entries(visibility), ...Object.entries(changes), ...Object.entries(turns)]) {
-      const timing = change.timing?.spin && step.changes[target].rotationTiming ? change.timing : linkTiming(step, target);
+    const emphasis = effectGroups(objects, step.changes, "emphasis");
+    for (const [target, change] of [...Object.entries(markers), ...Object.entries(visibility), ...Object.entries(changes), ...Object.entries(turns)]) {
+      const timing = change === markers[target] || change === turns[target] ? change.timing! : linkTiming(step, target);
       const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
         ...(timing.autoReverse && {autoReverse:true}) };
       // Emphasis can accompany another effect on the same click.
-      if (change === changes[target] && (timing.hue !== undefined || timing.temporaryOpacity !== undefined || timing.blinks)) {
+      if ((change === markers[target] || change === changes[target]) && (timing.hue !== undefined || timing.temporaryOpacity !== undefined || timing.blinks)) {
         if (timing.blinks) {
           const period = Math.round(1000 * (timing.duration ?? .6) / timing.blinks);
           effects.push({ target, period, group: emphasis.get(target)?.id, blinks: timing.blinks });
@@ -167,7 +173,9 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     }
     for (const effect of effects) {
       const patch = step.changes[effect.target];
-      const offset = (effect.spin !== undefined ? patch.rotationTiming ?? patch.timing : patch.timing)?.offset;
+      const marker = effect.blinks || effect.hue !== undefined || effect.temporaryOpacity !== undefined;
+      const clock = marker ? patch.emphasisTiming : effect.spin !== undefined ? patch.rotationTiming : undefined;
+      const offset = (clock ?? patch.timing)?.offset;
       if (offset) effect.offset = offset;
     }
     builds.push({ delay: Math.round(frame.delay * 1000), automatic: frame.automatic, effects });

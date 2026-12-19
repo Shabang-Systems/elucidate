@@ -30,7 +30,7 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
   </svg>;
 }
 
-export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
+export function LinkTiming({ id, routeId, emphasis }: { id: string; routeId?: string; emphasis?: boolean }) {
   const { transition, modify } = useCel(undefined, routeId);
   const groups = useAppSelector(selectGroups);
   const group = groups.unit.get(id);
@@ -39,15 +39,17 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
   const paint = patch?.style as {fill?: string; stroke?: string; background?: string} | undefined;
   const [spin, setSpin] = useState(false);
   const rotation = spin && patch?.rotationTiming;
-  const timing = rotation || linkTiming(transition, id);
+  const marker = emphasis && patch?.emphasisTiming;
+  const timing = marker || rotation || linkTiming(transition, id);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
-    if (rotation) step.changes[id].rotationTiming = value;
+    if (marker) step.changes[id].emphasisTiming = value;
+    else if (rotation) step.changes[id].rotationTiming = value;
     else setLinkTiming(step, id, value, data.slideLinks?.[key]?.to, group ? groups.members.get(group) : undefined);
   });
   return <>
-    {(patch?.rotation !== undefined || patch?.rotationTiming) && <label className="flex cursor-pointer items-center gap-2">
+    {!emphasis && (patch?.rotation !== undefined || patch?.rotationTiming) && <label className="flex cursor-pointer items-center gap-2">
       <input type="checkbox" className="accent-tool-active" checked={!!patch.rotationTiming}
         onChange={event => {
           const separate = event.target.checked;
@@ -60,12 +62,12 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
         }} />
       {s.separateRotation}
     </label>}
-    {patch?.rotation !== undefined && !patch.rotationTiming && <label className="flex cursor-pointer items-center gap-2">
+    {!emphasis && patch?.rotation !== undefined && !patch.rotationTiming && <label className="flex cursor-pointer items-center gap-2">
       <input type="checkbox" className="accent-tool-active" checked={!!timing.spin}
         onChange={event => update({ ...timing, spin: event.target.checked })} />
       {s.fullRotation}
     </label>}
-    {patch?.rotationTiming && <div className="grid grid-cols-2 gap-1">
+    {!emphasis && patch?.rotationTiming && <div className="grid grid-cols-2 gap-1">
       {[s.transition, s.rotation].map((label, i) =>
         <button key={label} type="button" aria-pressed={spin === !!i}
           className="control cursor-pointer aria-pressed:text-tool-active"
@@ -82,7 +84,7 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
         {Object.entries(s.eases).filter(([key]) => !routeId || key !== "cut").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>
     </label>
-    {!rotation && (patch?.show === false || timing.flash) && timing.ease !== "cut" &&
+    {!emphasis && !rotation && (patch?.show === false || timing.flash) && timing.ease !== "cut" &&
       <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
         <span className="text-control-muted">{s.flash}</span>
         <select className="control" value={timing.flash ?? "none"} onChange={e => {
@@ -94,7 +96,7 @@ export function LinkTiming({ id, routeId }: { id: string; routeId?: string }) {
           {Object.entries(s.flashes).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>}
-    {!rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
+    {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background) && timing.ease !== "cut" && <label className="grid grid-cols-[4rem_1fr] items-center gap-2">
       <span className="text-control-muted">{s.colorSpace}</span>
       <select className="control" value={timing.rgb ? "rgb" : "oklab"}
         onChange={event => update({ ...timing, rgb: event.target.value === "rgb" })}>

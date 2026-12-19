@@ -101,27 +101,29 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
     const raw = key === target ? progress : 1;
     const span = key === target ? duration : playbackDuration(t);
     const centers = groupCenters(objects, t, raw, span);
-    for (const [id, { timing: _timing, rotationTiming, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
+    for (const [id, { timing: _timing, emphasisTiming, rotationTiming, motion, unlinked, appear: _a, disappear: _d, ...change }] of Object.entries(t.changes)) {
       const waiting = _timing?.offset && raw < 1 && raw * span < _timing.offset;
-      if (waiting && !rotationTiming) continue;
+      if (waiting && !rotationTiming && !emphasisTiming) continue;
       const p = motionProgress(motion, linkProgress(linkTiming(t, id), raw, span));
-      if (!rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
+      if (!emphasisTiming && !rotationTiming && _timing?.autoReverse && !motion && p === 0) continue;
       if (unlinked && p !== 1) continue;
       if (slides[id]) slides[id] = { ...slides[id], ...mergeFields({ opacity: 1, ...slides[id] }, change, p) };
       if (!objects[id]) continue;
       const start = objects[id];
       const item = objects[id] = { ...start, ...mergeFields(properties(start), change, p, _timing?.rgb) };
-      if (_timing?.hue && item.style && p > 0) {
+      const effect = emphasisTiming ?? _timing;
+      const phase = emphasisTiming ? linkProgress(emphasisTiming, raw, span) : p;
+      if (effect?.hue && item.style && phase > 0) {
         // Office's complementary presets both travel clockwise, even for a negative endpoint.
-        const turn = ((_timing.hue + 360) % 360) * p;
+        const turn = ((effect.hue + 360) % 360) * phase;
         const { fill, stroke, typography } = item.style;
         item.style = { ...item.style, fill: rotateHue(fill, turn), stroke: rotateHue(stroke, turn) };
         if (typography?.runs) item.style.typography = { ...typography, runs: typography.runs.map(run =>
           ({ ...run, ...(run.fill && { fill: rotateHue(run.fill, turn) }),
             ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
-      if (_timing?.temporaryOpacity !== undefined && p > 0 && p < 1) {
-        item.opacity = (start.opacity ?? 1) * _timing.temporaryOpacity;
+      if (effect?.temporaryOpacity !== undefined && phase > 0 && phase < 1) {
+        item.opacity = (start.opacity ?? 1) * effect.temporaryOpacity;
       }
       if (p !== 0 && p !== 1 && start.content.kind === "path" && start.content.tool === "line") {
         const end = { ...start, ...mergeFields(properties(start), change) };

@@ -283,6 +283,11 @@ impl Animation {
                     // the cycle and leaves no delta for the next keyframe.
                     if let Some(target) = values.get_mut(id) {
                         if prev.is_none() && patch["timing"]["autoReverse"] == true {
+                            if let Some(marker) = patch.get("emphasisTiming")
+                                && marker["autoReverse"] != true
+                            {
+                                super::hue::apply(target, marker, 1.);
+                            }
                             // Absolute motion paths may start away from the last pose.
                             super::motion::apply_offset(target, &patch["motion"], 0.);
                             if patch.get("rotationTiming").is_some()
@@ -297,7 +302,10 @@ impl Animation {
                             .then(|| target["rotation"].clone());
                         merge(target, patch);
                         if prev.is_none() {
-                            super::hue::apply(target, &patch["timing"], 1.);
+                            let marker = patch.get("emphasisTiming").unwrap_or(&patch["timing"]);
+                            if marker["autoReverse"] != true {
+                                super::hue::apply(target, marker, 1.);
+                            }
                         }
                         if let Some(angle) = restore {
                             target["rotation"] = angle;
@@ -305,6 +313,7 @@ impl Animation {
                         if let Some(fields) = target.as_object_mut() {
                             fields.remove("timing");
                             fields.remove("rotationTiming");
+                            fields.remove("emphasisTiming");
                             fields.remove("motion");
                         }
                     }
@@ -345,10 +354,13 @@ impl Animation {
                     let turn = transition
                         .filter(|_| change.is_some_and(|v| v.get("rotationTiming").is_some()))
                         .map(|step| step.track_progress(id, "rotationTiming", t, span));
+                    let marker = change.and_then(|patch| patch.get("emphasisTiming"));
+                    let phase = marker.and_then(|_| transition)
+                        .map(|step| step.track_progress(id, "emphasisTiming", t, span));
                     let waiting = t < 1.
                         && transition.is_some_and(|step| t * span < step.link_offset(id, "timing"));
                     if (t < 1. && change.is_some_and(|patch| patch["unlinked"] == true))
-                        || (waiting && turn.is_none())
+                        || (waiting && turn.is_none() && phase.is_none())
                     {
                         value.clone_from(old);
                         continue;
@@ -356,19 +368,20 @@ impl Animation {
                     let t = transition.map_or(t, |step| step.progress(id, t, span));
                     let t = change.map_or(t, |patch| super::motion::progress(&patch["motion"], t));
                     let mut sample = mix(old, value, t);
-                    if let Some(patch) = change
-                        && t > 0.
-                    {
-                        super::hue::apply(&mut sample, &patch["timing"], t);
+                    if let Some(patch) = change {
+                        let timing = marker.unwrap_or(&patch["timing"]);
+                        let progress = phase.unwrap_or(t);
+                        if progress > 0. {
+                            super::hue::apply(&mut sample, timing, progress);
+                            if progress < 1. && let Some(alpha) = timing["temporaryOpacity"].as_f64() {
+                                sample["opacity"] = json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
+                            }
+                        }
                     }
                     if let Some(patch) = change
                         && t > 0.
                         && t < 1.
                     {
-                        if let Some(alpha) = patch["timing"]["temporaryOpacity"].as_f64() {
-                            sample["opacity"] =
-                                json!(old["opacity"].as_f64().unwrap_or(1.) * alpha);
-                        }
                         if patch["timing"]["rgb"] == true {
                             let style = &old["style"];
                             let paint = &patch["style"];

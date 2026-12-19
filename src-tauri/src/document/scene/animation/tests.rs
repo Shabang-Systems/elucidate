@@ -1316,3 +1316,20 @@ fn image_shear_keys_leave_the_source_and_previous_build_unchanged() {
     let after = scene.evaluate("s", 3, 1.).unwrap();
     assert_eq!(json!(after.objects["photo"].content)["shear"], -0.4);
 }
+
+#[test]
+fn temporary_emphasis_and_motion_have_independent_intervals() {
+    let (mut scene, [first, second, _]) = demo();
+    for (key, x, movement, marker) in [(first, 300, 1., 0.), (second, 500, 0., 1.)] {
+        scene.animation.transitions.entry(key).or_default().changes.insert(
+            "a".into(), json!({"x":x,
+                "timing":{"ease":"linear","duration":1,"offset":movement},
+                "emphasisTiming":{"ease":"linear","duration":1,"offset":marker,"temporaryOpacity":0.4}}));
+    }
+    let at = |i, t| scene.evaluate("s", i, t).unwrap().objects["a"].properties();
+    for (i, t, x, opacity) in [(1,0.25,100.,0.4),(1,0.75,200.,1.),(2,0.25,400.,1.),(2,0.75,500.,0.4),(2,1.,500.,1.)] {
+        let pose = at(i,t);
+        assert_eq!(pose["x"].as_f64(), Some(x));
+        assert_eq!(pose["opacity"].as_f64(), Some(opacity));
+    }
+}

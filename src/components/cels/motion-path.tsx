@@ -58,6 +58,7 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
       delete patch.motion;
       delete patch.timing;
       delete patch.rotationTiming;
+      delete patch.emphasisTiming;
     })}>
     <path data-motion={item.id} pointerEvents="none" stroke="currentColor" fill="none"
       d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />

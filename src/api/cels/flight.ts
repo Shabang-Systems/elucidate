@@ -35,7 +35,8 @@ export function effectGroups(items: FlightLayer[], changes: Record<string, Chang
   for (const [id, patch] of Object.entries(changes)) {
     const { hue, temporaryOpacity, blinks, ...clock } = patch.timing ?? {};
     if (track === "emphasis") {
-      if (hue !== undefined || temporaryOpacity !== undefined || blinks) signatures.set(id, patch.timing);
+      if (patch.emphasisTiming) signatures.set(id, patch.emphasisTiming);
+      else if (hue !== undefined || temporaryOpacity !== undefined || blinks) signatures.set(id, patch.timing);
       continue;
     }
     const name = patch.show ? patch.appear : patch.disappear;

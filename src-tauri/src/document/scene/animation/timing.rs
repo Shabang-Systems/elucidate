@@ -43,7 +43,7 @@ impl Transition {
             .keys()
             .chain(self.morphs.iter().map(|m| &m.to))
             .flat_map(|id| {
-                ["timing", "rotationTiming"]
+                ["timing", "rotationTiming", "emphasisTiming"]
                     .into_iter()
                     .filter(move |field| {
                         *field == "timing"

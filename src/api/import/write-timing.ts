@@ -110,6 +110,9 @@ export function timingEdits(original: Animation | undefined, next: Animation | u
         // Multiple XML effects may share a single object clock. Compare each
         // one against the untouched source, even after projecting its sibling.
         const source: Change | undefined = original.transitions[frame.id]?.changes[targets[0]];
+        // Rebuild split markers when editing their click. A shared source
+        // patch would overwrite the separate period on the sibling command.
+        if (source?.emphasisTiming && (!equivalent(source, target.changes[targets[0]]) || update.delay !== frame.delay)) return;
         const field = spin && source?.rotationTiming ? "rotationTiming" : "timing";
         const timing = target.changes[targets[0]]?.[field];
         const delay = update.delay + (timing?.offset ?? 0);

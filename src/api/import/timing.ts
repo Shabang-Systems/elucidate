@@ -1,4 +1,4 @@
-import { emphasisKind } from "../cels/author";
+import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
 import { paragraphSpan } from "./paragraphs";
 import { pageField } from "../page-number";
@@ -29,13 +29,22 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
   } else if (previous.timing?.spin && !next.timing?.spin) {
     combined.rotationTiming = previous.timing;
   } else if (previous.timing && next.timing) {
-    // An emphasis marker shares the object's clock. Preserve the primary
-    // effect's easing even when a blink is listed last in the click.
+    // A simultaneous marker shares the motion unless its interval differs.
     const added = emphasisKind(next.timing);
     const existing = emphasisKind(previous.timing);
-    if (added) combined.timing = { ...previous.timing, [added]: next.timing[added] };
-    else if (existing) combined.timing = { ...next.timing, [existing]: previous.timing[existing] };
-    else if (previous.timing.rgb) combined.timing = { ...next.timing, rgb: true };
+    const key = added ?? existing;
+    if (key) {
+      const marker = added ? next.timing : previous.timing;
+      const primary = added ? previous.timing : next.timing;
+      if (marker.duration === primary.duration && marker.offset === primary.offset &&
+          marker.cycles === primary.cycles && marker.autoReverse === primary.autoReverse) {
+        combined.timing = { ...primary, [key]: marker[key] };
+      } else {
+        combined.timing = { ...primary };
+        for (const field of emphasisKinds) delete combined.timing[field];
+        combined.emphasisTiming = marker;
+      }
+    } else if (previous.timing.rgb) combined.timing = { ...next.timing, rgb: true };
   }
   return combined;
 }

@@ -46,7 +46,7 @@ export function useConnect(items: Map<string, Item>, before?: Item[]) {
         if (!target) return;
         modify((_, step) => {
           const patch = step.changes[target.id];
-          if (!emphasisKind(patch?.timing)) setEmphasis(step, target.id, "blinks", 1);
+          if (!emphasisKind(patch?.emphasisTiming ?? patch?.timing)) setEmphasis(step, target.id, "blinks", 1);
         });
         dispatch(setDesk({ tool: undefined }));
         return;

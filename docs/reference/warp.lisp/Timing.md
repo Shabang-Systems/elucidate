@@ -23,3 +23,15 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:flash` | Flash direction, `in` or `out` |
 
 The explicit track overrides transition defaults. With neither set, a change affecting only visibility, opacity or paragraphs defaults to a cut unless the destination participates in a morph. Movement defaults to ease. The interval ends at the largest active offset plus that track's duration. A cut has zero duration. Shorter tracks hold their endpoints.
+
+## Separate emphasis timing
+
+Put one of `:hue`, `:temporary-opacity` or `:blinks` in `:timing` to share the object's timing. To give the marker its own interval, move the effect into `:emphasis-timing` with its own easing, duration and optional offset, curve, ramp, cycles or reversal. Both intervals use the same keyframe trigger. The longer interval determines when the next automatic keyframe can begin.
+
+```lisp
+(:x 500
+ :timing (:ease "linear" :duration 1)
+ :emphasis-timing (:ease "linear" :offset 0.2 :duration 0.4 :temporary-opacity 0.5))
+```
+
+The object moves to X = 500 over one second. Between 0.2 and 0.6 seconds it uses half its starting opacity.

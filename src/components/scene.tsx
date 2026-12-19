@@ -153,12 +153,13 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
             effect, progress: exiting ? 1-p : p, exiting });
         }
       }
-      if (transition && group && timing?.temporaryOpacity !== undefined) {
-        const p = linkProgress(timing, transition.progress, transition.duration);
+      const marker = transition?.changes[id]?.emphasisTiming ?? timing;
+      if (transition && group && marker?.temporaryOpacity !== undefined) {
+        const p = linkProgress(marker, transition.progress, transition.duration);
         if (p > 0 && p < 1) {
           const last = composites[composites.length-1];
           if (last?.group === group && last.end === index) last.end++;
-          else composites.push({ group, start: index, end: index+1, opacity: timing.temporaryOpacity });
+          else composites.push({ group, start: index, end: index+1, opacity: marker.temporaryOpacity });
           item = { ...item, opacity: before.get(id)?.opacity ?? 1 };
         }
       }

@@ -8,7 +8,7 @@ import { linkProgress } from "./timing";
 export function fadePose(from: Item, to: Item, transition: SceneTransition, morph?: Morph): Item | undefined {
   const change = transition.changes[to.id];
   const timing = transition.timings?.get(to.id);
-  if (change?.unlinked || timing?.flash || timing?.blinks) return;
+  if (change?.emphasisTiming || change?.unlinked || timing?.flash || timing?.blinks) return;
   const visibility = from.show === false || to.show === false || from.opacity === 0 || to.opacity === 0;
   const text = from.content?.kind === "text" && to.content?.kind === "text" &&
     (change?.paragraphs || from.content.text !== to.content.text);
