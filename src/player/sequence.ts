@@ -8,7 +8,9 @@ export type Cue = Cursor & { link?: string; delay: number; automatic: boolean; d
 // RAF timestamps and performance.now share a time origin. Keeping the end
 // time fixed carries a late tick through automatic transitions without drift.
 export function cueProgress(cue: Cue, end: number, time: number) {
-  if (time >= end) return 1;
+  // Adding durations and computing a refresh timestamp separately can
+  // put the same boundary a fraction of a nanosecond apart.
+  if (end - time <= 1e-6) return 1;
   if (!cue.duration) return 0;
   return Math.max(0, 1 - (end - time) / (cue.duration * 1000));
 }

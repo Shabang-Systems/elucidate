@@ -194,6 +194,28 @@ test("automatic transitions keep their clock across late frames, delays and cuts
   expect(cueProgress({ ...cue, duration: 0 }, 2300, 2300)).toBe(1);
 });
 
+test("automatic clips share one boundary at each 60 Hz refresh even with a fractional start", () => {
+  const start = 1000 + 1000 / 60;
+  let deadline = start;
+  const clips: Film["clips"] = {};
+  const take = Array.from({ length: 5 }, (_, index) => {
+    const cue = { ...beginning(deck), automatic: true, duration: .7, index };
+    const frames = Array.from(samples(cue), (_, i) => index * 42 + i);
+    clips[clipKey(cue)] = frames;
+    const at = deadline;
+    deadline += 700;
+    let shown = 0;
+    for (let i = 1; i <= 42; i++) {
+      const time = 1000 + (1 + index * 42 + i) * 1000 / 60;
+      shown = nextFrame(frames, shown, cueProgress(cue, deadline, time));
+      expect(shown).toBe(i);
+    }
+    return { at, deadline, cue, black: false };
+  });
+  const video = Array.from(timeline(clips, take, deadline + 1000 / 60), sample => sample.frame);
+  expect(video).toEqual(Array.from({ length: 211 }, (_, i) => i));
+});
+
 import { editableBuilds, editableSlide, presentationLayers } from "../src/player/editable-slide";
 import { nativeBuilds } from "../src/player/powerpoint-builds";
 

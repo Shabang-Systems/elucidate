@@ -43,12 +43,15 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       // The live presenter can lag the film. Chain automatic cues to the
       // recorded boundary, keeping at least one tick for consecutive cuts.
       const prior = take[take.length - 1];
-      const at = automatic ? prior.at + (span ? 0 : 1000 / fps) : Math.max(start, prior.at);
+      const boundary = prior.deadline || prior.at;
+      const at = automatic ? boundary + (span ? 0 : 1000 / fps) : Math.max(start, prior.at);
       take.push({at, cue, deadline: span ? at + span : 0, black: false});
     }
     visit(h => [...h.slice(-4095), cue]);
-    seek(cueProgress(cue, deadline.current, time));
-  }, [take]);
+    // Start the projector at the first stored sample even on a late
+    // refresh. nextFrame can catch up through holds without losing motion.
+    seek(projector && span ? 0 : cueProgress(cue, deadline.current, time));
+  }, [projector, take]);
   const navigation = useRef(0);
   const waiting = useRef(false);
   const preparing = useRef<Promise<void[]> | undefined>(undefined);
@@ -123,14 +126,19 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
         displayed.current = nextFrame(frames, displayed.current, fraction);
         fraction = displayed.current / (frames.length - 1);
       }
-      if (fraction === 1 && automatic && !(projector && running)) {
-        if (preparing.current || waiting.current) {
+      if (fraction === 1 && automatic) {
+        // A timed successor opens on the shared boundary. An instant cut
+        // needs a separate refresh so the preceding pose is still visible.
+        const ready = !preparing.current && !waiting.current;
+        if (ready && (!running || next.delay || next.duration)) {
+          advance(next, running ? deadline.current : time, time, true);
+          return;
+        }
+        if (!running) {
           request = requestAnimationFrame(tick);
           return;
         }
-        // Zero-duration chains take at most one step per display refresh.
-        advance(next, running ? deadline.current : time, time, true);
-        return;
+        // Paint the final pose while waiting for the next cue's pictures.
       }
       // Both recorded screens paint on the same refresh. React only needs
       // cue boundaries to update the presenter controls and navigation.
