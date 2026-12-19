@@ -102,7 +102,7 @@ export class PdfText {
     this.resources.set(page,resources);
     for (const part of fragments) for (const run of [...part.markers,...part.runs]) {
       if (!run.opacity) continue;
-      const { type: faceType, fill, stroke, strokeWidth } = runPaint(style,run.offset);
+      const { type: faceType, fill, stroke, strokeWidth } = runPaint(style, run.offset, !!run.marker);
       const type = run.marker ? markerType(faceType) : faceType;
       const { size } = type;
       const coverage = run.opacity * (layer.opacity ?? 1);

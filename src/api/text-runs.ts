@@ -18,11 +18,14 @@ export function runType(base: Typography, marks: Marks): Typography {
 }
 
 // A measured span can start inside a longer style run after a hard break.
-export function runPaint(style: ObjectStyle, offset?: number) {
+export function runPaint(style: ObjectStyle, offset?: number, marker = false) {
   const base = style.typography ?? defaultType;
   const marks = offset === undefined ? undefined : base.runs?.find(r => r.start <= offset && offset < r.end);
+  const fill = marks?.fill ?? style.fill;
+  // A list marker follows the opening color but keeps its own metrics and stroke.
+  if (marker) return { fill, stroke: style.stroke, strokeWidth: style.strokeWidth, type: base };
   return {
-    fill: marks?.fill ?? style.fill,
+    fill,
     stroke: marks?.stroke ?? style.stroke,
     strokeWidth: marks?.strokeWidth ?? style.strokeWidth,
     type: marks ? runType(base, marks) : base,

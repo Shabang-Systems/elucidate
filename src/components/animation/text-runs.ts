@@ -80,7 +80,7 @@ export function textRuns(item: Item, text: string, unit: Morph["unit"], position
         const width = widths.get(text) ?? measureMarkerWidth(type, text);
         widths.set(text, width);
         part.markers.push({ x: x - inset, y: baseline - markerBox.baseline, width, height: markerBox.height,
-          text, marker: anchor, baseline: markerBox.baseline, opacity: item.paragraphs?.[paragraph] ?? 1 });
+          text, marker: anchor, offset: rows[paragraph].start, baseline: markerBox.baseline, opacity: item.paragraphs?.[paragraph] ?? 1 });
       }
       if (last && last.offset === start && last.y === y && (positioned || Math.abs(last.x + last.width - x) < 1.5)) {
         last.positions?.push(x);

@@ -17,7 +17,7 @@ type Props = { leftText: string; rightText: string; from: Item; to: Item; morph:
 function GlyphRun({ run, item, opacity }: { run: Run; item: Item; opacity: number }) {
   const style = paint(item);
   // Match the settled HTML text's line box and pixel rounding at fractional zoom.
-  const ink = runPaint(style,run.offset);
+  const ink = runPaint(style, run.offset, !!run.marker);
   const type = run.marker ? markerType(ink.type) : ink.type;
   return <foreignObject x={run.marker === "end" ? run.x - run.width : run.x} y={run.y}
     width={run.width} height={run.height} overflow="visible">

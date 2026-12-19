@@ -17,7 +17,7 @@ A [PowerPoint font](../assets/PowerPoint.md#embedded-fonts) uses four comma-sepa
 
 A family such as `:font "fallback:Sora"` requests Sora and uses the bundled Carlito face if Sora is unavailable. This works on a whole box or a run. The font picker shows **Sora (Carlito)** while the substitute is active. Choosing Carlito explicitly replaces the request. Native PPTX export writes the requested family without the prefix.
 
-Optional fields include finite `:letter-spacing`, booleans `:underline :strikethrough :kerning :transpose`, `:mirror` as two booleans, `:bullet` (`none number disc ring square dash diamond`) and `:bullet-gap` (0–1024). The gap is horizontal. Kerning is on by default. Set `:kerning nil` to turn off pair adjustments while retaining the specified letter spacing.
+Optional fields include finite `:letter-spacing`, booleans `:underline :strikethrough :kerning :transpose`, `:mirror` as two booleans, `:bullet` (`none number disc ring square dash diamond`) and `:bullet-gap` (0–1024). The gap is horizontal. A marker uses the fill of the first character after any leading tabs. Inline font and size overrides apply only to the body. Kerning is on by default. Set `:kerning nil` to turn off pair adjustments while retaining the specified letter spacing.
 
 | Optional field | Meaning |
 | --- | --- |

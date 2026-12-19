@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { listEdit, listRows, markerType } from "../src/api/list";
-import { defaultType } from "../src/api/style";
+import { runPaint } from "../src/api/text-runs";
+import { defaultText, defaultType } from "../src/api/style";
 import { runFont, textLayout } from "../src/components/text-metrics";
 
 test("nesting preserves UTF-16 selections and leaves the next item untouched", () => {
@@ -46,4 +47,18 @@ test("list bodies preserve rich text offsets across nesting, emoji and blank lin
   const face = runFont(defaultType, { size: 65, bold: true, fill: "#123456" });
   expect(face).toMatchObject({ fontWeight: 700, fontSize: "65px" });
   expect(face).not.toHaveProperty("color");
+});
+
+test("markers follow the opening fill after indentation without adopting inline metrics", () => {
+  const rows = listRows("🦦\n\tOne two\nThree", "disc");
+  const type = { ...defaultType, bulletFont: "Arial", runs: [
+    { start: 4, end: 7, fill: "#B9314F", size: 68, bold: true, strokeWidth: 3 },
+    { start: 8, end: 11, fill: "#3E7CB1" },
+  ] };
+  const style = { ...defaultText, typography: type };
+  const markers = rows.map(row => runPaint(style, row.start, true));
+  expect(markers.map(m => m.fill)).toEqual([style.fill, "#B9314F", style.fill]);
+  expect(markers[1].type).toBe(type);
+  expect(markers[1].strokeWidth).toBe(style.strokeWidth);
+  expect(runPaint(style, rows[1].start).type.size).toBe(68);
 });

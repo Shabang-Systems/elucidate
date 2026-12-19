@@ -18,7 +18,7 @@ function contours(item: Item, run?: Run) {
   if (item.content?.kind !== "text") return vectorContours(item);
   const style = paint(item);
   const runs = run ? [run] : textRuns(item, item.content.text, "textbox").flatMap(f => [...f.markers, ...f.runs]);
-  const shapes = runs.filter(r => r.opacity > 0).flatMap(r => glyphContours(r, runPaint(style,r.offset).type));
+  const shapes = runs.filter(r => r.opacity > 0).flatMap(r => glyphContours(r, runPaint(style, r.offset, !!r.marker).type));
   return shapes.sort((a, b) => b.points.length - a.points.length);
 }
 
@@ -39,7 +39,8 @@ export function OutlineMorph({ from, to, progress: t, morph, left, right }: Prop
       return { spans: matchContours(x, y, pins), closed: x.closed && y.closed };
     });
   }, [key]);
-  const a = runPaint(paint(from), left?.offset), b = runPaint(paint(to), right?.offset);
+  const a = runPaint(paint(from), left?.offset, !!left?.marker);
+  const b = runPaint(paint(to), right?.offset, !!right?.marker);
   const blend = (x: string, y: string) => x === y ? x : `color-mix(in oklab, ${x}, ${y} ${100 * t}%)`;
   const d = plan.map(({ spans, closed }) => contourPath(spans, t, closed)).join("");
   const current = t < .5 ? from : to;

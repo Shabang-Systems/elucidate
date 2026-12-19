@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from "react";
 import { listRows, markerType } from "../api/list";
-import { textParts } from "../api/text-runs";
+import { runPaint, textParts } from "../api/text-runs";
 import { fontFace, runFont, textPaint } from "./text-metrics";
 import type { Bullet, ObjectStyle } from "../api/style";
 
@@ -12,7 +12,7 @@ export function ListMarkers({ text, bullet, style, paragraphs, appearance }: { a
     style={{ ...style, color: "transparent", WebkitTextStroke: "0" }}>
     {listRows(text, bullet, type?.bulletAlign).map(({ tabs, body, marker, anchor, start }, i) => <Fragment key={i}>
       {i > 0 && "\n"}{tabs}<span data-marker="" className="inline-block w-[1em] whitespace-nowrap"
-        style={{ ...(type?.bulletFont && fontFace(markerType(type))), textAlign: anchor, ...textPaint(appearance, paragraphs?.[i]), marginLeft: `-${style.paddingLeft}`, marginRight: `calc(${style.paddingLeft} - 1em)` }}>{marker}</span>
+        style={{ ...(type?.bulletFont && fontFace(markerType(type))), textAlign: anchor, ...textPaint(runPaint(appearance, body ? start : undefined, true), paragraphs?.[i]), marginLeft: `-${style.paddingLeft}`, marginRight: `calc(${style.paddingLeft} - 1em)` }}>{marker}</span>
       {type?.runs?.length ? textParts(type.runs, start, start + body.length).map(part =>
         <span key={part.start} style={{ ...runFont(type, part), WebkitTextStrokeWidth: 0 }}>{text.slice(part.start, part.end)}</span>
       ) : body}

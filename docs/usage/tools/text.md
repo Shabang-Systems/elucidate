@@ -19,7 +19,7 @@ Click to place and type. Automatic growth ends on the first manual resize. Click
 | Bullet gap | Horizontal space between the marker column and text. |
 | Fill · Stroke · Box | Letter interiors · outlines · text box background |
 
-Selected words accept bold, italic, underline and strikethrough. You can combine underline and strikethrough. The lines follow the word’s color and fade with the paragraph. Bullet markers stay undecorated.
+Selected words accept bold, italic, underline and strikethrough. You can combine underline and strikethrough. The lines follow the word’s color and fade with the paragraph. Bullets and numbers follow the color of the first character after indentation. They keep their marker font and stay undecorated.
 
 **AV** toggles kerning, the spacing adjustments a font makes for specific pairs of letters. Select the entire box to change kerning throughout. Letter spacing stays the same. Select a word and choose **Case** to change its appearance without rewriting its letters. At the caret, case and formatting shortcuts affect subsequent typing. Press Escape to leave text editing and apply a case to the entire box.
 
