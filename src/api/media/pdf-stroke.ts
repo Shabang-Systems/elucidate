@@ -42,13 +42,17 @@ export async function strokeOutline(data: string, state: Pick<Graphics, "transfo
     }
     const { BUTT, ROUND, SQUARE } = kit.StrokeCap;
     const { MITER, BEVEL } = kit.StrokeJoin;
+    // Dash lengths follow the source transform. A zero-width hairline
+    // gets its one-unit width only after the centerline reaches page space.
+    if (!state.width) path.transform(matrix(t));
     if (!path.stroke({
-      width: state.width || 1 / scale,
+      width: state.width || 1,
       cap: [BUTT, ROUND, SQUARE][state.cap] ?? BUTT,
       join: [MITER, kit.StrokeJoin.ROUND, BEVEL][state.join] ?? MITER,
       miter_limit: state.miter ?? 10,
     })) return [];
-    const outline = path.transform(matrix(t)).toSVGString();
+    if (state.width) path.transform(matrix(t));
+    const outline = path.toSVGString();
     return outline ? intersectFill(outline, false, state.clips ?? []) : [];
   } finally {
     if (path !== source) path.delete();

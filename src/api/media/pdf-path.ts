@@ -73,6 +73,12 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
     op = OPS.fill;
   }
   if (op !== OPS.fill && op !== OPS.eoFill) {
+    // A close-and-paint operator closes only the current subpath.
+    const close = op === OPS.closeStroke || op === OPS.closeFillStroke || op === OPS.closeEOFillStroke;
+    if (close && paths.length) {
+      paths = paths.slice();
+      paths[paths.length - 1] = { ...paths[paths.length - 1], closed: true };
+    }
     const t = state.transform;
     const determinant = t.a * t.d - t.b * t.c;
     const scale = Math.sqrt(Math.abs(determinant));
@@ -89,14 +95,15 @@ export async function paintPath(items: Artwork[], paths: Subpath[], state: Graph
       ? state.miter : state.cap === 2 ? Math.SQRT2 : 1;
     const contained = !outline && (state.clips ?? []).every(clip => "points" in clip &&
       paths.every(p => clipPolygon(p.nodes, clip, radius * reach) === p.nodes));
+    // Fill implicitly closes every subpath. Stroking follows the original
+    // contours, including open ends and edges removed by the even-odd rule.
+    const evenOdd = op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
+    if (fill && (!contained || paths.some(p => !p.closed) || (evenOdd && paths.length > 1))) {
+      await paintContours(items, paths, state, evenOdd ? OPS.eoFill : OPS.fill);
+      if (contained) return paintContours(items, paths, state, OPS.stroke);
+    }
     if (!contained) {
-      if (fill) {
-        const evenOdd = op === OPS.eoFillStroke || op === OPS.closeEOFillStroke;
-        await paintContours(items, paths, state, evenOdd ? OPS.eoFill : OPS.fill);
-      }
-      const close = op === OPS.closeStroke || op === OPS.closeFillStroke || op === OPS.closeEOFillStroke;
-      const data = paths.map((part, i) =>
-        pathData(part.nodes, part.closed || (close && i === paths.length - 1))).join("");
+      const data = paths.map(part => pathData(part.nodes, part.closed)).join("");
       if (!data) return;
       const { strokeOutline } = await import("./pdf-stroke");
       const nodes = await strokeOutline(data, state, kit);
@@ -156,9 +163,14 @@ async function paintContours(items: Artwork[], paths: Subpath[], state: Graphics
   }
   for (const { nodes, closed, rectangle } of paths) {
     if (nodes.length < 2) continue;
-    const close = closed || fill || op === OPS.closeStroke;
-    const line = nodes.length === 2 && !nodes[0].handle;
-    const { content, ...box } = fitPath(line ? "line" : "pen", nodes, close && nodes.length > 2);
+    const close = closed || fill;
+    const line = nodes.length === 2 && !nodes[0].handle && !nodes[1].incoming;
+    if (line && !stroke) continue;
+    // Two knots can bound a filled segment. Give the closing chord a
+    // third anchor without changing the source contour used by a later clip.
+    const points = close && !line && nodes.length === 2
+      ? [...nodes, { x: (nodes[0].x + nodes[1].x) / 2, y: (nodes[0].y + nodes[1].y) / 2, straight: true }] : nodes;
+    const { content, ...box } = fitPath(line ? "line" : "pen", points, close && points.length > 2);
     for (const node of content.nodes) {
       node.x = Math.min(1, Math.max(0, node.x));
       node.y = Math.min(1, Math.max(0, node.y));

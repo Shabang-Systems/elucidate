@@ -20,6 +20,10 @@ A list with selectable body text can use a separate marker font. If the marker u
 
 PDF export draws the shaft and decorative tips of an arrow separately. When you import it again, enter the page group to select a tip or edit the curve. A custom tip size can shorten the shaft. Its endpoint then lies inside the tip and the shaft remains an editable curve. When a PDF shape uses different opacities for its fill and stroke, each color carries its own alpha.
 
+A filled path can have an open border. Elucidate keeps the interior and the open stroke as separate editable objects so the missing edge stays open. If a PDF closes only the last contour, earlier strokes keep their original endpoints. A single curved segment can enclose a fill against a straight closing edge.
+
+PDF hairlines use a width of one layout unit on import, even when the source stretches a drawing. Once imported, they scale like other strokes.
+
 Open solid lines with uniform width keep their flat, round or square ends. Changing either end updates the preview and the exported PDF, even when the rest of the page stays unchanged. A dashed stroke imports as an editable filled path containing the individual dashes. Its pattern starts at the PDF phase on each subpath, before clipping. When a shape has a fill and a dashed border, you can edit the fill and border separately.
 
 A PDF can stretch or shear a stroke so its thickness depends on direction. Elucidate imports these strokes and strokes wider than 100 slide units as editable outlines. Select the outline to change its fill or adjust its Bézier points. If the original shape also had a fill, you can edit that separately.

@@ -132,3 +132,28 @@ test("one-bit PDF stencils ignore row padding and reuse merged spans under rotat
   expect(stencilPath({...mask, width: 65536}, matrix)).toBeUndefined();
   expect(stencilPath({...mask, data: new Uint8Array([255,255])}, matrix)).toBe("");
 });
+
+test("a PDF fill closes the interior without stroking the gap between endpoints", async () => {
+  const state = { transform: {a:1,b:0,c:0,d:1}, fill:"#112233", stroke:"#445566",
+    width:3, alpha:.8, strokeAlpha:.5, cap:2, join:1 } as Graphics;
+  const triangle = [{x:0,y:0},{x:10,y:0},{x:10,y:10}];
+  const items: Artwork[] = [];
+  await paintPath(items,[{nodes:triangle,closed:false}],state,OPS.fillStroke);
+  expect(items).toHaveLength(2);
+  expect(items[0]).toMatchObject({opacity:.8,content:{closed:true},style:{fill:"#112233",strokeWidth:0}});
+  expect(items[1]).toMatchObject({opacity:.5,content:{closed:false},style:{stroke:"#445566",strokeWidth:3,endCap:"square"}});
+  const compound: Artwork[] = [];
+  const other = triangle.map(p => ({...p,x:p.x+20}));
+  await paintPath(compound,[triangle,other].map(nodes=>({nodes,closed:false})),state,OPS.closeFillStroke);
+  expect(compound.map(item=>item.content.kind === "path" && item.content.closed)).toEqual([true,false,true]);
+  expect(compound[0].content.kind === "path" && contours(compound[0].content.nodes)).toHaveLength(2);
+});
+
+test("a single cubic encloses an editable PDF fill against its closing chord", async () => {
+  const state = { transform: {a:1,b:0,c:0,d:1}, fill:"#112233", alpha:1 } as Graphics;
+  const nodes = [{x:0,y:0,handle:{x:0,y:8},incoming:{x:0,y:0}},{x:10,y:0,incoming:{x:0,y:8}}];
+  const items: Artwork[] = [];
+  await paintPath(items,[{nodes,closed:false}],state,OPS.fill);
+  expect(items[0]).toMatchObject({width:10,height:6,content:{kind:"path",closed:true}});
+  expect(nodes).toHaveLength(2);
+});

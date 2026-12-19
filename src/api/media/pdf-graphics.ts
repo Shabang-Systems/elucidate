@@ -60,7 +60,7 @@ export function pdfPaint(state: Graphics, fill: boolean, stroke: boolean) {
   const style = {
     fill: fill ? paintAlpha(state.fill,separate ? state.alpha : 1) : transparent,
     stroke: paintAlpha(state.stroke,separate ? state.strokeAlpha : 1),
-    strokeWidth: stroke ? Math.min(100, (state.width || 1) * scale) : 0,
+    strokeWidth: stroke ? Math.min(100, state.width * scale || 1) : 0,
   };
   const opacity = separate ? 1 : fill ? state.alpha : state.strokeAlpha;
   return { style, opacity };

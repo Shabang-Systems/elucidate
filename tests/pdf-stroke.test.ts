@@ -105,3 +105,17 @@ test("a PDF gradient stroke keeps its own ramp and opacity beside a solid fill",
   expect(items[0]).toMatchObject({opacity:.8,style:{fill:"#00ff00",strokeWidth:0}});
   expect(items[1]).toMatchObject({opacity:.4,style:{fill:"#ff0000",gradient:{kind:"linear",color:"#0000ff"}}});
 });
+
+test("hairlines keep a single page unit across transforms and dash clipping", async () => {
+  const transform = { ...state.transform, a: 8, inverse: () => ({ ...state.transform, a: .125 }) } as DOMMatrix;
+  const paint = { ...state, transform, width: 0, stroke: "#112233", strokeAlpha: 1 };
+  for (const dash of [undefined, [[1, 1], 0] as [number[], number]]) {
+    const items: Parameters<typeof paintPath>[0] = [];
+    await paintPath(items, [{ nodes: [{ x: 4, y: 10 }, { x: 16, y: 10 }], closed: false }], { ...paint, dash }, OPS.stroke, kit);
+    if (dash) {
+      expect(items[0]).toMatchObject({ y: 9.5, width: 8, height: 1, style: { strokeWidth: 0 } });
+    } else {
+      expect(items[0]).toMatchObject({ content: { tool: "line" }, style: { strokeWidth: 1 } });
+    }
+  }
+});
