@@ -14,6 +14,8 @@ The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-inde
 
 Visible annotation artwork, including highlights, shapes and free text, imports above the page content. You can move or edit it independently. Hidden annotations stay out of the scene. Only the visible artwork is editable. Comment threads, links and form actions do not become interactive slide controls.
 
+When you place artwork over a PDF annotation and export to PDF, the new artwork stays on top. Elucidate draws the annotation’s saved appearance into the page before drawing your additions. If the annotation has no saved appearance, export can render the whole page as an image. Exporting every build keeps earlier pages free of artwork introduced later.
+
 Unpainted areas show the slide background and any objects behind the PDF. White shapes are opaque unless their paint specifies transparency. A blend such as Multiply interacts with the artwork behind the page. Inside an isolated group, the blend uses the group’s own backdrop. To give a transparent page a paper background, place a white rectangle behind the page group.
 
 Text with a supported embedded font can retain a selectable text layer with separate fill and stroke colors, widths and opacities. A PDF can split differently styled words into separate text objects. A stroke-only text object imports with a transparent fill.

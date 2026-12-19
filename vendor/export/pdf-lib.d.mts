@@ -1,7 +1,11 @@
 declare class PDFObject { private readonly object: symbol }
+export class PDFRef extends PDFObject {
+  readonly objectNumber: number;
+  readonly generationNumber: number;
+}
 declare class PDFContext {
-  register(value: PDFObject): PDFObject;
-  flateStream(bytes: Uint8Array): PDFObject;
+  register(value: PDFObject): PDFRef;
+  flateStream(bytes: Uint8Array, dict?: {Type:string; Subtype:string; BBox:number[]}): PDFObject;
   obj(values: Record<string, PDFObject>): PDFDict;
   obj(values: (PDFObject | number)[] | { Type:string; ca:number; CA?:number }): PDFObject;
 }
@@ -56,6 +60,7 @@ export class PDFDocument {
 type Paint = { x: number; y: number; color: RGB; opacity: number; borderColor: RGB; borderWidth: number; borderOpacity: number };
 type RGB = { type: "RGB"; red: number; green: number; blue: number };
 export function rgb(red: number, green: number, blue: number): RGB;
+export function drawObject(name: PDFName): PDFOperator;
 export function clip(): PDFOperator;
 export function asPDFNumber(value: number): PDFObject;
 export function setLineJoin(style: 0 | 1 | 2): PDFOperator;
@@ -80,6 +85,7 @@ export class PDFPage {
   pushOperators(...ops: PDFOperator[]): void;
   static of(node: PDFObject, ref: PDFObject, doc: PDFDocument): PDFPage;
   readonly node: PDFDict & {
+    newXObject(name: string, ref: PDFObject): PDFName;
     Contents(): PDFObject | undefined;
     set(key: PDFName, value: PDFObject): void;
     newFontDictionary(name:string, ref:PDFObject): PDFName;

@@ -10,6 +10,7 @@ import { layerMatrix, pdfBatches, type Batch } from "./pdf-batches";
 import { defaultJoin, defaultCircle, type Cap } from "../api/style";
 
 export type Overlay = {
+  annotations?: ReturnType<typeof import("./pdf-original").annotationForms>;
   matrix: [number, number, number, number, number, number];
   batches: Batch[];
 };

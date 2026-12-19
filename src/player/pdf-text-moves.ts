@@ -1,14 +1,11 @@
 import { skipInlineImage } from "./pdf-inline-image";
 import { decodePDFRawStream, mergeUint8Arrays, PDFArray, PDFDocument, PDFObjectParser, PDFRawStream } from "../../vendor/export/pdf-lib.mjs";
-import { readAsset } from "../api/media/assets";
-import type { pdfPages } from "../api/media/pdf";
+import { originalPdf, type PdfSources } from "./pdf-original";
 import type { Item } from "../components/scene";
 import { sourcePage } from "./pdf-overlay";
 
 type Move = { x: number; y: number; em: number; rise: number };
-type Sources = Awaited<ReturnType<typeof pdfPages>>;
 const encoder = new TextEncoder();
-const originals = new WeakMap<Sources, Promise<PDFDocument>>();
 
 // TJ advances in negative thousandths of the horizontally scaled em.
 // Ts sets an absolute rise. Undo both without resetting the line matrix.
@@ -76,7 +73,7 @@ export function moveTextStream(doc: PDFDocument, page: number, moves: (Move | un
   return paint === moves.length ? mergeUint8Arrays(parts) : undefined;
 }
 
-export async function translatedPage(items: Item[], sources: Sources) {
+export async function translatedPage(items: Item[], sources: PdfSources) {
   const [slide, first] = items;
   if (!first?.pdf) return;
   const page = (first.pdfPage ?? 1) - 1;
@@ -100,15 +97,9 @@ export async function translatedPage(items: Item[], sources: Sources) {
   const base = sourcePage(original, sources);
   if (!base) return;
   try {
-    let document = originals.get(sources);
-    if (!document) {
-      document = readAsset(first.pdf).then(file => file.arrayBuffer()).then(bytes => PDFDocument.load(bytes));
-      originals.set(sources, document);
-    }
-    const contents = moveTextStream(await document, page, moves);
+    const contents = moveTextStream(await originalPdf(sources, first.pdf), page, moves);
     if (contents) return { ...base, contents };
   } catch {
     // Unsupported streams still render through the ordinary artwork exporter.
-    originals.delete(sources);
   }
 }

@@ -1,7 +1,7 @@
 import { copyCatalogEntry } from "./pdf-catalog";
 import { PdfArtwork } from "./pdf-artwork";
 import type { Batch } from "./pdf-batches";
-import { PDFDocument, PDFObjectCopier, PDFName, PDFPage, concatTransformationMatrix, popGraphicsState, pushGraphicsState } from "../../vendor/export/pdf-lib.mjs";
+import { PDFArray, PDFDocument, PDFObjectCopier, PDFName, PDFPage, clip, rectangle, endPath, drawObject, concatTransformationMatrix, popGraphicsState, pushGraphicsState } from "../../vendor/export/pdf-lib.mjs";
 import type { Overlay, SourcePage } from "./pdf-overlay";
 import { readAsset } from "../api/media/assets";
 
@@ -38,13 +38,13 @@ export async function exportPdf(pages: AsyncIterable<Page> | Iterable<Page>) {
   }
   const originals = [];
   for (const [path, batch] of sources) {
-    const bytes = await (await readAsset(path)).arrayBuffer();
     // Copying page trees drops catalog-level output intents, optional
     // content and metadata. Only reuse a complete, ordered source.
     if (sourcePages === at && batch.length === at && batch.every((page, i) => page.index === i && !page.contents && !page.overlay)) {
-      return new Uint8Array(bytes);
+      return new Uint8Array(await (await readAsset(path)).arrayBuffer());
     }
-    const original = await PDFDocument.load(bytes);
+    const prepared = batch.find(p => p.overlay?.annotations)?.overlay?.annotations;
+    const original = prepared?.document ?? await PDFDocument.load(await (await readAsset(path)).arrayBuffer());
     // The layer catalog and page resources must point to the same copied groups.
     const copier = PDFObjectCopier.for(original.context, doc.context);
     copyCatalogEntry(doc, original, copier, "OCProperties");
@@ -55,6 +55,20 @@ export async function exportPdf(pages: AsyncIterable<Page> | Iterable<Page>) {
       const copy = PDFPage.of(node, doc.context.register(node), doc);
       if (contents) copy.node.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(contents)));
       if (overlay) {
+        // Builds can share source streams, but appending operators must
+        // change only this page's list of streams.
+        const streams = copy.node.Contents();
+        if (streams instanceof PDFArray) copy.node.set(PDFName.of("Contents"), doc.context.obj(streams.asArray()));
+        // Annotations normally paint above all page content. Move their
+        // visible forms into the page before drawing the new layers.
+        if (overlay.annotations) {
+          copy.node.set(PDFName.of("Annots"), doc.context.obj(overlay.annotations.remaining.map(ref => copier.copy(ref))));
+          for (const { stream, rect: [x, y, right, top], fit } of overlay.annotations.forms) {
+            const name = copy.node.newXObject("Appearance", doc.context.register(copier.copy(stream)));
+            copy.pushOperators(pushGraphicsState(), rectangle(x, y, right - x, top - y), clip(), endPath(),
+              concatTransformationMatrix(...fit), drawObject(name), popGraphicsState());
+          }
+        }
         // The inverse viewport handles crop offsets, rotation and UserUnit
         // for every added layer without transforming the source streams.
         copy.pushOperators(pushGraphicsState(), concatTransformationMatrix(...overlay.matrix));

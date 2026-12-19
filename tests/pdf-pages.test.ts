@@ -407,3 +407,40 @@ test("PDF shear keeps the cropped source inside its oriented selection box", () 
       }
     }
 });
+
+import { annotationForms } from "../src/player/pdf-original";
+
+test("an overlay paints above annotation forms without changing another build of the same page", async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([120, 120]);
+  const ctx = doc.context;
+  const stream = ctx.flateStream(new TextEncoder().encode("1 0 0 rg 0 0 40 40 re f"), {
+    Type: "XObject", Subtype: "Form", BBox: [0, 0, 40, 40],
+  });
+  const normal = ctx.obj({ On: ctx.register(stream) });
+  const widget = ctx.register(ctx.obj({ Subtype: PDFName.of("Widget"), AS: PDFName.of("On"), AP: ctx.obj({ N: normal }) }));
+  const link = ctx.register(ctx.obj({ Subtype: PDFName.of("Link") }));
+  const key = PDFName.of("Annots");
+  page.node.set(key, ctx.obj([widget, link]));
+  page.node.set(PDFName.of("Contents"), ctx.obj([ctx.register(ctx.flateStream(new TextEncoder().encode("0 g")))]));
+  const bytes = new Uint8Array(await doc.save());
+  const pdf = await saveAsset(new Blob([bytes], { type: "application/pdf" }));
+  const original = await PDFDocument.load(bytes.buffer);
+  const fit: [number,number,number,number,number,number] = [1,0,0,1,10,20];
+  const rect = [10,20,50,60];
+  const annotations = annotationForms(original, 0, [{ id: widget.objectNumber + "R", rect, fit }]);
+  expect(annotations?.forms).toHaveLength(1);
+  expect(annotationForms(original, 0, [{ id: link.objectNumber + "R", rect, fit }])).toBeUndefined();
+  const source = { pdf, pdfPage: 1, pageCount: 1 };
+  const layer: Item = { kind:"object", id:"cover", x:15, y:65, width:20, height:20, content:{ kind:"rectangle" } };
+  const data = await exportPdf([source, { ...source, overlay: { annotations, matrix:[1,0,0,1,0,0],
+    batches:[{mode:"vector", width:120, height:120, layers:[layer]}] } }]);
+  const [first, second] = (await PDFDocument.load(new Uint8Array(data).buffer)).getPages();
+  expect((first.node.lookup(key) as PDFArray).size()).toBe(2);
+  expect((second.node.lookup(key) as PDFArray).size()).toBe(1);
+  const before = first.node.Contents() as PDFArray;
+  expect(before.size()).toBe(1);
+  const after = second.node.Contents() as PDFArray;
+  const ops = new TextDecoder().decode(decodePDFRawStream(after.lookup(after.size()-1) as PDFRawStream).decode());
+  expect(ops).toMatch(/10 20 40 40 re[\s\S]+1 0 0 1 10 20 cm[\s\S]+ Do[\s\S]+15 35/);
+});

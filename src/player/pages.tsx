@@ -61,6 +61,18 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
             const { translatedPage } = await import("./pdf-text-moves");
             base = await translatedPage(layers, sources);
           }
+          if (base?.overlay) {
+            const appearances = sources[base.pdfPage - 1].layout.appearances;
+            if (appearances.length) {
+              const { originalPdf, annotationForms } = await import("./pdf-original");
+              const index = base.pdfPage - 1;
+              base.overlay.annotations = await originalPdf(sources, pdf)
+                .then(doc => annotationForms(doc, index, appearances)).catch(() => undefined);
+              // A viewer-generated appearance has no reusable form. Render
+              // the scene together so it cannot cover the user's additions.
+              if (!base.overlay.annotations) base = undefined;
+            }
+          }
           if (base && !base.overlay) {
             yield base;
             continue;

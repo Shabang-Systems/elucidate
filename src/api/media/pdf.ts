@@ -19,6 +19,7 @@ import { paintImage, type ImageSources } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
 export type Artwork = Box & { clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+export type Appearance = { id: string; rect: number[]; fit: [number, number, number, number, number, number] };
 type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix; fallback?: TilePaint };
 export type Graphics = typeof textDefaults & {
   transform: DOMMatrix;
@@ -71,6 +72,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
   const { width, height, transform } = page.getViewport({ scale: 1 });
   const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: AnnotationMode.ENABLE });
   const items: Artwork[] = [];
+  const appearances: Appearance[] = [];
   const patternBase = new DOMMatrix(transform);
   let state = pageGraphics(patternBase);
   const stack: Graphics[] = [];
@@ -87,6 +89,8 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
     const args = argsArray[i] ?? [];
     const start = items.length;
     if (op === OPS.beginAnnotation) {
+      const [id, rect, fit] = args as [string, number[], Appearance["fit"]];
+      appearances.push({ id, rect, fit });
       state = pageGraphics(patternBase, args);
       stack.length = paths.length = 0;
       visibility.length = 1;
@@ -208,7 +212,7 @@ async function decodePage(page: Page, persist: boolean, layers: OptionalContent,
       content: { kind: "rectangle" },
       style: { ...defaultFrame, fill: transparent },
     });
-  return { width, height, items, masks, textPaints };
+  return { width, height, items, masks, textPaints, appearances };
 }
 
 const pages = new Map<string, Promise<Source[]>>();
