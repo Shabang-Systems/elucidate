@@ -134,7 +134,7 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
                 {(["html","pdf","pptx"] as const).map(format => <button key={format} className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-tool-hover focus-visible:bg-tool-hover"
                   onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>
                   {STRINGS.media[format]}
-                  {format === "html" && <span className="text-[11px] text-control-muted">{s.best}</span>}
+                  {format === "html" && <span className="text-[11px] font-normal text-neutral-500">{s.best}</span>}
                 </button>)}
               </div>
               <button className={control} title={s.exit} onClick={close}><X/></button>
