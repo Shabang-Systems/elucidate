@@ -88,6 +88,7 @@ mod author;
 mod contour;
 mod copies;
 mod design;
+mod text_edit;
 mod evaluate;
 mod group_motion;
 mod hue;

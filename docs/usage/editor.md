@@ -20,6 +20,8 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 The full-width button below rotation and opacity shows **Visible** or **Hidden**. When only some selected objects are visible, click **Hide all** to hide the selection. Click **Hidden** to show it again. In Design, **Visible** changes the whole visibility track from the object’s introduction. In Animate, it changes the current pose and carries forward to the next visibility change. **Shift+Tab** switches modes. Design remembers the displayed keyframe. The filled square above an animated slide marks its current pose.
 
+In Design, inserting text before an animated phrase moves its formatting and timing with it. Editing inside a staggered phrase recalculates its word or character starts. With fewer than two units the stagger is removed. A whole-box reveal includes new words at either end. A keyframe with its own different wording keeps its own text ranges.
+
 ### Copy and paste
 
 Use Command on Mac or Ctrl on Windows with **X** to cut, **C** to copy and **V** to paste. In Design, point to the destination slide. In Animate, paste into the current keyframe. Cutting there hides the original from that keyframe forward. Paste entire slides in Design.

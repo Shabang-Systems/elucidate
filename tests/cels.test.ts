@@ -839,3 +839,41 @@ test("only free auto-sized text takes measured template and typography dimension
   expect(previewScene(result, { owner: "s", index: 0 }).objects.a).toMatchObject({ width: 108, height: 72 });
   expect(previewScene(result, { owner: "s", index: 1 }).objects.a).toMatchObject({ width: 297, height: 150, style });
 });
+
+test("Design keeps later text animation offsets on the original wording, including emoji prefixes", () => {
+  const slide = browserEdit(document(), {type:"addObject", id:"t", origin:{x:60,y:90}, width:300,height:100,
+    content:{kind:"text",text:"Go red fox!"}});
+  const animation = structuredClone(emptyAnimation);
+  entrance(animation,"s").changes.t = {style:{typography:{runs:[{start:3,end:10,fill:"#11111100"}]}}};
+  const reveal = insertCel(animation,"s",0,false,"reveal");
+  reveal.changes.t = {style:{typography:{runs:[{start:3,end:10,fill:"#111111"}]}},
+    timing:{ease:"linear",rgb:true,textSteps:{unit:"word",offsets:[3,7,10],interval:.5}}};
+  insertCel(animation,"s",1,false,"replace").changes.t = {content:{text:"Other words"}};
+  const later = insertCel(animation,"s",2,false,"later");
+  later.changes.t = {style:reveal.changes.t.style,timing:{ease:"linear",textSteps:{unit:"character",offsets:[0,1,2],interval:.5}}};
+  const revised = browserEdit({...slide,animation}, {type:"setText",id:"t",text:"🚀 Go red fox!",
+    runs:[{start:6,end:13,fill:"#111111"}]}, {s:"reveal"}, {owner:"s",index:1});
+  const changed = revised.animation!.transitions;
+  expect(changed.s.changes.t.style).toEqual({typography:{runs:[{start:6,end:13,fill:"#11111100"}]}});
+  expect(changed.reveal.changes.t.style).toEqual({typography:{runs:[{start:6,end:13,fill:"#111111"}]}});
+  expect(changed.reveal.changes.t.timing?.textSteps?.offsets).toEqual([6,10,13]);
+  expect(changed.later).toEqual(later);
+  expect(revised.objects.t.content).toMatchObject({text:"🚀 Go red fox!"});
+  const inserted = browserEdit(revised,{type:"setText",id:"t",text:"🚀 Go red sly fox!"});
+  expect(inserted.animation!.transitions.reveal.changes.t.timing?.textSteps?.offsets).toEqual([6,10,14,17]);
+  const removed = browserEdit(inserted,{type:"setText",id:"t",text:"🚀 Go fox!"});
+  expect(removed.animation!.transitions.reveal.changes.t.timing?.textSteps).toBeUndefined();
+  expect(removed.animation!.transitions.s.changes.t.style).toMatchObject({typography:{runs:[{start:6,end:9}]}});
+});
+
+test("Design includes words added to the ends of a whole-label reveal", () => {
+  const slide = browserEdit(document(), {type:"addObject", id:"t", origin:{x:60,y:90}, width:300,height:100,
+    content:{kind:"text",text:"red fox"}});
+  const animation = structuredClone(emptyAnimation);
+  insertCel(animation,"s",0,false,"reveal").changes.t = {show:true,
+    timing:{ease:"linear",textSteps:{unit:"word",offsets:[0,4,7],interval:.5,backwards:true}}};
+  const edited = browserEdit({...slide,animation},{type:"setText",id:"t",text:"The red fox"});
+  const final = browserEdit(edited,{type:"setText",id:"t",text:"The red fox runs"});
+  expect(final.animation!.transitions.reveal.changes.t.timing?.textSteps)
+    .toEqual({unit:"word",offsets:[0,4,8,12,16],interval:.25,backwards:true});
+});

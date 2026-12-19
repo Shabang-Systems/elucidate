@@ -1,5 +1,7 @@
 import { subtree } from "../frame";
 import { inheritVisibility, poseTracks } from "./pose-tracks";
+import { TextEdit } from "./text-edit";
+import { equivalent } from "../equivalent";
 import { rebase } from "./design";
 import { editLibrary, libraryEdit } from "../templates";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -99,12 +101,28 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
       }
       const prior = start ? properties(start) : { opacity: 1, ...previous };
       const after = object ? properties(object) : { opacity: 1, ...current };
-      for (const step of Object.values(animation.transitions)) {
-        if (step.changes[id]) rebase(step.changes[id], prior, after, true);
+      const original = base.objects[id]?.content;
+      const text = start?.content.kind === "text" && object?.content.kind === "text" && original?.kind === "text" &&
+        start.content.text !== object.content.text
+        ? new TextEdit(animation, id, original.text, start.content.text, object.content.text) : undefined;
+      const priorRuns = start?.style?.typography?.runs ?? [];
+      const editedRuns = text && !equivalent(priorRuns, object?.style?.typography?.runs ?? []);
+      for (const [key, step] of Object.entries(animation.transitions)) {
+        if (!step.changes[id]) continue;
+        // Several builds can share the same style or clock until their wording diverges.
+        if (text) step.changes[id] = structuredClone(step.changes[id]);
+        const patch = step.changes[id];
+        const runs = (patch.style as typeof object.style)?.typography?.runs;
+        const match = text?.frames.has(key);
+        rebase(patch, prior, after, true, "", match === false);
+        if (text && match) text.apply(patch, !editedRuns || !equivalent(runs, priorRuns));
       }
-      if (object && start !== base.objects[id]) {
+      if (object && (start !== base.objects[id] || text)) {
         const origin = structuredClone(properties(base.objects[id]));
-        rebase(origin, prior, after, false);
+        const runs = origin.style.typography?.runs;
+        const match = start.content.kind === "text" && original?.kind === "text" && original.text === start.content.text;
+        rebase(origin, prior, after, false, "", !!text && !match);
+        if (text && match) text.apply(origin, !editedRuns || !equivalent(runs, priorRuns));
         scene.objects[id] = origin;
       } else if (!object && before.slides[id] !== base.slides[id]) {
         const origin = structuredClone({ opacity: 1, ...base.slides[id] });

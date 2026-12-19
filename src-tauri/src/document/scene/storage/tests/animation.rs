@@ -821,3 +821,55 @@ fn auto_text_template_persists_measured_bounds_only_from_the_active_key() {
         assert_eq!(json!(object)["content"]["text"], "Short");
     }
 }
+
+#[test]
+fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Test\n** Text\nGo red fox!\n** Keyframe: Reveal :click:\n** Keyframe: Other :click:\n",
+    );
+    let doc = f.0.history.current().clone();
+    let scene = &doc.scene;
+    let owner = &scene.order[0];
+    let text = &scene.object_order[0];
+    let key = &scene.animation.sequences[owner][0].id;
+    let other = &scene.animation.sequences[owner][1].id;
+    let mut animation = json!(&scene.animation);
+    animation["transitions"][owner] = json!({"changes":{(text):{
+        "style":{"typography":{"runs":[{"start":3,"end":10,"fill":"#11111100"}]}}
+    }}});
+    animation["transitions"][key] = json!({"changes":{(text):{
+        "style":{"typography":{"runs":[{"start":3,"end":10,"fill":"#111111"}]}},
+        "timing":{"ease":"linear","rgb":true,"textSteps":{"unit":"word","offsets":[3,7,10],"interval":0.5}}
+    }}});
+    animation["transitions"][other] = json!({"changes":{(text):{
+        "content":{"text":"Other words"},"style":{"typography":{"runs":[{"start":3,"end":10,"fill":"#111111"}]}},"timing":{"ease":"linear","textSteps":{"unit":"character","offsets":[0,1,2],"interval":0.5}}
+    }}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    f.0.remember([(owner.clone(), key.clone())].into()).unwrap();
+    for (value, end, offsets) in [
+        ("🚀 Go red fox!", 13, json!([6, 10, 13])),
+        ("🚀 Go red sly fox!", 17, json!([6, 10, 14, 17])),
+        ("🚀 Go fox!", 9, Value::Null),
+    ] {
+        f.edit(json!({"type":"setText","id":text,"text":value,"runs":[{"start":6,"end":end,"fill":"#111111"}]}));
+        let restored = Session::open(f.0.root.clone(), 800.);
+        assert_eq!(restored.issue, None);
+        let steps = &restored.history.current().scene.animation.transitions;
+        for frame in [owner, key] {
+            let run = &steps[frame].changes[text]["style"]["typography"]["runs"][0];
+            assert_eq!(run["start"], 6);
+            assert_eq!(run["end"], end);
+        }
+        assert_eq!(
+            steps[key].changes[text]["timing"]["textSteps"]["offsets"],
+            offsets
+        );
+        assert_eq!(steps[other].changes[text]["style"]["typography"]["runs"][0]["start"], 3);
+        assert_eq!(
+            steps[other].changes[text]["timing"]["textSteps"]["offsets"],
+            json!([0, 1, 2])
+        );
+    }
+}

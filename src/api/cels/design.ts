@@ -8,7 +8,7 @@ const bounds: Record<string, [number, number]> = {
   bulletGap: [0, 1024], lineHeight: [50, 500], radius: [0, 10000], ratio: [0, 99],
 };
 
-export function rebase(value: unknown, before: unknown, after: unknown, sparse: boolean, field = ""): unknown {
+export function rebase(value: unknown, before: unknown, after: unknown, sparse: boolean, field = "", skipRuns = false): unknown {
   if (before === after) return value;
   if (typeof value === "number" && typeof before === "number" && typeof after === "number") {
     if (value === before) return after;
@@ -23,8 +23,8 @@ export function rebase(value: unknown, before: unknown, after: unknown, sparse: 
     const target = value as Record<string, unknown>;
     const a = before as Record<string, unknown>, b = after as Record<string, unknown>;
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      if (a[key] === b[key] || (sparse && !Object.prototype.hasOwnProperty.call(target, key))) continue;
-      const next = rebase(target[key], a[key], b[key], sparse, key);
+      if ((skipRuns && key === "runs") || a[key] === b[key] || (sparse && !Object.prototype.hasOwnProperty.call(target, key))) continue;
+      const next = rebase(target[key], a[key], b[key], sparse, key, skipRuns);
       if (next === undefined) delete target[key];
       else target[key] = next;
     }
