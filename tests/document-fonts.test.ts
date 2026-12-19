@@ -68,3 +68,17 @@ test("edited PDF labels keep adjusted advances and gaps inferred from positionin
   alphabet.set("\u00a0", { d: "", width: .25 });
   expect(displayGlyphs(source, "AB\u00a0 C")?.paths.map(p => p.x)).toEqual([.125, .5, 2]);
 });
+
+test("edits to a vertical PDF column keep glyph origins and adjusted advances", () => {
+  const alphabet = new Map([
+    ["日", { d: "day", width: -1, origin: { x: -.5, y: -.875 } }],
+    ["月", { d: "moon", width: -1, origin: { x: -.375, y: -.75 } }],
+  ]);
+  const source = { ...run, text: "日月", vertical: true, alphabet, positions: [0, -1.25, -2.25] };
+  expect(displayGlyphs(source, "月日")?.paths).toEqual([
+    { d: "moon", x: -.375, y: -.75 }, { d: "day", x: -.5, y: -2.125 },
+  ]);
+  expect(displayGlyphs(source, "日日月")?.paths.map(p => p.y)).toEqual([-.875, -2.125, -3]);
+  expect(displayGlyphs(source, "日火")).toBeUndefined();
+  expect(displayGlyphs(source, "日\n月")).toBeUndefined();
+});

@@ -14,6 +14,8 @@ The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-inde
 
 When you edit a single line of basic Latin text, Elucidate keeps the PDF’s custom spacing in unchanged portions of the label. Replacing a digit with another of the same width keeps the following characters in place. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
 
+A PDF font with vertical writing places characters down a column. Consecutive text objects can continue in the same column. Each remains separately editable. Replacing a character with one available in the same vertical font keeps its own horizontal offset and vertical advance. While typing, the editor uses upright browser text, so spacing can differ from the finished column.
+
 Visible annotation artwork, including highlights, shapes and free text, imports above the page content. You can move or edit it independently. Hidden annotations stay out of the scene. Only the visible artwork is editable. Comment threads, links and form actions do not become interactive slide controls.
 
 When you place artwork over a PDF annotation and export to PDF, the new artwork stays on top. Elucidate draws the annotation’s saved appearance into the page before drawing your additions. If the annotation has no saved appearance, export can render the whole page as an image. Exporting every build keeps earlier pages free of artwork introduced later.

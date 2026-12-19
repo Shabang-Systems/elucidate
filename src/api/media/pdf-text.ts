@@ -4,11 +4,12 @@ import { glyphProgram, type GlyphProgram } from "./pdf-glyph-program";
 import { embeddedFamily } from "./pdf-fonts";
 import type { Embedded } from "./pdf-font-map";
 import { OPS, type Page } from "../../../vendor/pdfjs/pdf.min.mjs";
-import { pageGlyphs, pdfBaseline, type GlyphAlphabet, type GlyphPath } from "./pdf-glyphs";
+import { glyphPosition, pageGlyphs, pdfBaseline, type GlyphAlphabet, type GlyphPath } from "./pdf-glyphs";
 import { defaultText, defaultType, type Typography } from "../style";
 import type { Artwork, Graphics } from "./pdf";
 
 type Glyph = {
+  vmetric?: number[];
   fontChar: string;
   operatorListId?: string;
   accent?: { fontChar: string; offset: { x: number; y: number } };
@@ -22,6 +23,7 @@ type Font = Embedded & {
   bold?: boolean;
   italic?: boolean;
   vertical?: boolean;
+  defaultVMetrics?: number[];
   fontMatrix?: number[];
 };
 
@@ -32,6 +34,7 @@ export const textDefaults = {
   textClip: undefined as Knot[][] | undefined,
   line: new DOMMatrix(),
   advance: 0,
+  verticalAdvance: 0,
   leading: 0,
   rise: 0,
   spacing: 0,
@@ -46,7 +49,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
   const [x, y] = args as number[];
   if (op === OPS.beginText || op === OPS.setTextMatrix) {
     state.line = new DOMMatrix(op === OPS.beginText ? undefined : (args as number[]));
-    state.advance = 0;
+    state.advance = state.verticalAdvance = 0;
   } else if (op === OPS.endText && state.textClip) {
     // All runs in a text object form a single mask, applied only after ET.
     state.clips = [...(state.clips ?? []), { contours: state.textClip, evenOdd: false }];
@@ -65,9 +68,11 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
   else if ([OPS.nextLine, OPS.moveText, OPS.setLeadingMoveText].includes(op)) {
     if (op === OPS.setLeadingMoveText) state.leading = -y;
     state.line = op === OPS.nextLine ? state.line.translate(0, -state.leading) : state.line.translate(x, y);
-    state.advance = 0;
+    state.advance = state.verticalAdvance = 0;
   } else if (op === OPS.showText) {
-    const matrix = state.transform.multiply(state.line).translate(state.advance, state.rise);
+    const { vertical, defaultVMetrics } = state.font;
+    const unit = state.font.fontMatrix?.[0] ?? 0.001;
+    const matrix = state.transform.multiply(state.line).translate(state.advance, state.verticalAdvance + state.rise);
     let advance = 0,
       text = "";
     const paths: GlyphPath[] = [];
@@ -87,7 +92,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     let positions: number[] | undefined = state.size && glyphs.some(g => typeof g === "number") ? [] : undefined;
     for (const glyph of glyphs) {
       if (typeof glyph === "number") {
-        if (glyph < -200 && !text.endsWith(" ")) {
+        if (!vertical && glyph < -200 && !text.endsWith(" ")) {
           positions?.push(advance / state.size);
           text += " ";
         }
@@ -97,28 +102,36 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         if (glyph.unicode.length !== 1) positions = undefined;
         positions?.push(advance / state.size);
         const start = paths.length;
+        // Vertical metrics give a signed Y advance and the displacement
+        // from the horizontal glyph origin to the column origin.
+        const metrics = glyph.vmetric ?? defaultVMetrics;
+        const width = (vertical ? (metrics?.[0] ?? -1000) : glyph.width) * unit;
+        const origin = vertical ? {
+          x: -(glyph.vmetric?.[1] ?? glyph.width / 2) * unit,
+          y: -(metrics?.[2] ?? 880) * unit,
+        } : undefined;
         if (glyph.unicode.trim() && state.size) {
-          const position = advance / state.size;
+          const { x: gx, y: gy } = glyphPosition(advance / state.size, origin);
           const program = glyph.operatorListId && state.font.charProcOperatorList?.[glyph.operatorListId];
           // Some PDFs draw the letters as paths and add a searchable Type 3
           // layer whose glyphs carry widths only. Substituting ink doubles it.
           if (!program || program.fnArray.some(op => op !== OPS.setCharWidth && op !== OPS.setCharWidthAndBounds))
             metricsOnly = false;
           const d = program && glyphProgram(program, state.font.fontMatrix);
-          if (d) paths.push({ d, x: position, y: 0 });
-          else if (!program || d === undefined) outline(glyph.fontChar, position, 0);
+          if (d) paths.push({ d, x: gx, y: gy });
+          else if (!program || d === undefined) outline(glyph.fontChar, gx, gy);
           const accent = glyph.accent;
-          if (accent) outline(accent.fontChar, position + accent.offset.x, accent.offset.y);
+          if (accent) outline(accent.fontChar, gx + accent.offset.x, gy + accent.offset.y);
         }
         text += glyph.unicode.replace(/[\x00-\x1f\x7f-\x9f]/g, "\ufffd");
-        const width = glyph.width * (state.font.fontMatrix?.[0] ?? 0.001);
         if (glyph.unicode === " " || glyph.unicode === "\u00a0" || (glyph.unicode.length === 1 && !glyph.accent && paths.length === start + 1)) {
-          alphabet.set(glyph.unicode, { width, d: paths[start]?.d ?? "" });
+          alphabet.set(glyph.unicode, { width, origin, d: paths[start]?.d ?? "" });
         }
         advance += width * state.size + state.spacing + (glyph.isSpace ? state.word : 0);
       }
     }
-    state.advance += advance * state.scale;
+    if (vertical) state.verticalAdvance += advance;
+    else state.advance += advance * state.scale;
     if ((state.mode & 4) && paths.length) {
       const { intersectFill } = await import("./pdf-intersection");
       const basis = matrix.scale(state.scale * state.size, state.size);
@@ -147,14 +160,17 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     const mode = state.mode % 4;
     const { style: paint, opacity } = pdfPaint(state, mode !== 1, mode !== 0);
     const style = { ...defaultText, ...paint, stroke: mode ? paint.stroke : defaultText.stroke, typography };
-    const width = Math.max(size, Math.abs(advance * state.scale) * Math.hypot(matrix.a, matrix.b) * 1.08);
-    const height = size * 1.1;
-    // Text matrices position a baseline. The editor rotates about the box center.
+    const scaleX = Math.abs(state.scale) * Math.hypot(matrix.a, matrix.b);
+    const width = vertical ? Math.max(1, Math.abs(state.size) * scaleX) : Math.max(size, Math.abs(advance) * scaleX * 1.08);
+    const height = vertical ? Math.max(size, Math.abs(advance) * Math.hypot(matrix.c, matrix.d)) : size * 1.1;
+    // Place the baseline or column origin inside the unrotated box. The
+    // editor then rotates the whole box about its center.
     const angle = Math.atan2(matrix.b, matrix.a);
-    const rise = size * pdfBaseline - height / 2;
-    const x = matrix.e + ((Math.cos(angle) - 1) * width) / 2 + Math.sin(angle) * rise;
-    const y = matrix.f + (Math.sin(angle) * width) / 2 - Math.cos(angle) * rise - height / 2;
-    if (family || (complete && paths.length)) {
+    const left = vertical ? width / 2 : 0;
+    const top = vertical ? 0 : size * pdfBaseline;
+    const x = matrix.e + Math.cos(angle) * (width / 2 - left) + Math.sin(angle) * (top - height / 2) - width / 2;
+    const y = matrix.f + Math.sin(angle) * (width / 2 - left) - Math.cos(angle) * (top - height / 2) - height / 2;
+    if (vertical || family || (complete && paths.length)) {
       // Strip the box rotation (already applied by SceneObject), preserving
       // horizontal stretch, skew, kerning and the PDF baseline in em units.
       const basis = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, 0, 0]);
@@ -162,9 +178,10 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
         .rotate((-angle * 180) / Math.PI)
         .multiply(basis)
         .scale((state.scale * state.size) / size, state.size / size);
-      const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} 0 ${pdfBaseline})`;
+      const transform = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${left / size} ${vertical ? 0 : pdfBaseline})`;
       positions?.push(advance / state.size);
       pageGlyphs(page).set(items.length, {
+        vertical,
         positions,
         transform,
         alphabet,

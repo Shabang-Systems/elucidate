@@ -60,7 +60,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
   // line height back into selection bounds, alignment or document geometry.
   const [measured, setMeasured] = useState(0);
   const [baselineShift, setBaselineShift] = useState(0);
-  const alignBaseline = !!embedded && !glyphs && type.vertical === "top";
+  const alignBaseline = !!embedded && !run?.vertical && !glyphs && type.vertical === "top";
   useLayoutEffect(() => {
     if (!alignBaseline) return;
     // The PDF specifies a baseline. CSS positions a line box, whose ascent
@@ -102,6 +102,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
       fontSynthesis: "none",
       letterSpacing: type.letterSpacing == null ? "normal" : type.letterSpacing + "px",
     }),
+    ...(run?.vertical && { writingMode: "vertical-rl" as const, textOrientation: "upright" as const }),
     ...(pdf && { whiteSpace: "pre" as const, overflowWrap: "normal" as const, overflow: "visible" }),
     textDecorationLine: "none",
     gridArea: "1 / 1",

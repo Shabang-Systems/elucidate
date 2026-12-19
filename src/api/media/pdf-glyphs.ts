@@ -1,12 +1,14 @@
 import type { Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import type { Point } from "../scene";
 import type { Typography } from "../style";
 
 // Distance from the top of an imported text box to its first baseline, in em.
 export const pdfBaseline = .9;
 
 export type GlyphPath = { d: string; x: number; y: number };
-export type GlyphAlphabet = Map<string, { d: string; width: number }>;
+export type GlyphAlphabet = Map<string, { d: string; width: number; origin?: Point }>;
 export type GlyphRun = {
+  vertical?: boolean;
   alphabet?: GlyphAlphabet;
   positions?: number[];
   spacing?: number;
@@ -32,12 +34,18 @@ export function pageGlyphs(page: Page) {
   return runs;
 }
 
+// Both source runs and edited runs place outlines in PDF em coordinates.
+export function glyphPosition(advance: number, origin?: Point) {
+  return origin ? { x: origin.x, y: origin.y + advance } : { x: advance, y: 0 };
+}
+
 // Reuse a subset's own outlines only for simple one-glyph-per-character
 // edits. Shaping, multiline layout and missing glyphs stay with the browser.
 export function displayGlyphs(run: GlyphRun, text: string) {
   if (text === run.text) return run.paths.length ? run : undefined;
   const { alphabet, positions, text: original } = run;
-  if (!alphabet || !/^[ -~\u00a0]+$/.test(text)) return;
+  if (!alphabet || !text) return;
+  if (run.vertical ? /[\p{C}\p{M}\p{Zl}\p{Zp}]/u.test(text) : /[^ -~\u00a0]/.test(text)) return;
 
   // Keep the PDF's spacing in unchanged regions. Insertions use the
   // font's own advances and shift the remaining text as a unit.
@@ -48,19 +56,19 @@ export function displayGlyphs(run: GlyphRun, text: string) {
     while (tail > prefix && tail + delta > prefix && text[tail - 1] === original[tail + delta - 1]) tail--;
   }
   const paths: GlyphPath[] = [];
-  let x = positions?.[0] ?? 0;
+  let advance = positions?.[0] ?? 0;
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
     const index = !delta || i < prefix ? i : i >= tail ? i + delta : -1;
     const glyph = alphabet.get(char) ?? (char === " " ? alphabet.get("\u00a0") : undefined);
-    if (glyph?.d) paths.push({ d: glyph.d, x, y: 0 });
+    if (glyph?.d) paths.push({ d: glyph.d, ...glyphPosition(advance, glyph.origin) });
     if (positions && index >= 0 && (original[index] === char || (glyph && glyph.width === alphabet.get(original[index])?.width))) {
       if (!glyph && char !== " ") return;
-      x += positions[index + 1] - positions[index];
+      advance += positions[index + 1] - positions[index];
     } else {
       if (!glyph) return;
-      x += glyph.width + (run.spacing ?? 0);
-      if (char === " ") x += run.wordSpacing ?? 0;
+      advance += glyph.width + (run.spacing ?? 0);
+      if (char === " ") advance += run.wordSpacing ?? 0;
     }
   }
   return { paths, transform: run.transform };
