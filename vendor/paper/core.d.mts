@@ -1,6 +1,7 @@
 type Point = { x: number; y: number };
 type Segment = { point: Point; handleIn: Point; handleOut: Point };
 type Shape = {
+  bounds: Point & { width: number; height: number };
   fillRule: "nonzero" | "evenodd";
   segments: Segment[];
   children?: Shape[];

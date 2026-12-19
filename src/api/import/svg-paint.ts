@@ -1,3 +1,4 @@
+import { svgGradient } from "./svg-gradient";
 import { svgColor, type defaults } from "./svg-style";
 import { intersectFill } from "../media/pdf-intersection";
 import type { Artwork } from "../media/pdf";
@@ -54,18 +55,20 @@ function appendArtwork(layers: Artwork[], box: Box, matrix: DOMMatrix, nodes: Kn
   return true;
 }
 
-type Source = { box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; kind: string };
+type Source = { box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; definition?: Element | null };
 
-export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?: string | null) {
-  const fill = svgColor(kind === "line" ? "none" : paint.fill, paint.fillAlpha, paint.color);
+export async function paintPath({ box, matrix, paint, layers, definition }: Source, d?: string | null) {
+  const ramp = definition && d ? svgGradient(definition, d, matrix, paint.fillAlpha) : undefined;
+  const fill = ramp?.fill ?? svgColor(paint.fill, paint.fillAlpha, paint.color);
   const stroke = svgColor(paint.stroke, paint.strokeAlpha, paint.color);
   if (!fill || !stroke || !Number.isFinite(paint.width) || paint.width < 0) return false;
   const outlined = stroke !== "#00000000" && paint.width > 0;
-  if (!outlined && fill === "#00000000") return true;
+  const filled = !!ramp || fill !== "#00000000";
+  if (!outlined && !filled) return true;
   if (!d) return false;
   const closed = !outlined || /z\s*$/i.test(d);
   const nodes = intersectFill(d, false, [], closed);
-  const style = { ...defaultPath, fill, strokeWidth: 0 };
+  const style: ObjectStyle = { ...defaultPath, fill, ...ramp, strokeWidth: 0 };
   if (!outlined) return appendArtwork(layers, box, matrix, nodes, true, style);
   const cap = ["butt","round","square"].indexOf(paint.cap);
   const join = strokeJoins.findIndex(value => value === paint.join);
@@ -77,10 +80,11 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
   const uniform = scale > 0 && Math.abs(Math.hypot(c, e) - scale) < scale * 1e-6 &&
     Math.abs(a*c + b*e) < scale * scale * 1e-6;
   // SVG fills an open contour as if closed but leaves the closing edge unstroked.
-  if (!closed && fill !== "#00000000") {
+  if (!closed && filled) {
     const straight = nodes.length === 2 && !nodes[0].handle && !nodes[1].incoming;
     if (!straight && !appendArtwork(layers, box, matrix, intersectFill(d, false, []), true, { ...style })) return false;
     style.fill = "#00000000";
+    delete style.gradient;
   }
   if (!paint.pattern.length && uniform && (closed || cap !== 2) &&
       !nodes.some(k => k.move) && !/z\s*[^\s]/i.test(d)) {
@@ -91,9 +95,9 @@ export async function paintPath({ box, matrix, paint, layers, kind }: Source, d?
     });
   }
   // Expand before transforming so the outline follows nonuniform scaling.
-  if (closed && fill !== "#00000000" && !appendArtwork(layers, box, matrix, nodes, true, style)) return false;
+  if (closed && filled && !appendArtwork(layers, box, matrix, nodes, true, style)) return false;
   const { strokeOutline } = await import("../media/pdf-stroke");
   const outline = await strokeOutline(d, { transform: new DOMMatrix(), width: paint.width, cap, join, miter: paint.miter,
     dash: [paint.pattern, paint.offset] });
-  return appendArtwork(layers, box, matrix, outline, true, { ...style, fill: stroke });
+  return appendArtwork(layers, box, matrix, outline, true, { ...style, fill: stroke, gradient: undefined });
 }

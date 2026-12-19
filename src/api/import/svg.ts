@@ -37,7 +37,7 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   // Count expanded nodes too. A short chain of reused groups can multiply the work.
   if (instances.active.size && --instances.remaining < 0) return false;
   if (node.localName === "defs") return !node.getElementsByTagNameNS("*", "style").length;
-  if (["title", "desc", "metadata"].includes(node.localName)) return true;
+  if (["title", "desc", "metadata", "linearGradient", "radialGradient"].includes(node.localName)) return true;
   if (!["svg", "g", "use", "path", "line", "circle", "ellipse", "rect", "polygon", "polyline"].includes(node.localName)) return false;
   const start = layers.length;
   const paint = { ...inherited, opacity: 1 };
@@ -83,7 +83,12 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
     return applySvgOpacity(layers, start, paint.opacity);
   }
   if (node.children.length) return false;
-  const source = { box, matrix, paint, layers, kind: node.localName };
+  if (node.localName === "line") paint.fill = "none";
+  const ref = /^url\(\s*(['"]?)#([^'"\s)]+)\1\s*\)$/i.exec(paint.fill);
+  const definition = ref ? node.ownerDocument.getElementById(ref[2]) : null;
+  // Reused gradients expand into individual editable stops on each path.
+  if (ref && (!definition || (instances.remaining -= definition.children.length) < 0)) return false;
+  const source = { box, matrix, paint, layers, definition };
   let d: string | undefined;
   if (node.localName === "rect") {
     const rx = svgLength(node, "rx", svgLength(node, "ry"));

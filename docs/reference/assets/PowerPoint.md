@@ -20,7 +20,7 @@ Opacity belongs to each picture placement. Successive adjustments of 50% and 80%
 
 ## SVG pictures
 
-A rectangular SVG picture with a matching view box and solid fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
+A rectangular SVG picture with a matching view box and supported fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
 When an SVG repeats a shape or group with `<use href="#mark">` or `xlink:href`, each visible copy becomes independently editable. Copies retain their position, transforms and inherited colors. Definitions alone do not draw anything. External, circular or missing references and large expansions use the picture fallback.
 
@@ -34,7 +34,9 @@ Solid fills and strokes accept hexadecimal, named, RGB and HSL colors. A shape u
 
 Inline paint declarations take precedence over presentation attributes. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
 
-For SVGs with gradients, text, clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+Linear and concentric radial SVG fills become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or given as explicit numbers in SVG user space. Repeating gradients, offset focal points, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
+
+For SVGs with text, clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

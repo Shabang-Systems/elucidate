@@ -3452,3 +3452,41 @@ test("a standalone Appear command keeps its local delay without acquiring a fade
   expect(frame.delay).toBe(.45);
   expect(data.transitions[frame.id].changes["9"].timing?.ease).toBe("cut");
 });
+
+import { svgGradient } from "../src/api/import/svg-gradient";
+
+test("SVG gradient fills keep local IDs, stop alpha and user-space clipping on editable paths", async () => {
+  const original = globalThis.DOMMatrix;
+  class Identity {
+    a = 1; b = 0; c = 0; d = 1;
+    transformPoint(p: DOMPointInit) { return p; }
+    inverse() { return this; }
+  }
+  globalThis.DOMMatrix = Identity as unknown as typeof DOMMatrix;
+  try {
+    const matrix = new DOMMatrix();
+    const radial = node("radialGradient", {cx:"30%",cy:".6",r:".4"},
+      node("stop", {"stop-color":"#3E7CB1","stop-opacity":"0"}),
+      node("stop", {offset:"50%",style:"stop-color:#345; stop-opacity:50%"}),
+      node("stop", {offset:"1","stop-color":"#fff"}));
+    const path = node("path", {d:"M0 0H1V1H0Z", fill:"url(#Sky)", "fill-opacity":".5"});
+    path.ownerDocument.getElementById = id => id === "Sky" ? radial as HTMLElement : null;
+    const layers: Artwork[] = [];
+    expect(await svgPaths(path, {x:0,y:0,width:100,height:100}, matrix, layers)).toBe(true);
+    expect(layers[0].content.kind).toBe("path");
+    expect(layers[0].style).toMatchObject({ fill:"#3E7CB100", gradient:{
+      kind:"radial", color:"#FFFFFF80", ellipse:[.3,.6,.4,.4], stops:[{offset:.5,color:"#33445540"}],
+    }});
+    radial.setAttribute("fx","90%");
+    expect(await svgPaths(path, {x:0,y:0,width:100,height:100}, matrix, [])).toBe(false);
+    const linear = node("linearGradient", {gradientUnits:"userSpaceOnUse",x2:"100"},
+      node("stop",{}), node("stop",{offset:"1","stop-color":"white"}));
+    const d = "M25 0H75V100H25Z";
+    expect(svgGradient(linear,d,matrix,1)).toMatchObject({fill:"#404040",gradient:{kind:"linear",color:"#bfbfbf"}});
+    linear.setAttribute("spreadMethod","reflect");
+    expect(svgGradient(linear,d,matrix,1)).toBeUndefined();
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});

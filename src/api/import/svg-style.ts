@@ -8,7 +8,8 @@ export function lengthValue(value: string) {
   return Number(value.trim().replace(/px$/i, ""));
 }
 
-function opacity(value: string) {
+export function opacity(value: string) {
+  value = value.trim();
   const alpha = value.endsWith("%") ? Number(value.slice(0, -1)) / 100 : Number(value);
   return Math.max(0, Math.min(1, alpha));
 }
@@ -16,7 +17,8 @@ function opacity(value: string) {
 // Presentation attributes and inline declarations share the same allowlist.
 // Never insert a stylesheet from an imported picture into the document.
 export function applyPaint(paint: typeof defaults, key: string, value: string) {
-  value = value.trim().toLowerCase();
+  value = value.trim();
+  if (key !== "fill" || !/^url\(/i.test(value)) value = value.toLowerCase();
   if (!value) return false;
   switch (key) {
     case "color": if (value !== "currentcolor" && value !== "inherit") paint.color = value; break;
@@ -44,10 +46,10 @@ export function applyPaint(paint: typeof defaults, key: string, value: string) {
 
 let colors: CanvasRenderingContext2D | null | undefined;
 
-export function svgColor(value: string, opacity: number, current: string) {
+export function svgColor(value: string, opacity: number, current: string, stop = false) {
   if (value === "currentcolor") value = current;
   if (!Number.isFinite(opacity)) return;
-  if (value === "none" || value === "transparent" || !opacity) return "#00000000";
+  if (value === "none" || value === "transparent" || (!opacity && !stop)) return "#00000000";
   if (value === "black" || value === "white") value = value === "black" ? "#000000" : "#FFFFFF";
   // Let the browser normalize literal sRGB colors without mounting imported markup.
   if (!value.startsWith("#") && typeof document !== "undefined" &&
@@ -69,6 +71,7 @@ export function svgColor(value: string, opacity: number, current: string) {
   if (!/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return;
   const color = (value.length <= 5 ? value.replace(/[\da-f]/gi, "$&$&") : value).toUpperCase();
   const alpha = Math.round(opacity * parseInt(color.slice(7) || "FF", 16));
-  if (!alpha) return "#00000000";
+  // Transparent gradient stops still contribute RGB to the interpolation.
+  if (!alpha && !stop) return "#00000000";
   return color.slice(0, 7) + (alpha === 255 ? "" : alpha.toString(16).padStart(2, "0").toUpperCase());
 }
