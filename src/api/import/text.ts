@@ -3,7 +3,7 @@ import { scriptRanges } from "./script-font";
 import { renderedFont } from "../media/font-family";
 import { expandPageText, pageField } from "../page-number";
 import { officeAscent, officeTextBox } from "./text-placement";
-import type { MathLabel } from "./math-label";
+import type { MathPreview } from "./math-label";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
 import type { Box } from "../scene";
 import type { Artwork } from "../media/pdf";
@@ -58,7 +58,7 @@ function readFonts(runs: (Element | undefined)[], palette: Palette, text: string
   return parts;
 }
 
-export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { label?: MathLabel }) | undefined {
+export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: Element, scale: number, slide: number, cellStyles: (Element | undefined)[] = []): (Artwork & { preview?: MathPreview }) | undefined {
   const body = child(chain[0],"txBody");
   if (!body) return;
   const paragraphs = Array.from(body.children).filter(n => n.localName === "p");
@@ -152,10 +152,18 @@ export function typeLayer(chain: Element[], box: Box, palette: Palette, theme: E
         source.startsWith("\\left(") && source.endsWith("\\right)\\textsf{" + label + "}");
       const substitute = font !== substituteFont && type.align === "left" && label &&
         (trailing || (height > 2*size && (above || inline)));
+      const formula = lines[lines.length-1];
+      const prime = (lines.length === 1 || above) && formula?.includes("′");
       const baseline = above ? size*officeAscent : height/2 + .35*size;
+      const preview: MathPreview = { size, align:type.align };
+      if (prime) {
+        preview.formula = formula;
+        if (above) preview.headingBaseline = baseline;
+      }
+      if (substitute) preview.label = { text:label, font:substituteFont, fill, bold, baseline,
+        position: above ? "above" : trailing ? "after" : "before" };
       return { ...area, content:{kind:"math",source}, style:{...defaultText,typography:null,fill},
-        ...(substitute ? {label:{text:label, font:substituteFont, size, fill, bold, baseline,
-          position: above ? "above" : trailing ? "after" : "before"}} : {}) };
+        ...(chain[0].parentElement?.localName === "Choice" && (prime || substitute) && {preview}) };
     }
   }
   let text = "";

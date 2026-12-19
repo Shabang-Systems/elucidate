@@ -1,6 +1,7 @@
 import { pictureExtent, tileExtent, type TileSize } from "./tile-size";
+import { restorePrime } from "./math-prime";
 import { inkInsets } from "../media/math-artwork";
-import { labelBoundary, type MathLabel } from "./math-label";
+import { labelBoundary, type MathPreview } from "./math-label";
 import type { Box, ImageCrop, ImageTile } from "../scene";
 import { defaultCircle, transparent } from "../style";
 import type { Artwork } from "../media/pdf";
@@ -136,12 +137,12 @@ export class Pictures {
     }
   }
 
-  async save(path: string, mathFill?: Element, label?: MathLabel & Box, measure = false) {
+  async save(path: string, mathFill?: Element, preview?: MathPreview & Box, measure = false) {
     // Only Office Math compatibility images need a baked crop. Ordinary
     // pictures share the original bytes across all crops and keyframes.
     const crop = mathFill && pictureCrop(mathFill);
     const [l,t,r,b] = crop ?? [0,0,0,0];
-    const key = JSON.stringify([path,!!mathFill,l,t,r,b,label]);
+    const key = JSON.stringify([path,!!mathFill,l,t,r,b,preview]);
     const cached = this.assets.get(key);
     if (cached && (!measure || cached.extent)) return cached;
     const ext = path.split(".").pop()!.toLowerCase();
@@ -182,10 +183,26 @@ export class Pictures {
       const ctx = canvas.getContext("2d")!;
       const width = canvas.width/(1-l-r), height = canvas.height/(1-t-b);
       ctx.drawImage(bitmap, -l*width, -t*height, width, height);
-      if (label && bitmap.width === canvas.width && bitmap.height === canvas.height && !l && !t) {
-        const sx = canvas.width/label.width, sy = canvas.height/label.height;
-        const origin = -label.x*sx, em = label.size*sx;
-        const baseline = (label.baseline - label.y)*sy;
+      const original = !crop && bitmap.width === canvas.width && bitmap.height === canvas.height;
+      const label = preview?.label;
+      let restored = false;
+      if (original && preview?.formula && label?.position !== "before") {
+        const pixels = ctx.getImageData(0,0,canvas.width,canvas.height);
+        const em = preview.size*canvas.width/preview.width;
+        if (preview.headingBaseline === undefined) {
+          restored = restorePrime(ctx, pixels, preview.formula, em, 0, preview.align);
+        } else {
+          // A separate heading can have its own alignment. Keep the equation
+          // centered on its existing ink without moving anything above it.
+          const baseline = (preview.headingBaseline-preview.y)*canvas.height/preview.height;
+          const row = labelBoundary(pixels, baseline);
+          if (row) restored = restorePrime(ctx, pixels, preview.formula, em, row.split, "center");
+        }
+      }
+      if (original && preview && label) {
+        const sx = canvas.width/preview.width, sy = canvas.height/preview.height;
+        const origin = -preview.x*sx, em = preview.size*sx;
+        const baseline = (label.baseline - preview.y)*sy;
         const above = label.position === "above";
         const edge = labelBoundary(ctx.getImageData(0,0,canvas.width,canvas.height), above ? baseline : undefined, label.position === "after");
         ctx.font = (label.bold ? "bold " : "") + em + "px " + JSON.stringify(label.font);
@@ -195,7 +212,7 @@ export class Pictures {
         if (edge?.middle !== undefined) {
           // Estimate the baseline from the axis shared by both delimiters.
           x = edge.split + .08*em;
-          y = edge.middle + .3*label.size*sy;
+          y = edge.middle + .3*preview.size*sy;
           fits = edge.labelStart - edge.split > em*.08 && Math.abs(edge.first-origin) < em*.25 &&
             Math.abs(edge.end-edge.split-metrics.width) < metrics.width*.5 && x-metrics.actualBoundingBoxLeft >= edge.split &&
             x+metrics.actualBoundingBoxRight <= canvas.width && y >= metrics.actualBoundingBoxAscent &&
@@ -219,7 +236,7 @@ export class Pictures {
       }
       bitmap.close();
       ink = inkInsets(ctx.getImageData(0,0,canvas.width,canvas.height));
-      if (crop || label) blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("crop"))));
+      if (crop || label || restored) blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("crop"))));
       canvas.width = canvas.height = 0;
     }
     if (measure && !extent) extent = await pictureExtent(blob);

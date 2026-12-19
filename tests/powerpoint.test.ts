@@ -1491,6 +1491,32 @@ test("a substituted inline label needs clear space before the tall delimiter", (
   expect(labelBoundary(image)).toBeUndefined();
 });
 
+import { primePlacement } from "../src/api/import/math-prime";
+
+test("a shortened prime gains room without moving the heading or clipping its neighbors", () => {
+  const width = 48, height = 32;
+  const data = new Uint8ClampedArray(width*height*4);
+  const pixels = {width,height,data} as ImageData;
+  const ink = (x:number, y:number) => data.set([10,35,70,255], 4*(width*y+x));
+  for (let x=0; x<width; x++) ink(x,2);
+  for (let y=10; y<24; y++) {
+    ink(6,y);
+    ink(43,y);
+  }
+  for (let y=10; y<15; y++) ink(13,y);
+  ink(12,11);
+  for (const [align,left,right] of [["left",0,3],["center",2,1],["right",3,0]] as const) {
+    const plan = primePlacement(pixels,1,3,20,8,align,5);
+    expect(plan).toMatchObject({left,right,baseline:24});
+    expect(Array.from(plan!.color)).toEqual([10,35,70,255]);
+  }
+  expect(primePlacement(pixels,1,3,20,0,"left",5)).toBeUndefined();
+  expect(primePlacement(pixels,1,4,20,8,"left",5)).toBeUndefined();
+  expect(primePlacement(pixels,1,3,20,8,"left",7)).toBeUndefined();
+  ink(13,21);
+  expect(primePlacement(pixels,1,3,20,8,"left",5)).toBeUndefined();
+});
+
 test("a trailing math label requires one isolated matching delimiter and preserves the formula", () => {
   const data = new Uint8ClampedArray(24*16*4);
   const image = { data, width:24, height:16 };

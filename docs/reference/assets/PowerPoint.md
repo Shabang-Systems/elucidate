@@ -230,6 +230,8 @@ Office Math accents stay attached to the expression beneath them. For example, a
 
 Grouping braces become `\overbrace{…}` or `\underbrace{…}`. For example, you can change `\underbrace{\mathbb{R}}` to `\underbrace{\mathbb{Q}}` and keep the brace and double-struck lettering. Script, Fraktur, sans-serif and monospace letters also keep their math alphabet. Other grouping marks appear above or below the expression and may differ in width.
 
+Some PowerPoint previews draw a prime (′) as a short apostrophe (’). Elucidate checks the editable formula and restores a single prime when it can identify each symbol separately and there is room to move the adjacent symbols. If the symbols overlap or the correction would clip the formula, the preview keeps the original mark. Double-click the equation to inspect its LaTeX.
+
 A label above an equation can use a different font from the formula. If that font is missing, Elucidate can substitute Carlito for a single unwrapped, left-aligned label separated from the formula by a clear gap. It preserves the equation artwork below the gap. Both lines remain editable as one math object.
 
 A single line can also end with ordinary text after a parenthesized equation. When the text font is missing, Elucidate can redraw the trailing label if the picture has a matching pair of parentheses and a clear gap before the label. The formula keeps its original appearance. If the boundary is ambiguous, Elucidate keeps the complete picture. Editing the math source typesets the entire expression again.

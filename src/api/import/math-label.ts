@@ -1,6 +1,14 @@
 // Office can cache a text run in the author's font even when playback
 // substitutes another family. Only separate ink across a clear row or column.
-export type MathLabel = { text: string; font: string; size: number; fill: string; position: "above" | "before" | "after"; bold: boolean; baseline: number };
+type MathLabel = { text: string; font: string; fill: string; position: "above" | "before" | "after"; bold: boolean; baseline: number };
+
+export type MathPreview = {
+  size: number;
+  align: "left" | "center" | "right";
+  label?: MathLabel;
+  formula?: string;
+  headingBaseline?: number;
+};
 
 export function labelBoundary({data, width, height}: Pick<ImageData, "width" | "height" | "data">, baseline?: number, trailing = false) {
   // For a separate paragraph require a clear gap just below the label.
@@ -22,23 +30,7 @@ export function labelBoundary({data, width, height}: Pick<ImageData, "width" | "
     }
     return;
   }
-  // A run of occupied columns must be separated by transparent pixels.
-  const spans: { left: number; right: number; top: number; bottom: number }[] = [];
-  for (let x = 0; x < width; x++) {
-    let top = height, bottom = 0;
-    for (let y = 0; y < height; y++) {
-      if (!data[4*(y*width+x)+3]) continue;
-      top = Math.min(top, y);
-      bottom = y+1;
-    }
-    if (!bottom) continue;
-    const previous = spans[spans.length-1];
-    if (previous?.right === x) {
-      previous.right++;
-      previous.top = Math.min(previous.top, top);
-      previous.bottom = Math.max(previous.bottom, bottom);
-    } else spans.push({ left:x, right:x+1, top, bottom });
-  }
+  const spans = inkColumns({data,width,height});
   const open = spans[0];
   if (!open) return;
   if (!trailing) {
@@ -56,4 +48,25 @@ export function labelBoundary({data, width, height}: Pick<ImageData, "width" | "
   const close = matches[0];
   return { first:open.left, split:close.right, middle:(close.top+close.bottom)/2,
     labelStart:spans[spans.indexOf(close)+1].left, end:spans[spans.length-1].right };
+}
+
+export function inkColumns({data, width, height}: Pick<ImageData, "width" | "height" | "data">) {
+  // A run of occupied columns must be separated by transparent pixels.
+  const spans: { left: number; right: number; top: number; bottom: number }[] = [];
+  for (let x = 0; x < width; x++) {
+    let top = height, bottom = 0;
+    for (let y = 0; y < height; y++) {
+      if (!data[4*(y*width+x)+3]) continue;
+      top = Math.min(top, y);
+      bottom = y+1;
+    }
+    if (!bottom) continue;
+    const previous = spans[spans.length-1];
+    if (previous?.right === x) {
+      previous.right++;
+      previous.top = Math.min(previous.top, top);
+      previous.bottom = Math.max(previous.bottom, bottom);
+    } else spans.push({ left:x, right:x+1, top, bottom });
+  }
+  return spans;
 }

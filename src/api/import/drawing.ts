@@ -180,8 +180,8 @@ export class Drawing {
         // A filled backing casts the shadow for its label. An unbacked
         // textbox casts it from the letters themselves.
         const textEffect = text && this.palette.effect(first(child(node, "txBody"), "rPr"), scale);
-        const label = text?.label;
-        if (label) delete text.label;
+        const preview = text?.preview;
+        if (preview) delete text.preview;
         if (text?.content.kind === "math" && text.style && node.parentElement?.localName === "Choice") {
           const fallback = child(node.parentElement.parentElement ?? undefined, "Fallback");
           const other = Array.from(fallback?.children ?? []).find(el => first(el,"cNvPr")?.getAttribute("id") === id);
@@ -191,8 +191,8 @@ export class Drawing {
           const bounds = artworkBox(box, text, ["l","t","r","b"].map(k => num(rect,k)/100000));
           if (image && bounds && ref?.toLowerCase().endsWith(".png") && !child(image,"tile")) {
             try {
-              const asset = await this.pictures.save(ref, image, label && {
-                ...label, x: bounds.x * text.width, width: bounds.width * text.width,
+              const asset = await this.pictures.save(ref, image, preview && {
+                ...preview, x: bounds.x * text.width, width: bounds.width * text.width,
                 y: bounds.y * text.height, height: bounds.height * text.height,
               });
               text.content.artwork = { ...bounds, ...asset, stamp: artworkStamp(text.content.source, text.style.fill) };
