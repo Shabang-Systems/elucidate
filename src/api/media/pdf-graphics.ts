@@ -36,14 +36,19 @@ export function groupGraphics(state: Graphics, isolated = false, knockout = fals
 export function paintComposite(state: Graphics, item: Artwork, masks: Map<number, MaskLayer>, index: number, stencil?: SoftMask) {
   const { blend, mask } = state;
   if (blend) item.style = { ...(item.style ?? { ...defaultFrame, fill: transparent }), blend };
-  if (stencil || mask || item.clipMasks || state.isolation) {
+  if (stencil || mask || item.clipMasks || item.beforeCrop || state.isolation) {
     const active = mask ? [mask] : [];
     if (stencil) active.push(stencil);
+    const { beforeCrop } = item;
+    if (beforeCrop) {
+      beforeCrop.masks.unshift(...active);
+      delete item.beforeCrop;
+    }
     if (item.clipMasks) {
       active.push(...item.clipMasks);
       delete item.clipMasks;
     }
-    masks.set(index, { original: item, isolation: state.isolation, masks: active });
+    masks.set(index, { original: item, isolation: state.isolation, masks: active, beforeCrop });
   }
 }
 

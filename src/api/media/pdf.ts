@@ -9,7 +9,7 @@ import { defaultFrame, transparent } from "../style";
 import { appendPath, boundsClip, paintPath } from "./pdf-path";
 import { textDefaults, textOperator } from "./pdf-text";
 import { applyGraphics, groupGraphics, paintComposite } from "./pdf-graphics";
-import { documentMasks, type MaskLayer } from "./pdf-mask-layout";
+import { documentMasks, type ImageMask, type MaskLayer } from "./pdf-mask-layout";
 import type { Shading } from "./pdf-gradient";
 import { paintResource, paintShading } from "./pdf-shading";
 import { maskFromPaint, renderPaint, type SoftMask } from "./pdf-mask";
@@ -18,7 +18,7 @@ import { patternCell, renderTile, type TilePaint } from "./pdf-tile";
 import { paintImage, type ImageSources } from "./pdf-image";
 
 GlobalWorkerOptions.workerSrc = worker;
-export type Artwork = Box & { clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
+export type Artwork = Box & { beforeCrop?: ImageMask; clipMasks?: SoftMask[]; raster?: Raster; content: Content; style?: ObjectStyle; rotation?: number; opacity?: number };
 export type Appearance = { id: string; rect: number[]; fit: [number, number, number, number, number, number] };
 type Pattern = TilePaint | { shading: Shading; transform: DOMMatrix; fallback?: TilePaint };
 export type Graphics = typeof textDefaults & {

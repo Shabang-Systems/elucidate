@@ -66,9 +66,14 @@ export async function paintImage(
     const m = state.transform.multiply(new DOMMatrix(placement.transform));
     if (!m.is2D || m.a * m.d === m.b * m.c) continue;
     const inverse = m.inverse();
-    const visible = imageClip(inverse, state.clips ?? []);
-    if (!visible) continue;
-    const { left, bottom, right, top, edges, masks } = visible;
+    const clips = state.clips ?? [];
+    const original = imageClip(inverse, clips, false);
+    if (!original) continue;
+    // Retain the original placement for decks saved with vector masks.
+    // A disjoint path still owns its paint index in those decks.
+    const visible = original.masks.some(c => "points" in c && !c.rectangle)
+      ? imageClip(inverse, clips) ?? original : original;
+    const pathCrop = visible.masks.length !== original.masks.length;
     // Each placement keeps its own vector clips. Only atlas entries
     // require extracting a separate bitmap from the decoded source.
     const separate = op === OPS.paintInlineImageXObjectGroup;
@@ -91,25 +96,30 @@ export async function paintImage(
         raster.width = raster.height = 0;
       }
     }
-    const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
-    // Project the second image axis onto the first. The horizontal displacement
-    // belongs inside the rotated selection box and precedes any vertical flip.
     const axis = Math.hypot(m.a, m.b);
     const det = m.a * m.d - m.b * m.c;
-    const shift = -(m.a * m.c + m.b * m.d) / axis * (top - bottom);
-    const w = axis * (right - left) + Math.abs(shift), h = Math.abs(det) / axis * (top - bottom);
-    if (!w || !h) continue;
-    const box = { x: center.x - w / 2, y: center.y - h / 2, width: w, height: h };
+    const placementBox = ({ left, bottom, right, top, masks }: typeof visible) => {
+      const center = m.transformPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
+      // Project the second image axis onto the first before any vertical flip.
+      const shift = -(m.a * m.c + m.b * m.d) / axis * (top - bottom);
+      const width = axis * (right - left) + Math.abs(shift), height = Math.abs(det) / axis * (top - bottom);
+      const box = { x: center.x - width / 2, y: center.y - height / 2, width, height,
+        rotation: (Math.atan2(m.b, m.a) * 180) / Math.PI };
+      return { original: box, shift, masks: masks.map(mask => ({ ...box, ...clipGeometry(mask) })) };
+    };
+    const { original: box, shift, masks } = placementBox(visible);
+    if (!box.width || !box.height) continue;
     items.push({
       ...box,
-      ...(masks.length && { clipMasks: masks.map(mask => ({ ...box, ...clipGeometry(mask) })) }),
-      rotation: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+      ...(pathCrop && { beforeCrop: placementBox(original) }),
+      ...(masks.length && { clipMasks: masks }),
       opacity: state.alpha,
       ...(sourceImage.raster && { raster: sourceImage.raster }),
       content: {
         kind: "image", src: sourceImage.src,
-        crop: edges.some(Boolean) ? edges : undefined,
-        ...(Math.abs(shift) > w * 1e-9 && { shear: shift / w }),
+        crop: visible.edges.some(Boolean) ? visible.edges : undefined,
+        ...(pathCrop && { pathCrop }),
+        ...(Math.abs(shift) > box.width * 1e-9 && { shear: shift / box.width }),
         mirror: det > 0 ? [false, true] : undefined,
       },
     });

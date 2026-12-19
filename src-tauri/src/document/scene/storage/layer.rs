@@ -23,6 +23,8 @@ pub(super) struct Layer {
     pub tile: Option<super::super::tile::ImageTile>,
     pub shear: Option<super::super::ImageShear>,
     pub crop: Option<super::super::ImageCrop>,
+    #[serde(rename = "pathCrop")]
+    pub path_crop: Option<bool>,
     pub artwork: Option<super::super::MathArtwork>,
     pub gradient: Option<super::super::style::Gradient>,
     pub background: Option<String>,
@@ -89,6 +91,7 @@ impl Field {
                 src: self.text.clone(),
                 tile: l.tile,
                 crop: l.crop,
+                path_crop: l.path_crop.unwrap_or_default(),
                 shear: l.shear,
                 mirror: l.mirror,
                 transpose: l.transpose.unwrap_or_default(),

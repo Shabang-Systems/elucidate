@@ -110,6 +110,8 @@ pub(crate) enum Content {
         src: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         crop: Option<ImageCrop>,
+        #[serde(rename = "pathCrop", default, skip_serializing_if = "std::ops::Not::not")]
+        path_crop: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         shear: Option<ImageShear>,
         #[serde(default, skip_serializing_if = "Option::is_none")]

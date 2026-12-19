@@ -79,6 +79,7 @@ export function pageTransform(layout: Layout, members: Item[]) {
     if (item.content.kind === "image" && ref.content.kind === "image") {
       const image = item.content, source = ref.content;
       const tile = image.tile, cell = source.tile;
+      if (!!image.pathCrop !== !!source.pathCrop) return;
       if (!!tile?.enabled !== !!cell?.enabled) return;
       if (tile?.enabled && cell && (tile.flipX !== cell.flipX || tile.flipY !== cell.flipY ||
           !near(tile.x, cell.x * scale) || !near(tile.y, cell.y * scale) ||

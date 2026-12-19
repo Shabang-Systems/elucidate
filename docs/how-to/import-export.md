@@ -8,7 +8,7 @@
 
 **PDF.** File import creates a slide for each page. Objects on hidden PDF layers start at 0% opacity. The original PDF can still contain the hidden content. Remove sensitive material from the source before sharing.
 
-Double-click a group to reach its members. Rectangular clips aligned to an image become editable crops. Curved or angled image masks and cutouts become transparency in the imported PNG. You can move and resize the image, but adjusting **Crop** cannot reveal pixels removed by those masks. Filled shapes cut by curved masks keep their visible contours as editable Bézier paths. When a mask cuts through a line, edit the [outline](../reference/slides.org/Path.md#clipped-pdf-strokes) to change its width.
+Double-click a group to reach its members. Rectangular clips aligned to an image become editable crops, including rectangles drawn with straight lines. Select the image and reset **Crop** to reveal the full picture within its box. Curved or angled clipping paths and cutouts stay attached when you move or resize the image. Resetting the crop leaves those masks in place. Filled shapes cut by curved masks keep their visible contours as editable Bézier paths. When a mask cuts through a line, edit the [outline](../reference/slides.org/Path.md#clipped-pdf-strokes) to change its width.
 
 Select a linear or radial fill to edit its **Gradient** stops. For a radial fill, adjust the center and radii as percentages of the object’s width and height. A stencil keeps its mask when you recolor the shape. To move the brightest spot of a light-to-dark radial gradient to the left, set **Focus X** to −50% and **Focus Y** to 0%. Mesh gradients and radial gradients whose circles cross import as images.
 

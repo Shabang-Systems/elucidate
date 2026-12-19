@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { convexClip } from "../src/api/media/pdf-clip";
 import { paintComposite } from "../src/api/media/pdf-graphics";
 import type { Artwork, Graphics } from "../src/api/media/pdf";
-import type { MaskLayer } from "../src/api/media/pdf-mask-layout";
+import { documentMasks, sourceMask, type MaskLayer } from "../src/api/media/pdf-mask-layout";
 import { clipGeometry, clipPixels, imageClip } from "../src/api/media/pdf-image-clip";
 
 const box = [{ x: 0,y: 0 }, { x: 8,y: 0 }, { x: 8,y: 8 }, { x: 0,y: 8 }];
@@ -105,5 +105,36 @@ test("independent PDF paints reuse a bitmap without sharing the placement or pag
     else Reflect.deleteProperty(globalThis, "DOMMatrix");
     if (doc) globalThis.document = doc;
     else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("image crops recognize reversed winding, split edges and rotated source coordinates", () => {
+  const points = [...box.slice(0, 2), { x:8, y:3 }, ...box.slice(2), box[0]];
+  const rotated = { transformPoint: ({x,y}: {x:number;y:number}) => ({x:y/16,y:1-x/16}) } as DOMMatrix;
+  for (const path of [points, [...points].reverse()]) {
+    const clip = convexClip(path, false)!;
+    expect(imageClip(rotated, [clip])).toMatchObject({edges:[0,0,.5,.5], masks:[]});
+    expect(imageClip(rotated, [clip], false)?.masks).toEqual([clip]);
+  }
+  const trapezoid = convexClip([...box.slice(0,3), {x:2,y:8}], false)!;
+  expect(imageClip(rotated, [trapezoid])?.masks).toEqual([trapezoid]);
+});
+
+test("resetting a path crop keeps soft masks and older placements retain the original outline", () => {
+  const pdf = "assets/crop.pdf";
+  const original = { x:0, y:0, width:8, height:8 };
+  const outline = { ...original, ...clipGeometry(rect) };
+  const soft = { ...original, url:"alpha" };
+  const item: Artwork = { ...original, width:4, content:{kind:"image",src:"assets/crop.png",pathCrop:true},
+    beforeCrop: { original, masks:[outline] } };
+  const masks = new Map<number, MaskLayer>();
+  paintComposite({mask:soft} as Graphics, item, masks, 0);
+  documentMasks.set(pdf, [masks]);
+  try {
+    expect(item.beforeCrop).toBeUndefined();
+    expect(sourceMask({pdf, pdfIndex:0, content:item.content})).toMatchObject({original:{width:4}, masks:[soft]});
+    expect(sourceMask({pdf, pdfIndex:0, content:{kind:"image"}})).toMatchObject({original, masks:[soft,outline]});
+  } finally {
+    documentMasks.delete(pdf);
   }
 });

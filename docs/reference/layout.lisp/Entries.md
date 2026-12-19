@@ -21,4 +21,5 @@ The viewport maps a world point to `world × zoom + (x,y)` inside the canvas. Zo
 | `:nodes :closed` | Path geometry and closure. |
 | `:shear :mirror :transpose` | [Image orientation](../slides.org/Image.md#layout-entry) after cropping. |
 | `:tile` | [Repeated image](../slides.org/Image.md#repeated-images) size, offset and reflection. |
-| `:crop :artwork :pdf-page :pdf-index` | [Media metadata](../assets/index.md). |
+| `:crop :path-crop` | [Image crop and PDF clipping paths](../slides.org/Image.md#layout-entry). |
+| `:artwork :pdf-page :pdf-index` | [Media metadata](../assets/index.md). |

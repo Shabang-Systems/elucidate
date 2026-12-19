@@ -3,13 +3,17 @@ import type { ObjectStyle } from "../style";
 import type { Box } from "../scene";
 
 type Placement = Box & { rotation?: number };
-type Source = { pdf?: string; pdfPage?: number; pdfIndex?: number };
+type Source = { pdf?: string; pdfPage?: number; pdfIndex?: number; content?: { kind: string; pathCrop?: boolean } };
 export type Isolation = { mask?: SoftMask; knockout?: "isolated" | "backdrop"; blend?: ObjectStyle["blend"]; opacity: number };
-export type MaskLayer = { original: Placement; masks: SoftMask[]; isolation?: Isolation[] };
+export type ImageMask = { original: Placement; masks: SoftMask[] };
+export type MaskLayer = ImageMask & { isolation?: Isolation[]; beforeCrop?: ImageMask };
 export const documentMasks = new Map<string, Map<number, MaskLayer>[]>();
 
-export function sourceMask({ pdf, pdfPage = 1, pdfIndex }: Source) {
-  return pdf && pdfIndex !== undefined ? documentMasks.get(pdf)?.[pdfPage - 1]?.get(pdfIndex) : undefined;
+export function sourceMask({ pdf, pdfPage = 1, pdfIndex, content }: Source): MaskLayer | undefined {
+  if (!pdf || pdfIndex === undefined) return;
+  const layer = documentMasks.get(pdf)?.[pdfPage - 1]?.get(pdfIndex);
+  if (layer?.beforeCrop && !content?.pathCrop) return { ...layer.beforeCrop, isolation: layer.isolation };
+  return layer?.masks.length || layer?.isolation ? layer : undefined;
 }
 
 // Only the outermost isolated group can sample paint outside the page.

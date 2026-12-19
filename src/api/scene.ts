@@ -28,7 +28,7 @@ export const slideSize = { width: 1920, height: 1080 };
 export type MathArtwork = Box & { src: string; stamp: number; ink?: ImageCrop };
 export type ImageTile = Box & { enabled: boolean; flipX: boolean; flipY: boolean };
 export type ImageCrop = [left: number, top: number, right: number, bottom: number];
-export type Content = {kind:"image";src:string;crop?:ImageCrop;shear?:number;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+export type Content = {kind:"image";src:string;crop?:ImageCrop;pathCrop?:boolean;shear?:number;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 export type Scene = {
   library?: Library;
   animation?: Animation;
