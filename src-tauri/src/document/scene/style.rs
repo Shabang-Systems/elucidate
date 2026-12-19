@@ -75,6 +75,12 @@ pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
     blur: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    effect_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shadow_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     depth: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     gradient: Option<Gradient>,
@@ -266,6 +272,11 @@ impl Object {
             !matches!(self.content, Content::Text { .. }) || !valid_color(color)
         }) || !valid_color(&style.fill)
             || !valid_color(&style.stroke)
+            || style.effect_color.as_ref().is_some_and(|c| !valid_color(c))
+            || [style.shadow_x, style.shadow_y]
+                .into_iter()
+                .flatten()
+                .any(|v| !v.is_finite())
             || style.radius.is_some_and(|r| !(0.0..=10000.0).contains(&r))
             || [style.depth, style.blur]
                 .into_iter()
@@ -334,6 +345,9 @@ impl From<&Content> for Style {
             effect: None,
             radius: None,
             blur: None,
+            effect_color: None,
+            shadow_x: None,
+            shadow_y: None,
             depth: None,
             gradient: None,
             background: None,

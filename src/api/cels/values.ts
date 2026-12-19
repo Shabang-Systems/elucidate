@@ -1,7 +1,7 @@
 import { stepProgress } from "./text-steps";
 import { mixContour } from "./contour";
 import type { Change, TextSteps } from "../animation";
-import { defaultJoin, textTracking, type TextRun, type ObjectStyle } from "../style";
+import { effectInk, defaultJoin, textTracking, type TextRun, type ObjectStyle } from "../style";
 import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
 import { mixAngle } from "../morph/contour";
@@ -24,6 +24,11 @@ export function assignField(root: Fields, path: string, value: unknown) {
 // Keyframe snapshots include defaults that an untouched object may omit.
 export function animationStyle(saved: ObjectStyle, content?: Content) {
   const style = { radius: 0, blur: 12, depth: 18, ...saved };
+  if (style.effect === "shadow" || style.effect === "glow") style.effectColor = effectInk(style);
+  if (style.effect === "shadow") {
+    style.shadowX ??= 0;
+    style.shadowY ??= style.blur / 2;
+  }
   if (saved.typography) {
     style.typography = { kerning: true, underline: false, strikethrough: false, bullet: "none", bulletAlign: "auto", bulletFont: "", bulletGap: saved.typography.size / 2, ...saved.typography };
     style.background ??= "#00000000";

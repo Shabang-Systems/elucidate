@@ -1,4 +1,5 @@
-import { defaultJoin, strokeJoins, blends, effects, type ObjectStyle } from "../../api/style";
+import { ColorField } from "../ui/color-field";
+import { effectInk, defaultJoin, strokeJoins, blends, effects, type ObjectStyle } from "../../api/style";
 import type { Content } from "../../api/scene";
 import type { StylePatch } from "../../api/selection-style";
 import { STRINGS } from "../../assets/strings.js";
@@ -42,6 +43,21 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
     <Select label={s.effect} options={effects.filter(v => glass || v !== "glass")} value={effect}
       mixed={values.some(v => (v.effect ?? "none") !== effect)} name={v => s[v]} render={v => s[v]}
       onPreview={effect => update({ effect }, true)} onCancel={cancel} onChange={effect => update({ effect })} />
+    {(effect === "shadow" || effect === "glow") && <>
+      <span>{s.effectColor}</span>
+      <ColorField label={s.effectColor} value={effectInk(values[0])} colors={Array.from(new Set(values.map(effectInk)))}
+        mixed={values.some(v => effectInk(v) !== effectInk(values[0]))} onCancel={cancel}
+        onChange={(effectColor, preview) => update({ effectColor }, preview)} />
+    </>}
+    {effect === "shadow" && (["shadowX", "shadowY"] as const).map(key => {
+      const offsets = values.map(v => v[key] ?? (key === "shadowX" ? 0 : (v.blur ?? 12) / 2));
+      return <div key={key} className="contents">
+        <span>{s[key]}</span>
+        <NumberField label={s[key]} min={-100000} max={100000} value={offsets[0]}
+          mixed={offsets.some(n => n !== offsets[0])} unit={STRINGS.properties.pixels}
+          onCancel={cancel} onChange={(n, preview) => update({ [key]: n }, preview)} />
+      </div>;
+    })}
     {(["blur", "depth", "radius"] as const).map(key => {
       if (key === "radius" ? !corners : key === "depth" ? effect !== "glass" : effect === "none") return null;
       const value = values[0][key] ?? numbers[key];

@@ -100,6 +100,8 @@ Open a color chip for HEX, RGB, HSV and HSL. **Transparent** removes visible pai
 
 ### Blend and effects
 
+Choose **Shadow** to adjust **Offset X** and **Offset Y** in pixels. Negative values move the shadow left or up. **Color** sets the tint and opacity of a shadow or glow independently of the object fill.
+
 **Blend** changes how the object combines with the layers behind it. **Multiply** darkens, **Screen** lightens and **Difference** exposes contrasting areas. Other modes include Overlay, Darken, Lighten, Color dodge, Color burn, Hard light, Soft light, Exclusion, Hue, Saturation, Color and Luminosity.
 
 | Control | Values and availability |

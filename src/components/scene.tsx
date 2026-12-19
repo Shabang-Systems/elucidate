@@ -10,7 +10,7 @@ import { PdfGroup } from "./media/pdf-group";
 import { usePdfLayers } from "./media/pdf-layer";
 import { PageTurn } from "./cels/page-turn";
 import type { SlideEffect, Change, Morph, Pose, Timing } from "../api/animation";
-import type { ObjectStyle } from "../api/style";
+import { effectInk, type ObjectStyle } from "../api/style";
 import { ScenePose } from "./animation/scene-pose";
 import { memo, useCallback, useId, useState, type CSSProperties } from "react";
 import { useAppSelector } from "../api/store";
@@ -166,8 +166,8 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
       const blur = style?.blur ?? 12;
       const filter = style?.effect === "blur" ? `blur(${blur}px)`
-        : style?.effect === "shadow" ? `drop-shadow(0 ${blur/2}px ${blur}px #0D182140)`
-        : style?.effect === "glow" ? `drop-shadow(0 0 ${blur}px ${style.fill})` : undefined;
+        : style?.effect === "shadow" ? `drop-shadow(${style.shadowX ?? 0}px ${style.shadowY ?? blur/2}px ${blur}px ${effectInk(style)})`
+        : style?.effect === "glow" ? `drop-shadow(0 0 ${blur}px ${effectInk(style)})` : undefined;
       const glass = style?.effect === "glass" && item.show !== false;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.
       return clipped(id, <g key={id} style={{ mixBlendMode: style?.blend, filter }}>

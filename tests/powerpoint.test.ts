@@ -4009,3 +4009,23 @@ test("one-character clicks stagger on grapheme boundaries without changing the t
   expect(revealRuns(text,defaultCircle,undefined,change,change.timing!.textSteps!,.25).map(run=>run.fill))
     .toEqual([undefined,"transparent","transparent"]);
 });
+
+test("shadow offsets follow rotation and explicit effects replace the theme", () => {
+  const shadow = node("outerShdw", {blurRad:"800", dir:"5400000", dist:"1200"},
+    node("schemeClr", {val:"phClr"}, node("alpha", {val:"50000"})));
+  const theme = node("theme", {}, node("fmtScheme", {}, node("effectStyleLst", {},
+    node("effectStyle", {}, node("effectLst", {}, shadow)))));
+  const ref = node("effectRef", {idx:"1"}, node("srgbClr", {val:"B9314F"}));
+  const palette = new Palette(theme, node("master"));
+  const style = palette.effect(node("spPr"), .01, 90, ref);
+  expect(style).toMatchObject({effect:"shadow", blur:4, effectColor:"#B9314F80"});
+  expect(style?.shadowX).toBeCloseTo(-12);
+  expect(style?.shadowY).toBeCloseTo(0);
+  const fixed = node("outerShdw", {rotWithShape:"0", dist:"200"}, node("srgbClr", {val:"112233"}));
+  expect(palette.effect(node("spPr", {}, node("effectLst", {}, fixed)), .01, 90, ref))
+    .toEqual({effect:"shadow", blur:0, effectColor:"#112233", shadowX:2, shadowY:0});
+  expect(palette.effect(node("spPr", {}, node("effectLst")), .01, 90, ref)).toBeUndefined();
+  const glow = node("glow", {rad:"600"}, node("srgbClr", {val:"A0EEC0"}));
+  expect(palette.effect(node("rPr", {}, node("effectLst", {}, glow)), .01, 0))
+    .toEqual({effect:"glow", blur:3, effectColor:"#A0EEC0"});
+});

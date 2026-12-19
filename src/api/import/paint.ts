@@ -1,6 +1,6 @@
 import { drawingColor } from "./drawing-color";
 import { child, first, num, percentage } from "./xml";
-import { transparent, type Gradient } from "../style";
+import { transparent, type ObjectStyle, type Gradient } from "../style";
 
 export class Palette {
   private colors: Map<string,string>;
@@ -63,6 +63,27 @@ export class Palette {
     }
     return { fill: first.color, gradient: { ...(ellipse && { ellipse }), kind, color: last.color, ...(stops.length && { stops }),
       ...(kind === "linear" && { angle, scaled }) } };
+  }
+
+  effect(node: Element | undefined, scale: number, rotation: number, ref?: Element): Partial<ObjectStyle> | undefined {
+    const theme = child(this.styles, "effectStyleLst")?.children[num(ref, "idx") - 1];
+    const list = child(node, "effectLst") ?? child(theme, "effectLst");
+    if (!list) return;
+    const shadow = child(list, "outerShdw");
+    const glow = child(list, "glow");
+    const ink = shadow ?? glow;
+    // DrawingML gives a blur radius. CSS filters take the standard deviation.
+    const radius = shadow ? num(shadow, "blurRad") : num(glow ?? child(list, "blur"), "rad");
+    const blur = Math.min(100, Math.max(0, radius * scale / 2));
+    if (!ink) return child(list, "blur") ? { effect: "blur", blur } : undefined;
+    const effectColor = this.paint(ink, this.paint(ref, "#000000"));
+    if (!shadow) return { effect: "glow", effectColor, blur };
+    const turn = ["false", "0"].includes(shadow.getAttribute("rotWithShape") ?? "") ? 0 : rotation;
+    const angle = (num(shadow, "dir") / 60000 + turn) * Math.PI / 180;
+    const distance = num(shadow, "dist") * scale;
+    const x = distance * Math.cos(angle), y = distance * Math.sin(angle);
+    return { effect: "shadow", effectColor, blur,
+      shadowX: Math.abs(x) < 1e-9 ? 0 : x, shadowY: Math.abs(y) < 1e-9 ? 0 : y };
   }
 
   paint(node: Element | undefined, fallback: string) {

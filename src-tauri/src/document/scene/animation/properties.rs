@@ -11,6 +11,20 @@ impl Object {
                 value["style"][key] = json!(default);
             }
         }
+        let style = &mut value["style"];
+        if style["effect"] == "shadow" {
+            if style["shadowX"].is_null() {
+                style["shadowX"] = json!(0.);
+            }
+            if style["shadowY"].is_null() {
+                style["shadowY"] = json!(style["blur"].as_f64().unwrap_or(12.) / 2.);
+            }
+            if style["effectColor"].is_null() {
+                style["effectColor"] = json!("#0D182140");
+            }
+        } else if style["effect"] == "glow" && style["effectColor"].is_null() {
+            style["effectColor"] = style["fill"].clone();
+        }
         if let Content::Image { transpose, .. } = self.content {
             value["content"]["transpose"] = json!(transpose);
         }

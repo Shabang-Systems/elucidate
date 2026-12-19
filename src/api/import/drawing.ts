@@ -1,3 +1,4 @@
+import { savedStyle } from "../selection-style";
 import { mirrorText } from "../transform";
 import { Chart } from "./chart";
 import { reflectedContent } from "../selection";
@@ -167,6 +168,10 @@ export class Drawing {
         }
         const shapes = vectors ?? shapeLayers(node,image ?? box,this.palette,scale,image);
         const text = typeLayer(chain,caption.box,this.palette,this.theme,scale,this.slide);
+        const effect = this.palette.effect(properties, scale, angle, child(child(node, "style"), "effectRef"));
+        // A filled backing casts the shadow for its label. An unbacked
+        // textbox casts it from the letters themselves.
+        const textEffect = text && this.palette.effect(first(child(node, "txBody"), "rPr"), scale, caption.angle);
         const label = text?.label;
         if (label) delete text.label;
         if (text?.content.kind === "math" && text.style && node.parentElement?.localName === "Choice") {
@@ -222,7 +227,9 @@ export class Drawing {
           });
           const content = vectors && art !== text ? reflectedContent(art.content, mirror) : reflected && (art.content.kind === "path" || art.content.kind === "circle")
             ? reflectedContent(art.content, [false, true]) : art.content;
-          layers.push({...art,content,id:key,groups:membership,rotation:turn + (vectorLabel ? art.rotation ?? 0 : 0)});
+          const layerEffect = art === text ? textEffect ?? (shapes.length ? undefined : effect) : effect;
+          const style = layerEffect && { ...savedStyle(art), ...layerEffect };
+          layers.push({...art, ...(style && { style }), content,id:key,groups:membership,rotation:turn + (vectorLabel ? art.rotation ?? 0 : 0)});
           const name = meta.getAttribute("name") ?? "";
           const identity = name.startsWith("!!") ? name : node.getAttribute("modelId") ?? first(meta,"creationId")?.getAttribute("id") ?? name;
           // Explicit Morph names span shape types. A separate label on

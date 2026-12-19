@@ -11,6 +11,8 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:blend` | `normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity` |
 | `:effect` | `none glass blur shadow glow` |
 | `:blur :depth` | 0–100 each |
+| `:effect-color` | Shadow or glow color, including optional alpha. Defaults to `"#0D182140"` for a shadow and the fill for a glow. |
+| `:shadow-x :shadow-y` | Signed pixel offsets to the right and down. Defaults are zero and half the blur, respectively. |
 | `:gradient` | Required `:kind` (`none horizontal vertical diagonal linear radial`) and `:color`. Optional `:angle`, `:scaled`, `:ellipse` and `:stops`. Each stop has `:offset` in 0–1 and `:color`. Sort by increasing offset. |
 | `:start-cap :end-cap` | Open paths in drawing order. `flat round square arrow triangle stealth dot diamond` |
 | `:start-cap-size :end-cap-size` | Each has `:width` and `:length`, each one of `sm med lg`. |

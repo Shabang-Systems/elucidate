@@ -54,7 +54,7 @@ export function limits(path: string): [number, number] {
   if (key === "ratio") return [0, 99];
   if (key === "sweep") return [-360, 360];
   if (["width", "height", "weight", "size", "lineHeight", "basisWidth", "basisHeight"].includes(key)) return [1, 100000];
-  if (["x", "y", "rotation", "angle", "start"].includes(key)) return [-100000, 100000];
+  if (["x", "y", "rotation", "angle", "start", "shadowX", "shadowY"].includes(key)) return [-100000, 100000];
   return [0, 100000];
 }
 

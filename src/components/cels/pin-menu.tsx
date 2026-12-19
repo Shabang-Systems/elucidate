@@ -15,6 +15,8 @@ export function PinMenu({ id }: { id: string }) {
   if (["rectangle", "text", "image", "html"].includes(content.kind)) paths.push("style.radius");
   const effect = item.style?.effect;
   if (effect && effect !== "none") paths.push("style.blur");
+  if (effect === "shadow" || effect === "glow") paths.push("style.effectColor");
+  if (effect === "shadow") paths.push("style.shadowX", "style.shadowY");
   if (effect === "glass") paths.push("style.depth");
   if (content.kind === "text") {
     paths.push("content.text", "style.background", ...["font", "size", "face", "lineHeight", "letterSpacing", "align", "vertical",

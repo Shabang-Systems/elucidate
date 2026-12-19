@@ -32,6 +32,7 @@ export const STRINGS = {
   appearance: {
     strokeJoin: "Join", miterLimit: "Miter limit", miter: "Miter", round: "Round", bevel: "Bevel",
     blend: "Blend", effect: "Effect", radius: "Radius", depth: "Refraction", blur: "Blur",
+    effectColor: "Color", shadowX: "Offset X", shadowY: "Offset Y",
     "normal": "Normal", "multiply": "Multiply", "screen": "Screen", "overlay": "Overlay", "darken": "Darken", "lighten": "Lighten", "color-dodge": "Color dodge", "color-burn": "Color burn", "hard-light": "Hard light", "soft-light": "Soft light", "difference": "Difference", "exclusion": "Exclusion", "hue": "Hue", "saturation": "Saturation", "color": "Color", "luminosity": "Luminosity", "none": "None", "glass": "Glass", "shadow": "Shadow", "glow": "Glow",
   },
   gradient: { title: "Gradient", centerX: "Center X", centerY: "Center Y", radiusX: "Radius X", radiusY: "Radius Y", scaled: "Scale with box", linear: "Custom", angle: "Angle", stop: "Color stop", position: "Stop position", add: "Add stop", remove: "Remove stop", end: "End color", none: "None", horizontal: "Horizontal", vertical: "Vertical", diagonal: "Diagonal", radial: "Radial" },

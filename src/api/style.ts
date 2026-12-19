@@ -66,6 +66,9 @@ export type ObjectStyle = {
   effect?: typeof effects[number];
   radius?: number;
   blur?: number;
+  effectColor?: string;
+  shadowX?: number;
+  shadowY?: number;
   depth?: number;
   gradient?: Gradient;
   startCap?: Cap;
@@ -80,6 +83,10 @@ export type ObjectStyle = {
   miterLimit?: number;
   typography: Typography | null;
 };
+
+export function effectInk(style: ObjectStyle) {
+  return style.effectColor ?? (style.effect === "glow" ? style.fill : "#0D182140");
+}
 
 export const defaultType: Typography = {
   font: "Arial", face: "regular", underline: false, strikethrough: false, size: 48, lineHeight: 125,

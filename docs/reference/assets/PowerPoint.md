@@ -14,6 +14,12 @@ Import into an existing deck keeps its pinned markers. If every source slide is 
 
 A custom shape can use named measurements to place its points and size its arcs. Import evaluates those measurements at the original shape size. You can edit the resulting Bézier anchors and tangents. Resizing scales the path without recalculating the original formulas.
 
+## Shadows, glows and blur
+
+An outer shadow becomes an editable **Shadow** with a color, blur and horizontal and vertical offsets. Import resolves the direction at the object's initial rotation. You can change the offsets later in **Blend and effects**. Glow color includes the original transparency.
+
+One object can have one effect. When the source combines effects, import prefers an outer shadow, then a glow, then a blur. Text uses the first run's effect for the box. Shadow skew and stretching are omitted. A shape split into several paths can cast separate shadows.
+
 ## Picture placement
 
 When a picture has unequal margins, its visible area can sit away from the center of the PowerPoint shape. Import rotates and flips the picture around that shape’s center. The selection box fits the visible picture. Resizing it scales the margins proportionally when exporting back to the original PowerPoint shape.
