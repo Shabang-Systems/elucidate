@@ -2,8 +2,9 @@ export const STRINGS = {
   clipboardFailed: "Couldn’t transfer the selection.",
   playerSource: {
     about: "Elucidate is a presentation software. This file contains an offline player of an user-generated presentation built using Elucidate. Open it in a browser to present or record the presentation.",
-    credits: "Third-party notices for the bundled player and its resources.\nEach license accompanies the component or resource it covers.",
+    credits: "License notices for the bundled player and its resources.\nEach license accompanies the component or resource it covers.",
     licenses: {
+      elucidate: "Elucidate provides the offline player and recording controls.",
       react: "React, React DOM and Scheduler render the player and its controls.",
       reselect: "Reselect caches values derived from the presentation state.",
       tauri: "The Tauri API lets shared player code detect the desktop environment.",

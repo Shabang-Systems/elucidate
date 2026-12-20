@@ -27,6 +27,13 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Shabang Systems, LLC",
+    "copyright": "Copyright © 2027 Shabang Systems, LLC.",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../src/assets/fonts/FFL.txt": "licenses/Switzer.txt"
+    },
     "targets": "all",
     "icon": [
       "icons/32x32.png",

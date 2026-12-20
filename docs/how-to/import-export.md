@@ -109,6 +109,8 @@ PPTX keeps the color and width of fully transparent shape strokes. To remove the
 
 A standalone page number can remain a live PPTX field when its route number matches the physical page. If a branch or expanded build gives the page a different number, generated slides keep the displayed number as editable text.
 
+To check the offline player’s license and third-party credits, open the exported HTML file in a text editor. The notices appear near the top, before the slide data. They cover the player and its dependencies. Your slides retain their own copyright.
+
 ## Use the HTML player on two displays
 
 Export renders every build and slide transition ahead of time, including alternate branches. Allow extra time and disk space for long animations. After changing a slide or its timing, export again to update the recording.

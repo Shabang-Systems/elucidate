@@ -1,4 +1,5 @@
 import { STRINGS } from "../assets/strings.js";
+import elucidate from "../../LICENSE?raw";
 import react from "../../node_modules/react/LICENSE?raw";
 import reselect from "../../node_modules/reselect/LICENSE?raw";
 import tauri from "../../node_modules/@tauri-apps/api/LICENSE-MIT?raw";
@@ -11,7 +12,7 @@ import carlito from "../../vendor/carlito/LICENSE?raw";
 
 // Packages with identical notices share one copy. Keep attribution outside
 // the deck data so it never appears on a slide or in a recording.
-const licenses = { react, reselect, tauri, tailwind, lucide, muxer, foxit, liberation, carlito };
+const licenses = { elucidate, react, reselect, tauri, tailwind, lucide, muxer, foxit, liberation, carlito };
 const source = STRINGS.playerSource;
 export const notices = Object.entries(licenses).map(([key, text]) => {
   const description = source.licenses[key as keyof typeof licenses];
