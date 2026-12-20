@@ -12,6 +12,7 @@ import { journey, steps } from "./steps";
 
 const seen = "elucidate.tutorial.v1";
 const labels = STRINGS.tutorial;
+const lessonWidth = "w-[min(86vw,85dvh,560px)] max-[909px]:w-[min(86vw,70dvh,560px)] [@media(max-height:620px)]:w-[min(86vw,66dvh)]";
 const keys = SHORTCUTS.components.tutorial;
 
 export function Tutorial() {
@@ -150,7 +151,7 @@ export function Tutorial() {
           {labels.skip}
         </button>
       </div>
-      <section className="m-auto w-[min(86vw,85dvh,560px)] [@media(max-height:620px)]:w-[min(86vw,66dvh)] py-3">
+      <section className={`m-auto py-3 [@media(max-height:620px)]:py-0 ${lessonWidth}`}>
         {!index ? (
           <button
             className="mx-auto flex cursor-pointer items-center gap-3 text-[2rem] font-semibold tracking-tight"
@@ -162,7 +163,7 @@ export function Tutorial() {
           </button>
         ) : (
           <>
-            <div className="mb-5 [@media(max-height:620px)]:mb-2 flex items-center justify-between gap-3">
+            <div className="relative left-1/2 mb-5 flex min-w-[min(86vw,360px)] -translate-x-1/2 items-center justify-between gap-3 [@media(max-height:620px)]:mb-2">
               <h1
                 aria-live="polite"
                 className="text-2xl [@media(max-height:620px)]:text-lg font-semibold tracking-tight"
@@ -199,8 +200,9 @@ export function Tutorial() {
               playing={playing}
               next={next}
             />
-            <div className="mt-5 [@media(max-height:620px)]:mt-2 flex h-[82px] items-start justify-center">
+            <div className="mt-5 flex h-[82px] items-start justify-center gap-4 [@media(max-height:620px)]:mt-2 max-[909px]:h-[142px] max-[909px]:flex-col max-[909px]:items-center max-[909px]:justify-start max-[909px]:gap-2.5 [&>*]:shrink-0">
               <Controls
+                animation={animate}
                 progress={progress}
                 angle={angle}
                 hub={hub}
@@ -219,7 +221,7 @@ export function Tutorial() {
           </>
         )}
       </section>
-      <footer className="mx-auto flex w-[min(86vw,85dvh,560px)] [@media(max-height:620px)]:w-[min(86vw,66dvh)] items-center gap-3 py-5 [@media(max-height:620px)]:py-1">
+      <footer className={`mx-auto flex items-center gap-3 py-5 [@media(max-height:620px)]:py-1 ${lessonWidth}`}>
         <button className={control} disabled={!index} aria-label={STRINGS.player.previous} onClick={back}>
           <ArrowLeft />
         </button>

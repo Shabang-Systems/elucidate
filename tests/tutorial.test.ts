@@ -7,7 +7,7 @@ test("each tutorial instruction leaves room for Skip, Next and its shortcut", ()
   for (const step of journey) {
     const words = STRINGS.tutorial[step].split(/\s+/);
     const shortcut = steps[step] ? STRINGS.tutorial.shortcut.split(/\s+/).length + 1 : 0;
-    const controls: Record<string, number> = {frame:1, move:2, shadows:2, play:2, lockX:4, lockY:4, lock:4, orbit:4, advance:1, share:1, html:5};
+    const controls: Record<string, number> = {frame:1, move:2, shadows:2, play:2, measure:2, span:2, anchor:2, midpoint:2, design:2, lockX:4, lockY:4, lock:4, orbit:4, advance:1, share:1, html:5};
     expect(words.length + 2 + shortcut + (controls[step] ?? 0)).toBeLessThanOrEqual(10);
   }
 });
