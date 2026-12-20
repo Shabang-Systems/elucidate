@@ -54,7 +54,12 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
   const index = useAppSelector(selectIndex);
   const sheets = useSheets();
   const previewing = progress !== undefined;
-  const { onDrag, draggedCrumb, solved, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan);
+  const target = useRef<HTMLDivElement>(null);
+  const localPoint = useCallback((x: number, y: number) => {
+    const bounds = target.current!.getBoundingClientRect();
+    return { x: x - bounds.left, y: y - bounds.top };
+  }, []);
+  const { onDrag, draggedCrumb, solved, placement, placing: stamping, clear, hover, drawing } = useCanvasDrag(pan, localPoint);
   const placing = stamping || drawing.drawing;
   const forecast = useForecast(placement);
   const items = sheets.sample ?? solved?.items ?? (!enabled && (!placement || placement.resizing) && forecast ? forecast.items : committed);
@@ -105,7 +110,6 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
     "--drag-y": `${placement.snap.origin.y - placement.source.y}px`,
   } : undefined;
   const focus = useShortcutScope("canvas");
-  const target = useRef<HTMLDivElement>(null);
   const cancelled = useRef(false);
   const begin = () => dispatch(activate({ scope: "canvas", layer: "gesture" }));
   const pending = useRef<ReturnType<typeof panBy | typeof zoomAt> | undefined>(undefined);
@@ -168,7 +172,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
       event.preventDefault();
       if (pinching) return;
       if (event.ctrlKey || (macOS && event.metaKey)) {
-        const origin = { x: event.clientX, y: event.clientY };
+        const origin = localPoint(event.clientX, event.clientY);
         const factor = 1 + Math.abs(dy) / 100;
         move(zoomAt({ origin, factor: dy > 0 ? 1 / factor : factor }));
         return;
@@ -185,7 +189,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
     onPinch({ active, origin: [x, y], movement: [scale], memo }) {
       if (!active || scale <= 0) return;
       if (marquee) dispatch(setMarquee(null));
-      move(zoomAt({ origin: { x, y }, factor: scale / (memo ?? 1) }));
+      move(zoomAt({ origin: localPoint(x, y), factor: scale / (memo ?? 1) }));
       return scale;
     },
   }, {
@@ -242,8 +246,10 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
           toggle(ids, !ids.some(key => byId.get(key)?.show !== false), event.altKey);
         }}
         onPointerMove={event => {
-          if (!pan && tool === "pen" && !event.buttons && drawing.draft.length)
-            drawing.setCursor({ x: (event.clientX - x) / zoom, y: (event.clientY - y) / zoom });
+          if (!pan && tool === "pen" && !event.buttons && drawing.draft.length) {
+            const point = localPoint(event.clientX, event.clientY);
+            drawing.setCursor({ x: (point.x - x) / zoom, y: (point.y - y) / zoom });
+          }
           if (stamping && !event.buttons) hover(event.clientX, event.clientY, event[SHORTCUTS.components.canvas.bypassSnap]);
         }}
         onPointerLeave={() => {

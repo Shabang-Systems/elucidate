@@ -24,13 +24,13 @@ import { usePlacement } from "./usePlacement";
 export const tapDistance = 3;
 type Mode = { group: string; single?: boolean; handle: Handle } | { bend: ReturnType<typeof beginStroke>["move"]; id: string; closed: boolean } | { draw: true; extend?: { item: Item; reversed: boolean } } | "pan" | "place" | "marquee" | "cancel" | { item: Item; handle?: Handle; endpoint?: number; copying: boolean; targets?: string[] };
 
-export function useCanvasDrag(pan: boolean) {
+export function useCanvasDrag(pan: boolean, localPoint: (x: number, y: number) => { x: number; y: number }) {
   const dispatch = useAppDispatch();
   const draggedCrumb = useRef(false);
   const { x, y, zoom, selection, tool } = useAppSelector(state => state.slides.viewport);
   const groups = useAppSelector(selectGroups);
   const objects = useAppSelector(selectItemMap);
-  const { preview: placement, placing, align, cancel, hover, place } = usePlacement(pan);
+  const { preview: placement, placing, align, cancel, hover, place } = usePlacement(pan, localPoint);
   const solved = useSolved(useAppSelector(selectItems), placement);
   const commit = (action: ReturnType<typeof animate | typeof editScene>) => {
     dispatch(action);
@@ -40,7 +40,10 @@ export function useCanvasDrag(pan: boolean) {
   };
   const drawing = useDrawing();
   const { reset } = drawing;
-  const world = (px: number, py: number) => ({ x: (px - x) / zoom, y: (py - y) / zoom });
+  const world = (px: number, py: number) => {
+    const p = localPoint(px, py);
+    return { x: (p.x - x) / zoom, y: (p.y - y) / zoom };
+  };
   const clear = useCallback(() => {
     cancel();
     if (store.getState().studio.widgetDraft) dispatch(setDesk({ widgetDraft: undefined }));
@@ -169,7 +172,7 @@ export function useCanvasDrag(pan: boolean) {
         if (groups.scope && (!ids.length || ids.some(id => !groups.inside.has(id)))) dispatch(enterGroup(undefined));
         dispatch(setSelection(groups.expand(ids)));
       }
-      dispatch(setMarquee(active ? area : null));
+      dispatch(setMarquee(active ? { ...area, ...localPoint(area.x, area.y) } : null));
     } else if (typeof mode === "object" && "item" in mode) {
       const { item, handle } = mode;
       const { id, content } = item;

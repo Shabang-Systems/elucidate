@@ -20,7 +20,7 @@ export function placementOrigin(item: Item, point: Point): Point {
   return { x: point.x - item.width / 2, y: point.y - item.height / 2 };
 }
 
-export function usePlacement(pan: boolean) {
+export function usePlacement(pan: boolean, localPoint: (x: number, y: number) => Point) {
   const dispatch = useAppDispatch();
   const { tool, x, y, zoom } = useAppSelector(state => state.slides.viewport);
   const footprint = !pan && (tool === "frame" || tool === "circle" || tool === "rectangle" || tool === "slide" || tool === "text") ? footprints[tool] : null;
@@ -35,15 +35,23 @@ export function usePlacement(pan: boolean) {
   const hover = useCallback((px: number, py: number, bypass: boolean) => {
     if (!footprint) return;
     cursor.current = { x: px, y: py, bypass };
-    const point = { x: (px - x) / zoom, y: (py - y) / zoom };
+    const local = localPoint(px, py);
+    const point = { x: (local.x - x) / zoom, y: (local.y - y) / zoom };
     align(footprint, placementOrigin(footprint, point), point, bypass);
-  }, [footprint, align, x, y, zoom]);
+  }, [footprint, align, x, y, zoom, localPoint]);
 
   useEffect(() => {
-    const current = cursor.current;
-    if (!current) return;
-    if (footprint) hover(current.x, current.y, current.bypass);
-    else cancel();
+    if (!footprint) {
+      if (cursor.current) cancel();
+      return;
+    }
+    const refresh = () => {
+      const current = cursor.current;
+      if (current) hover(current.x, current.y, current.bypass);
+    };
+    refresh();
+    window.addEventListener("scroll", refresh, true);
+    return () => window.removeEventListener("scroll", refresh, true);
   }, [footprint, hover, cancel]);
 
   const place = (start: Point, end: Point, bypass: boolean, drop: boolean, constrain: boolean) => {

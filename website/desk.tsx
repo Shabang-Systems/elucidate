@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useAppSelector, useAppDispatch } from "../src/api/store";
-import { designTools } from "../src/components/design-tools";
+import { designTools, formats } from "../src/components/design-tools";
 import { selectionTools } from "../src/components/selection-tools";
 import { ToolStrip } from "../src/components/bottom";
 import { setTool, editScene, editText, editPath, setSelection } from "../src/api/slides";
@@ -11,7 +11,7 @@ import { useMedia } from "../src/views/Editor/useMedia";
 import { MediaDialogs } from "../src/views/Editor/media-dialogs";
 
 const keys = SHORTCUTS.views.editor;
-const tools = designTools.filter(tool => !("id" in tool) || tool.id !== "slide");
+const tools = designTools.filter(tool => "id" in tool ? tool.id !== "slide" : tool.options !== formats);
 const bindings = tools.flatMap<{ id: keyof typeof keys }>(t => "options" in t ? t.options : [t]);
 
 export function Desk({ animate, toggle, present, children }: {
@@ -25,8 +25,7 @@ export function Desk({ animate, toggle, present, children }: {
     if (id === "text") media.setRecent("text");
     dispatch(setTool(id));
   };
-  return <div className="desk" data-active={tool} onDrop={media.drop}
-    onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+  return <div className="desk" data-active={tool}
     onWheelCapture={e => { if (!e.ctrlKey) e.stopPropagation(); }}
     onKeyDown={e => {
       if (e.defaultPrevented || e.nativeEvent.isComposing || selection.editing || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -49,7 +48,7 @@ export function Desk({ animate, toggle, present, children }: {
     <MediaDialogs media={media}/>
     <div className="dock">
       <ToolStrip toggle={() => { choose("select"); toggle(); }} animation={animate} practice={present} label={STRINGS.editor.tools}
-        recent={[pointerTool, shape, penTool, media.recent, media.format]} shortcuts={keys}
+        recent={[pointerTool, shape, penTool, media.recent]} shortcuts={keys}
         active={tool} tools={animate ? selectionTools : tools} onSelect={choose}/>
       {children}
     </div>

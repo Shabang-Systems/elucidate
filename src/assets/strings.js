@@ -1,7 +1,7 @@
 export const STRINGS = {
   missingFonts: { title: "Missing fonts", keep: "Keep original", skip: "Skip", replace: "Replace" },
   website: {
-    tagline: "Stunning", words: ["visualizations", "presentations", "animations"],
+    tagline: "Stunning", words: ["presentations", "animations", "visualizations"],
     docs: "Read the docs", download: "Download for macOS", platform: "macOS", source: "View source",
     design: "Full-service graphic design.", designHint: "Custom font kerning rules? We gotchu.",
     colors: ["Blue", "Mint", "Crimson", "Ink"], reset: "Reset", star: "Star",
