@@ -1,5 +1,5 @@
 import { shadowStyle } from "../shadow";
-import { stepProgress } from "./text-steps";
+import { mixInkAlpha, stepProgress } from "./text-steps";
 import { mixContour } from "./contour";
 import type { Change, TextSteps } from "../animation";
 import { effectInk, defaultJoin, textTracking, type TextRun, type ObjectStyle } from "../style";
@@ -132,11 +132,15 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false, steps?: Te
             const old = runs[i]?.start <= start ? runs[i] : undefined;
             const end = Math.min(run.end, offsets[unit + 1] ?? Infinity, old?.end ?? runs[i]?.start ?? Infinity);
             const sampled = { ...run, start, end };
-            const phase = steps && unit >= 0 && unit < offsets.length - 1 ? stepProgress(steps, unit, p) : p;
+            const phase = steps && unit >= 0 && unit < offsets.length - 1 ? stepProgress(steps, unit, p, steps.fadeRange) : p;
             for (const key of ["fill", "stroke"] as const) {
               const source = old?.[key] ?? a[key];
-              if (run[key] && run[key] !== source)
-                sampled[key] = mergeFields({ [key]: source }, { [key]: run[key] }, phase, rgb)[key] as string;
+              const target = run[key];
+              if (target && target !== source) {
+                sampled[key] = typeof source === "string" && source.startsWith("#") && source.slice(0,7) === target.slice(0,7)
+                  ? mixInkAlpha(source, target, phase)
+                  : mergeFields({ [key]: source }, { [key]: target }, phase, rgb)[key] as string;
+              }
             }
             colors.push(sampled);
             start = end;

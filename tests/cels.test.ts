@@ -1170,6 +1170,34 @@ test("splitting a paragraph fade keeps both incoming and outgoing lines on their
   }
 });
 
+test("splitting a partial text fade preserves each letter's opacity and keeps editable colors", () => {
+  const animation = structuredClone(emptyAnimation);
+  const end = insertCel(animation, "s", 0);
+  const scene = { ...document(), animation };
+  scene.objects.a.content = { kind:"text", text:"ABCD" };
+  scene.objects.a.style = { ...defaultText, typography:{ ...defaultType, runs:[{start:1,end:3,fill:"#11223300"}] } };
+  end.changes.a = {
+    appear:"fade", style:{typography:{runs:[{start:1,end:3,fill:"#112233"}]}},
+    timing:{ease:"linear",duration:.6,rgb:true,textSteps:{unit:"character",offsets:[1,2,3],interval:1/3}},
+  };
+  for (const [index,cut] of [[1,1/3],[2,.5]]) {
+    splitCel(animation,"s",index,cut,previewScene(scene,{owner:"s",index:index-1}),
+      previewScene(scene,{owner:"s",index},cut));
+  }
+  for (let i=1; i<=3; i++) {
+    const change = animation.transitions[animation.sequences.s[i-1].id].changes.a;
+    expect(change.timing?.textSteps?.fadeRange).toEqual([expect.closeTo((i-1)/3), expect.closeTo(i/3)]);
+    const item = previewScene(scene,{owner:"s",index:i},.5).objects.a;
+    const runs = item.style!.typography!.runs!;
+    for (const j of [1,2]) {
+      const fill = runs.find(r => r.start <= j && r.end > j)!.fill!;
+      expect(fill).toMatch(/^#112233([A-F0-9]{2})?$/);
+      const visible = Math.max(0, Math.min(1, (i-j+.5)/2));
+      expect(Math.abs(parseInt(fill.slice(7) || "ff",16)-visible*255)).toBeLessThan(1);
+    }
+  }
+});
+
 test("a word fade keeps its clock across an inserted pose until visibility is edited", () => {
   for (const show of [true, false]) {
     const animation = structuredClone(emptyAnimation);

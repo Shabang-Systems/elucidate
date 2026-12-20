@@ -214,9 +214,13 @@ For a single text box, each pass includes every delay between letters or words. 
 
 When a filled shape fades by word or letter, its background fades first. The text starts on an automatic keyframe after the preceding effects finish. One click plays both. You can edit the two durations separately. A fade without a word or letter interval changes the background and text together.
 
-A whole-object text build fades the full label, even when the effect names a paragraph. For a paragraph build, only the selected lines count toward the duration. If the middle line of a three-line text box fades in, the first and last lines stay in place. A formatting change at 0.25 seconds takes effect then, even if the middle line is still fading.
+A whole-object text build fades the full label, even when the effect names a paragraph or a range of characters. For a paragraph build, only the selected lines count toward the duration. If the middle line of a three-line text box fades in, the first and last lines stay in place. A formatting change at 0.25 seconds takes effect then, even if the middle line is still fading.
 
-A fade shared by several layers or limited to part of a line can still delay a switch until the effect ends. Repeats that would expand to more than 4,096 segments stay on their original clock.
+A fade can also affect just a few letters. If bold turns on halfway through, those letters keep fading. The surrounding letters retain their colors. The fill and stroke at each keyframe stay editable.
+
+A fade shared by several layers can still delay a formatting change. When one effect targets a whole shape and another targets individual letters, PowerPoint can skip the shape’s formatting change or extend the fade to more letters. Elucidate applies each effect to its specified range.
+
+Repeats that would expand to more than 4,096 segments stay on their original clock.
 
 If the switch shares a click with a spin or temporary opacity change, it keeps its own start time and stays applied when the other effect reverses. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.
 

@@ -5394,6 +5394,54 @@ test("the label waits for concurrent motion and its style switches keep their re
   expect(steps[3].changes.label.timing?.textSteps?.fadeRange).toEqual([.25,1]);
 });
 
+test.each(["together","letters","exit","repeat","return","single"])(
+  "style switches preserve a partial line fade and its neighboring ink (%s)", mode => {
+    const slide = page("s", ["a"]);
+    const label = slide.sheet.items[0];
+    label.content = {kind:"text",text:"ABCD"};
+    label.style = {...defaultCircle,fill:"#11335580",strokeWidth:1,stroke:"#111111",typography:defaultType};
+    const show = mode !== "exit", reverse = mode === "return", repeat = mode === "repeat";
+    const end = mode === "single" ? 2 : 3;
+    const target = node("spTgt",{spid:"a"},node("txEl",{},node("charRg",{st:"1",end:String(end)})));
+    const fade = node("cTn",{id:"1",nodeType:"clickEffect",presetClass:show?"entr":"exit",presetID:"10",
+      ...(repeat && {repeatCount:"2000"}),...(reverse && {autoRev:"1"})},
+      ...(mode === "together" ? [] : [node("iterate",{type:"lt"},node("tmAbs",{val:"200"}))]),
+      node("animEffect",{filter:"fade"},node("cBhvr",{},node("cTn",{dur:"400"}),target)));
+    const gap = mode === "together" || mode === "single" ? 0 : .2;
+    const period = .4+gap;
+    const marks = [250,repeat || reverse ? 910 : gap ? 410 : 310];
+    const switches = marks.map((delay,i) => node("set",{},node("cBhvr",{},
+      node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:String(delay)}))),
+      target,Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+      node("to",{},node("strVal",{val:i?"normal":"bold"}))));
+    const animation = structuredClone(emptyAnimation);
+    builds(animation,slide,node("timing",{},fade,node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
+    const scene = {...emptyScene,animation,order:["s"],objectOrder:["a"],objects:{a:{...label,parent:"s"}}} as Scene;
+    let elapsed = 0;
+    for (const [i,frame] of animation.sequences.s.entries()) {
+      expect(frame.automatic).toBe(i > 0);
+      elapsed += frame.delay;
+      const length = playbackDuration(animation.transitions[frame.id]);
+      const pose = poseTracks(scene,{owner:"s",index:i+1});
+      for (let n=1; length && n<24; n++) {
+        const t = elapsed + length*n/24;
+        const local = t < period ? t : reverse ? 2*period-t : t-period;
+        const runs = pose(n/24).objects.a.style!.typography!.runs!;
+        for (let j=0; j<4; j++) {
+          const run = runs.find(r => r.start <= j && r.end > j)!;
+          const selected = j >= 1 && j < end;
+          const p = Math.max(0,Math.min(1,(local-gap*(j-1))/.4));
+          const alpha = selected ? show ? p : 1-p : 1;
+          expect(!!run.bold).toBe(selected && t*1000 >= marks[0] && t*1000 < marks[1]);
+          expect(Math.abs(parseInt(run.fill!.slice(7),16) - alpha*128)).toBeLessThan(1);
+          expect(Math.abs(parseInt(run.stroke!.slice(7) || "ff",16) - alpha*255)).toBeLessThan(1);
+        }
+      }
+      elapsed += length;
+    }
+    expect(elapsed).toBeCloseTo(period*(repeat || reverse ? 2 : 1));
+  });
+
 test.each(["together","letters","exit","return","partial","character range"])(
   "a style switch interrupts only the selected paragraph’s fade (%s)", mode => {
     const slide = page("s", ["a"]);

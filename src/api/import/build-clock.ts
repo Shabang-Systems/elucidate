@@ -1,14 +1,15 @@
-import { entrance, type Animation, type Keyframe, type Pose } from "../animation";
+import { entrance, type Animation, type Change, type Keyframe, type Pose } from "../animation";
 import { groupWaypoints } from "../cels/group-motion";
-import { splitFade, splitMovement } from "../cels/split-movement";
+import { splitFade, splitInk, splitMovement } from "../cels/split-movement";
 import { playbackDuration } from "../cels/timing";
 import type { Point, Scene } from "../scene";
 import type { Layer } from "./deck";
+import type { TextBuild } from "./text-visibility";
 
 // All sibling delays in a trigger are relative to the same click. Each
 // automatic continuation consumes only the time since the previous split.
 export class BuildClock {
-  readonly departures = new Map<string, Point & Pose & { member?: Layer }>();
+  readonly departures = new Map<string, Point & Pose & { member?: Layer; inline?: TextBuild[] }>();
   private readonly arrivals = new Map<string, string>();
   private elapsed = 0;
   private style?: Keyframe;
@@ -26,7 +27,7 @@ export class BuildClock {
       const step = this.data.transitions[previous.id];
       const boundary = (earliest - this.elapsed) / 1000 - previous.delay;
       const changes = { ...step.changes };
-      const parts = new Map<string, NonNullable<ReturnType<typeof splitMovement>>>();
+      const parts = new Map<string, { first: Change; second: Change; progress?: number }>();
       const members: Scene["objects"] = {};
       for (const [key, {member, ...pose}] of this.departures) {
         if (member) members[key] = { ...member, ...pose, parent: this.owner };
@@ -37,7 +38,9 @@ export class BuildClock {
         if (!patch?.timing) continue;
         const waypoint = waypoints.get(key);
         if (start.member && patch.rotation !== undefined && !waypoint) continue;
-        const split = patch.show === undefined && patch.opacity === undefined && !patch.paragraphs
+        const split = start.inline?.[start.inline.length - 1]?.frame === previous.id
+          ? splitInk(patch, patch.timing, boundary)
+          : patch.show === undefined && patch.opacity === undefined && !patch.paragraphs
           ? splitMovement(start, patch, patch.timing, boundary, waypoint)
           : splitFade(start, patch, patch.timing, boundary);
         if (!split) continue;
@@ -57,6 +60,15 @@ export class BuildClock {
         for (const [key, split] of parts) {
           next[key] = split.second;
           const origin = this.departures.get(key)!;
+          // The ink mask is resolved after all style commands. Keep both
+          // pieces on the same character range until then.
+          if (origin.inline && split.progress !== undefined) {
+            const build = origin.inline[origin.inline.length - 1];
+            const [lo, hi] = build.phase ?? [0, 1];
+            const at = lo + (hi-lo) * split.progress;
+            build.phase = [lo, at];
+            origin.inline.push({ ...build, frame:id, phase:[at, hi] });
+          }
           const { x, y, rotation, show, opacity } = split.first;
           if (show !== undefined) origin.show = show;
           if (opacity !== undefined) origin.opacity = opacity;
@@ -89,12 +101,13 @@ export class BuildClock {
     if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
     const { changes } = this.data.transitions[frame.id];
     if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined ||
-        changes[id]?.paragraphs || changes[id]?.timing?.textSteps?.fadeRange || (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
+        changes[id]?.paragraphs || changes[id]?.timing?.textSteps?.fadeRange ||
+        (this.departures.get(id)?.inline && changes[id]?.timing?.rgb) || (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
     return this.cutKey(frame);
   }
 
   // Only the repeating channel resets. Preserve any simultaneous text switch.
-  restart(frame: Keyframe, id: string, pose: { rotation: number } & Partial<Point> | { show: boolean } | { paragraphs: number[] }, shift?: Point) {
+  restart(frame: Keyframe, id: string, pose: Pose & Partial<Point>, shift?: Point) {
     // Move both ends of a continuing path by the orbital reset. The cut
     // belongs at the current center, even when the path finishes later.
     const path = this.data.transitions[frame.id].changes[id];
@@ -106,8 +119,10 @@ export class BuildClock {
       path.y += shift.y;
       pose = { ...pose, x:from.x, y:from.y };
     }
-    const reset = entrance(this.data, this.cutKey(frame)).changes;
+    const key = this.cutKey(frame);
+    const reset = entrance(this.data, key).changes;
     reset[id] = { ...reset[id], ...pose, timing: { ease: "cut", duration: 0 } };
+    return key;
   }
 
   private cutKey(frame: Keyframe) {

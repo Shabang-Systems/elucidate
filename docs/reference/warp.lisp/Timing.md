@@ -96,7 +96,7 @@ A link can switch the formatting of successive characters or words without addin
 | `:offsets` | Increasing nonnegative UTF-16 indices for the start of each unit and the exclusive end of the last one. Include at least two units and keep each grapheme intact. |
 | `:interval` | Positive fraction of link progress between switches. For N units, the maximum is 1 / (N − 1). |
 | `:backwards` | Optional Boolean. Defaults to `nil`. |
-| `:fade-range` | Optional pair of increasing numbers from 0 to 1. Selects part of a word or character fade for a text box or selected paragraphs. Defaults to `(0 1)`. |
+| `:fade-range` | Optional pair of increasing numbers from 0 to 1. Selects part of a word or character fade for a text box, selected paragraphs or a span of letters. Defaults to `(0 1)`. |
 
 For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit uses `:show nil` and `:disappear "fade"`. When changing individual paragraphs, supply `:paragraphs` and use offsets relative to the full text, including preceding rows and newlines. Newlines count toward offsets but take no time in a character fade. Unchanged rows stay in place. A bullet moves with its first unit.
 
@@ -115,5 +115,9 @@ For a partial line, keep the text in place and change the fill of a span in `:st
 When a color includes an alpha byte, both RGB and Oklab blend the opacity and weight each color by its opacity. Fading from transparent red to solid blue produces translucent blue at the midpoint.
 
 With `:rgb t`, inline fill and stroke colors blend over the time left after the last unit starts. Each unit gets the same duration. For example, with three words, a two-second linear link and `:interval 0.25`, the words start at 0, 0.5 and 1 second. Each takes one second to reach its target color. At maximum spacing the colors switch instantly. The intermediate splits do not change the stored run list.
+
+For an inline fade with `:rgb t`, store each letter’s fill and stroke opacity at each keyframe. The player uses `:fade-range` to find the part of each letter’s fade that falls between those keyframes.
+
+For example, let B and C each fade in over 0.4 seconds. Start C 0.2 seconds after B. The full fade lasts 0.6 seconds. At a cut 0.2 seconds in, B has half its final opacity and C is still transparent. The next link starts at one third of the full fade.
 
 Use the complete destination run list, including unchanged formatting. The player uses the stored boundaries, so update them when rewriting the text. Omit `:text-steps` for a simultaneous switch.

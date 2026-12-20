@@ -1659,6 +1659,31 @@ fn text_steps_respect_both_ends_of_a_partial_range() {
 }
 
 #[test]
+fn interrupted_ink_uses_only_each_letters_remaining_time() {
+    let (mut scene, [key, _, _]) = demo();
+    apply(
+        &mut scene,
+        json!({"type":"addObject","id":"ink","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABCD"}}),
+    );
+    scene.animation.transitions.entry("s".into()).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":1,"end":3,"fill":"#11223300"}]}}}));
+    // At the cut, B has finished half its fade and C has yet to start.
+    scene.animation.transitions.entry(key.clone()).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":1,"end":2,"fill":"#11223380"},{"start":2,"end":3,"fill":"#11223300"}]}},
+            "timing":{"ease":"linear","duration":0.2,"rgb":true,"textSteps":{"unit":"character","offsets":[1,2,3],"interval":0.3333333333333333,"fadeRange":[0,0.3333333333333333]}}}));
+    let next = scene.animation.sequences["s"][1].id.clone();
+    scene.animation.transitions.entry(next).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":1,"end":3,"fill":"#112233"}]}},
+            "timing":{"ease":"linear","duration":0.4,"rgb":true,"textSteps":{"unit":"character","offsets":[1,2,3],"interval":0.3333333333333333,"fadeRange":[0.3333333333333333,1]}}}));
+    for (frame, expected) in [(1, ["#11223340", "#11223300"]), (2, ["#112233FF", "#11223380"])] {
+        let sample = scene.evaluate("s", frame, 0.5).unwrap().objects["ink"].properties();
+        let runs = &sample["style"]["typography"]["runs"];
+        assert_eq!(runs[0]["fill"], expected[0]);
+        assert_eq!(runs[1]["fill"], expected[1]);
+    }
+}
+
+#[test]
 fn rgb_steps_overlap_and_preserve_the_original_ink() {
     let (mut scene, [key, _, _]) = demo();
     apply(

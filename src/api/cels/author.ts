@@ -1,4 +1,4 @@
-import { splitFade, splitMovement } from "./split-movement";
+import { splitFade, splitInk, splitMovement } from "./split-movement";
 import { groupWaypoints } from "./group-motion";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
@@ -91,6 +91,16 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
       }
     }
     const delta = changedFields(a, b);
+    // The middle pose already holds each letter's sampled ink. Keep the
+    // original stagger even if the cut falls before the first visible change.
+    if (patch && timing.textSteps) {
+      const parts = splitInk(patch, timing, split, delta);
+      if (parts) {
+        start.changes[id] = parts.first;
+        end.changes[id] = parts.second;
+        continue;
+      }
+    }
     if (Object.keys(delta).length) {
       const duration = timing.duration ?? 0;
       start.changes[id] = { ...delta, timing: { ...timing, duration: Math.min(split, duration) } };

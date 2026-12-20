@@ -26,7 +26,29 @@ function splitRamp(timing: Timing, elapsed: number) {
       after.rampRange = [at, hi];
     }
   } else if (timing.ease !== "linear") return;
-  return { before, after, progress: eased(timing, cut) };
+  const progress = eased(timing, cut);
+  const steps = timing.textSteps;
+  if (steps) {
+    const [lo, hi] = steps.fadeRange ?? [0, 1];
+    const at = lo + (hi-lo) * progress;
+    if (!(lo < at && at < hi)) return;
+    before.textSteps = { ...steps, fadeRange:[lo,at] };
+    after.textSteps = { ...steps, fadeRange:[at,hi] };
+  }
+  return { before, after, progress };
+}
+
+// A sampled pose supplies the ink at the cut. During import the two
+// endpoint colors are resolved later, once all formatting is known.
+export function splitInk(change: Change, timing: Timing, seconds: number, sample?: Change) {
+  if (!timing.rgb || timing.cycles || timing.autoReverse ||
+      (change.appear !== "fade" && change.disappear !== "fade") ||
+      Object.keys(change).some(k => !["style", "appear", "disappear", "timing"].includes(k))) return;
+  const parts = splitRamp(timing, seconds - (timing.offset ?? 0));
+  if (!parts) return;
+  const first = { ...(sample ?? change), ...(change.appear && { appear:change.appear }),
+    ...(change.disappear && { disappear:change.disappear }), timing:parts.before };
+  return { first, second:{ ...change, timing:parts.after }, progress:parts.progress };
 }
 
 // Fade to the visible alpha at the boundary. Only the part touching the
@@ -53,11 +75,6 @@ export function splitFade(start: Pose, change: Change, timing: Timing, seconds: 
     // represent the different amounts of ink visible at the cut.
     if (!isTextFade(change) || change.opacity !== undefined ||
         (!steps.fadeRange && (start.show !== false) === change.show)) return;
-    const [lo, hi] = steps.fadeRange ?? [0, 1];
-    const at = lo + (hi-lo) * parts.progress;
-    if (!(lo < at && at < hi)) return;
-    parts.before.textSteps = { ...steps, fadeRange:[lo,at] };
-    parts.after.textSteps = { ...steps, fadeRange:[at,hi] };
     return { first:{ ...change, timing:parts.before }, second:{ ...change, timing:parts.after } };
   }
   const enter = start.show === false && change.show === true;

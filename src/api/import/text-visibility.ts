@@ -1,16 +1,17 @@
 import { entrance, type Animation } from "../animation";
+import { mixInkAlpha, stepProgress } from "../cels/text-steps";
 import { defaultText, type ObjectStyle, type Typography } from "../style";
 import { textParts } from "../text-runs";
 import type { Layer } from "./deck";
 
-export type TextBuild = { frame: string; from: number; to: number; show: boolean };
+export type TextBuild = { frame: string; from: number; to: number; show: boolean; phase?: [number,number] };
 
 // The first action on each character determines its initial visibility.
 // Keep the original ink separate so later entrances restore all run colors.
 export function applyTextVisibility(data: Animation, owner: string, layer: Layer, builds: TextBuild[]) {
   if (layer.content.kind !== "text" || !builds.length) return;
   const { id, content: { text } } = layer;
-  const hidden = new Uint8Array(text.length);
+  const hidden = new Float64Array(text.length);
   for (let i = builds.length - 1; i >= 0; i--) {
     const { from, to, show } = builds[i];
     hidden.fill(Number(show), from, to);
@@ -28,8 +29,15 @@ export function applyTextVisibility(data: Animation, owner: string, layer: Layer
     const paint = { ...ink, ...style, typography: type };
     const mask = change.timing?.autoReverse ? hidden.slice() : hidden;
     while (builds[index]?.frame === frame) {
-      const { from, to, show } = builds[index++];
-      mask.fill(Number(!show), from, to);
+      const { from, to, show, phase } = builds[index++];
+      const end = phase?.[1] ?? 1;
+      const steps = change.timing?.textSteps;
+      if (steps && end < 1) {
+        for (let i = 0; i < steps.offsets.length - 1; i++) {
+          const p = stepProgress(steps, i, end);
+          mask.fill(show ? 1-p : p, steps.offsets[i], steps.offsets[i+1]);
+        }
+      } else mask.fill(show ? 1-end : end, from, to);
     }
     if (!change.timing?.autoReverse) ink = paint;
 
@@ -43,7 +51,7 @@ export function applyTextVisibility(data: Animation, owner: string, layer: Layer
         for (const key of ["fill", "stroke"] as const) {
           if (key === "stroke" && !(part.strokeWidth ?? paint.strokeWidth)) continue;
           const color = part[key] ?? paint[key];
-          run[key] = mask[start] ? color.slice(0, 7) + "00" : color;
+          run[key] = mixInkAlpha(color, color.slice(0, 7) + "00", mask[start]);
         }
         runs.push(run);
         start = end;

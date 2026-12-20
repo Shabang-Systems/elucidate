@@ -170,12 +170,10 @@ export function builds(data: Animation, page: Page, root: Element) {
     const siblings = commands.slice(start, i).map(command => {
       const { range, targets, kind } = command;
       const layer = targets?.length === 1 && targets[0];
-      // A character selection inside a row uses ink runs instead of row weights.
-      if (!range || !layer || layer.content.kind !== "text" || inline.has(layer) ||
+      if (!range || !layer || layer.content.kind !== "text" ||
           (kind !== "entr" && kind !== "exit")) return command;
-      const lines = layer.content.text.split("\n");
-      const rows = paragraphSpan(range, page.drawing.textPositions.get(layer.id), lines);
-      return { ...command, rowBounds:rowRange(lines, ...rows) };
+      const textBounds = textBuildSpan(range, page.drawing.textPositions.get(layer.id), layer.content.text);
+      return { ...command, textBounds };
     });
     for (const track of scheduleTrigger(siblings)) tracks.push(track);
   }
@@ -465,8 +463,16 @@ export function builds(data: Animation, page: Page, root: Element) {
         if (builds) {
           const [from, to] = textBuildSpan(range, page.drawing.textPositions.get(id), content.text);
           if (from >= to) continue;
-          builds.push({ frame: frame.id, from, to, show });
           const timing = textTiming({ ...baseTiming, rgb: true }, content.text, from, to);
+          if (track.pass?.restart) {
+            const reset = timeline.restart(frame, id, {});
+            builds.push({ frame:reset, from, to, show:!show });
+          }
+          if (effect === "fade" && track.pass) {
+            timeline.departures.set(id, { x:layer.x, y:layer.y, inline:builds });
+            if (fraction < 1 && timing.textSteps) timing.textSteps = { ...timing.textSteps, fadeRange:[0,amount] };
+          }
+          builds.push({ frame:frame.id, from, to, show, ...(fraction < 1 && { phase:[0,amount] }) });
           step.changes[id] = combineEffect(step.changes[id], {timing, [show ? "appear" : "disappear"]:effect});
           continue;
         }

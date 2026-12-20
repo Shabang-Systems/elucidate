@@ -6,7 +6,7 @@ import { clockRepeats, clockReverses, clockSpeed } from "./powerpoint-motion";
 import { child, first, num, percentage } from "./xml";
 
 type Command = { node: Element; action: Element; clock?: Element };
-type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element; rowBounds?: [number,number]; targets?: readonly Layer[] };
+type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element; textBounds?: [number,number]; targets?: readonly Layer[] };
 type Stagger = Pick<TextSteps, "unit" | "backwards"> & { gap: number };
 type Pass = ReturnType<typeof effectSpan> & { restart: boolean; returning: boolean; fraction: number };
 type Scheduled<T> = T & { continuation?: boolean; pass?: Pass };
@@ -25,7 +25,7 @@ export function textSpan({ unit, backwards, gap }: Stagger, duration: number, te
 }
 
 // A 1 ms visibility gate often precedes the filter that owns the duration.
-export function effectSpan({ node, action, clock, targets, range, rowBounds, kind }: Track, reversible: boolean) {
+export function effectSpan({ node, action, clock, targets, range, textBounds, kind }: Track, reversible: boolean) {
   const behaviors = Array.from(action.getElementsByTagNameNS("*", "cBhvr"));
   const instant = behaviors.length === 1 && !!first(node, "set");
   const span = behaviors.reduce((max, behavior) => {
@@ -47,9 +47,9 @@ export function effectSpan({ node, action, clock, targets, range, rowBounds, kin
     ? { unit: unit === "lt" ? "character" : "word", gap,
       backwards: ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "") } : undefined;
   // Count just the words or letters covered by this build.
-  const label = targets?.length === 1 && (!range || rowBounds) && (kind === "entr" || kind === "exit")
+  const label = targets?.length === 1 && (!range || textBounds) && (kind === "entr" || kind === "exit")
     ? targets[0].content : undefined;
-  const full = stagger && label?.kind === "text" ? textSpan(stagger, leg, label.text, rowBounds?.[0], rowBounds?.[1]) : undefined;
+  const full = stagger && label?.kind === "text" ? textSpan(stagger, leg, label.text, textBounds?.[0], textBounds?.[1]) : undefined;
   const cycle = (full ? full.duration * 1000 * speed : legMs) * (reverse ? 2 : 1);
   const repeat = local * clockRepeats(node, cycle * local);
   const duration = cycle * repeat / (1000 * speed);
@@ -74,14 +74,14 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
       first(node, "animEffect")?.getAttribute("filter") === "fade";
     const spin = kind === "emph" && effectCommand(track.action, "animRot");
     const grouped = spin && (track.targets?.length ?? 0) > 1;
-    if ((!fade && !(spin && (grouped || splitSpins))) || (track.range && !track.rowBounds)) {
+    if ((!fade && !(spin && (grouped || splitSpins))) || (track.range && !track.textBounds)) {
       tracks.push(track);
       continue;
     }
     // A fade or group turn needs a separate keyframe for a simultaneous style.
     if (fade || grouped) boundaries.add(wait);
     const span = effectSpan(track, true);
-    if (span.stagger && !span.textSteps) {
+    if (span.stagger && !span.textSteps && (track.targets?.length !== 1 || track.targets[0].content.kind !== "text")) {
       tracks.push(track);
       continue;
     }

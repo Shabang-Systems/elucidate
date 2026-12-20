@@ -56,12 +56,18 @@ pub(super) fn step_progress(steps: &Value, start: u64, end: u64, t: f64) -> (u64
     } else {
         i - 1
     };
-    let local = t - unit as f64 * gap;
+    let start = unit as f64 * gap;
     let span = 1. - last as f64 * gap;
-    let phase = if span <= 1e-9 {
-        if local >= 0. { 1. } else { 0. }
+    // Both ink endpoints already include the opacity at their keyframe.
+    let lo = steps["fadeRange"][0].as_f64().unwrap_or(0.);
+    let hi = steps["fadeRange"][1].as_f64().unwrap_or(1.);
+    let from = start.max(lo);
+    let to = (start + span).min(hi);
+    let time = lo + (hi - lo) * t;
+    let phase = if to - from <= 1e-9 {
+        if time >= start { 1. } else { 0. }
     } else {
-        (local / span).clamp(0., 1.)
+        ((time - from) / (to - from)).clamp(0., 1.)
     };
     (next.min(end), phase)
 }

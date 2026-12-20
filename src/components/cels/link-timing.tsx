@@ -192,7 +192,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
             onChange={e => update({ ...timing, textSteps: { ...steps, backwards: e.target.checked } })} />
           {s.backwards}
         </label>
-        {patch && isTextFade(patch) &&
+        {patch && (isTextFade(patch) || (timing.rgb && !!paint?.typography?.runs?.length)) &&
           <TimingPair field="fadeRange" timing={timing} update={update} />}
       </>}
     </>}

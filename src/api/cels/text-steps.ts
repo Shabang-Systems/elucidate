@@ -35,12 +35,27 @@ export function spanOffsets(text: string, unit: TextSteps["unit"], spans: {start
   return [...starts, limit];
 }
 
+// Keep a sampled fade editable when the user adds a keyframe.
+export function mixInkAlpha(from: string, to: string, p: number) {
+  if (p <= 0) return from;
+  if (p >= 1) return to;
+  const a = from.length === 9 ? parseInt(from.slice(7), 16) : 255;
+  const b = to.length === 9 ? parseInt(to.slice(7), 16) : 255;
+  return to.slice(0, 7) + Math.round(a * (1-p) + b * p).toString(16).padStart(2, "0").toUpperCase();
+}
+
 // Successive units overlap. The final unit must finish at the link endpoint.
-export function stepProgress({ offsets, interval, backwards }: TextSteps, unit: number, p: number) {
+export function stepProgress({ offsets, interval, backwards }: TextSteps, unit: number, p: number, range?: TextSteps["fadeRange"]) {
   const last = offsets.length - 2;
-  const local = p - (backwards ? last - unit : unit) * interval;
+  const start = (backwards ? last - unit : unit) * interval;
   const span = 1 - last * interval;
-  return span <= 1e-9 ? Number(local >= 0) : Math.min(1, Math.max(0, local / span));
+  // Inline colors already contain the alpha at each cut. Interpolate
+  // between them only while this unit is active within the saved range.
+  if (!range) return span <= 1e-9 ? Number(p >= start) : Math.min(1, Math.max(0, (p-start) / span));
+  const [lo, hi] = range;
+  const from = Math.max(start, lo), to = Math.min(start + span, hi);
+  const time = lo + (hi-lo) * p;
+  return to - from <= 1e-9 ? Number(time >= start) : Math.min(1, Math.max(0, (time-from) / (to-from)));
 }
 
 export function steppedRuns(before: TextRun[], after: TextRun[], steps: TextSteps, progress: number) {
