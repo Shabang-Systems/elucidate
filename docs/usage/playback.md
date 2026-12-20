@@ -95,7 +95,7 @@ For a change to part of a text box, **Format** counts the affected words or char
 
 **Move** matches units such as words or characters. Unmatched words fade in or out in place. When one endpoint of a Move link is empty or hidden, the visible object fades in place for the full interval. If you use Show or Hide alongside a motion path, spin, growth or color effect on the same object, the fade follows the animation. **Content** matches by value, **Position** by order.
 
-**Morph** changes outlines. **Crossfade** blends two objects in place. Where both objects are opaque, the slide stays covered throughout the fade. The same holds when **Move** blends two pictures as they travel.
+**Morph** changes outlines. **Crossfade** blends two objects in place. Where both objects are opaque, the slide stays covered throughout the fade. The same holds when **Move** blends pictures, letters or text box backgrounds.
 
 **Typewriter** reveals text progressively. The **Unit** menu offers Textbox, Paragraph, Line, Word, Character, Glyph and Custom when the selected method supports it. Choose **Manual** to supply anchor pairs in reading or drawing order. In the panel, the first unit is 1. For example, **2 → 3** matches the second source word to the third destination word in Word mode. Changing the method, unit or match setting resets the pairs. **Keep source** retains the source when the linked objects are distinct.
 

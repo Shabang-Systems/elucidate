@@ -4,6 +4,10 @@ Use a local PPTX, a recording of the same show and a schedule of frames to compa
 
 Run from the repository root with Node, Playwright Core, a matching Chromium or WebKit browser, FFmpeg, FFprobe and Python with NumPy and Pillow. Set `PLAYWRIGHT_MODULE` to the absolute path of Playwright Core's `index.mjs` if it lives outside this checkout. Set `BROWSER_PATH` for a custom browser executable.
 
+## Check text blending
+
+Run `node tests/visual/blending.mjs webkit` or `node tests/visual/blending.mjs chromium`. This check needs no deck or movie. It samples five frames of a text color change over two backgrounds and checks the rendered pixels.
+
 ## Choose samples
 
 Start with an empty JSON array to list the route. Use a fresh output directory each time.

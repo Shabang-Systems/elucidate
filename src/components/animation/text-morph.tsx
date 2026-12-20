@@ -10,6 +10,7 @@ import { displayText } from "../../api/references";
 import { useAppSelector } from "../../api/store";
 import { runDecoration, textLayout, textPaint } from "../text-metrics";
 import { OutlineMorph } from "./outline-morph";
+import { Crossfade } from "./crossfade";
 import { textRuns } from "./text-runs";
 
 type Props = { leftText: string; rightText: string; from: Item; to: Item; morph: Morph; progress: number };
@@ -52,7 +53,8 @@ export function TextMorph({ from, to, leftText, rightText, morph, progress: t }:
     const pairs = matchFragments(before.map(f => f.text), after.map(f => f.text), morph);
     return { before, after, pairs, sameStyle: samePaint(from, to, "glyphs") };
   }, [key]);
-  const decoration = <><Background item={from} opacity={1 - t} /><Background item={to} opacity={t} /></>;
+  const decoration = (from.style?.background || to.style?.background) &&
+    <Crossfade progress={t} from={<Background item={from} opacity={1} />} to={<Background item={to} opacity={1} />} />;
   const shared = pairs.some(([i, j]) => i >= 0 && j >= 0);
   return <>{decoration}{pairs.flatMap(([i, j], index) => (["markers", "runs"] as const).flatMap(kind => {
     const left = before[i]?.[kind] ?? [], right = after[j]?.[kind] ?? [];
@@ -70,10 +72,9 @@ export function TextMorph({ from, to, leftText, rightText, morph, progress: t }:
       }
       if (!x.marker && morph.mode === "morph") return <OutlineMorph key={id} from={from} to={to} morph={morph}
         left={x} right={y} progress={t} />;
-      return <g key={id}>
-        <GlyphRun run={{ ...x, ...box }} item={from} opacity={1 - t} />
-        <GlyphRun run={{ ...y, ...box }} item={to} opacity={t} />
-      </g>;
+      return <Crossfade key={id} progress={t}
+        from={<GlyphRun run={{ ...x, ...box }} item={from} opacity={1} />}
+        to={<GlyphRun run={{ ...y, ...box }} item={to} opacity={1} />} />;
     });
   }))}</>;
 }

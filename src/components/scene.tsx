@@ -1,6 +1,7 @@
 import { Shadow } from "./shadow";
 import { effectGroups, revealMask } from "../api/cels/flight";
 import { Appearance } from "./animation/appearance";
+import { Crossfade } from "./animation/crossfade";
 import { fadePose } from "../api/cels/fade";
 import { SlideThumbnail } from "./slide-thumbnail";
 import { collectReveal, type RevealRun } from "./animation/reveal-runs";
@@ -75,12 +76,7 @@ export default memo(function Scene({ items, copying, movingIds, ...props }: Scen
     // A translucent destination cannot cover the outgoing page by itself.
     // Sum weighted, premultiplied pages before compositing onto the stage.
     if ((opacity ?? 1) < 1 || background?.length === 9 || (gradient && gradient.kind !== "none")) {
-      return <g style={{ isolation: "isolate" }}>
-        <g opacity={1 - dissolve}>{outgoing}</g>
-        <g opacity={dissolve} style={{ mixBlendMode: "plus-lighter" }}>
-          {incoming}
-        </g>
-      </g>;
+      return <Crossfade from={outgoing} to={incoming} progress={dissolve} />;
     }
     // Composite the two opaque pages once. Fading each object independently
     // leaks the background through coincident shapes and overlapping ink.

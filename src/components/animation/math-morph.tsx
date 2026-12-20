@@ -5,6 +5,7 @@ import { contourPath, matchContours, mix } from "../../api/morph/contour";
 import type { Outline } from "../../api/morph/vector";
 import { defaultText } from "../../api/style";
 import { MathGlyph } from "../media/math";
+import { Crossfade } from "./crossfade";
 import type { Item } from "../scene";
 
 function glyphs(item: Item) {
@@ -52,18 +53,10 @@ export function MathMorph({ from, to, progress: t }: { from: Item; to: Item; pro
       {plan.map(({ left, right, spans }, i) => {
         if (!left || !right || left.text !== right.text)
           return (
-            <g key={i}>
-              {left && (
-                <g opacity={1 - t} transform={`translate(${dx * t} ${dy * t})`}>
-                  <MathGlyph {...left} />
-                </g>
-              )}
-              {right && (
-                <g opacity={t} transform={`translate(${dx * (t - 1)} ${dy * (t - 1)})`}>
-                  <MathGlyph {...right} />
-                </g>
-              )}
-            </g>
+            <Crossfade key={i} progress={t}
+              from={left && <MathGlyph {...left} />} to={right && <MathGlyph {...right} />}
+              fromTransform={`translate(${dx * t} ${dy * t})`}
+              toTransform={`translate(${dx * (t - 1)} ${dy * (t - 1)})`} />
           );
         const color =
           left.color === right.color

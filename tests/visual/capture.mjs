@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { build } from "vite";
+import { buildStage } from "./build-stage.mjs";
 
 const [engine, deck, movie, schedule, output, option] = process.argv.slice(2);
 if (option && option !== "--reopen") throw new Error("Unknown option " + option);
@@ -23,10 +23,7 @@ const browser = await playwright[engine].launch({ executablePath: process.env.BR
 const outDir = await mkdtemp(join(tmpdir(), "elucidate-visual-"));
 try {
   await mkdir(output);
-  await build({ logLevel: "error", build: { outDir, emptyOutDir: true }, plugins: [{
-    name: "test-stage",
-    transformIndexHtml: { order: "pre", handler: html => html.replace("/src/main.tsx", "/tests/visual/stage.jsx") },
-  }] });
+  await buildStage(outDir);
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on("pageerror", error => errors.push(error));
