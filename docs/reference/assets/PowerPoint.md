@@ -180,7 +180,9 @@ When a move and an emphasis effect on one object start or finish at different ti
 
 When a text box has both whole-box and paragraph builds, whole-box entrances reveal every paragraph and exits hide every paragraph. A later build can reveal just one paragraph. For example, hide a list, reveal the second item, then reveal the whole list. The second item stays visible while its neighbors appear. Manual line breaks stay with their paragraph.
 
-An entrance or exit can identify text by character positions. A range covering complete rows uses paragraph visibility. A range ending at a paragraph break leaves the next row alone.
+PowerPoint counts character positions from zero. The end position is the first character left unchanged. For example, positions 1 to 3 in **ABCD** affect **BC**. Equal positions select nothing. The same rule applies to fades, colors and formatting.
+
+A range covering complete rows uses paragraph visibility. A range ending at a paragraph break leaves the next row alone.
 
 If a range covers only part of a row, visibility builds for that label use [inline fill and stroke colors](../layout.lisp/Typography.md) with transparency. The letters keep their space and the background stays visible. An entrance restores each character’s color. A later whole-label exit also hides those characters. For a fly or wipe, the affected letters move or reveal together while neighboring words stay in place. Word and character delays split the movement into separate units.
 

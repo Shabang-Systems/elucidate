@@ -59,10 +59,12 @@ function characterOffset(positions: TextPositions | undefined, offset: number, e
 }
 
 export function characterSpan(range: Element, positions: TextPositions | undefined, length: number): [number, number] {
-  return [
-    Math.max(0, characterOffset(positions, num(range, "st"), false)),
-    Math.min(length, characterOffset(positions, num(range, "end") + 1, true)),
-  ];
+  // Character ends are exclusive. Check for an empty selection before
+  // expanding fields, where both boundaries can fall inside one number.
+  const start = num(range, "st"), end = num(range, "end");
+  const from = Math.min(length, Math.max(0, characterOffset(positions, start, false)));
+  if (end <= start) return [from, from];
+  return [from, Math.min(length, characterOffset(positions, end, true))];
 }
 
 export function paragraphSpan(range: Element, positions: TextPositions | undefined, rows: string[]): [number, number] {

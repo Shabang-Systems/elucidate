@@ -728,8 +728,8 @@ test("character emphasis follows nested bullets, embedded newlines and slide fie
     automatic:false, delay:0, effects:[{target:"9",period:1000,paint:{attribute:"style.color",color}}],
   })), new Map([["9",9]]));
   const targets = root.getElementsByTagNameNS("*","spTgt");
-  targets[0].append(node("txEl",{},node("charRg",{st:"6",end:"8"})));
-  targets[1].append(node("txEl",{},node("charRg",{st:"4",end:"4"})));
+  targets[0].append(node("txEl",{},node("charRg",{st:"6",end:"9"})));
+  targets[1].append(node("txEl",{},node("charRg",{st:"4",end:"5"})));
   const data = structuredClone(emptyAnimation);
   builds(data,slide,root);
   const [first,second] = data.sequences.s.map(({id}) => data.transitions[id].changes["9"]);
@@ -2023,7 +2023,7 @@ test("character-targeted builds leave neighboring labels and the shape backgroun
     delay:0,automatic:false,effects:[{target:"9",period:500,filter:"fade",...effect}],
   })), new Map([["9",9]]));
   const clicks = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(n => n.getAttribute("nodeType") === "clickEffect");
-  for (const [index, end] of ["7", "12"].entries()) {
+  for (const [index, end] of ["8", "13"].entries()) {
     for (const target of clicks[index].getElementsByTagNameNS("*","spTgt")) {
       target.append(node("txEl",{},node("charRg",{st:"4",end})));
     }
@@ -2034,6 +2034,23 @@ test("character-targeted builds leave neighboring labels and the shape backgroun
   expect(changes.map(c => c["9"].paragraphs)).toEqual([[1,0,1,1],[1,1,1,1],[1,0,0,1],[1,1,0,1]]);
   expect(changes.every(c => !c.box && c["9"].show === undefined)).toBe(true);
 });
+
+test.each([[1,1,"1111"],[1,2,"1011"],[1,3,"1001"],[3,4,"1110"],[0,4,"0000"]] as const)(
+  "a character fade starts at %i and stops before %i", (st,end,expected) => {
+    const slide = page("s",["label"]);
+    slide.sheet.items[0].content = {kind:"text",text:"MMMM"};
+    const data = structuredClone(emptyAnimation);
+    builds(data,slide,node("timing",{},node("cTn",{nodeType:"clickEffect",presetClass:"entr",presetID:"10"},
+      node("animEffect",{filter:"fade"},node("cBhvr",{},node("cTn",{dur:"400"}),
+        node("spTgt",{spid:"label"},node("txEl",{},node("charRg",{st:String(st),end:String(end)}))))))));
+    const initial = data.transitions.s?.changes.label;
+    const runs = initial?.style?.typography?.runs ?? [];
+    expect(Array.from("MMMM",(_,i) => {
+      const run = runs.find(r => r.start <= i && r.end > i);
+      return initial?.paragraphs?.[0] === 0 || run?.fill?.endsWith("00") ? "0" : "1";
+    }).join("")).toBe(expected);
+    if (st === end) expect(data.transitions[data.sequences.s[0].id].changes.label).toBeUndefined();
+  });
 
 test("a partial entrance restores original ink without revealing later words", () => {
   const root = node("sld"), slide = page("s", ["9"]);
@@ -2048,7 +2065,7 @@ test("a partial entrance restores original ink without revealing later words", (
   const clicks = Array.from(root.getElementsByTagNameNS("*","cTn")).filter(n => n.getAttribute("nodeType") === "clickEffect");
   for (const [index, st] of [2,6].entries()) {
     for (const target of clicks[index].getElementsByTagNameNS("*","spTgt")) {
-      target.append(node("txEl",{},node("charRg",{st:String(st),end:String(st+2)})));
+      target.append(node("txEl",{},node("charRg",{st:String(st),end:String(st+3)})));
     }
   }
   const data = structuredClone(emptyAnimation);
@@ -2594,7 +2611,7 @@ test("discrete color commands preserve shape paint and delayed word switches on 
   const paint = (name:string, color:Element, delay:string, start?:number) => node("set",{},
     node("cBhvr",{},node("cTn",{dur:"1",fill:"hold"},node("stCondLst",{},node("cond",{delay}))),
       node("spTgt",{spid:"9"},...(start === undefined ? [] :
-        [node("txEl",{},node("charRg",{st:String(start),end:String(start+2)}))])),
+        [node("txEl",{},node("charRg",{st:String(start),end:String(start+3)}))])),
       Object.assign(node("attrName"),{textContent:name})),
     node("to",{},node("clrVal",{},color)));
   const root = node("timing",{},node("cTn",{nodeType:"clickEffect",presetClass:"emph"},
@@ -3600,7 +3617,7 @@ test("font color builds follow paragraph breaks and animate the ink of styled wo
     automatic:false, delay:0, effects:[{target:"9",period:1000,paint:{attribute:"style.color",color}}],
   })), new Map([["9",9]]));
   root.getElementsByTagNameNS("*","spTgt")[0].append(node("txEl",{},node("pRg",{st:"1",end:"1"})));
-  root.getElementsByTagNameNS("*","spTgt")[2].append(node("txEl",{},node("charRg",{st:"3",end:"3"})));
+  root.getElementsByTagNameNS("*","spTgt")[2].append(node("txEl",{},node("charRg",{st:"3",end:"4"})));
   const data = structuredClone(emptyAnimation);
   builds(data,slide,root);
   const [first, second, third] = data.sequences.s.map(({id}) => data.transitions[id].changes["9"]);
@@ -4371,7 +4388,7 @@ test("parallel text commands share one click and preserve their own targets and 
   const action = (id:string, name:string, value:string, start:number, delay:string) =>
     node("set",{},node("cBhvr",{},
       node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay}))),
-      node("spTgt",{spid:id},node("charRg",{st:String(start),end:"2"})),
+      node("spTgt",{spid:id},node("charRg",{st:String(start),end:"3"})),
       Object.assign(node("attrName"),{textContent:name})),
       node("to",{},node("strVal",{val:value})));
   const data = structuredClone(emptyAnimation);
@@ -4437,7 +4454,7 @@ test("font and strike switches use the theme and preserve other inline marks", (
     node("cTn",{nodeType:"clickEffect",presetClass:"emph"},
       node("set",{},node("cBhvr",{},
         node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:"300"}))),
-        node("spTgt",{spid:"label"},node("charRg",{st:"1",end:"1"})),
+        node("spTgt",{spid:"label"},node("charRg",{st:"1",end:"2"})),
         Object.assign(node("attrName"),{textContent:name})),
         node("to",{},node("strVal",{val:value}))));
   const data = structuredClone(emptyAnimation);
@@ -4472,7 +4489,7 @@ test("text switches retain previous runs, action delays and visibility across un
   const data = structuredClone(emptyAnimation);
   builds(data,slide,node("timing",{},
     action("style.fontWeight","bold",node("pRg",{st:"1",end:"1"})),
-    action("style.textDecorationUnderline","true",node("charRg",{st:"3",end:"3"})),
+    action("style.textDecorationUnderline","true",node("charRg",{st:"3",end:"4"})),
     action("style.unknown","true"),
     action("style.fontStyle","italic"),
     action("style.fontWeight","normal")));
@@ -5383,7 +5400,7 @@ test.each(["together","letters","exit","return","partial","character range"])(
     slide.sheet.items[0].content = {kind:"text", text:"First\nABCD\nLast"};
     const show = mode !== "exit", reverse = mode === "return", partial = mode === "partial";
     const together = mode === "together";
-    const range = mode === "character range" ? node("charRg",{st:"6",end:"9"}) : node("pRg",{st:"1",end:"1"});
+    const range = mode === "character range" ? node("charRg",{st:"6",end:"10"}) : node("pRg",{st:"1",end:"1"});
     const target = node("spTgt",{spid:"a"},node("txEl",{},range));
     const fade = node("cTn", {id:"1",nodeType:"clickEffect",presetClass:show ? "entr" : "exit",presetID:"10",
       ...(reverse && {autoRev:"1"}), ...(partial && {repeatCount:"1500"})},

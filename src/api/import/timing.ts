@@ -120,22 +120,26 @@ export function builds(data: Animation, page: Page, root: Element) {
       const background = child(target,"bg");
       const kind = node.getAttribute("presetClass");
       const visibility = kind === "entr" || kind === "exit";
-      const paragraph = first(target,"pRg");
-      const whole = visibility && paragraph && wholeLabels.has(shape + "/" + node.getAttribute("grpId"));
-      const range = whole ? undefined : paragraph ?? first(target,"charRg");
-      const layers = (range || whole) && visibility ? targets?.filter(layer => layer.content.kind === "text") : targets;
-      // A whole-label exit must not mask a later paragraph entrance.
-      // Resolve all targets first so both use the same row visibility.
-      if (range && visibility) {
-        for (const layer of layers ?? []) {
+      const selection = first(target,"pRg") ?? first(target,"charRg");
+      const whole = visibility && selection && wholeLabels.has(shape + "/" + node.getAttribute("grpId"));
+      const range = whole ? undefined : selection;
+      // Resolve all targets first so a whole-label exit and a later
+      // paragraph entrance share the same row or character visibility.
+      let layers = targets;
+      if (selection && visibility && targets) {
+        layers = [];
+        for (const layer of targets) {
           if (layer.content.kind !== "text") continue;
-          paragraphs.add(layer.id);
-          if (range.localName !== "charRg") continue;
-          const { text } = layer.content;
-          const [from, to] = characterSpan(range, page.drawing.textPositions.get(layer.id), text.length);
-          const startsRow = !from || text[from-1] === "\n" || /^\t+$/.test(text.slice(text.lastIndexOf("\n", from-1)+1, from));
-          const endsRow = to === text.length || text[to] === "\n" || text[to-1] === "\n";
-          if (from < to && !(startsRow && endsRow)) inline.set(layer, []);
+          if (range?.localName === "charRg") {
+            const { text } = layer.content;
+            const [from, to] = characterSpan(range, page.drawing.textPositions.get(layer.id), text.length);
+            if (from >= to) continue;
+            const startsRow = !from || text[from-1] === "\n" || /^\t+$/.test(text.slice(text.lastIndexOf("\n", from-1)+1, from));
+            const endsRow = to === text.length || text[to] === "\n" || text[to-1] === "\n";
+            if (!(startsRow && endsRow)) inline.set(layer, []);
+          }
+          if (range) paragraphs.add(layer.id);
+          layers.push(layer);
         }
       }
       const command = {node, action, clock, type, wait, target, shape, targets:layers, range, background, kind};
@@ -149,7 +153,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         layers.every(layer => equivalent(layer.groups, label.groups));
       const fade = filledLabel && first(node, "animEffect")?.getAttribute("filter") === "fade";
       const span = fade ? effectSpan(command, true) : undefined;
-      if (filledLabel && span?.stagger) {
+      if (span?.stagger && layers && label) {
         const backing = layers.slice(0, -1);
         // After a reversed entrance the background reappears with the text.
         const restore = span.reverse && kind === "entr" && Number.isInteger(span.repeat) ? backing : undefined;
