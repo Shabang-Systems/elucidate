@@ -27,7 +27,7 @@ A frame template captures its children as they look when saved. Applying it on a
 
 An object template writes property changes on the active keyframe. Earlier poses stay intact. Later keys still override those properties. A frame keeps its current children so the layout of earlier poses stays intact.
 
-Hovering over a slide template previews keyframe 0, including its background, gradient and opacity changes. Objects introduced on later builds stay hidden in the preview.
+Each slide template previews keyframe 0, including its background, gradient and opacity changes. Objects introduced on later builds stay hidden in the preview.
 
 Applying the slide template places that opening pose on the active keyframe. Existing artwork is hidden there and new artwork is introduced there or on the template’s own later builds. Template builds are inserted immediately after that keyframe. Later destination keyframes retain their IDs, timing and changes.
 

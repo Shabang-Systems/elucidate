@@ -89,7 +89,7 @@ A **template** saves a design you can reuse in this presentation.
 3. Type a name.
 4. Choose the row marked **+**.
 
-![Saving a circle as a template](../assets/controls/template-add.png){ width="526" }
+![The plus sign beside a new template name](../assets/controls/template-add.png){ width="526" }
 
 For a slide template, clear the selection and point inside the slide before pressing <kbd>Tab</kbd>. A slide template includes the objects and their animations.
 
@@ -97,8 +97,7 @@ For a slide template, clear the selection and point inside the slide before pres
 
 1. Select another object of the same kind.
 2. Press <kbd>Tab</kbd>.
-3. Hover over a name to preview it.
-4. Press <kbd>Enter</kbd> to apply it or <kbd>Esc</kbd> to cancel.
+3. Click a preview to apply it.
 
 ![A saved template with the default star at bottom left](../assets/controls/template-use.png){ width="526" }
 

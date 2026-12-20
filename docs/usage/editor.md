@@ -151,4 +151,10 @@ Choose **Shadow** and read each pair of fields as X on the left and Y on the rig
 
 ### Templates
 
-Press **Tab** to open templates for the selected item. With nothing selected, point anywhere inside a slide and press **Tab** to open its slide templates. Tab leaves focus in place if several items are selected or if nothing is selected and the pointer is outside every slide. Holding Tab opens Templates once and keeps the cursor in its search field. Release Tab and press it again to navigate the dialog. In Templates, type to filter, hover to preview and press Enter to apply. To save a new template, type a name and choose the row marked **+**. Slide templates carry their children and animations. For individual objects, [applying a template](../reference/template.lisp/Templates.md#applying-a-template-in-design) in Design adjusts the whole track. In Animate it changes the current keyframe and carries forward until overridden. Escape dismisses the menu and returns to the editor.
+Press **Tab** to open templates for the selected item. With nothing selected, point anywhere inside a slide and press **Tab** to open its slide templates. Tab leaves focus in place if several items are selected or if nothing is selected and the pointer is outside every slide. Holding Tab opens Templates once and keeps the cursor in its search field. Release Tab and press it again to navigate the dialog.
+
+Each saved template shows its name above a full-width preview. Type to filter the list. Click a preview to apply it. You can also highlight one with the pointer or arrow keys and press Enter.
+
+When no templates match, only the **+** row appears. Type a new name and choose that row to save a template.
+
+Slide templates carry their children and animations. For individual objects, [applying a template](../reference/template.lisp/Templates.md#applying-a-template-in-design) in Design adjusts the whole track. In Animate it changes the current keyframe and carries forward until overridden. Escape dismisses the menu and returns to the editor.

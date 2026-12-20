@@ -6,7 +6,7 @@
 
 In **View → Tutorial**, press **←** to go back, **→** to continue or **Escape** to skip. The shortcut beside a prompt performs that step. **Enter** activates the focused control or advances the tour.
 
-After drawing the circle, press **Tab** to open Templates. Use **↑** and **↓** to preview the choices. **Enter** applies the highlighted choice and continues the tutorial. **Escape** closes Templates and leaves you on the same step.
+After drawing the circle, press **Tab** to open Templates. Use **↑** and **↓** to highlight a preview. **Enter** applies the highlighted choice and continues the tutorial. **Escape** closes Templates and leaves you on the same step.
 
 In the tutorial’s **Practice** screen, the arrows control playback. **Escape** returns to the exercise. **Done** opens the closing screen.
 
