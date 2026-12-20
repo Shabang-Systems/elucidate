@@ -341,6 +341,9 @@ pub(crate) enum Edit {
         field: Placement,
         value: f64,
     },
+    ReplaceFonts {
+        replacements: HashMap<String, String>,
+    },
     SetStyle {
         styles: HashMap<String, style::Style>,
         #[serde(default)]
@@ -560,6 +563,29 @@ impl Scene {
                 self.slides.insert(id.clone(), Arc::new(Slide::new(origin)));
                 self.apply_default(id)?;
                 Ok(Change::AddSlide)
+            }
+            Edit::ReplaceFonts { replacements } => {
+                if replacements.is_empty()
+                    || replacements.values().any(|name| {
+                        name.trim().is_empty()
+                            || name.len() > 1024
+                            || name.chars().any(char::is_control)
+                            || name.trim().to_ascii_lowercase().starts_with("switzer")
+                    })
+                {
+                    return Err("invalid_font");
+                }
+                let labels = self.objects.values_mut()
+                    .filter(|object| object.style.as_ref().is_some_and(|s| s.typography.is_some()))
+                    .map(Arc::make_mut);
+                style::replace_fonts(labels, Some(&mut self.animation), &replacements);
+                for template in &mut Arc::make_mut(&mut self.library).templates {
+                    let objects = template.objects.iter_mut().map(|(_, object)| object);
+                    style::replace_fonts(objects, template.animation.as_mut(), &replacements);
+                }
+                self.validate_animation()?;
+                self.library.validate()?;
+                return Ok(Change::SetStyle);
             }
             Edit::SetNotes { id, notes } => {
                 let slide = self.slides.get_mut(&id).ok_or("unknown_slide")?;

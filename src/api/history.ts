@@ -158,7 +158,7 @@ export const history: Middleware<object, State> = ({ dispatch, getState }) => {
     let edit: AuthorEdit | undefined;
     if (animate.match(action)) edit = { type: "animate", animation: action.payload };
     if (editScene.match(action)) {
-      if (state.studio.link && action.payload.type !== "setNotes") return;
+      if (state.studio.link && action.payload.type !== "setNotes" && action.payload.type !== "replaceFonts") return;
       edit = authorEdit(action.payload, { owner, index }, state.studio);
       if (!edit) return;
       if (state.studio.enabled && action.payload.type === "deleteItems") dispatch(setSelection([]));

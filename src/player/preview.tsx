@@ -7,7 +7,6 @@ import { Share, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useDeckFonts } from "../api/media/use-deck-fonts";
 import { beforeHistory } from "../api/history";
 import { editorCommand } from "../api/tool-menu";
 import { chooseExport } from "../api/presentation";
@@ -31,7 +30,6 @@ type PracticeGuide = {
 
 export function Preview({deck: source, onExit, guide}: {deck: Scene; onExit: () => void; guide?: PracticeGuide}) {
   const deck = useMemo(() => showDeck(source), [source]);
-  useDeckFonts();
   const dispatch = useAppDispatch();
   const start = useAppSelector(state => state.workspace.presenting);
   const [editing, setEditing] = useState(false);

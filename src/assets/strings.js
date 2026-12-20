@@ -1,4 +1,5 @@
 export const STRINGS = {
+  missingFonts: { title: "Missing fonts", keep: "Keep original", skip: "Skip", replace: "Replace" },
   website: {
     tagline: "Design, animate, simulate, and present.",
     docs: "Read the docs", download: "Download for macOS", platform: "macOS", source: "View source",

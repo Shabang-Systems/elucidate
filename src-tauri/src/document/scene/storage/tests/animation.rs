@@ -1048,3 +1048,48 @@ fn legacy_text_switches_reopen_as_stable_automatic_keyframes() {
     assert_eq!(reopened.issue, None);
     assert_eq!(&reopened.history.current().scene.animation.sequences[owner], keys);
 }
+
+#[test]
+fn replacing_families_is_one_edit_across_text_keyframes_and_slide_templates() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Slide\n** Text\nFirst\n** Keyframe\n");
+    let base = f.0.history.current().scene.clone();
+    let owner = &base.order[0];
+    let label = &base.object_order[0];
+    let frame = &base.animation.sequences[owner][0].id;
+    let mut style = json!(crate::document::scene::style::Style::from(&base.objects[label].content));
+    style["typography"]["font"] = json!("Missing");
+    style["typography"]["face"] = json!("boldItalic");
+    style["typography"]["bulletFont"] = json!("Missing");
+    style["typography"]["runs"] = json!([{"start":0,"end":2,"font":"Missing","italic":true}]);
+    f.edit(json!({"type":"setStyle","styles":{label.clone():style}}));
+    let mut animation = json!(base.animation);
+    animation["transitions"][frame] = json!({"duration":0.7,"changes":{label.clone():
+        {"style":{"typography":{"font":"fallback:Absent","runs":[{"start":0,"end":2,"font":"Missing","bold":true}]}}}}});
+    f.edit(json!({"type":"animate","animation":animation}));
+    f.edit(json!({"type":"saveTemplate","id":owner,"name":"Heading"}));
+    f.0.remember(HashMap::from([(owner.clone(), frame.clone())])).unwrap();
+    let before = f.0.history.current().scene.clone();
+    f.edit(json!({"type":"replaceFonts","replacements":{"Missing":"Arial","fallback:Absent":"Georgia"}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let scene = &loaded.history.current().scene;
+    let template = json!(scene.library.templates[0]);
+    for style in [json!(scene.objects[label].style), template["objects"][0][1]["style"].clone()] {
+        let ty = &style["typography"];
+        assert_eq!(ty["font"], "Arial");
+        assert_eq!(ty["face"], "boldItalic");
+        assert_eq!(ty["bulletFont"], "Arial");
+        assert_eq!(ty["runs"][0]["font"], "Arial");
+        assert_eq!(ty["runs"][0]["italic"], true);
+    }
+    for animation in [json!(scene.animation), template["animation"].clone()] {
+        let key = animation["sequences"][owner][0]["id"].as_str().unwrap();
+        let ty = &animation["transitions"][key]["changes"][label]["style"]["typography"];
+        assert_eq!(ty["font"], "Georgia");
+        assert_eq!(ty["runs"][0]["font"], "Arial");
+        assert_eq!(ty["runs"][0]["bold"], true);
+    }
+    f.0.history.undo();
+    assert_eq!(f.0.history.current().scene, before);
+}

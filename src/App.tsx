@@ -1,4 +1,5 @@
 import { tutorialCommand } from "./api/tool-menu";
+import { DeckFonts } from "./components/deck-fonts";
 import { StorageAlert } from "./components/storage-alert";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ExportOptions } from "./components/export-options";
@@ -52,6 +53,7 @@ function App() {
     <>
       <Routes>
         <Route path="/" element={<>
+          <DeckFonts key={path} check={isTauri() && !!path && !failed && pathname === "/" && load !== "busy" && !presenting} />
           {isTauri() && !path ? <Welcome /> : deck?.order.length ? <Preview deck={deck} onExit={exit}/> : <Editor />}
           {isTauri() && navigator.platform.startsWith("Mac") && (
             <header data-tauri-drag-region className={`fixed inset-x-px top-0 flex h-8 select-none items-center bg-canvas pl-[83px] pr-4 ${path ? "border-b-[0.5px] border-tray-edge/60" : ""}`}>

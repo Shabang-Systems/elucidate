@@ -4,14 +4,16 @@ import { STRINGS } from "../assets/strings.js";
 // Standalone browser previews have no native host and may restrict font enumeration.
 type FontWindow = Window & { queryLocalFonts?: () => Promise<{ family: string }[]> };
 
+const families = (names: string[]) => [...new Set(["Carlito", ...names.filter(font => !/^switzer/i.test(font))])].sort();
+
 export async function fontFamilies() {
-  if (isTauri()) return [...new Set(["Carlito", ...await invoke<string[]>("font_families")])].sort();
+  if (isTauri()) return families(await invoke<string[]>("font_families"));
   const browser = window as FontWindow;
   if (browser.queryLocalFonts) {
     try {
       const faces = await browser.queryLocalFonts();
-      if (faces.length) return [...new Set(["Carlito", ...faces.map(face => face.family)])].sort();
+      if (faces.length) return families(faces.map(face => face.family));
     } catch { /* Local fonts permission is optional in a browser preview. */ }
   }
-  return [...STRINGS.properties.browserFonts, "Carlito"].sort();
+  return families(STRINGS.properties.browserFonts);
 }

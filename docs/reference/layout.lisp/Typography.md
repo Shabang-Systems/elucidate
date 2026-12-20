@@ -21,6 +21,8 @@ A [PowerPoint font](../assets/PowerPoint.md#embedded-fonts) uses four comma-sepa
 
 A family such as `:font "fallback:Sora"` requests Sora and uses the bundled Carlito face if Sora is unavailable. This works on a whole box or a run. The font picker shows **Sora (Carlito)** while the substitute is active. Choosing Carlito explicitly replaces the request. Carlito underlines run continuously beneath letters such as **g** and **p**. They scale with the local font size and follow the text color and opacity during animation. Native PPTX export writes the requested family without the prefix.
 
+[Replacing missing fonts](../../usage/tools/text.md#missing-fonts) updates explicit family names on boxes, runs and list markers. It also updates the corresponding entries in `warp.lisp` and `template.lisp`. Inherited fonts stay implicit. A loaded embedded font keeps its own reference even when its display name matches a missing system font.
+
 Optional fields include finite `:letter-spacing`, booleans `:underline :strikethrough :kerning :transpose`, `:mirror` as two booleans, `:bullet` (`none number disc ring square dash diamond`) and `:bullet-gap` (0–1024). The gap is horizontal. A marker uses the fill of the first character after any leading tabs. Inline font and size overrides apply only to the body. Kerning is on by default. Set `:kerning nil` to turn off pair adjustments while retaining the specified letter spacing.
 
 | Optional field | Meaning |

@@ -1,6 +1,7 @@
+import { deckFontFields, fontFields } from "./font-fields";
 import { fontAsset, loadFontAsset } from "./font-assets";
 export { fontFiles } from "./font-assets";
-import { renderedFont } from "./font-family";
+import { portableFont, renderedFont } from "./font-family";
 import { useSyncExternalStore } from "react";
 import { pageGlyphs, type GlyphRun } from "./pdf-glyphs";
 import type { Scene } from "../scene";
@@ -29,24 +30,15 @@ function subscribe(listener: () => void) {
 // A reused font keeps its source link even when all the PDF artwork is deleted.
 export function fontReferences(objects: Scene["objects"], animation: Scene["animation"]) {
   const sources = new Set<string>();
-  const add = (font?: string) => {
-    const src = font && reference.exec(font)?.[1];
-    if (src) sources.add(src);
-    if (font && fontAsset(font)) sources.add(font);
-  };
-  const collect = (type?: { font?: string; bulletFont?: string; runs?: {font?: string}[] }) => {
-    add(type?.font);
-    add(type?.bulletFont);
-    for (const run of type?.runs ?? []) add(run.font);
-  };
   for (const object of Object.values(objects)) {
     if (object.pdf) sources.add(object.pdf);
-    collect(object.style?.typography ?? undefined);
   }
-  for (const transition of Object.values(animation?.transitions ?? {}))
-    for (const change of Object.values(transition.changes)) {
-      collect((change.style as { typography?: import("../style").Typography } | undefined)?.typography);
-    }
+  for (const [type, key] of fontFields(objects, animation)) {
+    const font = type[key]!;
+    const src = reference.exec(font)?.[1];
+    if (src) sources.add(src);
+    if (fontAsset(font)) sources.add(font);
+  }
   return [...sources].sort();
 }
 
@@ -140,4 +132,24 @@ export function fontStack(font: string, preferred?: string) {
     return [...(preferred ? [preferred] : []), ...names, missingFamily].join(", ");
   }
   return `${JSON.stringify(fontName(renderedFont(font)))}, Arial, sans-serif`;
+}
+
+export function missingFonts(scene: Scene, installed: string[], embedded: DocumentFonts) {
+  const normalize = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+  const available = new Set([...installed.map(normalize), "sans-serif", "serif", "monospace", "system-ui", "cursive", "fantasy"]);
+  const missing = new Map<string, { name: string; keys: Set<string> }>();
+  for (const [type, field] of deckFontFields(scene)) {
+    const font = type[field]!;
+    if (embedded.has(font)) continue;
+    const name = fontName(font);
+    const family = normalize(name);
+    // An unusable asset needs an explicit replacement even if a local
+    // font shares its name. System aliases may be absent from the picker.
+    if (!fontAsset(font) && !reference.test(font) &&
+        (available.has(family) || portableFont(name) === name)) continue;
+    const group = missing.get(family) ?? { name, keys: new Set<string>() };
+    group.keys.add(font);
+    missing.set(family, group);
+  }
+  return [...missing.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

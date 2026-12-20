@@ -1,4 +1,3 @@
-import { useDeckFonts } from "../../api/media/use-deck-fonts";
 import { useRef, useState, type DragEvent } from "react";
 import { store, useAppDispatch } from "../../api/store";
 import { editScene, setSelection, setTool } from "../../api/slides";
@@ -16,7 +15,6 @@ function canvasPoint(x = window.innerWidth / 2, y = window.innerHeight / 2): Poi
 }
 
 export function useMedia() {
-  useDeckFonts();
   const dispatch = useAppDispatch();
   const input = useRef<HTMLInputElement>(null);
   const [editor, open] = useState<Source>();

@@ -1,3 +1,4 @@
+import { deckFontFields } from "./media/font-fields";
 import { applyMeasuredStyle } from "./selection-style";
 import { applyDefault, editLibrary, libraryEdit, type Library, type LibraryEdit } from "./templates";
 import type { SlideImport } from "./import/deck";
@@ -52,6 +53,7 @@ export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryE
   | { type: "setCrops"; crops: Record<string, ImageCrop> }
   | { type: "setArcs"; arcs: Record<string, CircularArc> }
   | { type: "setPlacement"; id: string; field: Placement; value: number }
+  | { type: "replaceFonts"; replacements: Record<string, string> }
   | { type: "setStyle"; styles: Record<string, ObjectStyle>; sizes?: Record<string, [number, number]> }
   | NonNullable<ReturnType<typeof joinPaths>>
   | { type: "transform"; ids: string[]; action: Transform }
@@ -67,6 +69,14 @@ export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryE
 
 // Optimistic mirror of Scene::apply. Rust confirms the complete membership index.
 export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
+  if (payload.type === "replaceFonts") {
+    const replacements = new Map(Object.entries(payload.replacements));
+    for (const [type, field] of deckFontFields(state)) {
+      const font = replacements.get(type[field]!);
+      if (font) type[field] = font;
+    }
+    return;
+  }
   if (payload.type === "paste") return applyPaste(state, payload.fragment);
   if (libraryEdit(payload)) return editLibrary(state, payload);
   if (payload.type === "importSlides") {

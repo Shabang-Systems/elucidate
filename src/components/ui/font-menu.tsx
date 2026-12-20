@@ -8,6 +8,7 @@ import { Select } from "./select";
 type Props = {
   value: string;
   marker?: boolean;
+  keep?: string;
   mixed?: boolean;
   onPreview: (font: string) => void;
   onCancel: () => void;
@@ -21,7 +22,7 @@ export function FontMenu(props: Props) {
   const [families, setFamilies] = useState<string[]>([]);
   const [error, setError] = useState(false);
   const name = (font: string) => {
-    if (props.marker && !font) return s.followText;
+    if (!font) return props.keep ?? s.followText;
     const family = fontName(font);
     const local = renderedFont(font);
     return local === font || local === family ? family : s.fontFallback(family, local);
@@ -30,7 +31,7 @@ export function FontMenu(props: Props) {
   const options = [...embedded.keys(), ...families];
   const requested = value.startsWith("fallback:") && renderedFont(value) === fontName(value) ? fontName(value) : value;
   if (requested.startsWith("fallback:")) options.unshift(requested);
-  if (props.marker) options.unshift("");
+  if (props.marker || props.keep) options.unshift("");
   return <Select {...props} value={requested} label={props.marker ? s.bulletFont : s.font} options={options}
     name={name}
     search={{ label: s.searchFonts, empty: error ? s.fontError : s.noFonts }}
@@ -38,7 +39,7 @@ export function FontMenu(props: Props) {
       setError(false);
       fontFamilies().then(setFamilies).catch(() => setError(true));
     }}
-    render={font => !font ? s.followText : <>
+    render={font => !font ? name(font) : <>
       <span className="truncate">{name(font)}</span>
       {embedded.has(font) && <span className="text-[10px] font-medium text-control-muted">{font.startsWith("font:") ? s.deckFont : STRINGS.media.pdf}</span>}
       <span className="ml-auto shrink-0 text-base" style={{ fontFamily: fontStack(font) }}>{s.cases.normal}</span>

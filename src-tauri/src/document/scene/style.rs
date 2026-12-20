@@ -1,3 +1,5 @@
+mod fonts;
+pub(super) use fonts::replace_fonts;
 pub(super) mod markup;
 mod template;
 use super::{Content, Object};

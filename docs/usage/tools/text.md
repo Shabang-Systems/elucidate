@@ -4,6 +4,12 @@
 
 Design · <kbd>T</kbd>
 
+## Missing fonts
+
+When you open a deck, Elucidate lists any missing font families. Choose a replacement for each family you want to change. **Keep original** leaves a family untouched. **Skip** or Escape closes the dialog without changes.
+
+**Replace** saves your choices across slides, keyframes and templates. Bold and italic styles stay in place. Different fonts can change line breaks. Undo restores all the original fonts together.
+
 ## Insert editable text
 
 Click to place and type. A free text box grows or shrinks as you type, change typography or apply a text template. Resizing it by hand fixes the box dimensions. Turn **Auto-size text** back on to fit the text again. Inside a frame, the frame layout controls the box. Click existing text to place the caret. Dragging inside an active editor selects characters. Escape ends editing. An empty box is removed on blur.
