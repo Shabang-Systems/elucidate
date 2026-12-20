@@ -192,7 +192,11 @@ A font family, bold, italic, underline or strikethrough switch changes the targe
 
 When one effect sets several text styles, they share a click. Overlapping ranges combine their styles. Separate labels can have different delays. [Successive text styles](../warp.lisp/Timing.md#successive-text-styles) appear as separate keyframes. The first keeps the trigger. Later changes advance automatically. If a switch falls during a forward path, a repeat or a round trip, Elucidate splits the path at the switch and keeps both sections editable. A moving label changes style where the sections meet. For example, a bold switch 250 ms into a one-second path gives you 0.25 s of movement, then 0.75 s with the new weight. Both sections follow the original curve with sampled pacing.
 
-A whole object can fade in or out while another label changes style. For a linear fade, each switch creates an editable opacity value. For example, if a picture fades from hidden to 60% opacity over one second, a switch a quarter of the way through lands at 15%. The fade continues automatically to 60%. A smooth fade can split this way during its constant-speed portion. Repeated, reversing and staggered fades can still delay a switch.
+A whole object can fade in or out while text changes style on that object or another label. For a linear fade, each switch creates an editable opacity value. For example, if a picture fades from hidden to 60% opacity over one second, a switch a quarter of the way through lands at 15%. The fade continues automatically to 60%. A smooth fade can split this way during its constant-speed portion.
+
+When a text style changes during a repeating fade, each pass becomes editable. A forward repeat resets visibility with an automatic cut. A reversing fade retraces the previous pass. A linear fade that stops halfway through a pass keeps half the object’s original opacity. These keyframes share one click. A repeat without a simultaneous formatting change stays on one link.
+
+A staggered fade, a switch during acceleration or deceleration, or a partial pass with smoothing can still delay a switch.
 
 A timed hold can span several style switches. A round trip keeps its turnaround as an editable waypoint unless the switch falls exactly there, in which case the turnaround becomes the shared keyframe.
 

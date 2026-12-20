@@ -1,3 +1,4 @@
+import { scheduleTrigger } from "../src/api/import/build-schedule";
 import { writeOpacity } from "../src/api/import/emphasis";
 import { imageColorMatrix } from "../src/api/media/image-color";
 import { applyTextVisibility } from "../src/api/import/text-visibility";
@@ -5099,20 +5100,52 @@ test.each(["forward","return","repeat","partial","round trips","spin","parallel 
   }
 });
 
-test.each(["entr","exit","smooth entr","smooth exit","label entr","label exit"])("a concurrent %s fade keeps its clock across two automatic font changes", mode => {
+test("formatting shares a turnaround and leaves unrelated repeats compact", () => {
+  const clock = node("cTn", {dur:"400"});
+  const pulse = node("cTn", {presetID:"10",autoRev:"1"},
+    node("animEffect", {filter:"fade"}, node("cBhvr", {}, clock)));
+  const action = node("set", {}, Object.assign(node("attrName"), {textContent:"style.fontWeight"}),
+    node("to", {}, node("strVal", {val:"bold"})));
+  const fade = {kind:"entr", wait:100, type:"clickEffect", node:pulse, action:pulse, clock};
+  const mark = {kind:"emph", wait:500, type:"withEffect", node:action, action};
+  expect(scheduleTrigger([fade])).toEqual([fade]);
+  for (const wait of [0, 1000]) {
+    const tracks = scheduleTrigger([fade, {...mark,wait}]);
+    expect(tracks.map(t => t.wait)).toEqual(wait ? [100,1000] : [0,100]);
+    expect(tracks.every(t => !t.pass)).toBe(true);
+    expect(tracks[1].continuation).toBe(true);
+  }
+  const tracks = scheduleTrigger([fade, {...mark,wait:500 - 1e-10}]);
+  expect(tracks.map(t => t.kind)).toEqual(["entr", "emph", "exit"]);
+  expect(tracks.map(t => t.type)).toEqual(["clickEffect", "afterEffect", "withEffect"]);
+  pulse.setAttribute("repeatCount","500000000");
+  expect(scheduleTrigger([fade,mark])).toHaveLength(2);
+});
+
+test.each([
+  "entr", "exit", "smooth entr", "smooth exit", "label entr", "label exit",
+  "reverse entr", "reverse exit", "repeat entr", "repeat exit", "reverse repeat entr", "reverse repeat exit",
+  "partial entr", "partial exit", "smooth reverse entr", "smooth reverse exit",
+  "label repeat entr", "label reverse exit", "label single entr", "label single exit",
+])("a concurrent %s fade keeps its clock across automatic font changes", mode => {
   const kind = mode.endsWith("entr") ? "entr" : "exit";
   const smooth = mode.startsWith("smooth");
+  const reverse = mode.includes("reverse");
+  const cycles = mode.includes("repeat") ? 2 : mode.includes("partial") ? 2.5 : 1;
+  const passes = cycles * (reverse ? 2 : 1);
   const target = mode.startsWith("label") ? "a" : "b";
   const slide = page("s", ["a","b"]);
   slide.sheet.items[0].opacity = .6;
   slide.sheet.items[target === "a" ? 0 : 1].content = { kind: "text", text: "ABC" };
   const fade = node("cTn", { id:"1", nodeType:"clickEffect", presetClass:kind, presetID:"10",
-    ...(smooth && {accel:"20000",decel:"20000"}) },
+    repeatCount:String(cycles*1000), ...(reverse && {autoRev:"1"}),
+    ...(smooth && {accel:"10000",decel:"20000"}) },
     node("stCondLst", {}, node("cond", {delay:"100"})),
     node("animEffect", {filter:"fade", transition:kind === "entr" ? "in" : "out"}, node("cBhvr", {},
-      node("cTn", {dur:"1000"}), node("spTgt", {spid:"a"}))));
-  const switches = ["350","700"].map((delay,i) => node("set",{},node("cBhvr",{},
-    node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay}))),
+      node("cTn", {dur:String(1000/passes)}), node("spTgt", {spid:"a"}))));
+  const marks = mode.includes("single") ? [350] : mode.includes("label repeat") ? [600,700] : [350,700];
+  const switches = marks.map((ms,i) => node("set",{},node("cBhvr",{},
+    node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:String(ms)}))),
     node("spTgt",{spid:target}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
     node("to",{},node("strVal",{val:i?"normal":"bold"}))));
   const animation = structuredClone(emptyAnimation);
@@ -5135,18 +5168,29 @@ test.each(["entr","exit","smooth entr","smooth exit","label entr","label exit"])
     for (let n=0; n<=60; n++) {
       const progress = n/60;
       const time = elapsed + duration*progress - .1;
-      const phase = smooth ? eased({ease:"smooth",ramp:[.2,.2]},time) : time;
+      // At a restart the outgoing interval lands fully opaque or hidden,
+      // then the automatic cut restores the previous visibility.
+      const pos = time * passes;
+      const atRestart = !reverse && time > 1e-9 && time < 1-1e-9 && Math.abs(pos-Math.round(pos)) < 1e-9;
+      if (atRestart && duration === 0 && progress < 1) continue;
+      const pass = Math.min(Math.floor(pos+1e-9), Math.ceil(passes)-1);
+      const u = atRestart && duration && progress === 1 ? 1 : reverse && pass%2 ? 1-(pos-pass) : pos-pass;
+      const phase = smooth ? eased({ease:"smooth",ramp:[.1,.2]},u) : u;
       const live = fadePose(from, to, {...step, duration, progress, before:[from], after:[to],
         timings:step.changes.a?.timing ? new Map([["a",step.changes.a.timing]]) : undefined}) ?? pose(progress).objects.a;
+      if (duration && n > 0 && n < 60) {
+        const bold = pose(progress).objects[target].style?.typography?.runs?.[0]?.bold;
+        expect(!!bold).toBe(time + .1 >= marks[0]/1000 && (marks.length === 1 || time + .1 < marks[1]/1000));
+      }
       expect(live.show === false ? 0 : live.opacity).toBeCloseTo(.6 * (kind === "entr" ? phase : 1-phase), 6);
     }
     elapsed += duration;
   }
-  expect(moments).toEqual([350,700]);
+  expect(moments).toEqual(marks);
   expect(elapsed).toBeCloseTo(1.1);
   const final = poseTracks(scene,{owner:"s",index:animation.sequences.s.length})().objects.a;
-  expect(final.opacity).toBeCloseTo(.6);
-  expect(final.show).toBe(kind === "entr");
+  expect(final.opacity).toBeCloseTo(mode.includes("partial") ? .3 : .6);
+  expect(final.show !== false).toBe(mode.includes("partial") || (kind === "entr") !== reverse);
 });
 
 import { BuildClock } from "../src/api/import/build-clock";

@@ -1,3 +1,4 @@
+import { effectSpan, scheduleTrigger } from "./build-schedule";
 import { BuildClock } from "./build-clock";
 import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
@@ -8,7 +9,7 @@ import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
 import { linkProgress, setLinkTiming } from "../cels/timing";
-import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
+import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintDestination, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
 import { scaledBox, scalePivot, type Growth, type Scalable } from "../cels/growth";
@@ -93,7 +94,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const poses = new Map<string, TransformPose>();
   const peaks = new Map<string, TransformPose>();
   const offsets = new Map<string, { x: number; y: number }>();
-  const tracks = Array.from(root.getElementsByTagNameNS("*","cTn"))
+  const commands = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
     .flatMap(node => {
       const type = node.getAttribute("nodeType");
@@ -135,26 +136,12 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       return {node, action, clock, type, wait, target, shape, targets, range, background, kind};
     });
-  // Partition each trigger at discrete formatting changes. Commands at the
-  // same instant share a pose even when the XML lists them out of order.
-  const continuations = new Set<number>();
+  const tracks = [];
   const movingHere = new Set<string>();
-  for (let i = 0; i < tracks.length;) {
+  for (let i = 0; i < commands.length;) {
     const start = i++;
-    while (tracks[i]?.type === "withEffect") i++;
-    const group = tracks.slice(start, i);
-    const switches = group.filter(({ action }) => action.localName === "set" &&
-      (textEmphasis(action) || paintDestination(action)?.channel.text));
-    const times = new Set(switches.map(t => t.wait));
-    const moving = new Set(group.filter(t => t.kind === "path").flatMap(t => t.targets ?? []));
-    if (!times.size || (times.size < 2 && !moving.size)) continue;
-    const trigger = group[0].type;
-    group.sort((a, b) => a.wait - b.wait);
-    for (const [n, track] of group.entries()) {
-      const split = n > 0 && times.has(track.wait) && track.wait > group[n-1].wait;
-      if (split) continuations.add(start + n);
-      tracks[start + n] = { ...track, type: !n ? trigger : split ? "afterEffect" : "withEffect" };
-    }
+    while (commands[i]?.type === "withEffect") i++;
+    for (const track of scheduleTrigger(commands.slice(start, i))) tracks.push(track);
   }
   const timeline = new BuildClock(data, owner);
   const merged = new Set<string>();
@@ -178,15 +165,15 @@ export function builds(data: Animation, page: Page, root: Element) {
       earliest = wait;
       for (let i=index; i === index || tracks[i]?.type === "withEffect"; i++) {
         earliest = Math.min(earliest, tracks[i].wait);
-        if (tracks[i].kind === "path") for (const layer of tracks[i].targets ?? []) movingHere.add(layer.id);
+        if (tracks[i].kind === "path" || tracks[i].pass) for (const layer of tracks[i].targets ?? []) movingHere.add(layer.id);
       }
-      frame = timeline.advance(earliest, type !== "clickEffect", continuations.has(index) ? frame : undefined);
+      frame = timeline.advance(earliest, type !== "clickEffect", track.continuation ? frame : undefined);
     }
     const key = set && (format || channel?.text) && layers
       ? timeline.styleKey(frame, layers.map(layer => layer.id), movingHere) : frame.id;
     if (key !== frame.id) merged.add(frame.id);
     const step = entrance(data, key);
-    const source = node.getAttribute("id");
+    const source = !track.pass && node.getAttribute("id");
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
     const spin = effectCommand(action, "animRot");
@@ -204,22 +191,9 @@ export function builds(data: Animation, page: Page, root: Element) {
         ...((hsl || opacity || blink) && { emphasis: true }) });
     }
     if (!layers?.length) continue;
-    // PowerPoint often puts a 1 ms visibility set before the actual effect.
-    const behaviors = Array.from(action.getElementsByTagNameNS("*", "cBhvr"));
-    const instant = behaviors.length === 1 && !!first(node, "set");
-    const span = behaviors.reduce((max, behavior) => {
-      const local = child(behavior, "cTn");
-      return Math.max(max, num(local, "dur") / clockSpeed(local));
-    }, 1);
     const transform = !!hsl || (!!channel && !set) || kind === "path" || (kind === "emph" && !!(scale || spin));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
-    const reverse = (repeatable || blink) && [node, clock].some(clockReverses);
-    const local = clockRepeats(clock);
-    const cycle = num(node, "dur", span) * (reverse ? 2 : 1);
-    const repeat = local * clockRepeats(node, cycle * local);
-    const duration = cycle * repeat / (1000 * clockSpeed(node));
-    const a = percentage(clock, "accel", percentage(node, "accel"));
-    const b = percentage(clock, "decel", percentage(node, "decel"));
+    const { instant, reverse, repeat, duration, a, b } = track.pass ?? effectSpan(track, repeatable || blink);
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
@@ -457,10 +431,24 @@ export function builds(data: Animation, page: Page, root: Element) {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
         const timing = content.kind === "text" ? textTiming(baseTiming, content.text) : baseTiming;
+        const alpha = opacities.get(id) ?? layer.opacity ?? 1;
         if (effect === "fade" && !step.changes[id]) {
-          timeline.departures.set(id, { x:layer.x, y:layer.y, show:!show, opacity:opacities.get(id) ?? layer.opacity ?? 1 });
+          timeline.departures.set(id, { x: layer.x, y: layer.y, show: !show, opacity: alpha });
         }
-        step.changes[id] = combineEffect(step.changes[id], {show,timing,[show?"appear":"disappear"]:effect});
+        if (track.pass?.restart) {
+          const reset = entrance(data, timeline.cutKey(frame)).changes;
+          reset[id] = { ...reset[id], show: !show, timing: { ease: "cut", duration: 0 } };
+        }
+        const patch: Change = { show, timing, [show ? "appear" : "disappear"]: effect };
+        if (track.pass && track.pass.fraction < 1) {
+          patch.opacity = alpha * (show ? track.pass.fraction : 1 - track.pass.fraction);
+          opacities.set(id, patch.opacity);
+          if (!show) {
+            delete patch.show;
+            delete patch.disappear;
+          }
+        }
+        step.changes[id] = combineEffect(step.changes[id], patch);
       }
     }
   }

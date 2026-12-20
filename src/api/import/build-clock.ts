@@ -78,6 +78,10 @@ export class BuildClock {
     if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
     const { changes } = this.data.transitions[frame.id];
     if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined)) return frame.id;
+    return this.cutKey(frame);
+  }
+
+  cutKey(frame: Keyframe) {
     if (!this.style) {
       const sequence = this.data.sequences[this.owner];
       this.style = { ...frame, id: crypto.randomUUID() };
