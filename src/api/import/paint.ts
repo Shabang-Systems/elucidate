@@ -32,7 +32,7 @@ export class Palette {
     }
     if (!name && fallback) return fallback;
     name ||= "Calibri";
-    return this.fonts.get(name.toLowerCase()) ?? portableFont(name);
+    return portableFont(name, this.fonts);
   }
 
   scheme(role:string, fallback:string) {

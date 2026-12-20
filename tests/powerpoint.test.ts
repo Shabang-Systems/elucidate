@@ -4587,6 +4587,13 @@ test("SVG labels keep their baseline, anchor and local rotation as editable text
     x:89,y:128,width:62,height:30,rotation:0,content:{kind:"text",text:"Test"},
     style:{typography:{size:24,align:"center",face:"boldItalic",letterSpacing:2}},
   });
+  const book = "font:assets/book.fntdata,,,#Example Face";
+  const heavy = "font:assets/heavy.fntdata,,,#Heavy";
+  const embedded = { ...paint, fonts: new Map([["example face",book],["heavy",heavy]]) };
+  const emphasis = [{ start:0, end:2, paint:{ ...embedded, family:"HEAVY" } }];
+  expect(svgText("Test",origin,matrix,box,embedded,emphasis,[],measure)?.style?.typography)
+    .toMatchObject({font:book, runs:[{start:0, end:2, font:heavy}]});
+  expect(svgText("Test",origin,matrix,box,paint,[],[],measure)?.style?.typography?.font).not.toBe(book);
   const spans = [{ start: 1, end: 3, paint: { ...paint, spacing: -.25 } }];
   expect(svgText("Test",origin,matrix,box,paint,spans,[],measure)?.style?.typography?.runs)
     .toEqual([{ start: 1, end: 3, letterSpacing: -.5 }]);

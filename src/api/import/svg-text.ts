@@ -77,7 +77,7 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   if (!fill || !outline) return;
   let padding = outline.strokeWidth / 2;
   const typography: Typography = {
-    ...defaultType, font: portableFont(paint.family), size, vertical: "top",
+    ...defaultType, font: portableFont(paint.family, paint.fonts), size, vertical: "top",
     face: paint.bold ? paint.italic ? "boldItalic" : "bold" : paint.italic ? "italic" : "regular",
     align: paint.anchor === "middle" ? "center" : paint.anchor === "end" ? "right" : "left",
     underline: paint.underline, strikethrough: paint.strikethrough, letterSpacing: paint.spacing * scale,
@@ -99,7 +99,7 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
     padding = Math.max(padding, edge.strokeWidth / 2);
     if (span.spacing !== paint.spacing) run.letterSpacing = span.spacing * scale;
     if (em !== size) run.size = em;
-    if (span.family !== paint.family) run.font = portableFont(span.family);
+    if (span.family !== paint.family) run.font = portableFont(span.family, span.fonts);
     if (span.bold !== paint.bold) run.bold = span.bold;
     if (span.italic !== paint.italic) run.italic = span.italic;
     if (span.underline !== paint.underline) run.underline = span.underline;

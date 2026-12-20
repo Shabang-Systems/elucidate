@@ -107,7 +107,7 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
 
 export class Pictures {
   private assets = new Map<string, { src: string; ink?: ImageCrop; extent?: TileSize }>();
-  constructor(private parts: Parts) {}
+  constructor(private parts: Parts, private fonts: ReadonlyMap<string, string>) {}
   async vectors(fill: Element, box: Box, links: Map<string, string>) {
     const blip = child(fill, "blip");
     const path = links.get(relationship(first(blip, "svgBlip"), "embed") ?? "") ??
@@ -133,7 +133,7 @@ export class Pictures {
       const layers: Artwork[] = [];
       // Percentage lengths use the original viewBox, even after a picture crop.
       const viewport = svgViewport(w, h);
-      if (await svgPaths(root, box, matrix, layers, clips, { ...svgDefaults, viewport }) && layers.length &&
+      if (await svgPaths(root, box, matrix, layers, clips, { ...svgDefaults, viewport, fonts: this.fonts }) && layers.length &&
           applySvgOpacity(layers, 0, pictureOpacity(blip))) return layers;
     } catch {
       // A damaged optional vector part can still have a usable preview.

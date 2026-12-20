@@ -11,7 +11,10 @@ export function loadCarlito(fonts: Pick<FontFaceSet, "load">) {
 
 // Preserve the requested name when the local renderer needs Carlito.
 // FontFaceSet.check can report success for an unknown system family.
-export function portableFont(family: string) {
+export function portableFont(family: string, embedded?: ReadonlyMap<string, string>) {
+  // A deck can supply its own face even when another deck already measured this family.
+  const asset = embedded?.get(family.toLowerCase());
+  if (asset) return asset;
   const saved = families.get(family);
   if (saved) return saved;
   if (!family.trim() || /^(?:Switzer|font:|system:|pdf:|fallback:)/i.test(family.trim()) ||

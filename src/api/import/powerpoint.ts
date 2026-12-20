@@ -15,10 +15,10 @@ export async function decodePowerPoint(file: File, data: Animation, addresses: A
   if (file.size > 256*1024*1024) throw new Error("deck_size");
   const parts = new Parts(await JSZip.loadAsync(await file.arrayBuffer()));
   await loadCarlito(document.fonts);
-  const pictures = new Pictures(parts);
   const path = await parts.presentation();
   const presentation = await parts.xml(path), rels = await parts.relations(path);
   const fonts = await readFontParts(parts, path, presentation);
+  const pictures = new Pictures(parts, fonts);
   const size = first(presentation,"sldSz");
   const scale = 1920/num(size,"cx",12192000);
   const height = num(size,"cy",6858000)*scale;

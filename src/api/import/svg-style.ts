@@ -6,6 +6,7 @@ export function svgViewport(x: number, y: number) {
 export const defaults = {
   viewport: svgViewport(NaN, NaN),
   clip: "", clipOdd: false, evenOdd: false, underline: false, strikethrough: false,
+  fonts: new Map<string, string>() as ReadonlyMap<string, string>,
   family: "Times New Roman", fontSize: 16, bold: false, italic: false, anchor: "start", spacing: 0,
   color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
