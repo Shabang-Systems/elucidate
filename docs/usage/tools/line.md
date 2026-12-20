@@ -6,7 +6,7 @@ Design · <kbd>L</kbd>
 
 ## Connect two endpoints visually
 
-Drag between endpoints. Use the endpoint handles for length and direction. Shift constrains the angle. **Left cap** and **Right cap** control the path’s start and end, including arrowheads.
+Drag between endpoints. Hold **Shift** while drawing or moving an endpoint to constrain the angle to 45° increments. Hold **Option** or **Alt** while dragging an endpoint to move both ends equally in opposite directions, keeping the midpoint fixed. **Left cap** and **Right cap** control the path’s start and end, including arrowheads.
 
 ## Behavior
 

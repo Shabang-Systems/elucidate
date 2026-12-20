@@ -4,11 +4,13 @@
 
 ### Keyframe
 
-A numbered circle is a pose. **0** is the initial state. Click a number to show it. With nothing selected, Right at the end adds a keyframe. With artwork selected, arrows nudge it instead. **+** or Shift+Right inserts one after the current pose. Blank keyframes stay in the deck. To remove one, click its number and press Delete.
+A numbered circle is a pose. **0** is the initial state. Click a number to show it. Click **+** to insert a keyframe after the current pose. With nothing selected, **Shift+Right** also inserts a keyframe. **Right** moves to the next pose or adds one if you’re already at the end. With artwork selected, arrows nudge it instead.
+
+Blank keyframes stay in the deck. To remove one, click its number and press Delete. Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming transition disappears. Later keyframes keep their order. A slide with no later keyframe keeps its opening pose.
 
 ### Interval
 
-Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming transition disappears. Later keyframes keep their order. A slide with no later keyframe keeps its opening pose.
+Click the interval before a keyframe to edit its **Name**. Press **Enter** to save it or **Escape** to restore the previous name. Hover over the keyframe number to see the name.
 
 The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline. Splitting a motion path keeps both sections editable. Repeated passes become individual segments. Each forward repeat jumps back to its starting point. A round trip follows the curve back. If the final pass ends partway through, the object stops there. The first section retains the trigger and the second starts automatically. Elucidate samples the original easing into each section’s pace, so a curved path can show **Linear** while its speed still varies.
 
@@ -122,7 +124,9 @@ At a slide with several exits, **Tab** cycles the next destination in outline or
 
 ### Audience
 
-Press **Cmd+Enter** on macOS, **Ctrl+Enter** on Windows or **F5** to preview the slide with the largest visible area. Press the same shortcut again to save any pending presenter notes and return to the editor. When no slide is visible, preview starts at the start marker. In Animate, preview opens the active slide.
+Press **Cmd+Enter** on macOS, **Ctrl+Enter** on Windows or **F5** to open **Practice**. Press the same shortcut again to save any pending presenter notes and return to the editor.
+
+In Design, Practice starts on the slide with the largest visible area. If the slide under the pointer has at least 90% as much area in view, it takes priority. With no slide in view, Practice opens at Start. In Animate, it opens the active slide.
 
 Practice, HTML playback and recordings show translucent slide backgrounds over white. Artwork outside the slide is clipped. During whole-slide effects such as Fade and Push, the outgoing slide fits inside the new slide without stretching. In fullscreen playback and recordings, any extra space around the slide stays black.
 

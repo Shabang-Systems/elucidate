@@ -6,6 +6,8 @@
 
 In **View → Tutorial**, press **←** to go back, **→** to continue or **Escape** to skip. The shortcut beside a prompt performs that step. **Enter** activates the focused control or advances the tour.
 
+After drawing the circle, press **Tab** to open Templates. Use **↑** and **↓** to preview the choices. **Enter** applies the highlighted choice and continues the tutorial. **Escape** closes Templates and leaves you on the same step.
+
 ## Files and view
 
 | Keys | Action |
@@ -22,7 +24,7 @@ In **View → Tutorial**, press **←** to go back, **→** to continue or **Esc
 | Mod+= or Mod++ · Mod+− | Zoom in · Zoom out |
 | Mod+0 | Reset view |
 | Shift+Tab | Switch Design and Animate |
-| Mod+Enter · F5 | Toggle Preview from the slide with the largest visible area |
+| Mod+Enter · F5 | Open [Practice](playback.md#audience) from the visible slide in Design or the active slide in Animate. Press again to return to editing |
 
 ## Design
 
@@ -40,22 +42,36 @@ In **View → Tutorial**, press **←** to go back, **→** to continue or **Esc
 | Mod+G · Mod+Shift+G | Group · Ungroup |
 | Mod+J | Join selected open paths |
 | Delete or Backspace | Delete the selection, including a selected slide’s contents |
-| Enter · Escape while drawing | Finish · Cancel the path |
+| Enter · Escape while drawing or editing a path | Finish · Cancel the path edit |
 | Escape | Leave a control, selection or group, one level at a time |
 
 ## Pointer modifiers
 
 | Gesture | Result |
 | --- | --- |
+| Middle-button drag | Pan without changing tools |
 | Shift+click | Toggle membership in the selection |
-| Shift+drag an object | Move on one axis |
+| Shift+drag an object | Move on one axis without snapping |
 | Alt+drag an object in Design | Duplicate and move |
 | Alt+Shift+drag an object in Design | Duplicate along one axis |
-| Shift+drag a corner | Preserve proportions |
+| Shift+drag a handle with Select | Preserve proportions |
 | Shift+drag while drawing a rectangle | Draw a square |
-| Alt+drag a resize handle | Resize around the center |
+| Alt while placing a slide, frame, text box, rectangle or circle | Bypass snapping |
+| Alt+drag a box handle with Select | Bypass edge snapping |
+| Alt+drag a line endpoint | Keep the midpoint fixed |
+| Shift while drawing a line or dragging an endpoint, path anchor or tangent | Constrain the angle to 45° increments |
+| Alt+drag a segment with Bend | Insert an anchor and pull out its tangent |
 | Alt+drag a Bézier tangent | Adjust that tangent independently |
 | Shift+drag a numeric field | Scrub in finer steps |
+
+## Property fields
+
+| Keys | Action |
+| --- | --- |
+| Up · Down in a number field | Increase · decrease the value. Hold Shift for a tenth of the usual step, except for whole counts |
+| Enter · Escape in a number, HEX color, slide name or keyframe name field | Apply a valid entry · restore the previous value |
+| Up · Down in a drop-down menu | Highlight the previous · next choice |
+| Enter · Escape in a drop-down menu | Apply the highlighted choice · dismiss the menu |
 
 ## Text
 
@@ -71,23 +87,26 @@ In **View → Tutorial**, press **←** to go back, **→** to continue or **Esc
 
 ## Animate
 
+On a [slide connection](playback.md#connector), **V**, **H**, **C** and **U** select tools. Left and Right move between A and B. Add and remove keyframes on the individual slides.
+
 | Keys | Action |
 | --- | --- |
 | V · K · H | Select · Resize · Pan |
 | I | [Visibility](tools/visibility.md) |
+| Alt+click an object with Visibility | Hide it on earlier keyframes and show it here |
 | A · M · C | Handle · Measure · Connect |
 | E · U | Emphasis · Bend |
 | Option/Alt-drag a motion waypoint | Split the path into departure and landing points for a [jump](tools/bend.md#make-an-object-jump) |
 | Left · Right | With nothing selected, previous · next keyframe. Right at the end adds a keyframe |
 | Shift+Right | With nothing selected, insert a keyframe after the current keyframe |
-| Enter | Toggle the current transition’s trigger |
+| Enter | Switch the incoming transition between On click and Automatic after keyframe 0 |
 | Space | Preview or pause |
 | Delete or Backspace | Remove the selected link, control or focused keyframe. On an object, hide it |
 | Escape | Dismiss the active edit or selection before leaving Animate |
 
 ## Menus and presentation
 
-A hovered panel can take priority over the canvas. Move the pointer away to return control. Up and Down navigate tool menus and Templates. Enter accepts a template. In Undo Tree, Up and Down move through entries, Left goes to the parent and Right follows a child.
+A hovered panel can take priority over the canvas. Move the pointer away to return control. Up and Down navigate tool menus and Templates. In Templates, Enter applies the highlighted template or saves a new one when the **+** row is highlighted. In Undo Tree, Up and Down move through entries, Left goes to the parent and Right follows a child.
 
 | During a presentation | Action |
 | --- | --- |
@@ -96,4 +115,4 @@ A hovered panel can take priority over the canvas. Move the pointer away to retu
 | Tab | Cycle outgoing routes |
 | Home | Restart |
 | B or period | Toggle blackout |
-| Escape | Exit |
+| Escape | Exit. In Practice, leave the notes field or full screen first, then press again to return to editing |

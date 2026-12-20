@@ -43,7 +43,9 @@ To animate a change, switch to **Animate**, select the keyframe and edit the pro
 
 ## Reuse a design
 
-For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd>. For an object, select it and press <kbd>Tab</kbd>. Type a new name and press <kbd>Enter</kbd> to save a template in this deck. Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.
+For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd>. For an object, select it and press <kbd>Tab</kbd>. Type a new name and choose the row marked **+** to save a template in this deck. If the name also matches part of an existing template’s name, use the arrow keys to highlight the **+** row before pressing <kbd>Enter</kbd>.
+
+Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.
 
 To reuse a frame, select the destination frame and press Tab. Hover over a template to check how its children fit at the destination. In Design, applying it replaces the frame’s children. In Animate, the preview uses the children already in the frame. Press Escape to leave the frame unchanged.
 

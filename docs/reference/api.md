@@ -13,6 +13,7 @@ A scene is the set of slides and artwork before any animation plays. The outline
 | `:groups` | Group UUIDs, outermost first |
 | `:x :y :width :height` | [Box](types/Box.md) before rotation. A child uses slide-local coordinates. |
 | `:rotation :opacity :show :paragraphs :stretch` | Initial [pose](types/Pose.md) |
+| `:frame-offset` | Horizontal and vertical displacement from a frame child’s layout position, in slide units |
 | `:style :sizing` | [Paint](types/ObjectStyle.md) and optional [frame sizing](types/Sizing.md) |
 | `:pdf :pdf-page :pdf-index` | Original PDF path, one-based page and zero-based source index |
 | `:content` | One of the records below |
@@ -24,7 +25,7 @@ A scene is the set of slides and artwork before any animation plays. The outline
 | `frame` | `:layout` |
 | `text` | `:text`, optional `:auto-size` |
 | `path` | `:tool` (`line`, `pen` or `sketch`), `:nodes`, `:closed` |
-| `image` | `:src`, optional `:crop`, `:tile`, `:shear`, `:mirror`, `:transpose` |
+| `image` | `:src`, optional `:crop`, [`:path-crop`](slides.org/Image.md#layout-entry), `:tile`, `:shear`, `:mirror`, `:transpose` |
 | `html` | `:source` |
 | `math` | `:source`, optional `:artwork` |
 

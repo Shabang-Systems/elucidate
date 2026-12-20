@@ -6,6 +6,7 @@ A `.elucidation` package is a directory. The files below are UTF-8 unless binary
 | --- | --- |
 | [slides.org](slides.org/index.md) | Outline, identity, membership, stacking, text, markup and keyframe order |
 | [layout.lisp](layout.lisp/index.md) | Version 2 viewport, geometry and style |
+| [notes.org](notes.org/index.md) | Optional presenter notes keyed by slide UUID and shared across the slide’s keyframes |
 | [warp.lisp](warp.lisp/index.md) | Version 1 transitions, slide routes and property connections |
 | [constraints.lisp](constraints.lisp/index.md) | Version 1 handles, measurements and lock intervals |
 | [template.lisp](template.lisp/index.md) | Per-document templates and swatches |
@@ -83,7 +84,7 @@ Keywords are lowercased before hyphen conversion. String values retain case, inc
 
 - **Image** uses a direct child of `assets/`. Names allow letters, digits, spaces, hyphens, underscores and periods with a nonempty stem and no leading period. Extensions include PNG, JPG, JPEG, WebP, GIF, AVIF and BMP. Elucidate accepts up to 64 MiB per asset. `:crop` lists left, top, right and bottom fractions.
 - **HTML** stores the source in Org. Rendering uses sanitized HTML and CSS. Keep stable DOM IDs for matching during transitions.
-- **Math** stores the formula in Org. Optional `:artwork` has `:src :x :y :width :height :stamp`. The box is relative to the equation. The unsigned stamp is FNV-1a over the UTF-16 source units, one zero and the fill string's units. Omit cached artwork when generating a new equation.
+- **Math** stores the formula in Org. Optional `:artwork` has `:src :x :y :width :height :stamp` and can include [`:ink` margins](slides.org/Math.md#moving-an-equation). The box is relative to the equation. The unsigned stamp is FNV-1a over the UTF-16 source units, one zero and the fill string's units. Omit cached artwork when generating a new equation.
 - **PDF** objects store `:PDF: [[file:assets/chart.pdf]]` in their drawer. Preserve the one-based `:pdf-page` and zero-based `:pdf-index` even when restacking. The original supplies intact-page rendering and embedded fonts such as `pdf:assets/chart.pdf#FaceName`. A subset may lack new characters. Edits render through individual objects, which can differ in clipping or transparency.
 - **PowerPoint** imports into an empty deck can include `assets/<first-slide-uuid>.pptx` and a JSON index for export. Preserve both. Keep any [embedded font files](assets/PowerPoint.md#embedded-fonts) referenced by text in the deck. The editable outline, layout and animation files drive playback. Preserving the source may also preserve notes or hidden slides in an export. Structural changes can require flattened output.
 

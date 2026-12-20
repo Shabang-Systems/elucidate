@@ -10,4 +10,4 @@ Text following a [slide reference](Slide.md) continues until the next top-level 
 
 Prefix a literal top-level heading with one comma. If a line already begins with commas followed by an asterisk and a space, add one more comma. Elucidate handles this quoting automatically when writing notes.
 
-An empty body clears the note. The scene stores the decoded text in the slide’s optional `notes` string. A `setNotes` edit with an empty string clears it.
+An empty body clears the note. When you clear the last note, leave the [title line](index.md) in the file.

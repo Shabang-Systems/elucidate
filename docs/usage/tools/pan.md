@@ -6,7 +6,7 @@ Design · Animate · <kbd>H</kbd>
 
 ## Move the camera
 
-Drag to move the viewport. In Design, holding Space temporarily activates Pan. Trackpad scrolling pans and pinching zooms. Shift directs scrolling horizontally and Option or Alt vertically.
+Drag to move the viewport. With another tool active, drag with the middle mouse button to pan. In Design, holding Space temporarily activates Pan. Trackpad scrolling pans and pinching zooms. Shift directs scrolling horizontally and Option or Alt vertically.
 
 ## Behavior
 

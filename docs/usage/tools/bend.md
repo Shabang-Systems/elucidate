@@ -6,11 +6,13 @@ Design · Animate · <kbd>U</kbd>
 
 ## Change curve geometry
 
-Adjust a path segment or tangent. Option or Alt allows independent tangent adjustment. Double-click a path with Select to expose its knots. In Animate, Bend can also edit the path of motion. If the path has a gap, drag the anchors on either side to change where the object leaves one segment and lands on the next.
+Drag a segment to bend it while keeping its endpoints fixed. Hold **Option** or **Alt** as you start dragging a segment to insert an anchor and pull out its tangent. Hold **Shift** to constrain the drag to 45° increments.
 
 ## Behavior
 
-Click a segment to insert a point or drag to bend. In Animate, choose a pose whose object has moved and edit the [motion path](../playback.md#motion-path). The motion path changes the journey of the object while preserving the shape of its artwork.
+In Design, click the path with Bend or double-click it with [Select](select.md) to show its anchors. With the anchors visible, click a segment to insert a point. Double-click an anchor on a curve to switch between a corner and a smooth point. Hold **Option** or **Alt** while dragging a tangent to adjust it independently. Press **Enter** or click outside the path to keep your edits. Press **Escape** to discard them.
+
+In Animate, choose a pose whose object has moved and edit the [motion path](../playback.md#motion-path). The motion path changes the journey of the object while preserving the shape of its artwork.
 
 ## Make an object jump
 
