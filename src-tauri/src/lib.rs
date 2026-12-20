@@ -21,6 +21,26 @@ pub fn run() {
         .manage(export::Exports::default())
         .manage(workspace::Workspace::default())
         .on_window_event(|window, event| {
+            // Create Home before Tauri sees the last window disappear. A
+            // presenter belongs to its deck and closes with it below.
+            if matches!(event, tauri::WindowEvent::CloseRequested { .. })
+                && !window.label().starts_with("presenter-")
+                && let Some(view) = window.app_handle().get_webview_window(window.label())
+                && workspace::session(&view).is_ok()
+            {
+                let app = window.app_handle();
+                let mut others = app.webview_windows().into_values().filter(|other| {
+                    other.label() != window.label() && !other.label().starts_with("presenter-")
+                });
+                if let Some(home) = others.next() {
+                    if others.next().is_none() && workspace::session(&home).is_err() {
+                        let _ = home.unminimize();
+                        let _ = home.set_focus();
+                    }
+                } else if let Err(error) = workspace::new_window(app.clone()) {
+                    eprintln!("Cannot open Home: {error}");
+                }
+            }
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 if let Some(view) = window
                     .app_handle()

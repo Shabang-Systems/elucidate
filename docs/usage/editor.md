@@ -32,7 +32,7 @@ Choose **New** to create a presentation or **Open…** to open one or more `.elu
 
 **Recent** shows the folder below each name. Hover for the full path. Click a row to open it, or use **↑** and **↓** followed by **Enter**.
 
-**View → New Window** opens the home screen. Each presentation has its own window. Opening the same file again brings its window forward.
+**View → New Window** opens the home screen. Each presentation has its own window. Opening the same file again brings its window forward. Closing the last presentation returns you to Home. Close the last Home window to quit.
 
 ### Import and export
 
