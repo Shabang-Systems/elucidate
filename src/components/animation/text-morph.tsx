@@ -60,6 +60,10 @@ export function TextMorph({ from, to, leftText, rightText, morph, progress: t }:
     const left = before[i]?.[kind] ?? [], right = after[j]?.[kind] ?? [];
     return Array.from({ length: Math.max(left.length, right.length) }, (_, k) => {
       const x = left[k], y = right[k], id = `${index}-${kind}-${k}`;
+      // Hold the native font at either endpoint, even when a player
+      // keeps the morph mounted between transitions.
+      if (t === 0) return x && <GlyphRun key={id} run={x} item={from} opacity={1} />;
+      if (t === 1) return y && <GlyphRun key={id} run={y} item={to} opacity={1} />;
       if (morph.mode === "move") {
         if (!x || (y && x.opacity === 0)) return <GlyphRun key={id} run={y} item={to} opacity={t} />;
         if (!y || y.opacity === 0) return <GlyphRun key={id} run={x} item={from} opacity={1 - t} />;

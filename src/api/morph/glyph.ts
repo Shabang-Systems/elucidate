@@ -14,6 +14,8 @@ export function traceInk(data: Uint8ClampedArray, width: number, height: number,
     if (adjacent) adjacent.push(b);
     else edges.set(a, [b]);
   };
+  const alpha = (u: number, v: number) =>
+    u < 0 || u >= width || v < 0 || v >= height ? 0 : data[4 * (v * width + u) + 3];
   const ink = (i: number) => data[4 * i + 3] >= 128;
   const stride = width + 1;
   for (let row = 0; row < height; row++) for (let col = 0; col < width; col++) {
@@ -31,7 +33,17 @@ export function traceInk(data: Uint8ClampedArray, width: number, height: number,
       const points = [];
       do {
         const next = edges.get(current)!;
-        points.push({ x: x + current % stride / scale, y: y + Math.floor(current / stride) / scale });
+        // Locate the half-coverage crossing between adjacent pixel centers.
+        // Tracing pixel corners instead produces stair steps on curved glyphs.
+        const col = current % stride, row = Math.floor(current / stride);
+        const delta = next[next.length - 1] - current;
+        const dx = Math.abs(delta) === 1 ? delta : 0;
+        const dy = dx ? 0 : delta / stride;
+        const cx = col + dx / 2, cy = row + dy / 2;
+        const inside = alpha(cx - dy / 2 - .5, cy + dx / 2 - .5);
+        const outside = alpha(cx + dy / 2 - .5, cy - dx / 2 - .5);
+        const shift = (127.5 - outside) / (inside - outside) - .5;
+        points.push({ x: x + (cx - dy * shift) / scale, y: y + (cy + dx * shift) / scale });
         if (next.length === 1) edges.delete(current);
         current = next.pop()!;
       } while (current !== start);
@@ -41,7 +53,7 @@ export function traceInk(data: Uint8ClampedArray, width: number, height: number,
   return outlines;
 }
 
-export function glyphContours(run: Run, body: Typography, resolution = 128) {
+export function glyphContours(run: Run, body: Typography, resolution = Math.min(384, Math.max(128, run.height * 3))) {
   const type = run.marker ? markerType(body) : body;
   const canvas = document.createElement("canvas");
   const pad = type.size / 2;
