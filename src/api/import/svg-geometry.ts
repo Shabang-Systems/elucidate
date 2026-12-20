@@ -1,8 +1,10 @@
 import { contours, transformKnot } from "../path";
 import { intersectFill } from "../media/pdf-intersection";
-import { lengthValue } from "./svg-style";
+import { lengthValue, type defaults } from "./svg-style";
 
-export function svgTransform(node: Element, parent: DOMMatrix) {
+type Viewport = typeof defaults.viewport;
+
+export function svgTransform(node: Element, parent: DOMMatrix, viewport: Viewport) {
   if (node.hasAttribute("transform")) {
     const list = (node as SVGGraphicsElement).transform?.baseVal;
     if (!list?.numberOfItems) return;
@@ -10,7 +12,7 @@ export function svgTransform(node: Element, parent: DOMMatrix) {
   }
   // The instance origin moves both its artwork and its clipping coordinates.
   if (node.localName === "use") {
-    const x = svgLength(node, "x"), y = svgLength(node, "y");
+    const x = svgLength(node, viewport, "x"), y = svgLength(node, viewport, "y");
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     return parent.translate(x,y);
   }
@@ -24,10 +26,12 @@ export function svgMask(d: string, matrix: DOMMatrix) {
   return { contours: contours(nodes), evenOdd: false };
 }
 
-function svgLength(node: Element, name: string, fallback = 0) {
+function svgLength(node: Element, viewport: Viewport, name: string, fallback = 0) {
   const value = node.getAttribute(name)?.trim();
   if (value == null) return fallback;
-  return lengthValue(value);
+  const basis = name === "r" ? viewport.diagonal :
+    ["x","x1","x2","cx","rx","width"].includes(name) ? viewport.x : viewport.y;
+  return lengthValue(value, basis);
 }
 
 // Ellipses are the limiting case of a rounded rectangle. Use explicit
@@ -51,18 +55,18 @@ function roundedBox(x: number, y: number, w: number, h: number, rx: number, ry: 
   ].filter(Boolean).join(" ");
 }
 
-export function svgGeometry(node: Element) {
+export function svgGeometry(node: Element, viewport: Viewport) {
   let d: string | undefined;
   if (node.localName === "rect") {
-    const rx = svgLength(node, "rx", svgLength(node, "ry"));
-    d = roundedBox(svgLength(node, "x"), svgLength(node, "y"), svgLength(node, "width"), svgLength(node, "height"),
-      rx, svgLength(node, "ry", rx));
+    const rx = svgLength(node, viewport, "rx", svgLength(node, viewport, "ry"));
+    d = roundedBox(svgLength(node, viewport, "x"), svgLength(node, viewport, "y"),
+      svgLength(node, viewport, "width"), svgLength(node, viewport, "height"), rx, svgLength(node, viewport, "ry", rx));
   } else if (node.localName === "circle" || node.localName === "ellipse") {
-    const rx = svgLength(node, node.localName === "circle" ? "r" : "rx");
-    const ry = node.localName === "circle" ? rx : svgLength(node, "ry");
-    d = roundedBox(svgLength(node, "cx") - rx, svgLength(node, "cy") - ry, 2 * rx, 2 * ry, rx, ry, true);
+    const rx = svgLength(node, viewport, node.localName === "circle" ? "r" : "rx");
+    const ry = node.localName === "circle" ? rx : svgLength(node, viewport, "ry");
+    d = roundedBox(svgLength(node, viewport, "cx") - rx, svgLength(node, viewport, "cy") - ry, 2 * rx, 2 * ry, rx, ry, true);
   } else if (node.localName === "line") {
-    const coords = ["x1","y1","x2","y2"].map(key => svgLength(node, key));
+    const coords = ["x1","y1","x2","y2"].map(key => svgLength(node, viewport, key));
     if (!coords.every(Number.isFinite)) return;
     d = `M${coords.join(" ")}`;
   } else if (node.localName === "path") {

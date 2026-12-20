@@ -7,7 +7,7 @@ import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
 import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
 import { svgText, readSvgRuns } from "../src/api/import/svg-text";
 import { revealRuns, stepProgress, steppedRuns, textOffsets } from "../src/api/cels/text-steps";
-import { applyPaint, defaults as svgDefaults } from "../src/api/import/svg-style";
+import { applyPaint, defaults as svgDefaults, svgViewport } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
 import type { Artwork } from "../src/api/media/pdf";
 import { groupCenters } from "../src/api/cels/group-motion";
@@ -3751,6 +3751,31 @@ test("SVG primitives share the picture coordinate system and clamp rounded corne
   expect(await svgPaths(node("polygon", {points:"0 0 1 2 3"}), box, scale, [])).toBe(false);
 });
 
+test("SVG percentages use each axis for positions and the normalized diagonal for strokes and radii", async () => {
+  const paint = { ...svgDefaults, viewport: svgViewport(140,20) };
+  const box = { x:0, y:0, width:140, height:20 };
+  const matrix = { a:1/140, b:0, c:0, d:1/20, transformPoint: ({x,y}: DOMPoint) => ({x:x/140,y:y/20}) } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const group = node("g", { stroke:"#123", "stroke-width":"1%" },
+    node("line", { x1:"10%", y1:"25%", x2:"90%", y2:"75%" }),
+    node("circle", { cx:"50%", cy:"50%", r:"7%" }));
+  expect(await svgPaths(group, box, matrix, layers, [], paint)).toBe(true);
+  expect(layers[0].style?.strokeWidth).toBeCloseTo(1);
+  expect(layers[0].content).toMatchObject({ nodes:[{x:.1,y:.25},{x:.9,y:.75}] });
+  const circle = layers[1].content;
+  if (circle.kind !== "path") throw new Error("Expected editable circle");
+  expect(circle.nodes[0].x).toBeCloseTo(.55);
+  expect(circle.nodes[1].y).toBeCloseTo(.85);
+  expect(applyPaint(paint,"stroke-dasharray","4% 3px")).toBe(true);
+  expect(applyPaint(paint,"stroke-dashoffset","-2%")).toBe(true);
+  expect(paint.pattern[0]).toBeCloseTo(4);
+  expect(paint.offset).toBeCloseTo(-2);
+  const label = Object.assign(node("text",{x:"50%",y:"25%",dx:"10%",dy:"-5%"}),{childNodes:[]});
+  const lines: Parameters<typeof readSvgRuns>[2] = [];
+  expect(readSvgRuns(label,paint,lines,{active:new Set(),remaining:10,characters:100})).toBe(true);
+  expect(lines[0].point).toEqual({x:84,y:4});
+});
+
 test("SVG strokes keep open endpoints and separate the fill of an open cubic", async () => {
   const box = { x: 20, y: 30, width: 200, height: 200 };
   const matrix = { a: .01, b: 0, c: 0, d: .01, transformPoint: ({x, y}: DOMPoint) => ({x: x / 100, y: y / 100}) } as DOMMatrix;
@@ -4276,6 +4301,9 @@ test("SVG gradient fills keep local IDs, stop alpha and user-space clipping on e
       node("stop",{}), node("stop",{offset:"1","stop-color":"white"}));
     const d = "M25 0H75V100H25Z";
     expect(svgGradient(linear,d,matrix,1)).toMatchObject({fill:"#404040",gradient:{kind:"linear",color:"#bfbfbf"}});
+    const expected = svgGradient(linear,d,matrix,1);
+    linear.setAttribute("x2","50%");
+    expect(svgGradient(linear,d,matrix,1,svgViewport(200,100))).toEqual(expected);
     const middle = node("clipPath",{},node("rect",{x:".25",width:".5",height:"1"}));
     const square = node("path",{d:"M0 0H1V1H0Z",fill:"url(#Ramp)","clip-path":"url(#Middle)"});
     linear.setAttribute("x2","1");

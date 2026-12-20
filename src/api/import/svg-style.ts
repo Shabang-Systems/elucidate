@@ -1,12 +1,21 @@
 // Keep inherited presentation values in SVG units until the shape is painted.
+export function svgViewport(x: number, y: number) {
+  return { x, y, diagonal: Math.hypot(x, y) / Math.SQRT2 };
+}
+
 export const defaults = {
+  viewport: svgViewport(NaN, NaN),
   clip: "", clipOdd: false, evenOdd: false, underline: false, strikethrough: false,
   family: "Times New Roman", fontSize: 16, bold: false, italic: false, anchor: "start", spacing: 0,
   color: "#000000", fill: "#000000", stroke: "none", width: 1, cap: "butt", join: "miter", miter: 4,
   opacity: 1, fillAlpha: 1, strokeAlpha: 1, pattern: [] as number[], offset: 0,
 };
 
-export function lengthValue(value: string) {
+export function lengthValue(value: string, basis = NaN) {
+  if (value.endsWith("%")) {
+    const amount = value.slice(0, -1);
+    return amount && !/\s/.test(amount) ? Number(amount) * basis / 100 : NaN;
+  }
   return Number(value.trim().replace(/px$/i, ""));
 }
 
@@ -65,17 +74,17 @@ export function applyPaint(paint: typeof defaults, key: string, value: string, p
     case "opacity": paint.opacity = opacity(value); break;
     case "fill-opacity": paint.fillAlpha = opacity(value); break;
     case "stroke-opacity": paint.strokeAlpha = opacity(value); break;
-    case "stroke-width": paint.width = lengthValue(value); break;
+    case "stroke-width": paint.width = lengthValue(value, paint.viewport.diagonal); break;
     case "stroke-linecap": paint.cap = value; break;
     case "stroke-linejoin": paint.join = value; break;
     case "stroke-miterlimit": paint.miter = Number(value); break;
     case "stroke-dasharray": {
-      const lengths = value === "none" ? [] : value.split(/\s*,\s*|\s+/).map(lengthValue);
+      const lengths = value === "none" ? [] : value.split(/\s*,\s*|\s+/).map(part => lengthValue(part, paint.viewport.diagonal));
       if (lengths.some(n => n < 0 || !Number.isFinite(n))) return false;
       paint.pattern = lengths.some(n => n > 0) ? lengths : [];
       break;
     }
-    case "stroke-dashoffset": paint.offset = lengthValue(value); break;
+    case "stroke-dashoffset": paint.offset = lengthValue(value, paint.viewport.diagonal); break;
     case "clip-rule":
       paint.clipOdd = value === "evenodd";
       return paint.clipOdd || value === "nonzero";

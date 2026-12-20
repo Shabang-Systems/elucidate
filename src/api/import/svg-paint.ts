@@ -58,7 +58,7 @@ function appendArtwork({ layers, box, matrix, clips, definition, paint }: Source
     knot.y = Math.min(1, Math.max(0, y));
   }
   if (definition && fillPath) {
-    const ramp = svgGradient(definition, fillPath, matrix, paint.fillAlpha, clips.length ? nodes : undefined);
+    const ramp = svgGradient(definition, fillPath, matrix, paint.fillAlpha, paint.viewport, clips.length ? nodes : undefined);
     if (!ramp) return false;
     style = { ...style, ...ramp };
   }

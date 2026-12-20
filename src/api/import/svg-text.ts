@@ -11,11 +11,11 @@ import { lengthValue, svgColor, svgPaint, type defaults } from "./svg-style";
 type Span = { start: number; end: number; paint: typeof defaults };
 export type SvgLine = { text: string; runs: Span[]; point: Point; paint: typeof defaults };
 
-function coordinate(node: Element, key: string, em: number, fallback = 0) {
+function coordinate(node: Element, key: string, paint: typeof defaults, fallback = 0) {
   const value = node.getAttribute(key)?.trim();
   if (value == null) return fallback;
-  if (value.endsWith("em")) return Number(value.slice(0, -2)) * em;
-  return lengthValue(value);
+  if (value.endsWith("em")) return Number(value.slice(0, -2)) * paint.fontSize;
+  return lengthValue(value, key.endsWith("x") ? paint.viewport.x : paint.viewport.y);
 }
 
 // Collapse ordinary SVG whitespace across span boundaries, preserving nonbreaking spaces.
@@ -26,8 +26,8 @@ export function readSvgRuns(node: Element, paint: typeof defaults, lines: SvgLin
   if (!depth || node.hasAttribute("x") || node.hasAttribute("y")) {
     // A y-only reset after text depends on the previous glyph advance.
     if (previous?.text && !node.hasAttribute("x")) return false;
-    const x = coordinate(node, "x", paint.fontSize, previous?.point.x) + coordinate(node, "dx", paint.fontSize);
-    const y = coordinate(node, "y", paint.fontSize, previous?.point.y) + coordinate(node, "dy", paint.fontSize);
+    const x = coordinate(node, "x", paint, previous?.point.x) + coordinate(node, "dx", paint);
+    const y = coordinate(node, "y", paint, previous?.point.y) + coordinate(node, "dy", paint);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
     lines.push({ point: {x,y}, paint, text:"", runs:[] });
   } else if (node.hasAttribute("dx") || node.hasAttribute("dy")) return false;

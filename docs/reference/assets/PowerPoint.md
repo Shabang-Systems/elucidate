@@ -40,6 +40,8 @@ Opacity belongs to each picture placement. Successive adjustments of 50% and 80%
 
 A rectangular SVG picture with a matching view box and supported fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
 
+Percentage positions and sizes use the original SVG viewBox. Horizontal values use its width and vertical values use its height. A circle’s radius, stroke widths, dash lengths and dash offsets use the diagonal divided by √2. Inside an object-relative clip, percentages refer to the object’s bounds.
+
 When you import a cropped SVG, the visible portions of supported shapes become editable paths. A clipped stroke becomes an outline, and a gradient keeps its original position. You can move the remaining anchors, but expanding the imported shape won’t reveal the discarded artwork.
 
 Shapes inside one `clipPath` combine into a single visible region, including where they overlap. Nested clips keep only the parts visible through every clip. A clip can use local copies of shapes, fixed coordinates or coordinates relative to the original bounds of a shape or group (`objectBoundingBox`).
@@ -52,7 +54,7 @@ When an SVG repeats a shape or group with `<use href="#mark">` or `xlink:href`, 
 
 Solid lines and curves with a uniform width and round joins can retain their stroke controls. Flat and round ends remain editable on open paths. A filled open curve has separate fill and stroke paths so the closing edge stays invisible. Square ends, sharp joins and uneven scaling can produce editable outlines instead. Select the outline to change its fill or reshape its anchors.
 
-Dashed and dotted strokes become editable outlines. The gaps and starting offset are part of the geometry. You can edit the anchors and fill, but changing the spacing requires reshaping the outlines. Dash lengths and offsets can use SVG user units or pixels. Groups pass these settings to their children. A child can reset the pattern with `stroke-dasharray="none"`.
+Dashed and dotted strokes become editable outlines. The gaps and starting offset are part of the geometry. You can edit the anchors and fill, but changing the spacing requires reshaping the outlines. Dash lengths and offsets can use SVG user units, pixels or percentages. Groups pass these settings to their children. A child can reset the pattern with `stroke-dasharray="none"`.
 
 SVG group opacity applies to each editable path when the painted bounds are separate. Overlapping bounds use the picture fallback so the group fades as a whole.
 
@@ -60,7 +62,7 @@ Solid fills and strokes accept hexadecimal, named, RGB and HSL colors. A shape u
 
 Inline paint declarations take precedence over presentation attributes. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
 
-Linear and radial SVG fills with the inner circle inside the outer circle become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or given as explicit numbers in SVG user space. Repeating gradients, focal points outside the outer circle, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
+Linear and radial SVG fills with the inner circle inside the outer circle become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or use numbers and percentages in SVG user space. Repeating gradients, focal points outside the outer circle, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
 
 SVG labels become editable text boxes alongside the paths. The box follows the baseline, rotation and reflection of the label. Start, middle and end anchors become left, center and right alignment. The importer reads the first font family, size, regular or bold weight, italic, underline, strikethrough, letter spacing and solid fill. Font sizes accept user units, pixels, points, ems and percentages. Font substitution can change the width.
 
@@ -68,7 +70,7 @@ A nested `<tspan>` can change the color, family, size or formatting of individua
 
 Solid text outlines become editable strokes. Nested spans can change the stroke color, opacity or width, or turn the outline off. The imported width includes the picture’s scale.
 
-Stretched lettering, dashed or gradient text outlines, custom stroke joins, outlines wider than 100 slide units, per-character positioning and labels extending outside the picture use the picture fallback. For SVGs with partially clipped letters, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+Stretched lettering, dashed or gradient text outlines, custom stroke joins, outlines wider than 100 slide units, per-character positioning and labels extending outside the picture use the picture fallback. For SVGs with partially clipped letters or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

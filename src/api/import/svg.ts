@@ -21,12 +21,12 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   const start = layers.length;
   const paint = svgPaint(node, inherited, instances);
   if (!paint) return false;
-  const matrix = svgTransform(node, parent);
+  const matrix = svgTransform(node, parent, paint.viewport);
   if (!matrix) return false;
   if (paint.clip) {
     const mask = node.ownerDocument.getElementById(paint.clip);
     if (!mask || mask.localName !== "clipPath" || clips.length >= 32) return false;
-    const region = svgBoundary(mask, matrix, instances, defaults, node);
+    const region = svgBoundary(mask, matrix, instances, { ...defaults, viewport: paint.viewport }, node);
     if (!region) return false;
     clips = [...clips, { contours: contours(fillNodes(region)), evenOdd: region.fillRule === "evenodd" }];
   }
@@ -63,5 +63,5 @@ export async function svgPaths(node: Element, box: Box, parent: DOMMatrix, layer
   // Reused gradients expand into individual editable stops on each path.
   if (ref && (!definition || (instances.remaining -= definition.children.length) < 0)) return false;
   const source = { box, matrix, paint, layers, definition, clips };
-  return await paintPath(source, svgGeometry(node)) && applySvgOpacity(layers, start, paint.opacity);
+  return await paintPath(source, svgGeometry(node, paint.viewport)) && applySvgOpacity(layers, start, paint.opacity);
 }

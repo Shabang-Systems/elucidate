@@ -7,6 +7,7 @@ import { defaultCircle, transparent } from "../style";
 import type { Artwork } from "../media/pdf";
 import { applySvgOpacity } from "./svg-paint";
 import { svgMask } from "./svg-geometry";
+import { defaults as svgDefaults, svgViewport } from "./svg-style";
 import { svgPaths } from "./svg";
 import { saveAsset } from "../media/assets";
 import { child, first, num, percentage, relationship, type Parts } from "./xml";
@@ -130,7 +131,9 @@ export class Pictures {
       const clips = crop ? [svgMask("M0 0H1V1H0Z", new DOMMatrix())] : [];
       if (crop?.some(edge => edge < 0)) clips.push(svgMask(`M${x} ${y}h${w}v${h}h${-w}Z`, matrix));
       const layers: Artwork[] = [];
-      if (await svgPaths(root, box, matrix, layers, clips) && layers.length &&
+      // Percentage lengths use the original viewBox, even after a picture crop.
+      const viewport = svgViewport(w, h);
+      if (await svgPaths(root, box, matrix, layers, clips, { ...svgDefaults, viewport }) && layers.length &&
           applySvgOpacity(layers, 0, pictureOpacity(blip))) return layers;
     } catch {
       // A damaged optional vector part can still have a usable preview.

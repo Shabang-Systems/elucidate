@@ -1,7 +1,7 @@
 import { pathData, type Knot } from "../path";
 import paper from "../media/pdf-geometry";
 import { shadingPaint, type Shading } from "../media/pdf-gradient";
-import { opacity, svgColor } from "./svg-style";
+import { defaults, lengthValue, opacity, svgColor, svgViewport } from "./svg-style";
 
 const unit = { x: 0, y: 0, width: 1, height: 1 };
 
@@ -27,7 +27,8 @@ function svgStop(stop: Element, alpha: number): [number, string] | undefined {
 
 // A native path paints against its own bounds. Recover those bounds before
 // the SVG viewBox transform, including extrema between Bézier anchors.
-export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: number, visible?: Knot[]) {
+export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: number,
+  viewport = defaults.viewport, visible?: Knot[]) {
   const radial = node.localName === "radialGradient";
   if (!radial && node.localName !== "linearGradient") return;
   const user = node.getAttribute("gradientUnits") === "userSpaceOnUse";
@@ -44,19 +45,18 @@ export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: 
     const [offset, ink] = parsed;
     stops.push([Math.max(stops[stops.length-1]?.[0] ?? 0, offset), ink]);
   }
-  const coord = (key: string, fallback: number) => {
+  const basis = user ? viewport : svgViewport(1, 1);
+  const coord = (key: string, fallback: number, size: number) => {
     const raw = node.getAttribute(key)?.trim();
     if (!raw) return fallback;
-    if (raw.endsWith("%")) return user ? NaN : Number(raw.slice(0,-1)) / 100;
-    return Number(raw);
+    return raw.endsWith("%") ? lengthValue(raw, size) : Number(raw);
   };
-  const half = user ? NaN : .5;
-  const x = radial ? coord("cx", half) : coord("x1", 0);
-  const y = radial ? coord("cy", half) : coord("y1", 0);
-  const endX = radial ? coord("fx", x) : coord("x2", user ? NaN : 1);
-  const endY = radial ? coord("fy", y) : coord("y2", 0);
-  const radius = radial ? coord("r", half) : 1;
-  const inner = radial ? coord("fr",0) : 0;
+  const x = radial ? coord("cx", basis.x / 2, basis.x) : coord("x1", 0, basis.x);
+  const y = radial ? coord("cy", basis.y / 2, basis.y) : coord("y1", 0, basis.y);
+  const endX = radial ? coord("fx", x, basis.x) : coord("x2", basis.x, basis.x);
+  const endY = radial ? coord("fy", y, basis.y) : coord("y2", 0, basis.y);
+  const radius = radial ? coord("r", basis.diagonal / 2, basis.diagonal) : 1;
+  const inner = radial ? coord("fr", 0, basis.diagonal) : 0;
   if (![x,y,endX,endY,radius,inner].every(Number.isFinite) || radius <= 0 || inner < 0 || inner >= radius) return;
 
   // A crop changes the native path bounds. Express the original gradient
