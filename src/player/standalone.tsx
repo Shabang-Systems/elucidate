@@ -21,6 +21,13 @@ function decodeBase64(encoded: string) {
 
 const { frames, images: originals, fonts } = data.film;
 const root = document.getElementById("root")!;
+// Use the opened location, without query strings, fragments or export-machine paths.
+let path = /^(file|https?):$/.test(location.protocol) ? location.pathname : "";
+try {
+  path = decodeURIComponent(path);
+} catch {
+  // A host can serve paths with literal percent signs. Keep the raw path.
+}
 const ready: Promise<Frames> = Promise.resolve(frames).then(payload => {
   if (typeof payload !== "string") return payload;
   const archive = new Blob([decodeBase64(payload)]);
@@ -48,7 +55,7 @@ void Promise.all([ready, pictures, faces]).then(([tables, decoded]) => {
   const projector: Projector = { frame: 0, film, originals, screens: new Set(), pictures: decoded };
   createRoot(root).render(
     <Recorded.Provider value={projector}>
-      <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>
+      <Player deck={data.deck} file={data.file ?? path.split("/").pop()} path={path}/>
     </Recorded.Provider>
   );
 }, () => {

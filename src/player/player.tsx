@@ -14,7 +14,7 @@ import { Audience } from "./audience";
 
 const title = STRINGS.player.presenter;
 
-export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onExit?: () => void }) {
+export function Player({ deck, onExit, file, path }: { deck: Scene; file?: string; path?: string; onExit?: () => void }) {
   const [choice, choose] = useState<PresenterLayout | "off">(isTauri() ? "both" : "off");
   const layout = choice === "off" ? "current" : choice;
   const [showNotes, setShowNotes] = useState(isTauri());
@@ -92,7 +92,9 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
       <section className="grid min-w-0 grid-cols-1 gap-5">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
-          {file && <div className="mt-1 truncate text-sm text-control-muted" title={file}>{file}</div>}
+          {path && <div dir="rtl" className="mt-1 truncate text-left text-sm text-control-muted" title={path}>
+            <bdi dir="ltr">{path}</bdi>
+          </div>}
         </div>
         <fieldset className="min-w-0">
           <legend className="mb-2 text-xs font-medium text-control-muted">{STRINGS.player.presenterView}</legend>

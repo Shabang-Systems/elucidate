@@ -137,7 +137,7 @@ Type in the **Presenter notes** box below the controls to save [notes for this s
 
 ### Presenter window
 
-The HTML launch screen shows a scrollable grid of the slides in the show. Each thumbnail shows the first build. **Presenter view** defaults to **Off**, so **Present** opens only the audience view. Choose a layout to open a second window. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
+The HTML launch screen shows the title and the path of the open HTML file. Hover over a shortened path to see it in full. The slide grid scrolls. Each thumbnail shows the first build. **Presenter view** defaults to **Off**, so **Present** opens only the audience view. Choose a layout to open a second window. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
 
 The presenter starts with the slide list closed. Use the top-left button to open it. Clicking a thumbnail immediately shows that slide’s first pose to the audience. **Previous** returns to the cue you left. Clicking the current slide’s thumbnail while already at its first pose adds no history entry. From a later build, the same click goes back to the first pose and **Previous** restores the build you left.
 
