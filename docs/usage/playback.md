@@ -10,7 +10,7 @@ A numbered circle is a pose. **0** is the initial state. Click a number to show 
 
 Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming transition disappears. Later keyframes keep their order. A slide with no later keyframe keeps its opening pose.
 
-The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline.
+The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline. Splitting a single forward motion path keeps both sections editable. The first section retains the trigger and the second starts automatically. Elucidate samples the original easing into each section’s pace, so a curved path can show **Linear** while its speed still varies.
 
 On a slide connection, **Delay** waits before starting the build. **Offset** delays the transition within that build. For a non-cut transition, **Cycles** and **Auto-reverse** control repetition and return within the duration.
 
@@ -157,7 +157,7 @@ Motion is sampled at 60 frames per second. During live playback the player round
 
 Consecutive automatic animations share a boundary, so playback adds no extra pause between them. An instant cut gets a separate refresh so you can see the preceding pose. A delay holds the previous pose without adding repeated frames. For a delayed cut between slides, the outgoing slide keeps its final build and aspect ratio until the cut, even when the connector has no transition settings. You can resize either window during the delay and the slide will fit the new space. Clicks, automatic advances, branch choices and slide jumps remain interactive.
 
-The player loads the upcoming transition’s pictures in advance, including pictures that appear only during motion. When you switch branches, the player prepares the newly selected route. If loading takes longer, the current slide stays on screen until the transition is ready. A jump, restart or step back only waits for pictures visible at the destination. A newer navigation command takes priority.
+The player keeps images from all branches available throughout the show. Changing routes, jumping back and restarting use the same images. A browser under memory pressure can discard decoded pixels and need to decode them again.
 
 The audience and current-slide preview use the same playback clock. After a slow refresh they resume at the next distinct pose. A slow display can extend a transition. The next-slide preview stays on its settled pose.
 

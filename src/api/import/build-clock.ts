@@ -1,0 +1,76 @@
+import { entrance, type Animation, type Keyframe } from "../animation";
+import { splitTravel } from "../cels/split-travel";
+import { playbackDuration } from "../cels/timing";
+import type { Point } from "../scene";
+
+// All sibling delays in a trigger are relative to the same click. Each
+// automatic continuation consumes only the time since the previous split.
+export class BuildClock {
+  readonly departures = new Map<string, Point>();
+  private readonly arrivals = new Map<string, string>();
+  private elapsed = 0;
+  private style?: Keyframe;
+
+  constructor(private data: Animation, private owner: string) {}
+
+  advance(earliest: number, automatic: boolean, previous?: Keyframe) {
+    this.style = undefined;
+    this.arrivals.clear();
+    const id = crypto.randomUUID();
+    if (!previous) {
+      this.departures.clear();
+      this.elapsed = 0;
+    } else {
+      const step = this.data.transitions[previous.id];
+      const boundary = (earliest - this.elapsed) / 1000 - previous.delay;
+      const changes = { ...step.changes };
+      const parts = new Map<string, NonNullable<ReturnType<typeof splitTravel>>>();
+      for (const [key, start] of this.departures) {
+        const patch = changes[key];
+        if (!patch?.timing) continue;
+        const split = splitTravel(start, patch, patch.timing, boundary);
+        if (!split) continue;
+        parts.set(key, split);
+        changes[key] = split.first;
+      }
+      // Leave all paths intact if another effect still holds this interval open.
+      if (parts.size && playbackDuration({ ...step, changes }) <= boundary + 1e-9) {
+        step.changes = changes;
+        for (const [key, split] of parts) {
+          entrance(this.data, id).changes[key] = split.second;
+          this.departures.set(key, { x: split.first.x, y: split.first.y });
+        }
+      }
+      this.elapsed += (previous.delay + playbackDuration(step)) * 1000;
+      if (Math.abs(this.elapsed - earliest) < 1e-6) {
+        for (const [target, patch] of Object.entries(step.changes)) {
+          const clock = patch.timing;
+          if (patch.motion && clock && !clock.autoReverse && !clock.cycles &&
+              Math.abs((clock.offset ?? 0) + (clock.duration ?? 0) - boundary) < 1e-9)
+            this.arrivals.set(target, previous.id);
+        }
+      }
+    }
+    const frame = {id, name:"", automatic, delay:Math.max(0, earliest - this.elapsed)/1000};
+    (this.data.sequences[this.owner] ??= []).push(frame);
+    entrance(this.data, id);
+    return frame;
+  }
+
+  // Discrete marks settle at a path endpoint. Reusing that pose avoids an
+  // extra refresh at the same position. A switch at departure precedes travel.
+  styleKey(frame: Keyframe, targets: string[], moving: Set<string>) {
+    if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
+    const { changes } = this.data.transitions[frame.id];
+    if (!targets.some(id => moving.has(id) || changes[id]?.motion)) return frame.id;
+    if (!this.style) {
+      const sequence = this.data.sequences[this.owner];
+      this.style = { ...frame, id: crypto.randomUUID() };
+      sequence.splice(sequence.length-1, 0, this.style);
+      frame.automatic = true;
+      frame.delay = 0;
+      this.elapsed += this.style.delay * 1000;
+    }
+    return this.style.id;
+  }
+}

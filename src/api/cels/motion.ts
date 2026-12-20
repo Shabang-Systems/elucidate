@@ -66,8 +66,14 @@ export function motionProgress(motion: Motion | undefined, p: number) {
   if (!pace || pace.length < 2) return p;
   const span = motion.nodes[i].at - a.at;
   const local = (p - a.at) / span;
-  const j = pace.findIndex(v => v >= local);
-  if (j < 1) return p;
+  // Split paths can have dense pace tables near slow starts and stops.
+  let j = 0, end = pace.length;
+  while (j < end) {
+    const middle = (j + end) >>> 1;
+    if (pace[middle] < local) j = middle + 1;
+    else end = middle;
+  }
+  if (!j || j === pace.length) return p;
   const t = (local - pace[j-1]) / (pace[j] - pace[j-1]);
   return a.at + span * (j-1+t) / (pace.length-1);
 }

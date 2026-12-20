@@ -1,3 +1,4 @@
+import { BuildClock } from "./build-clock";
 import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
@@ -6,7 +7,7 @@ import { applyTextVisibility, type TextBuild } from "./text-visibility";
 import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
-import { linkProgress, playbackDuration, setLinkTiming } from "../cels/timing";
+import { linkProgress, setLinkTiming } from "../cels/timing";
 import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintDestination, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
@@ -136,13 +137,16 @@ export function builds(data: Animation, page: Page, root: Element) {
   // Partition each trigger at discrete formatting changes. Commands at the
   // same instant share a pose even when the XML lists them out of order.
   const continuations = new Set<number>();
+  const movingHere = new Set<string>();
   for (let i = 0; i < tracks.length;) {
     const start = i++;
     while (tracks[i]?.type === "withEffect") i++;
     const group = tracks.slice(start, i);
-    const times = new Set(group.filter(({ action }) => action.localName === "set" &&
-      (textEmphasis(action) || paintDestination(action)?.channel.text)).map(t => t.wait));
-    if (times.size < 2) continue;
+    const switches = group.filter(({ action }) => action.localName === "set" &&
+      (textEmphasis(action) || paintDestination(action)?.channel.text));
+    const times = new Set(switches.map(t => t.wait));
+    const moving = new Set(group.filter(t => t.kind === "path").flatMap(t => t.targets ?? []));
+    if (!times.size || (times.size < 2 && !moving.size)) continue;
     const trigger = group[0].type;
     group.sort((a, b) => a.wait - b.wait);
     for (const [n, track] of group.entries()) {
@@ -151,7 +155,9 @@ export function builds(data: Animation, page: Page, root: Element) {
       tracks[start + n] = { ...track, type: !n ? trigger : split ? "afterEffect" : "withEffect" };
     }
   }
-  let earliest = 0, elapsed = 0;
+  const timeline = new BuildClock(data, owner);
+  const merged = new Set<string>();
+  let earliest = 0;
   for (const [index, track] of tracks.entries()) {
     const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
     const color = kind === "emph" ? effectCommand(action, "animClr") : undefined;
@@ -167,14 +173,18 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (!frame || type !== "withEffect") {
       // PowerPoint counts every sibling's delay from the same click.
       peaks.clear();
+      movingHere.clear();
       earliest = wait;
-      for (let i=index+1; tracks[i]?.type === "withEffect"; i++) earliest = Math.min(earliest, tracks[i].wait);
-      elapsed = frame && continuations.has(index)
-        ? elapsed + (frame.delay + playbackDuration(data.transitions[frame.id])) * 1000 : 0;
-      frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:Math.max(0, earliest - elapsed)/1000};
-      (data.sequences[owner] ??= []).push(frame);
+      for (let i=index; i === index || tracks[i]?.type === "withEffect"; i++) {
+        earliest = Math.min(earliest, tracks[i].wait);
+        if (tracks[i].kind === "path") for (const layer of tracks[i].targets ?? []) movingHere.add(layer.id);
+      }
+      frame = timeline.advance(earliest, type !== "clickEffect", continuations.has(index) ? frame : undefined);
     }
-    const step = entrance(data,frame.id);
+    const key = set && (format || channel?.text) && layers
+      ? timeline.styleKey(frame, layers.map(layer => layer.id), movingHere) : frame.id;
+    if (key !== frame.id) merged.add(frame.id);
+    const step = entrance(data, key);
     const source = node.getAttribute("id");
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
@@ -185,7 +195,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     const opacity = kind === "emph" && preset === 9 && first(node, "attrName")?.textContent === "style.opacity";
     const blink = kind === "emph" && preset === 35;
     if (source) {
-      const entries = effects[frame.id] ??= [];
+      const entries = effects[key] ??= [];
       const previous = action === node ? undefined : entries.find(entry => entry.node === source);
       const ids = layers?.map(layer => layer.id) ?? [];
       if (previous) previous.targets = [...new Set([...previous.targets, ...ids])];
@@ -369,6 +379,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           y: (typeof prior?.y === "number" ? prior.y - previous.y : pose?.y ?? y) + end.y,
           motion, timing: travel,
         });
+        timeline.departures.set(id, { x: (pose?.x ?? x) + previous.x, y: (pose?.y ?? y) + previous.y });
         offsets.set(id, motionRest(previous, end, motion, rest));
       }
       continue;
@@ -445,6 +456,13 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
     }
   }
+  // A final switch can coincide exactly with a path endpoint. Omit only
+  // the empty continuation created for that switch, preserving click holds.
+  if (merged.size) data.sequences[owner] = data.sequences[owner].filter(({ id }) => {
+    if (!merged.has(id) || effects[id] || Object.keys(data.transitions[id].changes).length) return true;
+    delete data.transitions[id];
+    return false;
+  });
   for (const [layer, builds] of inline) applyTextVisibility(data, owner, layer, builds);
   // A later paragraph entrance must already be hidden on preceding builds.
   for (const id of paragraphs) {

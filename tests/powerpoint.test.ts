@@ -4974,3 +4974,72 @@ test("group scale and turn preserve both axis factors through every frame in eit
     expect(groupCenters(objects, step, .5, 1).size).toBe(0);
   }
 });
+
+test("text switches cut a concurrent curve at the authored time, including on the moving label", () => {
+  const slide = page("s", ["a", "b"]);
+  Object.assign(slide.sheet, {width:1000, height:500});
+  for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
+  const motion = node("cTn",{id:"1",nodeType:"clickEffect",presetClass:"path",accel:"20000",decel:"30000"},
+    node("animMotion",{path:"M 0 0 C .1 -.2 .4 .7 .5 .5 E"},node("cBhvr",{},
+      node("cTn",{dur:"1000"}),node("spTgt",{spid:"a"}))));
+  const source = structuredClone(emptyAnimation);
+  builds(source,slide,node("timing",{},motion));
+  const objects = Object.fromEntries(slide.sheet.items.map(item => [item.id,
+    {...item,parent:"s",style:{...defaultCircle,typography:defaultType}}]));
+  const scene = {...emptyScene,animation:source,order:["s"],objectOrder:["a","b"],objects} as Scene;
+  const reference = poseTracks(scene,{owner:"s",index:1});
+  for (const target of ["a","b"]) {
+    const animation = structuredClone(emptyAnimation);
+    const switches = ["250","600","1000"].map((delay,i) => node("set",{},node("cBhvr",{},
+      node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay}))),
+      node("spTgt",{spid:target}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+      node("to",{},node("strVal",{val:i===1?"normal":"bold"}))));
+    builds(animation,slide,node("timing",{},motion,
+      node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
+    let elapsed = 0;
+    const changes = [];
+    for (const [i,frame] of animation.sequences.s.entries()) {
+      expect(frame.automatic).toBe(i>0);
+      const step = animation.transitions[frame.id];
+      elapsed += frame.delay;
+      const duration = playbackDuration(step);
+      if (step.changes[target]?.style) changes.push(Math.round((elapsed + (step.changes[target].motion ? duration : 0))*1000));
+      const pose = poseTracks({...scene,animation},{owner:"s",index:i+1});
+      for (let n=0; n<=60; n++) {
+        const t = elapsed + duration*n/60;
+        const expected = reference(t).objects.a;
+        const sample = pose(n/60).objects;
+        const actual = sample.a;
+        expect(Math.hypot(actual.x-expected.x,actual.y-expected.y)).toBeLessThan(.25);
+        if (n > 0 && n < 60 && duration > 0) {
+          const bold = sample[target].style?.typography?.runs?.[0]?.bold;
+          expect(!!bold).toBe(t >= .25 && t < .6);
+        }
+      }
+      elapsed += duration;
+    }
+    if (target === "a") expect(animation.sequences.s).toHaveLength(3);
+    expect(changes).toEqual([250,600,1000]);
+    expect(elapsed).toBeCloseTo(1);
+  }
+});
+
+import { BuildClock } from "../src/api/import/build-clock";
+
+test("a departure switch owns the original click and the path starts automatically without another delay", () => {
+  const data = structuredClone(emptyAnimation);
+  const clock = new BuildClock(data, "s");
+  const frame = clock.advance(150, false);
+  const moving = new Set(["a"]);
+  const style = clock.styleKey(frame, ["a"], moving);
+  expect(clock.styleKey(frame, ["a"], moving)).toBe(style);
+  expect(data.sequences.s.map(f => [f.id, f.automatic, f.delay])).toEqual([[style,false,.15],[frame.id,true,0]]);
+  expect(clock.styleKey(frame, ["b"], moving)).toBe(frame.id);
+  data.transitions[frame.id].changes.a = {x:100,y:0,motion:{x:0,y:40},timing:{ease:"linear",duration:1}};
+  clock.departures.set("a", {x:0,y:0});
+  const next = clock.advance(650, true, frame);
+  expect(next.delay).toBe(0);
+  expect(data.transitions[frame.id].changes.a).toMatchObject({x:50,y:20});
+  expect(clock.styleKey(next, ["a"], moving)).toBe(frame.id);
+  expect(playbackDuration(data.transitions[next.id])).toBeCloseTo(.5);
+});

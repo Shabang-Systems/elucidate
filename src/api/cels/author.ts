@@ -1,3 +1,4 @@
+import { splitTravel } from "./split-travel";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
@@ -70,9 +71,18 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
   for (const id of [...before.order, ...before.objectOrder]) {
     const a = before.objects[id] ?? before.slides[id], b = middle.objects[id] ?? middle.slides[id];
     if (!b || data.introduced[id] === destination.id) continue;
+    const timing = linkTiming(end, id);
+    const patch = end.changes[id];
+    if (patch?.motion) {
+      const parts = splitTravel(a, patch, timing, split);
+      if (parts) {
+        start.changes[id] = parts.first;
+        end.changes[id] = parts.second;
+        continue;
+      }
+    }
     const delta = changedFields(a, b);
     if (Object.keys(delta).length) {
-      const timing = linkTiming(end, id);
       const duration = timing.duration ?? 0;
       start.changes[id] = { ...delta, timing: { ...timing, duration: Math.min(split, duration) } };
       if (end.changes[id]) end.changes[id].timing = { ...timing, duration: Math.max(0, duration - split) };
