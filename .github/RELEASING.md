@@ -45,6 +45,12 @@ Match the versions in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri
 
 Create a GitHub Release for that tag. Attach the extracted DMG and checksum unchanged. For example, the landing page links to `v0.1.0/Elucidate_0.1.0_aarch64.dmg`. Publishing is manual.
 
+### Elucidate 0.1.0
+
+Xcode cloud-signed the Apple silicon app for Shabang Systems, LLC. Apple notarized the app, and Xcode attached its ticket before packaging. The outer disk image is unsigned. To check the original release, download both assets from [v0.1.0](https://github.com/Shabang-Systems/elucidate/releases/tag/v0.1.0) and run `shasum -a 256 -c Elucidate_0.1.0_aarch64.dmg.sha256`.
+
+The SHA-256 digest of `Elucidate_0.1.0_aarch64.dmg` is `8b6518736aa6142ed7dbece99488daca1ed2828949f137bb169d9d240b7674bb`.
+
 ## Installer artwork
 
 Local Tauri builds and the headless CI packager share the icon, positions and background in `src-tauri/tauri.conf.json`. The mounted volume uses the app’s icon. Finder controls the downloaded file’s icon.
