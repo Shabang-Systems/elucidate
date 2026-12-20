@@ -10,7 +10,7 @@ The interactive tutorial opens on first launch. Restart it with **View → Tutor
 
 The tour uses a temporary slide. Its dashed preview follows the pointer from the top left. Click to place it. The Circle preview follows from the center. Click to place the default circle or drag out its radius. In Animate, add a keyframe and move the circle. The gray shadow shows where it started. Click **Show shadows** to hide it.
 
-In the distance exercise, drag from the mark to the circle to create two handles. Click the left ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. In Practice, click the slide or press **→** to play your original build. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
+In the distance exercise, drag from the mark to the circle to create two handles. Click the highlighted ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. In Practice, click the slide or press **→** to replay the move to the circle’s new position. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
 
 ### New, Open and Recent
 

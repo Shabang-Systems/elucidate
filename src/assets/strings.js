@@ -7,7 +7,7 @@ export const STRINGS = {
     animation: "Click Animate", frame: "Add a keyframe", move: "Drag the circle somewhere new",
     shadows: "Hide the starting pose", play: "Play motion",
     measure: "Click Measure", span: "Drag the mark to the circle",
-    anchor: "Click the left ring", lockX: "Lock horizontal movement", lockY: "Lock vertical movement",
+    anchor: "Click the highlighted ring", lockX: "Lock horizontal movement", lockY: "Lock vertical movement",
     midpoint: "Click the middle rectangle", lock: "Lock the distance",
     orbit: "Drag around the anchor",
     design: "Click Design", present: "Click Practice", advance: "Click slide to advance", share: "Click Export", html: "Choose HTML",

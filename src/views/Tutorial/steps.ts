@@ -31,4 +31,3 @@ export type Step = keyof typeof steps;
 export const journey = Object.keys(steps) as Step[];
 
 export const measuredSteps: Step[] = ["anchor","lockX","lockY","midpoint","lock","orbit"];
-export const constraintSteps: Step[] = ["measure","span",...measuredSteps];

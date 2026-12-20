@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Maximize, Pause, Play, Plus, Share, SkipBack, X 
 import { designTools } from "../Editor";
 import { animationTools } from "../../components/cels/desk";
 import { SHORTCUTS } from "../../shotcuts.js";
-import { hub } from "./arm";
+import type { Point } from "../../api/scene";
 import { ToolStrip } from "../../components/bottom";
 import { frameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
 import { control, ExportChoices } from "../../player/preview";
@@ -18,9 +18,15 @@ export function Controls({
   next,
   back,
   distance,
+  angle,
+  hub,
+  progress,
   resize,
 }: {
   distance: number;
+  angle: number;
+  hub: Point;
+  progress: number;
   resize: (value: number) => void;
   step: Step;
   playing: boolean;
@@ -75,30 +81,26 @@ export function Controls({
     );
   }
   if (step === "midpoint" || step === "anchor") return null;
-  if (step === "lockX" || step === "lockY") {
-    const path = step === "lockX" ? "x" : "y";
+  if (["lockX", "lockY", "lock", "orbit"].includes(step)) {
+    const measure = step === "lock" || step === "orbit";
+    const values = measure ? { distance: 3 * distance, angle } : { x: 3 * hub.x, y: 3 * hub.y };
+    const target = measure ? "distance" : step === "lockX" ? "x" : "y";
     return (
-      <div className="flex w-56 items-center gap-1 rounded-lg border border-tray-edge bg-tray p-2 text-xs shadow-tray">
-        <div data-guide="action" className="rounded">
-          <PropertyLock path={path} locked={false} toggle={next} />
-        </div>
-        <div inert className="min-w-0 flex-1">
-          <NumericProperty path={path} value={3 * hub[path]} update={next} />
-        </div>
+      <div className="grid w-56 gap-2 rounded-lg border border-tray-edge bg-tray p-2 text-xs shadow-tray">
+        {Object.entries(values).map(([path, value]) => (
+          <div key={path} className="flex min-w-0 items-center gap-1">
+            <div inert={target !== path} className="rounded" data-guide={target === path && step !== "orbit" ? "action" : undefined}>
+              <PropertyLock path={path} locked={(path === "x" && step === "lockY") || (path === "distance" && step === "orbit")}
+                toggle={step === "orbit" ? back : next} />
+            </div>
+            <div inert={path !== "distance"} className="min-w-0 flex-1">
+              <NumericProperty path={path} value={value} update={(n) => resize(n / 3)} />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
-  if (step === "lock" || step === "orbit")
-    return (
-      <div className="w-56 rounded-lg border border-tray-edge bg-tray p-2 text-xs shadow-tray">
-        <div className="flex min-w-0 items-center gap-1">
-          <div className="rounded" data-guide={step === "lock" ? "action" : undefined}>
-            <PropertyLock path="distance" locked={step === "orbit"} toggle={step === "lock" ? next : back} />
-          </div>
-          <NumericProperty path="distance" value={distance * 3} update={(n) => resize(n / 3)} />
-        </div>
-      </div>
-    );
   if (step === "html" || step === "share" || step === "advance") {
     const s = STRINGS.player;
     const advance = step === "advance";
@@ -164,9 +166,13 @@ export function Controls({
         {!first && (
           <>
             <span className="relative grid w-8 place-items-center border-t-2 border-tray-edge">
-              <span className="absolute size-1.5 rounded-full border border-tool-active/60 bg-tray" />
+              {playing || progress > 0 ? (
+                <span className="absolute h-5 w-0.5 bg-tool-active" style={{ left: progress * 100 + "%" }} />
+              ) : (
+                <span className="absolute size-1.5 rounded-full border border-tool-active/60 bg-tray" />
+              )}
             </span>
-            <span className={frameButton} aria-current="step">
+            <span className={frameButton} aria-current={playing || progress > 0 ? undefined : "step"}>
               1<span className="absolute -top-[7px] size-1 rounded-full bg-tool-active" />
             </span>
           </>

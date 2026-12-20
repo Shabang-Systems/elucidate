@@ -1,13 +1,14 @@
-import { constrainArm } from "./arm";
+import { armOrigin, constrainArm } from "./arm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { polar } from "../../api/cels/widgets";
 import { tutorialCommand } from "../../api/tool-menu";
 import { STRINGS } from "../../assets/strings.js";
 import { SHORTCUTS, shortcutLabel } from "../../shotcuts.js";
 import { control } from "../../player/preview";
 import { Controls } from "./controls";
 import { Slide, origin, destination } from "./slide";
-import { constraintSteps, journey, steps } from "./steps";
+import { journey, steps } from "./steps";
 
 const seen = "elucidate.tutorial.v1";
 const labels = STRINGS.tutorial;
@@ -26,9 +27,10 @@ export function Tutorial() {
   const [diameter, setDiameter] = useState(60);
   const [placement, setPlacement] = useState({ x: 25, y: 25 });
   const [end, setEnd] = useState(destination);
-  const [arm, setArm] = useState({ x: 440, y: 180 });
-  const [distance, setDistance] = useState(120);
+  const [hub, setHub] = useState(armOrigin(destination));
+  const { distance, angle } = polar(hub, end);
   const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
   const step = journey[index];
   const binding = steps[step];
   const animate = index >= journey.indexOf("frame") && index < journey.indexOf("present");
@@ -53,17 +55,20 @@ export function Tutorial() {
 
   const go = (to: number) => {
     setPlaying(false);
+    setProgress(0);
     if (to === 0) {
       setStart(origin);
       setDiameter(60);
       setPlacement({ x: 25, y: 25 });
       setEnd(destination);
-      setArm({ x: 440, y: 180 });
-      setDistance(120);
+      setHub(armOrigin(destination));
     }
     if (journey[to] === "move" && to > index) setEnd(start);
-    if (step === "move" && to > index && Math.hypot(end.x - start.x, end.y - start.y) < 5)
-      setEnd(start.x < 320 ? destination : origin);
+    if (step === "move" && to > index) {
+      const point = Math.hypot(end.x - start.x, end.y - start.y) < 5 ? (start.x < 320 ? destination : origin) : end;
+      setEnd(point);
+      setHub(armOrigin(point));
+    }
     setIndex(to >= journey.length ? -1 : to);
   };
   const next = () => {
@@ -73,8 +78,17 @@ export function Tutorial() {
   const back = () => go(index - 1);
   useEffect(() => {
     if (!playing) return;
-    const timer = setTimeout(() => go(index + 1), 850);
-    return () => clearTimeout(timer);
+    const begin = performance.now() - progress * 600;
+    const tick = (now: number) => {
+      const t = Math.max(0, (now - begin) / 600);
+      if (t >= 1) go(index + 1);
+      else {
+        setProgress(t);
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    let frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [playing, index]);
 
   useEffect(() => {
@@ -128,7 +142,7 @@ export function Tutorial() {
         go(-1);
       }}
     >
-      <div data-tauri-drag-region className="flex justify-end px-6 py-4 [@media(max-height:560px)]:py-1">
+      <div data-tauri-drag-region className="flex justify-end px-6 py-4 [@media(max-height:620px)]:py-1">
         <button
           className="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-control-muted hover:bg-tool-hover"
           onClick={() => go(-1)}
@@ -136,7 +150,7 @@ export function Tutorial() {
           {labels.skip}
         </button>
       </div>
-      <section className="m-auto w-[min(86vw,85dvh,560px)] [@media(max-height:560px)]:w-[min(86vw,66dvh)] py-3">
+      <section className="m-auto w-[min(86vw,85dvh,560px)] [@media(max-height:620px)]:w-[min(86vw,66dvh)] py-3">
         {!index ? (
           <button
             className="mx-auto flex cursor-pointer items-center gap-3 text-[2rem] font-semibold tracking-tight"
@@ -148,10 +162,10 @@ export function Tutorial() {
           </button>
         ) : (
           <>
-            <div className="mb-5 [@media(max-height:560px)]:mb-2 flex items-center justify-between gap-3">
+            <div className="mb-5 [@media(max-height:620px)]:mb-2 flex items-center justify-between gap-3">
               <h1
                 aria-live="polite"
-                className="text-2xl [@media(max-height:560px)]:text-lg font-semibold tracking-tight"
+                className="text-2xl [@media(max-height:620px)]:text-lg font-semibold tracking-tight"
               >
                 {labels[step]}
               </h1>
@@ -165,9 +179,10 @@ export function Tutorial() {
               )}
             </div>
             <Slide
+              hub={hub}
               distance={distance}
               placement={placement}
-              diameter={constraintSteps.includes(step) ? 60 : diameter}
+              diameter={diameter}
               place={(point, size) => {
                 if (step === "place") setPlacement({ x: point.x / 38.4, y: point.y / 21.6 });
                 else {
@@ -178,18 +193,21 @@ export function Tutorial() {
               }}
               step={step}
               start={start}
-              end={constraintSteps.includes(step) ? arm : end}
-              update={step === "orbit" ? setArm : setEnd}
+              end={end}
+              update={setEnd}
+              progress={progress}
               playing={playing}
               next={next}
             />
-            <div className="mt-5 [@media(max-height:560px)]:mt-2 flex h-[50px] items-center justify-center">
+            <div className="mt-5 [@media(max-height:620px)]:mt-2 flex h-[82px] items-start justify-center">
               <Controls
+                progress={progress}
+                angle={angle}
+                hub={hub}
                 distance={distance}
                 resize={(value) => {
-                  const length = Math.max(50, Math.min(135, value));
-                  setDistance(length);
-                  setArm(constrainArm(arm, length));
+                  const length = Math.max(50, Math.min(180, value));
+                  setEnd(constrainArm(hub, end, length));
                 }}
                 key={step}
                 step={step}
@@ -201,7 +219,7 @@ export function Tutorial() {
           </>
         )}
       </section>
-      <footer className="mx-auto flex w-[min(86vw,85dvh,560px)] [@media(max-height:560px)]:w-[min(86vw,66dvh)] items-center gap-3 py-5 [@media(max-height:560px)]:py-1">
+      <footer className="mx-auto flex w-[min(86vw,85dvh,560px)] [@media(max-height:620px)]:w-[min(86vw,66dvh)] items-center gap-3 py-5 [@media(max-height:620px)]:py-1">
         <button className={control} disabled={!index} aria-label={STRINGS.player.previous} onClick={back}>
           <ArrowLeft />
         </button>

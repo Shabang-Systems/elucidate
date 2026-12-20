@@ -1,4 +1,5 @@
-import { hub, constrainArm } from "./arm";
+import { eased } from "../../api/cels/timing";
+import { constrainArm } from "./arm";
 import { useRef, useState } from "react";
 import type { Point } from "../../api/scene";
 import { WidgetGlyph } from "../../components/cels/widget-point";
@@ -27,8 +28,12 @@ export function Slide({
   next,
   playing,
   distance,
+  hub,
+  progress,
 }: {
   distance: number;
+  hub: Point;
+  progress: number;
   step: Step;
   placement: Point;
   place: (point: Point, diameter: number) => void;
@@ -44,8 +49,10 @@ export function Slide({
   const placing = step === "place" || step === "draw";
   const moving = step === "move" || step === "orbit";
   const measured = measuredSteps.includes(step);
-  const initial = ["animation", "frame", "advance"].includes(step);
-  const point = initial && !playing ? start : end;
+  const phase = eased({ ease: "ease" }, progress);
+  const point = playing || progress > 0
+    ? { x: start.x + (end.x - start.x) * phase, y: start.y + (end.y - start.y) * phase }
+    : ["animation", "frame", "advance"].includes(step) ? start : end;
   const blank = ["slide", "place"].includes(step);
   const label = STRINGS.tutorial[step];
 
@@ -75,11 +82,6 @@ export function Slide({
           aria-label={moving ? label : STRINGS.editor.circle}
           className={disc + " bg-circle enabled:cursor-grab enabled:active:cursor-grabbing"}
           style={position(point)}
-          key={step + playing}
-          ref={(node) => {
-            if (!node || !playing || node.getAnimations().length) return;
-            node.animate([position(start), position(end)], { duration: 600, easing: "ease" });
-          }}
           onClick={(e) => {
             if (!e.detail) next();
           }}
@@ -96,7 +98,7 @@ export function Slide({
             const x = from.point.x + (e.clientX - from.x) * scale;
             const y = from.point.y + (e.clientY - from.y) * scale;
             if (step === "orbit") {
-              update(constrainArm({ x, y }, distance));
+              update(constrainArm(hub, { x, y }, distance));
             } else update({ x: Math.min(640, Math.max(0, x)), y: Math.min(360, Math.max(0, y)) });
           }}
           onLostPointerCapture={() => {
@@ -129,7 +131,8 @@ export function Slide({
           }}
           onPointerMove={(e) => {
             if (!line || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            setLine({ from: line.from, to: slidePoint(e) });
+            const p = slidePoint(e);
+            setLine({ from: line.from, to: Math.hypot(end.x - p.x, end.y - p.y) < 32 ? end : p });
           }}
           onLostPointerCapture={() => setLine(undefined)}
           onPointerUp={(e) => {
