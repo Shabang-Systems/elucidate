@@ -1,3 +1,4 @@
+import { defaultRepeat } from "../repeat";
 import { shadowStyle } from "../shadow";
 import { mixInkAlpha, stepProgress } from "./text-steps";
 import { mixContour } from "./contour";
@@ -24,7 +25,7 @@ export function assignField(root: Fields, path: string, value: unknown) {
 
 // Keyframe snapshots include defaults that an untouched object may omit.
 export function animationStyle(saved: ObjectStyle, content?: Content) {
-  const style = { radius: 0, blur: 12, depth: 18, ...saved };
+  const style = { radius: 0, blur: 12, depth: 18, ...(saved.effect === "repeat" && defaultRepeat), ...saved };
   if (content?.kind === "image") {
     style.oval ??= 0;
     style.grayscale ??= 0;

@@ -44,7 +44,7 @@ export function Motion({ points, change }: { points: Point[]; change?: (next: Po
           <circle r="86" fill="#b9314f"/>
         </Draggable>
       </svg>
-      {change && <Cursor time={cursor} x={(position.x + 10)/9.6} y={(position.y + 12)/5.4}/>}
+      {change && <Cursor time={cursor}/>}
     </div>
     {change && <div className="tray timeline">
       <Timeline track={track} />

@@ -44,6 +44,8 @@ export function limits(path: string): [number, number] {
   const key = path.split(".").pop()!;
   if (key === "letterSpacing") return [-1024, 1024];
   if (key === "miterLimit") return [1, 10000];
+  if (key === "repeatCount") return [1, 128];
+  if (key === "repeatX" || key === "repeatY") return [-1000, 1000];
   if (key === "radius") return [0, 10000];
   if (key === "contrast" || key === "brightness") return [-100, 100];
   if (key === "oval" || key === "grayscale" || key === "blur" || key === "depth" || key === "strokeWidth") return [0, 100];

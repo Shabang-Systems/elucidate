@@ -1036,6 +1036,21 @@ fn glass_and_blend_survive_reopening() {
 }
 
 #[test]
+fn repeat_survives_reopening_without_duplicating_objects() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\n** Rectangle\n");
+    let id = f.0.history.current().scene.object_order[0].clone();
+    let paint = json!({"fill":"#FFFFFF","stroke":"#000000","strokeWidth":0.0,"typography":null,
+        "effect":"repeat","repeatCount":16.0,"repeatX":50.0,"repeatY":106.34});
+    f.edit(json!({"type":"setStyle","styles":{(id.clone()):paint}}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    let objects = &restored.history.current().scene.objects;
+    assert_eq!(objects.len(), 1);
+    assert_eq!(json!(objects[&id].style), paint);
+}
+
+#[test]
 fn colored_shadow_survives_reopening() {
     let mut f = Fixture::new();
     f.replace("slides.org", "* First\n** Rectangle\n");

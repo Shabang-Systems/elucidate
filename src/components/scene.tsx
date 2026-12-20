@@ -1,3 +1,4 @@
+import { radialCopies } from "../api/repeat";
 import { Shadow } from "./shadow";
 import { effectGroups, revealMask } from "../api/cels/flight";
 import { Appearance } from "./animation/appearance";
@@ -131,6 +132,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
   if (ghost) interactive = false;
   const prefix = useId().replace(/:/g, "");
   const preview = useAppSelector(state => state.slides.viewport.stylePreview);
+  const repeats = radialCopies(items, ghost ? undefined : preview);
   const frames = items.filter(item => item.content?.kind === "frame");
   const byFrame = new Map(frames.map(frame => [frame.id, frame]));
   const ancestors = new Map<string, string[]>();
@@ -217,9 +219,11 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
         }
       }
       const style = (!ghost ? preview?.[id] : undefined) ?? item.style;
+      const repeat = repeats.get(id);
       const artId = prefix+"-art-"+id;
       const pose = { item, flightBox: bounds, groupMasked, page, from, to,
         zoom: zoom && item.content?.kind !== "path" ? 1 : zoom, morph, transition: fade || sampled ? undefined : transition };
+      const artwork = <ArtworkPose {...pose} interactive={interactive} ghost={ghost} />;
       const filter = style?.effect === "blur" ? `blur(${style.blur ?? 12}px)` : undefined;
       const glass = style?.effect === "glass" && item.show !== false;
       // Pointer deltas are in canvas coordinates, outside the object's rotation.
@@ -233,9 +237,18 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
             {[item, from, to].some(v => v?.content?.kind === "text" || v?.content?.kind === "html")
               ? <ArtworkPose {...pose} ghost /> : null}
           </Shadow>}
-        <g id={artId} style={{ transform }}>
-          <ArtworkPose {...pose} interactive={interactive} ghost={ghost} />
-        </g>
+        {repeat ? <g style={{ transform }}>
+          <g id={artId}>{artwork}</g>
+          {Array.from({ length: repeat.count - 1 }, (_, i) => {
+            const rotation = `rotate(${(i+1)*360/repeat.count} ${repeat.x} ${repeat.y})`;
+            // SVG use omits foreignObject. Render read-only copies of rich content.
+            return item.content?.kind === "text" || item.content?.kind === "html"
+              ? <g key={i} transform={rotation} data-object={interactive ? id : undefined}>
+                  <ArtworkPose {...pose} ghost />
+                </g>
+              : <use key={i} href={"#" + artId} data-object={interactive ? id : undefined} transform={rotation}/>;
+          })}
+        </g> : <g id={artId} style={{ transform }}>{artwork}</g>}
       </g>);
     }
 

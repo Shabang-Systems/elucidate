@@ -81,6 +81,12 @@ pub(crate) struct Style {
     #[serde(skip_serializing_if = "Option::is_none")]
     effect: Option<Effect>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    repeat_count: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repeat_x: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repeat_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) radius: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     oval: Option<f64>,
@@ -287,6 +293,7 @@ enum Blend {
 enum Effect {
     None,
     Glass,
+    Repeat,
     Blur,
     Shadow,
     Glow,
@@ -315,6 +322,9 @@ impl Object {
                 .into_iter()
                 .flatten()
                 .any(|v| !(v.abs() < 90.))
+            || style.repeat_count.is_some_and(|n| !(1.0..=128.0).contains(&n))
+            || [style.repeat_x, style.repeat_y].into_iter().flatten()
+                .any(|v| !(-1000.0..=1000.0).contains(&v))
             || style.radius.is_some_and(|r| !(0.0..=10000.0).contains(&r))
             || [style.brightness, style.contrast]
                 .into_iter()
@@ -386,6 +396,9 @@ impl From<&Content> for Style {
         Self {
             blend: None,
             effect: None,
+            repeat_count: None,
+            repeat_x: None,
+            repeat_y: None,
             radius: None,
             oval: None,
             grayscale: None,

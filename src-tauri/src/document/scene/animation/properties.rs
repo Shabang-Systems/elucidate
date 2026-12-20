@@ -37,7 +37,13 @@ impl Object {
             }
         }
         let style = &mut value["style"];
-        if style["effect"] == "shadow" {
+        if style["effect"] == "repeat" {
+            for (key, default) in [("repeatCount", 8.), ("repeatX", 50.), ("repeatY", 100.)] {
+                if style[key].is_null() {
+                    style[key] = json!(default);
+                }
+            }
+        } else if style["effect"] == "shadow" {
             let y = style["blur"].as_f64().unwrap_or(12.) / 2.;
             for (key, default) in [
                 ("shadowX", 0.), ("shadowY", y),
@@ -127,6 +133,7 @@ impl Object {
             for (key, min, max) in [
                 ("brightness", -100., 100.), ("contrast", -100., 100.),
                 ("oval", 0., 100.), ("grayscale", 0., 100.),
+                ("repeatCount", 1., 128.), ("repeatX", -1000., 1000.), ("repeatY", -1000., 1000.),
                 ("radius", 0., 10000.), ("blur", 0., 100.), ("depth", 0., 100.),
                 ("shadowOriginX", 0., 100.), ("shadowOriginY", 0., 100.),
                 ("shadowSkewX", -89.99999, 89.99999), ("shadowSkewY", -89.99999, 89.99999),

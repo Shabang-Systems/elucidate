@@ -128,6 +128,8 @@ fn rebase(
             "bulletGap" => shifted.clamp(0., 1024.),
             "lineHeight" => shifted.clamp(50., 500.),
             "brightness" | "contrast" => shifted.clamp(-100., 100.),
+            "repeatCount" => shifted.clamp(1., 128.),
+            "repeatX" | "repeatY" => shifted.clamp(-1000., 1000.),
             "radius" => shifted.clamp(0., 10000.),
             "ratio" => shifted.clamp(0., 99.),
             "start" => shifted.rem_euclid(360.),

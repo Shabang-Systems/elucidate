@@ -15,7 +15,8 @@ export function PinMenu({ id }: { id: string }) {
   if (hasJoins(item)) paths.push("style.strokeJoin", "style.miterLimit");
   if (["rectangle", "text", "image", "html"].includes(content.kind)) paths.push("style.radius");
   const effect = item.style?.effect;
-  if (effect && effect !== "none") paths.push("style.blur");
+  if (effect === "repeat") paths.push("style.repeatCount", "style.repeatX", "style.repeatY");
+  else if (effect && effect !== "none") paths.push("style.blur");
   if (effect === "shadow" || effect === "glow") paths.push("style.effectColor");
   if (effect === "shadow") paths.push(...Object.keys(shadowDefaults).map(key => "style." + key));
   if (effect === "glass") paths.push("style.depth");

@@ -1,4 +1,4 @@
-import { useRef, useId, useLayoutEffect } from "react";
+import { useRef, useLayoutEffect } from "react";
 import Properties from "../src/components/properties";
 import Scene from "../src/components/scene";
 import { configureStore } from "@reduxjs/toolkit";
@@ -16,7 +16,7 @@ const s = STRINGS.website;
 const ids = ["petal"];
 const scene = { ...emptyScene, objectOrder: ids, objects: {
   petal: { parent: null, x: -34, y: -218, width: 68, height: 205, content: {kind: "rectangle" as const},
-    style: { ...defaultCircle, radius: 4, strokeWidth: 2 } },
+    style: { ...defaultCircle, radius: 4, strokeWidth: 2, effect: "repeat" as const, repeatCount: 16, repeatY: 106.34 } },
 } };
 flower.dispatch(publish(scene));
 flower.dispatch(restoreScene(scene));
@@ -54,24 +54,22 @@ export function Star({ angle, size, resize, selected }: {
 // One authored rectangle, repeated about the center. The inspector and
 // SVG renderer use the same Redux edits, paint previews and effects as the app.
 export function Artwork({ preview = false }: { preview?: boolean }) {
-  const id = useId();
   const { ref, amount, cursor } = useExample(!preview);
   const petal = useAppSelector(state => state.slides.objects.petal);
-  const radius = 4 + Math.round(amount * 30);
+  const count = 16 + Math.round(amount * 8);
   useLayoutEffect(() => {
-    if (cursor) flower.dispatch(previewField({ id: ids[0], path: "style.radius", value: radius }));
-  }, [radius, !!cursor]);
+    if (cursor) flower.dispatch(previewField({ id: ids[0], path: "style.repeatCount", value: count }));
+  }, [count, !!cursor]);
   return <div ref={ref} className="artwork">
     <svg viewBox="-255 -255 510 510" aria-label={s.design}>
-      <defs><g id={id}><Scene items={[{ ...petal, kind: "object", id: ids[0] }]}/></g></defs>
-      {Array.from({ length: 16 }, (_, i) => <use key={i} href={"#" + id} transform={`rotate(${i * 22.5})`}/>)}
+      <Scene items={[{ ...petal, kind: "object", id: ids[0] }]}/>
       <circle r="81" fill="#0d1821"/>
       <circle r="47" fill="#a0eec0"/>
       {!preview && <Selection radius={218}/>}
     </svg>
     {!preview && <div className="inspector">
       <Properties ids={ids}/>
-      <Cursor time={cursor} x={50 + amount * 46} y={95}/>
+      <Cursor time={cursor} target={`input[aria-label="${STRINGS.appearance.repeatCount}"]`} scrub={(amount - .5) * 32}/>
     </div>}
   </div>;
 }

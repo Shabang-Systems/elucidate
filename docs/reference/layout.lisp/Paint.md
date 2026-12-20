@@ -13,7 +13,9 @@ A supplied style requires `:fill`, `:stroke`, and `:stroke-width` (0–100). Tex
 | `:contrast` | Image contrast from −100 to 100 percent. At −100 all colors become the same shade. At 100 each channel switches between its minimum and maximum. Defaults to 0. |
 | `:grayscale` | Image desaturation, 0–100 percent. Zero keeps the source colors. At 100 only shades of gray remain. Defaults to 0. |
 | `:blend` | `normal multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference exclusion hue saturation color luminosity` |
-| `:effect` | `none glass blur shadow glow` |
+| `:effect` | `none glass blur shadow glow repeat` |
+| `:repeat-count` | 1–128 evenly spaced instances around a circle, including the original. Defaults to 8. Fractional counts round to the nearest integer for display. |
+| `:repeat-x :repeat-y` | Rotation center, −1000 to 1000 percent of width and height from the top left. Defaults to 50 and 100. Group members with matching Repeat settings share the group bounds. |
 | `:blur :depth` | 0–100 each |
 | `:effect-color` | Shadow or glow color, including optional alpha. Defaults to `"#0D182140"` for a shadow and the fill for a glow. |
 | `:shadow-x :shadow-y` | Signed pixel offsets to the right and down. Defaults are zero and half the blur, respectively. |

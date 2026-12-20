@@ -56,7 +56,7 @@ export type Gradient = {
   stops?: { offset: number; color: string }[];
 };
 export const blends = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"] as const;
-export const effects = ["none", "glass", "blur", "shadow", "glow"] as const;
+export const effects = ["none", "glass", "blur", "shadow", "glow", "repeat"] as const;
 // PDF line join codes use this order.
 export const strokeJoins = ["miter", "round", "bevel"] as const;
 export function defaultJoin(kind?: string) {
@@ -66,6 +66,9 @@ export function defaultJoin(kind?: string) {
 export type ObjectStyle = {
   blend?: typeof blends[number];
   effect?: typeof effects[number];
+  repeatCount?: number;
+  repeatX?: number;
+  repeatY?: number;
   radius?: number;
   oval?: number;
   grayscale?: number;

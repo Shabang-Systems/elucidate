@@ -1,3 +1,4 @@
+import { defaultRepeat } from "../../api/repeat";
 import { shadowStyle } from "../../api/shadow";
 import { limits } from "../../api/cels/handles";
 import { ColorField } from "../ui/color-field";
@@ -47,6 +48,18 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
     <Select label={s.effect} options={effects.filter(v => glass || v !== "glass")} value={effect}
       mixed={values.some(v => (v.effect ?? "none") !== effect)} name={v => s[v]} render={v => s[v]}
       onPreview={effect => update({ effect }, true)} onCancel={cancel} onChange={effect => update({ effect })} />
+    {effect === "repeat" && (["repeatCount", "repeatX", "repeatY"] as const).map(key => {
+      const [min, max] = limits(key);
+      const value = values[0][key] ?? defaultRepeat[key];
+      const count = key === "repeatCount";
+      return <div key={key} className="contents">
+        <span>{s[key]}</span>
+        <NumberField label={s[key]} min={min} max={max} value={value} wholeSteps={count}
+          mixed={values.some(v => (v[key] ?? defaultRepeat[key]) !== value)}
+          unit={count ? undefined : STRINGS.properties.percent} onCancel={cancel}
+          onChange={(n, live) => update({ [key]: count ? Math.round(n) : n }, live)} />
+      </div>;
+    })}
     {(effect === "shadow" || effect === "glow") && <>
       <span>{s.effectColor}</span>
       <ColorField label={s.effectColor} value={effectInk(values[0])} colors={Array.from(new Set(values.map(effectInk)))}
@@ -80,7 +93,7 @@ export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
       const [min, max] = limits(key);
       const percent = key === "brightness" || key === "contrast" || key === "oval" || key === "grayscale";
       if ((percent && !images) || (key === "radius" && !corners) ||
-          (key === "depth" && effect !== "glass") || (key === "blur" && effect === "none")) return null;
+          (key === "depth" && effect !== "glass") || (key === "blur" && (effect === "none" || effect === "repeat"))) return null;
       const value = values[0][key] ?? numbers[key];
       return <div key={key} className="contents">
         <span>{s[key]}</span>

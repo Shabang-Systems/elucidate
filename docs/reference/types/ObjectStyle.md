@@ -6,6 +6,9 @@ Paint uses hexadecimal RGB or RGBA strings. Stroke width ranges from 0 to 100. T
 | --- | --- |
 | `:blend` | [blends](blends.md) |
 | `:effect` | [effects](effects.md) |
+| `:repeat-count` | `number` |
+| `:repeat-x` | `number` |
+| `:repeat-y` | `number` |
 | `:radius` | `number` |
 | `:oval` | `number` |
 | `:grayscale` | `number` |

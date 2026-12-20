@@ -35,6 +35,6 @@ export function Pulley({ offset = 0, pull, cursor, ends, move, children }: {
         </Draggable>)}
       {children}
     </svg>
-    {!!cursor && <Cursor time={cursor} x={25} y={(left.y + 99) / 6.54}/>}
+    {!!cursor && <Cursor time={cursor}/>}
   </div>;
 }

@@ -70,6 +70,7 @@ export const STRINGS = {
   appearance: {
     oval: "Oval", grayscale: "Grayscale", brightness: "Brightness", contrast: "Contrast",
     strokeJoin: "Join", miterLimit: "Miter limit", miter: "Miter", round: "Round", bevel: "Bevel",
+    repeat: "Repeat", repeatCount: "Count", repeatX: "Center X", repeatY: "Center Y",
     blend: "Blend", effect: "Effect", radius: "Radius", depth: "Refraction", blur: "Blur",
     effectColor: "Color", shadowX: "Offset X", shadowY: "Offset Y",
     shadowScaleX: "Scale X", shadowScaleY: "Scale Y", shadowSkewX: "Skew X", shadowSkewY: "Skew Y",

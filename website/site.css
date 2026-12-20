@@ -58,7 +58,7 @@ h1 svg { width: 100%; margin-top: -.1em; overflow: visible; letter-spacing: norm
 .headline .wordmark { font-size: 2.8cqw; margin-top: -.92cqw; }
 .title > svg { width: 18%; top: -7%; left: 65%; position: absolute; color: var(--color-tool-active); }
 .mechanism { position: relative; width: 100%; margin-inline: auto; }
-.mechanism > svg, .motion svg { width: 100%; user-select: none; }
+.mechanism > svg, .motion > div > svg { width: 100%; user-select: none; }
 .canvas .mechanism { max-width: 78cqh; }
 .dock { flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
 .tray {
@@ -81,7 +81,7 @@ main > section > div > p { margin-top: 1.25em; max-width: 25em; }
 .inspector { position: relative; flex: none; width: 256px; color: #0d1821; }
 .inspector [data-properties] { position: relative; top: auto; right: auto; }
 .inspector [data-properties] > button { right: 0; }
-.inspector [data-properties] > div { max-height: min(580px, 84svh); }
+.inspector [data-properties] > div { max-height: none; }
 .animate { grid-template-columns: 53fr 42fr; }
 .animate > :first-child { order: 1; }
 .motion { color: #b9314f; }

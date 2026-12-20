@@ -132,6 +132,16 @@ In **Radial**, **Center X** and **Center Y** move the whole ellipse. **Focus X**
 
 ### Blend and effects
 
+To make a flower like the landing page example, start with one tall rectangle.
+
+1. Select the rectangle or a group of shapes.
+2. Set **Effect** to **Repeat**.
+3. Set **Count** to 16.
+4. Set **Center X** to 50%.
+5. Set **Center Y** to 106.34%.
+
+The center sits just below the rectangle. Editing the original changes every petal. Choose **None** to remove the copies.
+
 Choose **Shadow** and read each pair of fields as X on the left and Y on the right. **Color** sets the tint and opacity independently of the object fill.
 
 - **Offset** moves the shadow in pixels. Negative values move it left or up.
@@ -144,8 +154,10 @@ Choose **Shadow** and read each pair of fields as X on the left and Y on the rig
 
 | Control | Values and availability |
 | --- | --- |
-| Effect | None, Blur, Shadow, Glow or Glass. Glass requires a rectangle, circle or frame |
-| Blur | 0–100 px for an active effect, initially 12 px |
+| Effect | None, Repeat, Blur, Shadow, Glow or Glass. Glass requires a rectangle, circle or frame |
+| Count | 1–128 including the original. Repeat starts at 8 |
+| Center X, Center Y | Repeat center as percentages of the selection width and height, measured from the top left. Defaults to 50%, 100% |
+| Blur | 0–100 px for Blur, Glass, Shadow or Glow, initially 12 px |
 | Refraction | 0–100 px for Glass, initially 18 px. Place glass over detailed artwork to see it |
 | Radius | 0–10000 px for rectangles, text, images and HTML. Frames have a separate radius in layout |
 
