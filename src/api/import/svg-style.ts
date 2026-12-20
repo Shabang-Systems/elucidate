@@ -136,7 +136,7 @@ export function svgPaint(node: Element, inherited: typeof defaults, instances: {
     if (instances.active.size && (instances.characters -= attr.value.length) < 0) return;
     if (node.localName === "tspan" && attr.name === "transform") return;
     if (attr.prefix === "xmlns" || ["xmlns","version","width","height","viewBox","preserveAspectRatio",
-      "id","style","d","transform","focusable","role"].includes(attr.name)) continue;
+      "id","class","style","d","transform","focusable","role"].includes(attr.name)) continue;
     if (node.localName === "clipPath" && attr.name === "clipPathUnits" && ["userSpaceOnUse","objectBoundingBox"].includes(attr.value)) continue;
     if (node.localName === "use" && ["href","xlink:href","x","y"].includes(attr.name)) continue;
     if ((node.localName === "text" || node.localName === "tspan") && ["x","y","dx","dy"].includes(attr.name)) continue;

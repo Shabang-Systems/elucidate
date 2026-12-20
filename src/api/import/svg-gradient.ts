@@ -36,7 +36,7 @@ export function svgGradient(node: Element, d: string, matrix: DOMMatrix, alpha: 
   const keys = radial ? ["cx","cy","r","fx","fy","fr"] : ["x1","y1","x2","y2"];
   for (const attr of node.attributes) {
     if (attr.name === "spreadMethod" && attr.value === "pad") continue;
-    if (!["id","gradientUnits","gradientTransform",...keys].includes(attr.name)) return;
+    if (!["id","class","gradientUnits","gradientTransform",...keys].includes(attr.name)) return;
   }
   const stops: Shading[3] = [];
   for (const stop of node.children) {

@@ -64,7 +64,9 @@ The importer checks for space between strokes, inside holes and between rows of 
 
 Solid fills and strokes accept hexadecimal, named, RGB and HSL colors. A shape using `currentColor` takes its own `color` or inherits it from its parent. Repeated symbols can therefore use different colors.
 
-Inline paint declarations take precedence over presentation attributes. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
+Embedded SVG stylesheets can set the colors, strokes and typography of editable objects. Selectors can match tags, classes, IDs, children and descendants. For example, `.labels > text` styles text directly inside a group with class `labels`. Media queries, interactive selectors and external stylesheets use the picture fallback.
+
+Stylesheet rules override presentation attributes. Inline styles win unless a matching rule uses `!important`. Fill and stroke opacity are preserved separately in the color values. For example, `style="stroke:#123; stroke-opacity:50%"` gives the line a half-transparent stroke.
 
 Linear and radial SVG fills with the inner circle inside the outer circle become editable gradients. You can adjust the colors, transparency and stops in the fill controls. Coordinates can be relative to the shape or use numbers and percentages in SVG user space. Repeating gradients, focal points outside the outer circle, gradient strokes and gradients on rotated or skewed shapes use the picture fallback.
 

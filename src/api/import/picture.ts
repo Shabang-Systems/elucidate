@@ -7,6 +7,7 @@ import { defaultCircle, transparent } from "../style";
 import type { Artwork } from "../media/pdf";
 import { applySvgOpacity, pictureClip } from "./svg-paint";
 import { svgMask, svgWindow } from "./svg-geometry";
+import { styledSvg } from "./svg-cascade";
 import { defaults as svgDefaults } from "./svg-style";
 import { svgPaths } from "./svg";
 import { saveAsset } from "../media/assets";
@@ -107,6 +108,7 @@ export async function pictureLayer(fill: Element, box: Box, links: Map<string, s
 
 export class Pictures {
   private assets = new Map<string, { src: string; ink?: ImageCrop; extent?: TileSize }>();
+  private drawings = new Map<string, Element | undefined>();
   constructor(private parts: Parts, private fonts: ReadonlyMap<string, string>) {}
   async vectors(fill: Element, box: Box, links: Map<string, string>) {
     const blip = child(fill, "blip");
@@ -115,8 +117,10 @@ export class Pictures {
     if (!path?.toLowerCase().endsWith(".svg") || child(fill, "tile") ||
         first(fill, "fillRect")?.attributes.length || Array.from(blip!.children).some(n => n.localName !== "extLst" && n.localName !== "alphaModFix")) return;
     try {
-      const root = await this.parts.xml(path);
-      const view = root.localName === "svg" && svgWindow(root);
+      if (!this.drawings.has(path)) this.drawings.set(path, styledSvg(await this.parts.xml(path)));
+      const root = this.drawings.get(path);
+      if (root?.localName !== "svg") return;
+      const view = svgWindow(root);
       if (!view) return;
       const { x, y, width:w, height:h, viewport } = view;
       const crop = pictureCrop(fill);
