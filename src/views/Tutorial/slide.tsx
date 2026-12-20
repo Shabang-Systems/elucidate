@@ -93,10 +93,13 @@ export function Slide({
           "--drop-y": placement.y + "%",
         } as React.CSSProperties
       }
-      className={`relative aspect-video w-full touch-none overflow-hidden ${step === "circle" ? "origin-top-left motion-safe:animate-[fit-slide_380ms_ease-out_both]" : ""} ${
-        blank ? "bg-map-background" : "border border-slide-edge bg-slide"
+      className={`relative aspect-video w-full touch-none overflow-hidden ${
+        blank || step === "circle" ? "bg-map-background" : "border border-slide-edge bg-slide"
       }`}
     >
+      {step === "circle" && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 origin-top-left border border-slide-edge bg-slide motion-safe:animate-[fit-slide_380ms_ease-out_both]" />
+      )}
       {step === "advance" && (
         <button className="absolute inset-0 z-10 cursor-pointer" aria-label={label} disabled={playing} onClick={next} />
       )}

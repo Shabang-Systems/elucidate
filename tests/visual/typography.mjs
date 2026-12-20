@@ -1,29 +1,13 @@
 // Run after bun run build, with the same browser settings as capture.mjs.
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { openEditor } from "./editor.mjs";
 
 const engine = process.argv[2] ?? "webkit";
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 const browser = await playwright[engine].launch({ executablePath: process.env.BROWSER_PATH });
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
-  page.setDefaultTimeout(5000);
-  await page.route("http://localhost/**", route => {
-    const path = new URL(route.request().url()).pathname.slice(1);
-    return route.fulfill({ path: resolve("dist", path || "index.html") });
-  });
-  await page.goto("http://localhost/");
+  const { page, point, click } = await openEditor(browser);
   const button = name => page.getByRole("button", { name, exact: true });
-  const point = async target => {
-    await target.scrollIntoViewIfNeeded();
-    const rect = await target.boundingBox();
-    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
-  };
-  const click = async target => {
-    await point(target);
-    await page.mouse.down();
-    await page.mouse.up();
-  };
   await click(button("Skip"));
   await click(page.locator('[data-tool="text"]').first());
   await page.mouse.click(340, 280);

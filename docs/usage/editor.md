@@ -8,7 +8,7 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 The interactive tutorial opens on first launch. Restart it with **View → Tutorial**. Choose **Start**, then use the outlined tool. Hover over any tool to see its name. “Or press C” means the C key also selects Circle. Use the back arrow to revisit a step or **Next** to continue. **Skip** returns to your workspace.
 
-The tour uses a temporary slide. With the pointer over the canvas, press **S** to see the dashed slide preview. Its top left corner follows the pointer. Click to place it. Press **C** for Circle. Its center follows the pointer. Click to place the default circle or drag out its radius. Watch the guides as the circle snaps to the slide’s center or edges. Hold **Option** or **Alt** while placing it to bypass snapping.
+The tour uses a temporary slide. With the pointer over the canvas, press **S** to see the dashed slide preview. Its top left corner follows the pointer. Click to place it. The slide zooms to fit inside the practice area. Press **C** for Circle, even while the slide is zooming. Its center follows the pointer. Click to place the default circle or drag out its radius. Watch the guides as the circle snaps to the slide’s center or edges. Hold **Option** or **Alt** while placing it to bypass snapping.
 
 In Animate, look for the timeline beside the toolbar or below it in a narrow window. Add a keyframe and move the circle. Hold **Shift** to move horizontally or vertically. The gray shadow shows where it started. A dashed arrow points to the new position. Click **Show shadows** to hide both. To compare poses, click **0** on the timeline, then **1** to return to the same exercise. Choosing a keyframe stops playback.
 
