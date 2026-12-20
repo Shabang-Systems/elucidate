@@ -29,7 +29,7 @@ export function Widgets({ surface, zoom, items }: Props) {
           b = widgets.get(w.b!);
         return (
           <g key={id} data-attachment={id} data-widget={w.widget}>
-            {a && b && <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeOpacity={0.55} strokeWidth={1 / zoom} />}
+            {a && b && <line pointerEvents="none" x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeOpacity={0.55} strokeWidth={1 / zoom} />}
             <g
               transform={
                 w.widget === "measure" && (w.distance ?? 0) * zoom < 25 ? `translate(0 ${-17 / zoom})` : undefined

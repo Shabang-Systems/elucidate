@@ -6,7 +6,7 @@ Animate · <kbd>M</kbd>
 
 ## Constrain distance and angle
 
-Drag between two points. A measurement reports distance and angle. Lock a value to constrain the endpoints. Use Connect to relate two measures. See [constraint simulations](../../how-to/simulations.md) for a worked example.
+Drag between two points. A measurement reports distance and angle. Lock a value to constrain the endpoints. You can drag a handle even where a measurement line crosses it. Use Connect to relate two measures. See [constraint simulations](../../how-to/simulations.md) for a worked example.
 
 ## Behavior
 

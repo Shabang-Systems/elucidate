@@ -5,7 +5,8 @@ import { runPresentation } from "../../api/presentation";
 import { showTemplates } from "../../api/workspace";
 import { Templates } from "../../components/templates";
 import { useMedia } from "./useMedia";
-import { MediaDialogs } from "./media-dialogs";
+import { HtmlEditor } from "../../components/media/html-editor";
+import { MathEditor } from "../../components/media/math-editor";
 import { useEffect, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { isTauri } from "@tauri-apps/api/core";
@@ -46,6 +47,7 @@ export default function Editor() {
   const { enabled, toggle, notice, slideUnderPointer } = useDesk();
   const media = useMedia();
   useClipboard(media.setStatus, slideUnderPointer);
+  const original = useAppSelector(state => media.editor?.id ? state.slides.objects[media.editor.id] : undefined);
   const toolOptions = { ...options, enabled: !enabled };
   const previewing = useAppSelector(state => state.studio.progress !== undefined);
   const animationTool = useAppSelector(state => state.studio.tool);
@@ -196,7 +198,14 @@ export default function Editor() {
       {issue && <StorageAlert issue={issue} />}
       {templateTarget && <Templates id={templateTarget} />}
       <Canvas pan={active === "pan"} editSource={media.open} />
-      <MediaDialogs media={media}/>
+      <input hidden ref={media.input} type="file" multiple aria-label={STRINGS.media.title}
+        onChange={event => void media.importFiles(Array.from(event.currentTarget.files ?? []))} />
+      {media.editor?.kind === "html" && <HtmlEditor source={media.editor.source} width={original?.width} height={original?.height}
+        onSave={media.save} onClose={() => media.open(undefined)} />}
+      {media.editor?.kind === "math" && <MathEditor source={media.editor.source} fill={original?.style?.fill}
+        onSave={media.save} onClose={() => media.open(undefined)} />}
+      {media.status && <button role="status" onClick={() => media.setStatus("")}
+        className="absolute top-10 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{media.status}</button>}
       {notice && <div role="status" className="absolute bottom-22 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{notice}</div>}
       {enabled ? <AnimationDesk toggle={toggle} /> : <Bottom toggle={toggle}
         label={STRINGS.editor.tools}

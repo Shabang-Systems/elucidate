@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { Crosshair, Link2, RotateCcw, Ruler } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { emptyAnimation, entrance } from "../src/api/animation";
 import { driveField } from "../src/api/cels/drive";
 import { solveWidgets } from "../src/api/cels/solve";
@@ -52,14 +52,39 @@ export function Constraints() {
   const draft = widgetDraft ? { ...changes, [widgetDraft.id]: widgetDraft.value } : changes;
   const points = solveWidgets({ ...data, transitions: { [owner]: { ...transition!, changes: draft } } }, owner, 0, {});
   const items = new Map<string, Item>([[owner, surface]]);
-  const ends = sides.map((side, i) => points.get(side + "End") ?? { x: 128 + 304 * i, y: 386 });
+  // Preserve the last visible pose when a visitor removes a constraint.
+  const last = useRef(points);
+  const [free, setFree] = useState<Record<string, { x: number; y: number }>>({});
+  const ends = sides.map(side => points.get(side + "End") ?? free[side] ?? last.current.get(side + "End")!);
+  useLayoutEffect(() => {
+    const previous = last.current;
+    last.current = points;
+    if (points.size >= previous.size) return;
+    const detached = sides.filter(side => previous.has(side + "End") && !points.has(side + "End"));
+    if (detached.length) setFree(old => ({ ...old, ...Object.fromEntries(
+      detached.map(side => [side, previous.get(side + "End")!]),
+    ) }));
+  }, [data, widgetDraft]);
   const move = (i: number, x: number, y: number) => {
     const side = sides[i], id = side + "End";
+    if (!points.has(id)) return setFree(old => ({ ...old, [side]: { x, y } }));
     const pivot = points.get(side + "Top");
-    const driven = pivot && driveField(points, connect, side, "distance", Math.hypot(x-pivot.x, y-pivot.y));
+    const measure = points.get(side);
+    const coupled = connect.some(link => link.source === side || link.target === side);
+    const driven = pivot && measure && (measure.locks.distance || coupled) &&
+      driveField(points, connect, side, "distance", Math.hypot(x-pivot.x, y-pivot.y));
     modify((_, t) => {
       if (driven) t.changes[driven.id] = driven.value;
-      else if (points.has(id)) t.changes[id] = { ...points.get(id), x, y };
+      if (!driven || !measure?.locks.angle) t.changes[id] = { ...points.get(id), x, y };
+      // Store the solved endpoints with the demonstration so disconnecting
+      // the rope leaves each half where the visitor moved it.
+      if (driven) {
+        const result = solveWidgets({ ...data, transitions: { [owner]: t } }, owner, 0, {});
+        for (const name of sides) for (const key of [name, name + "End"]) {
+          const solved = result.get(key);
+          if (solved) t.changes[key] = solved;
+        }
+      }
     });
   };
   useLayoutEffect(() => {
