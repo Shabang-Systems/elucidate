@@ -9,12 +9,13 @@ try {
   await audience.context().setOffline(true);
   await audience.goto(pathToFileURL(file).href);
   const { cues, order, animation } = await audience.evaluate(() => JSON.parse(document.querySelector("#deck").textContent).deck);
+  await audience.getByRole("button", { name: "Current and next" }).click();
   const popup = audience.waitForEvent("popup");
   await audience.locator("button.bg-ocean").click();
   const presenter = await popup;
   await audience.bringToFront();
 
-  // The first stage in the default presenter layout is Current. Ignore Next.
+  // The first stage in the selected presenter layout is Current. Ignore Next.
   const windows = [audience, presenter];
   for (const page of windows) {
     await page.locator("main [data-stage]").first().waitFor();

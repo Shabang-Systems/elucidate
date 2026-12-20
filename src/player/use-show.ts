@@ -1,4 +1,3 @@
-import { frameImages, prepareImages, preparePlayback } from "./frames/pictures";
 import type { Take } from "./frames/take";
 import { Recorded, clipKey, fps, motionFrames, nextFrame } from "./frames/film";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -51,44 +50,19 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
     // refresh. nextFrame can catch up through holds without losing motion.
     seek(projector && span ? 0 : cueProgress(cue, deadline.current, time));
   }, [projector, take]);
-  const navigation = useRef(0);
-  const waiting = useRef(false);
-  const preparing = useRef<Promise<void[]> | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (!projector) return;
-    const pending = preparePlayback(projector, deck, current, next);
-    preparing.current = pending;
-    pending?.then(() => {
-      if (preparing.current === pending) preparing.current = undefined;
-    });
-  }, [projector, deck, current, next]);
-  useLayoutEffect(() => () => { navigation.current++; }, [deck]);
-  const send = useCallback(async (command: Action) => {
+  const send = useCallback((command: Action) => {
     if (command === "previous" && history.length === 1) return;
-    const ticket = ++navigation.current;
-    waiting.current = false;
     if (typeof command === "object" && !deck.order.includes(command.jump)) return;
-    // Jumps and reverse navigation can land outside the forward preload
-    // window. Keep the current slide visible until the destination is ready.
-    const target = typeof command === "object" ? { ...beginning(deck), owner:command.jump }
-      : command === "restart" ? beginning(deck) : command === "previous" ? history[history.length - 2] : undefined;
-    const pending = command === "next" && !running ? preparing.current
-      : projector && target && prepareImages(projector, frameImages(projector.film, target));
-    if (pending) {
-      waiting.current = true;
-      await pending;
-      if (ticket !== navigation.current) return;
-      waiting.current = false;
-    }
     if (typeof command === "object") {
+      const target = { ...beginning(deck), owner: command.jump };
       hold(true);
       blank(false);
       choose(0);
       seek(1);
       visit(h => {
         const last = h[h.length - 1];
-        if (samePose(last, target!)) return h;
-        return [...h.slice(-4095), target!];
+        if (samePose(last, target)) return h;
+        return [...h.slice(-4095), target];
       });
       return;
     }
@@ -108,12 +82,12 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       return;
     }
     choose(0);
-    if (command === "restart") visit([target!]);
+    if (command === "restart") visit([beginning(deck)]);
     else if (next) {
       const now = performance.now();
       advance(next, now, now);
     }
-  }, [deck, exit, next, running, options.length, advance, history, current, projector]);
+  }, [deck, exit, next, running, options.length, advance, history, current]);
   useLayoutEffect(() => {
     const automatic = !editing && !review && next?.automatic && !black && options.length === 1;
     if (!running && !automatic) return;
@@ -128,16 +102,10 @@ export function useShow(deck: Scene, exit: () => void, {editing = false, start, 
       if (fraction === 1 && automatic) {
         // A timed successor opens on the shared boundary. An instant cut
         // needs a separate refresh so the preceding pose is still visible.
-        const ready = !preparing.current && !waiting.current;
-        if (ready && (!running || next.delay || next.duration)) {
+        if (!running || next.delay || next.duration) {
           advance(next, running ? deadline.current : time, time, true);
           return;
         }
-        if (!running) {
-          request = requestAnimationFrame(tick);
-          return;
-        }
-        // Paint the final pose while waiting for the next cue's pictures.
       }
       // Both recorded screens paint on the same refresh. React only needs
       // cue boundaries to update the presenter controls and navigation.

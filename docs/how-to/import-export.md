@@ -113,11 +113,11 @@ A standalone page number can remain a live PPTX field when its route number matc
 
 Export renders every build and slide transition ahead of time, including alternate branches. Allow extra time and disk space for long animations. After changing a slide or its timing, export again to update the recording.
 
-Open the HTML file and check the slide grid and filename. The browser tab uses the deck filename without its extension. The presenter window adds a presenter label. Under **Presenter view**, choose what you want on your screen. To see your speaking cues, check **Presenter notes**. Click **Present**.
+Open the HTML file and check the slide grid and filename. The browser tab uses the deck filename without its extension. The presenter window adds a presenter label. Leave **Presenter view** set to **Off** for a single screen. For a second window, choose **Current**, **Current and next** or **Next**. To see your speaking cues, check **Presenter notes**. Click **Present**.
 
 ![Current and next with Presenter notes enabled](../assets/controls/presenter.png){ width="320" }
 
-Move the presenter window with the timer to your own display. Leave the audience view on the projector. If a second window did not open, allow pop-ups for the local file and try again.
+If you chose a layout, move the presenter window with the timer to your own display. Leave the audience view on the projector. If a second window did not open, allow pop-ups for the local file and try again.
 
 Press <kbd>→</kbd> to advance and <kbd>←</kbd> to go back. Press <kbd>B</kbd> to black out the audience display and again to restore it. Press <kbd>Esc</kbd> to exit. See [Playback](../usage/playback.md) for more controls.
 

@@ -1,9 +1,8 @@
-import { frameImages, prepareImages, preparePlayback } from "./frames/pictures";
+import { prepareImages } from "./frames/pictures";
 import { fontFiles } from "../api/media/font-assets";
 import { createRoot } from "react-dom/client";
 import { Player } from "./player";
 import type { Scene } from "../api/scene";
-import { beginning, successors } from "./sequence";
 import { Recorded, type Film, type Projector } from "./frames/film";
 import { STRINGS } from "../assets/strings.js";
 import "./standalone.css";
@@ -43,14 +42,10 @@ const faces = Promise.allSettled((fonts ?? []).map(async ({ family, weight, styl
   document.fonts.add(face);
 }));
 
-void ready.then(async tables => {
+const pictures = prepareImages(images);
+void Promise.all([ready, pictures, faces]).then(([tables, decoded]) => {
   const film = { ...tables, images, fonts };
-  const projector: Projector = { frame: 0, film, originals, screens: new Set(), pictures: new Map() };
-  const first = beginning(data.deck);
-  const next = successors(data.deck, first)[0];
-  const cover = prepareImages(projector, frameImages(film, first));
-  void preparePlayback(projector, data.deck, first, next);
-  await Promise.all([faces, cover]);
+  const projector: Projector = { frame: 0, film, originals, screens: new Set(), pictures: decoded };
   createRoot(root).render(
     <Recorded.Provider value={projector}>
       <Player deck={data.deck} file={data.file ?? decodeURIComponent(location.pathname.split("/").pop() ?? "")}/>

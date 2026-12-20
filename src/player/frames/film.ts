@@ -23,13 +23,12 @@ export type Film = {
   fonts?: { family: string; weight: string; style: string; url: string }[];
 };
 
-export type Picture = { image: HTMLImageElement; pending?: Promise<void> };
 export type Projector = {
   frame: number;
   film: Film;
   originals: string[];
   screens: Set<(progress: number) => void>;
-  pictures: Map<string, Picture>;
+  pictures: HTMLImageElement[];
 };
 export const Recorded = createContext<Projector | null>(null);
 

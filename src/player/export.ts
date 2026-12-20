@@ -1,3 +1,4 @@
+import wordmark from "../assets/wordmark.txt?raw";
 import { presentationTitle } from "./title";
 import { showDeck } from "./show-deck";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -28,13 +29,7 @@ async function playerHtml(scene: Scene, file?: string) {
   const title = document.createElement("title");
   title.textContent = presentationTitle(file);
   const html = `<!--
-     dP dP  8       /
-  888888888 88     /  eeee e     e   e eeee e  eeeee eeeee eeeee eeee
-   dP dP    88    /   8    8     8   8 8  8 8  8   8 8   8   8   8
-888888888   88   /    8eee 8e    8e  8 8e   8e 8e  8 8eee8   8e  8eee
- dP dP          /     88   88    88  8 88   88 88  8 88  8   88  88
-            88 /      88ee 88eee 88ee8 88e8 88 88ee8 88  8   88  88ee
-
+${wordmark}
 ${STRINGS.playerSource.about}
 -->
 <!doctype html>

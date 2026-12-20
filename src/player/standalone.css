@@ -11,3 +11,20 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+#root:empty::after {
+  content: "";
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--color-tray-edge);
+  border-top-color: var(--color-ocean);
+  border-radius: 50%;
+  animation: loading 800ms linear infinite;
+}
+
+@keyframes loading {
+  to { transform: rotate(1turn); }
+}

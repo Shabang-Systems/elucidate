@@ -125,7 +125,7 @@ The list on the left starts at Start and groups slides by distance from it. Ties
 
 The dot beside the slide name is red during a delay or transition and green when playback settles. Full screen hides it.
 
-Practice and the HTML player preload upcoming images. When you jump back to a slide, the player reuses pictures that are still loaded.
+Practice preloads upcoming images. The HTML player prepares the whole show before the launch screen appears, including images used only during transitions or on alternate routes. Large shows can take longer to open and use more memory.
 
 If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. If the opening slide is outside the route, Practice opens at Start.
 
@@ -137,7 +137,7 @@ Type in the **Presenter notes** box below the controls to save [notes for this s
 
 ### Presenter window
 
-The HTML launch screen shows a scrollable grid of the slides in the show. Each thumbnail shows the first build. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
+The HTML launch screen shows a scrollable grid of the slides in the show. Each thumbnail shows the first build. **Presenter view** defaults to **Off**, so **Present** opens only the audience view. Choose a layout to open a second window. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
 
 The presenter starts with the slide list closed. Use the top-left button to open it. Clicking a thumbnail immediately shows that slide’s first pose to the audience. **Previous** returns to the cue you left. Clicking the current slide’s thumbnail while already at its first pose adds no history entry. From a later build, the same click goes back to the first pose and **Previous** restores the build you left.
 
@@ -165,7 +165,7 @@ See [all presentation shortcuts](shortcuts.md#menus-and-presentation) and [expor
 
 ### Video recording
 
-**Record** shows the live presenter view in the same window and logs cue times. It opens no audience window. If you selected **Next**, recording shows **Current and next** so you can still follow the live animation. When the show ends, the browser encodes a silent 1920 × 1080 H.264 MP4 at 60 frames per second. Slides retain their proportions with black margins where needed. Encoding runs locally and can take longer than playback. You can switch tabs during encoding. If the browser suspends the tab, bring it back to the foreground to resume.
+**Record** shows the live presenter view in the same window and logs cue times. It opens no audience window. With **Off**, recording shows just the current slide and its controls. If you selected **Next**, recording shows **Current and next** so you can still follow the live animation. When the show ends, the browser encodes a silent 1920 × 1080 H.264 MP4 at 60 frames per second. Slides retain their proportions with black margins where needed. Encoding runs locally and can take longer than playback. You can switch tabs during encoding. If the browser suspends the tab, bring it back to the foreground to resume.
 
 Responsive HTML keeps the viewport of its object. For example, a 300 px wide panel still uses its narrow layout when a 960 px slide fills the 1920 px recording.
 

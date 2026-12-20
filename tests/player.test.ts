@@ -1,5 +1,5 @@
 import { PresenterClock } from "../src/player/clock";
-import { frameImages, prepareImages, preparePlayback } from "../src/player/frames/pictures";
+import { prepareImages } from "../src/player/frames/pictures";
 import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
@@ -620,26 +620,7 @@ test("a click exactly on a video tick retains every pose at any clock origin", (
   }
 });
 
-test("jump preparation decodes only distinct images visible in the destination pose", () => {
-  const cue = beginning(deck);
-  const film: Film = {
-    clips: { [clipKey(cue)]: [0, 4], "link/z": [4, 0] },
-    images: ["old", "chart", "logo"], pages: [], values: [],
-    nodes: [
-      {tag:"image", svg:true, attrs:{href:"image/0"}, children:[]},
-      {tag:"image", svg:true, attrs:{href:"image/1"}, children:[]},
-      {tag:"image", svg:true, attrs:{href:"image/2"}, children:[]},
-      {tag:"g", svg:true, attrs:{id:"group"}, children:[1,2]},
-      {tag:"svg", svg:true, attrs:{id:"stage"}, children:[3,3,1,5]},
-      "title",
-    ],
-  };
-  expect(frameImages(film, cue, true)).toEqual(new Set(["old","chart","logo"]));
-  expect(frameImages(film, cue)).toEqual(new Set(["chart","logo"]));
-  expect(frameImages(film, {...cue,link:"z"})).toEqual(new Set(["old"]));
-});
-
-test("recorded playback waits for the selected branch and releases pictures from the old route", async () => {
+test("startup waits for motion-only artwork and retains every branch despite a bad picture", async () => {
   const original = globalThis.Image;
   const decoded: string[] = [];
   let release!: () => void;
@@ -656,27 +637,16 @@ test("recorded playback waits for the selected branch and releases pictures from
   } as unknown as typeof Image;
   try {
     const images = ["current", "middle", "left", "missing"];
-    const film: Film = {
-      clips: {"b/1":[0], "link/y":[0,1,1,2], "link/z":[0,3]},
-      images, pages: [], values: [],
-      nodes: images.map((_, i) => ({tag:"image", svg:true, attrs:{href:"image/"+i}, children:[]})),
-    };
-    const projector = {film, originals: images, pictures:new Map(), screens:new Set<(progress:number)=>void>()};
-    const current = {...beginning(deck), index:1};
-    const [left, right] = successors(deck, current);
-    await prepareImages(projector, frameImages(film, current));
-    const pending = preparePlayback(projector, deck, current, left);
-    expect(pending).toBeDefined();
-    expect(preparePlayback(projector, deck, current, left)).toBeDefined();
-    await preparePlayback(projector, deck, current, right);
-    expect([...projector.pictures.keys()]).toEqual(["current", "missing"]);
-    release();
-    await pending;
-    expect(preparePlayback(projector, deck, current, right)).toBeUndefined();
+    let ready = false;
+    const pending = prepareImages([...images, "middle"]).then(result => {
+      ready = true;
+      return result;
+    });
+    await Bun.sleep(0);
+    expect(ready).toBe(false);
     expect(decoded).toEqual(images);
-    expect(preparePlayback(projector, deck, current, left)).toBeUndefined();
-    await preparePlayback(projector, deck, current, right);
-    expect(decoded).toEqual([...images, "missing"]);
+    release();
+    expect((await pending).map(image => image.src)).toEqual(images);
   } finally {
     if (original) globalThis.Image = original;
     else Reflect.deleteProperty(globalThis, "Image");

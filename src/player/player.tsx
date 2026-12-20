@@ -15,7 +15,8 @@ import { Audience } from "./audience";
 const title = STRINGS.player.presenter;
 
 export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onExit?: () => void }) {
-  const [layout, choose] = useState<PresenterLayout>("both");
+  const [choice, choose] = useState<PresenterLayout | "off">(isTauri() ? "both" : "off");
+  const layout = choice === "off" ? "current" : choice;
   const [showNotes, setShowNotes] = useState(isTauri());
   const cue = beginning(deck);
   const cover = deck.slides[cue.owner];
@@ -74,14 +75,14 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
       record({take: []});
       return;
     }
-    openPresenter();
+    if (choice !== "off") openPresenter();
     if (document.fullscreenEnabled && !document.fullscreenElement && navigator.userActivation?.isActive)
       void document.documentElement.requestFullscreen().catch(() => {});
   };
   if (playing && recording) return <RecordingPresenter deck={deck} take={recording.take} layout={layout} showNotes={showNotes} exit={exit}/>;
   if (playing) return <>
     <Audience deck={deck} popup={popup} layout={layout} showNotes={showNotes} exit={exit}/>
-    {!isTauri() && !popup && <button title={title} className="fixed bottom-3 left-3 z-50 rounded-md bg-black/60 p-2 text-white" onClick={openPresenter}>
+    {choice !== "off" && !isTauri() && !popup && <button title={title} className="fixed bottom-3 left-3 z-50 rounded-md bg-black/60 p-2 text-white" onClick={openPresenter}>
       <PanelsTopLeft size={18}/>
     </button>}
   </>;
@@ -96,8 +97,8 @@ export function Player({ deck, onExit, file }: { deck: Scene; file?: string; onE
         <fieldset className="min-w-0">
           <legend className="mb-2 text-xs font-medium text-control-muted">{STRINGS.player.presenterView}</legend>
           <div className="flex rounded-lg bg-tool-hover p-0.5">
-            {(["current", "both", "next"] as const).map(value =>
-              <button key={value} aria-pressed={layout === value} onClick={() => choose(value)}
+            {(["off", "current", "both", "next"] as const).map(value =>
+              <button key={value} aria-pressed={choice === value} onClick={() => choose(value)}
                 className="grow cursor-pointer rounded-md px-2 py-2 text-xs font-medium aria-pressed:bg-white aria-pressed:text-ocean aria-pressed:shadow-xs">
                 {STRINGS.player[value]}
               </button>)}

@@ -1,7 +1,7 @@
 export const STRINGS = {
   clipboardFailed: "Couldn’t transfer the selection.",
   playerSource: {
-    about: "Elucidate is a presentation editor. This file contains a complete offline\nplayer, the slides, their assets and pre-rendered animation frames.\nOpen it in a browser to present or record the talk.",
+    about: "Elucidate is a presentation software. This file contains an offline player of an user-generated presentation built using Elucidate. Open it in a browser to present or record the presentation.",
     credits: "Third-party notices for the bundled player and its resources.\nEach license accompanies the component or resource it covers.",
     licenses: {
       react: "React, React DOM and Scheduler render the player and its controls.",
@@ -20,7 +20,7 @@ export const STRINGS = {
     record: "Record", stopRecording: "Stop recording", recordHint: "Silent MP4 · 1080p60",
     encoding: "Creating MP4", downloadVideo: "Save MP4", cancelVideo: "Cancel",
     videoFailed: "Couldn’t create the MP4.", retryVideo: "Retry", videoUnavailable: "This browser can’t encode 1080p60 H.264.",
-    presenterView: "Presenter view",
+    presenterView: "Presenter view", off: "Off",
     slides: "Slides", showSlides: "Show slides", hideSlides: "Hide slides",
     playing: "Transition playing", settled: "Transition complete",
     oneBuild: "1 build left", buildsLeft: "{count} builds left",
