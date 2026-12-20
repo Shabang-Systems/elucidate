@@ -15,7 +15,7 @@
 # [[id:field]] mirrors a field. [[id:field][label]] displays a fixed label.
 # Escape literal headings with a comma. Save to update the canvas.
 #+STARTUP: showall
-* Elucidate [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000001][layout]]
+* Slide 1 [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000001][layout]]
 :PROPERTIES:
 :ID: 9c4b39e5-8f80-47b3-9692-000000000001
 :END:

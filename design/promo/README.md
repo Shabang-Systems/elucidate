@@ -4,7 +4,7 @@
 
 Meet Elucidate. An offline presentation editor for turning drawings into animations you can play with.
 
-**Alt text** — Elucidate’s editor with a blue star selected beside the words “Stunning visualizations” and an illustrated pulley.
+**Alt text** — A blue star is selected beside “Stunning visualizations” and an illustrated pulley. The properties tray shows the star’s size, rotation and fill.
 
 ## 2 · [Design](02-design.png)
 
