@@ -87,7 +87,7 @@ For example, set **Smooth start** and **Smooth end** to 50% each. Set **Curve fr
 
 To reveal a line one word at a time, turn on its visibility in the destination keyframe. Open the text link, set **Appear** to **Fade**, then choose **Format → Word**. With a two-second linear link and **Interval** at 25%, the three words in “Go by train” start at 0, 0.5 and 1 second. The line keeps its layout. Choose **Together** to return to a single fade.
 
-Inserting a keyframe during a **Linear** or **Smooth** word or character fade splits the fade across two links. The first link’s **Fade to** matches the second link’s **Fade from**. For example, at 40% the next link resumes with the same words partly visible. Changing visibility at a keyframe clears its partial fade.
+Inserting a keyframe during a **Linear** or **Smooth** word or character fade splits the fade across two links. The first link’s **Fade to** matches the second link’s **Fade from**. At 40%, the next link resumes with the same words partly visible. For a paragraph fade, the other paragraphs keep their visibility. A line break adds no delay between letters. Changing visibility at a keyframe clears its partial fade.
 
 With **Auto-reverse**, the last letter to appear vanishes first. If **Cycles** ends partway through a text fade, each letter keeps its own opacity through the next move.
 

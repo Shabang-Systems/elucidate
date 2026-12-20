@@ -201,6 +201,8 @@ pub(super) struct Reveal {
     pub exiting: bool,
     #[serde(rename = "textSteps", skip_serializing_if = "Option::is_none")]
     pub text_steps: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rows: Option<[Vec<f64>; 2]>,
 }
 
 impl Default for Playback {

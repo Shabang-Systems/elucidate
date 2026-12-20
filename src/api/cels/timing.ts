@@ -3,17 +3,21 @@ import type { Change, SlideLink, Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
 
-// Keep the original stagger through a split. The returned value is visible
-// progress, so a fully hidden exit and an unstarted entrance both give zero.
+export function isTextFade(change: Change) {
+  if (change.show !== undefined) return (change[change.show ? "appear" : "disappear"] ?? "fade") === "fade";
+  return !!change.paragraphs && (change.appear ?? "fade") === "fade" && (change.disappear ?? "fade") === "fade";
+}
+
+// Return visible progress for a whole label. Paragraphs can enter and exit
+// together, so each row applies the same phase to its own endpoints.
 export function textFadeProgress(change: Change, progress: number, shown = true) {
   const steps = change.timing?.textSteps;
-  if (!steps || change.show === undefined || change.unlinked ||
-      (change[change.show ? "appear" : "disappear"] ?? "fade") !== "fade") return;
+  if (!steps || change.unlinked || !isTextFade(change)) return;
   // A fractional repeat can stop with different letters at different opacities.
   if (!steps.fadeRange && (change.show === shown || Number.isInteger(change.timing?.cycles ?? 1))) return;
   const [lo, hi] = steps.fadeRange ?? [0, 1];
   const phase = progress <= 0 ? lo : progress >= 1 ? hi : lo + (hi-lo) * progress;
-  return change.show ? phase : 1-phase;
+  return change.show === false ? 1-phase : phase;
 }
 
 // Keep the sampled appearance on the pose so the next click inherits it.

@@ -2,7 +2,7 @@ import type { Change, Pose, Timing } from "../animation";
 import type { Point } from "../scene";
 import type { GroupWaypoint } from "./group-motion";
 import { splitTravel } from "./split-travel";
-import { eased } from "./timing";
+import { eased, isTextFade } from "./timing";
 
 function splitRamp(timing: Timing, elapsed: number) {
   const duration = timing.duration ?? .6;
@@ -33,16 +33,25 @@ function splitRamp(timing: Timing, elapsed: number) {
 // hidden endpoint changes visibility. Keep the resting opacity for later reveals.
 export function splitFade(start: Pose, change: Change, timing: Timing, seconds: number):
   { first: Change; second: Change } | undefined {
-  if (Object.keys(change).some(k => !["show","opacity","appear","disappear","timing"].includes(k)) ||
+  if (Object.keys(change).some(k => !["show","paragraphs","opacity","appear","disappear","timing"].includes(k)) ||
       Object.keys(timing).some(k => !["ease","duration","offset","ramp","rampRange","textSteps"].includes(k))) return;
   const parts = splitRamp(timing, seconds - (timing.offset ?? 0));
   if (!parts) return;
   const steps = timing.textSteps;
+  if (change.paragraphs) {
+    if (!isTextFade(change) || change.show !== undefined || change.opacity !== undefined) return;
+    if (!steps) {
+      const paragraphs = change.paragraphs.map((to, i) => {
+        const from = start.paragraphs?.[i] ?? 1;
+        return from + (to-from) * parts.progress;
+      });
+      return { first:{ ...change, paragraphs, timing:parts.before }, second:{ ...change, timing:parts.after } };
+    }
+  }
   if (steps) {
     // Keep one clock for every word or letter. A whole-box opacity cannot
     // represent the different amounts of ink visible at the cut.
-    if (change.show === undefined || change.opacity !== undefined ||
-        (change[change.show ? "appear" : "disappear"] ?? "fade") !== "fade" ||
+    if (!isTextFade(change) || change.opacity !== undefined ||
         (!steps.fadeRange && (start.show !== false) === change.show)) return;
     const [lo, hi] = steps.fadeRange ?? [0, 1];
     const at = lo + (hi-lo) * parts.progress;

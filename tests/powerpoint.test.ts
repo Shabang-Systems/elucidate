@@ -4579,6 +4579,7 @@ test("iterated text formatting preserves mixed runs and uses the entire link clo
     expect(steppedRuns(old,next,steps,.3)).toEqual(next);
   }
   expect(textOffsets("!á🌳B", "character",1,6)).toEqual([1,3,5,6]);
+  expect(textOffsets("AB\nCD\r\nEF", "character")).toEqual([0,1,3,4,7,8,9]);
 });
 
 test("SVG labels keep their baseline, anchor and local rotation as editable text", () => {
@@ -4855,6 +4856,26 @@ test("color builds overlap each word or grapheme on a single editable link", () 
     expect(runs[1]).toMatchObject({...mark,fill:"color-mix(in srgb, #0000FF 50%, #FF0000)"});
     expect(runs[backwards ? 0 : 2].fill).toBe("#000000");
   }
+});
+
+test.each(["default","whole","allAtOnce","p"])("text visibility respects the matching build group (%s)", build => {
+  const slide = page("s", ["9"]);
+  slide.sheet.items[0].content = {kind:"text", text:"Stay\nGo now\nAgain"};
+  const data = structuredClone(emptyAnimation);
+  const root = node("timing",{},
+    node("cTn",{nodeType:"clickEffect",presetClass:"entr",presetID:"10",grpId:"4"},
+      node("iterate",{type:"wd"},node("tmAbs",{val:"200"})),
+      node("animEffect",{filter:"fade"},node("cBhvr",{},node("cTn",{dur:"400"}),
+        node("spTgt",{spid:"9"},node("txEl",{},node("pRg",{st:"1",end:"1"})))))),
+    node("bldLst",{},node("bldP",{spid:"9",grpId:"3",build:"whole"}),
+      node("bldP",{spid:"9",grpId:"4",...(build !== "default" && {build})})));
+  builds(data,slide,root);
+  const all = build === "whole" || build === "default";
+  const initial = data.transitions.s.changes["9"];
+  expect(all ? initial.show : initial.paragraphs).toEqual(all ? false : [1,0,1]);
+  const change = data.transitions[data.sequences.s[0].id].changes["9"];
+  expect(change.timing?.textSteps?.offsets).toEqual(all ? [0,5,8,12,17] : [5,8,11]);
+  expect(change.timing?.duration).toBeCloseTo(all ? 1 : .6);
 });
 
 test("word fades keep preceding rows fixed, overlap in place and reverse the exit", () => {
@@ -5287,6 +5308,59 @@ test.each([
   expect(final.opacity).toBeCloseTo(mode.includes("partial") ? .6 * (kind === "entr" ? halfway : 1-halfway) : .6);
   expect(final.show !== false).toBe(mode.includes("partial") || (kind === "entr") !== reverse);
 });
+
+test.each(["together","letters","exit","return","partial","character range"])(
+  "a style switch interrupts only the selected paragraph’s fade (%s)", mode => {
+    const slide = page("s", ["a"]);
+    slide.sheet.items[0].content = {kind:"text", text:"First\nABCD\nLast"};
+    const show = mode !== "exit", reverse = mode === "return", partial = mode === "partial";
+    const together = mode === "together";
+    const range = mode === "character range" ? node("charRg",{st:"6",end:"9"}) : node("pRg",{st:"1",end:"1"});
+    const target = node("spTgt",{spid:"a"},node("txEl",{},range));
+    const fade = node("cTn", {id:"1",nodeType:"clickEffect",presetClass:show ? "entr" : "exit",presetID:"10",
+      ...(reverse && {autoRev:"1"}), ...(partial && {repeatCount:"1500"})},
+      ...(together ? [] : [node("iterate",{type:"lt"},node("tmAbs",{val:"200"}))]),
+      node("animEffect",{filter:"fade",transition:show?"in":"out"},node("cBhvr",{},
+        node("cTn",{dur:together?"1000":"400"}),target)));
+    const marks = reverse || partial ? [250,600,1300] : [250,600];
+    const switches = marks.map((delay,i) => node("set",{},node("cBhvr",{},
+      node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:String(delay)}))),
+      node("spTgt",{spid:"a"}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+      node("to",{},node("strVal",{val:i===1?"normal":"bold"}))));
+    const animation = structuredClone(emptyAnimation);
+    builds(animation,slide,node("timing",{},fade,node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
+    const scene = {...emptyScene,animation,order:["s"],objectOrder:["a"],
+      objects:{a:{...slide.sheet.items[0],parent:"s",style:{...defaultCircle,typography:defaultType}}}} as Scene;
+    let elapsed = 0;
+    const switchesAt = [];
+    for (const [i,frame] of animation.sequences.s.entries()) {
+      expect(frame.automatic).toBe(i > 0);
+      elapsed += frame.delay;
+      const step = animation.transitions[frame.id];
+      if (step.changes.a.style) switchesAt.push(Math.round(elapsed*1000));
+      const duration = playbackDuration(step);
+      const sample = poseTracks(scene,{owner:"s",index:i+1});
+      for (let n=0; n<=60; n++) {
+        const t = elapsed + duration*n/60;
+        // A zero-time repeat cut holds the old pose until the cut lands.
+        if (partial && !duration && elapsed === 1 && n < 60) continue;
+        const returning = reverse && elapsed >= 1;
+        const entering = returning ? !show : show;
+        const phase = elapsed < 1 ? t : t-1;
+        const { paragraphs, reveal, show:visible } = sample(n/60).objects.a;
+        expect(visible).not.toBe(false);
+        expect(paragraphs).toEqual([1,expect.closeTo(entering ? phase : 1-phase, 7),1]);
+        if (!together && phase > 1e-8 && phase < 1-1e-8) {
+          expect(reveal?.rows).toEqual([[1,Number(!entering),1],[1,Number(entering),1]]);
+          expect(reveal?.progress).toBeCloseTo(phase,7);
+          expect(reveal?.textSteps?.offsets).toEqual([6,7,8,9,10]);
+        }
+      }
+      elapsed += duration;
+    }
+    expect(elapsed).toBeCloseTo(reverse ? 2 : partial ? 1.5 : 1);
+    expect(switchesAt).toEqual(marks);
+  });
 
 test.each(["repeat", "return", "fraction", "duration limit", "reverse exit"])(
   "each staggered fade pass includes every gap, with and without a formatting switch (%s)", mode => {

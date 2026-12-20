@@ -96,11 +96,11 @@ A link can switch the formatting of successive characters or words without addin
 | `:offsets` | Increasing nonnegative UTF-16 indices for the start of each unit and the exclusive end of the last one. Include at least two units and keep each grapheme intact. |
 | `:interval` | Positive fraction of link progress between switches. For N units, the maximum is 1 / (N − 1). |
 | `:backwards` | Optional Boolean. Defaults to `nil`. |
-| `:fade-range` | Optional pair of increasing numbers from 0 to 1. Selects part of a whole text box’s word or character fade. Defaults to `(0 1)`. |
+| `:fade-range` | Optional pair of increasing numbers from 0 to 1. Selects part of a word or character fade for a text box or selected paragraphs. Defaults to `(0 1)`. |
 
-For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit uses `:show nil` and `:disappear "fade"`. When changing individual paragraphs, supply `:paragraphs` and use offsets relative to the full text, including preceding rows and newlines. Unchanged rows stay in place. A bullet moves with its first unit.
+For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit uses `:show nil` and `:disappear "fade"`. When changing individual paragraphs, supply `:paragraphs` and use offsets relative to the full text, including preceding rows and newlines. Newlines count toward offsets but take no time in a character fade. Unchanged rows stay in place. A bullet moves with its first unit.
 
-To split a one-second linear fade at 0.4 seconds, use `:fade-range (0 0.4)` on the first link and `:fade-range (0.4 1)` on the next. Set their durations to 0.4 and 0.6 seconds. Keep the same `:show`, offsets, interval and order on both. A formatting change between them preserves the partly visible letters. The range measures progress after easing. For an exit, 0 starts fully visible and 1 finishes hidden.
+To split a one-second linear fade at 0.4 seconds, use `:fade-range (0 0.4)` on the first link and `:fade-range (0.4 1)` on the next. Set their durations to 0.4 and 0.6 seconds. Keep the same offsets, interval and order on both links. Repeat the destination `:show` value or the destination `:paragraphs` list on both. A formatting change between them preserves the partly visible letters. The range measures progress after easing. For an exit, 0 starts fully visible and 1 finishes hidden.
 
 For a four-letter entrance, this example plays twice and stops halfway through the third pass. The letters hold at 100%, 75%, 25% and 0% of their original opacity.
 

@@ -65,7 +65,7 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
       return <ParagraphBuild item={item} before={from} after={to} page={page}
         change={change} progress={progress} zoom={zoom} steps={steps} ink={ink} />;
     }
-    if (timing?.textSteps && item.content?.kind === "text" && progress > 0 && progress < 1 &&
+    if (timing?.textSteps && !item.reveal?.textSteps && item.content?.kind === "text" && progress > 0 && progress < 1 &&
         (visibility || (from.show !== false && change?.paragraphs))) {
       return <ParagraphBuild item={item} before={from} after={to} page={page}
         change={change} progress={progress} zoom={zoom} steps={timing.textSteps} />;

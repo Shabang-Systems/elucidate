@@ -37,7 +37,7 @@ export class BuildClock {
         if (!patch?.timing) continue;
         const waypoint = waypoints.get(key);
         if (start.member && patch.rotation !== undefined && !waypoint) continue;
-        const split = patch.show === undefined && patch.opacity === undefined
+        const split = patch.show === undefined && patch.opacity === undefined && !patch.paragraphs
           ? splitMovement(start, patch, patch.timing, boundary, waypoint)
           : splitFade(start, patch, patch.timing, boundary);
         if (!split) continue;
@@ -60,6 +60,7 @@ export class BuildClock {
           const { x, y, rotation, show, opacity } = split.first;
           if (show !== undefined) origin.show = show;
           if (opacity !== undefined) origin.opacity = opacity;
+          if (split.first.paragraphs) origin.paragraphs = split.first.paragraphs;
           const waypoint = waypoints.get(key);
           if (typeof x === "number") origin.x = waypoint?.x ?? x;
           if (typeof y === "number") origin.y = waypoint?.y ?? y;
@@ -88,12 +89,12 @@ export class BuildClock {
     if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
     const { changes } = this.data.transitions[frame.id];
     if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined ||
-        changes[id]?.timing?.textSteps?.fadeRange || (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
+        changes[id]?.paragraphs || changes[id]?.timing?.textSteps?.fadeRange || (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
     return this.cutKey(frame);
   }
 
   // Only the repeating channel resets. Preserve any simultaneous text switch.
-  restart(frame: Keyframe, id: string, pose: { rotation: number } & Partial<Point> | { show: boolean }, shift?: Point) {
+  restart(frame: Keyframe, id: string, pose: { rotation: number } & Partial<Point> | { show: boolean } | { paragraphs: number[] }, shift?: Point) {
     // Move both ends of a continuing path by the orbital reset. The cut
     // belongs at the current center, even when the path finishes later.
     const path = this.data.transitions[frame.id].changes[id];

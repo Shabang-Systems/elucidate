@@ -316,7 +316,7 @@ impl Animation {
                             target["rotation"] = angle;
                         }
                         if let Some(fields) = target.as_object_mut() {
-                            if patch.get("show").is_some() {
+                            if patch.get("show").is_some() || patch.get("paragraphs").is_some() {
                                 fields.remove("reveal");
                             }
                             fields.remove("timing");
@@ -403,24 +403,44 @@ impl Animation {
                         // through the following keyframe, including a style cut.
                         let steps = &patch["timing"]["textSteps"];
                         let partial_cycle = patch["timing"]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.);
-                        if let Some(show) = patch["show"].as_bool()
-                            && steps.is_object()
-                            && (steps["fadeRange"].is_array() || (partial_cycle && old["show"] != show))
+                        let show = patch["show"].as_bool();
+                        if steps.is_object()
                             && patch["unlinked"] != true
-                            && patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade") == "fade"
                             && old["content"]["kind"] == "text"
+                            && (steps["fadeRange"].is_array() || (partial_cycle && (show.is_none() || old["show"] != patch["show"])))
+                            && (show.is_some() || patch["paragraphs"].is_array())
+                            && (show == Some(false) || patch["appear"].as_str().unwrap_or("fade") == "fade")
+                            && (show == Some(true) || patch["disappear"].as_str().unwrap_or("fade") == "fade")
                         {
                             let lo = steps["fadeRange"][0].as_f64().unwrap_or(0.);
                             let hi = steps["fadeRange"][1].as_f64().unwrap_or(1.);
                             let local = t.clamp(0., 1.);
                             let phase = lo * (1. - local) + hi * local;
-                            let visible = if show { phase } else { 1. - phase };
-                            sample["show"] = json!(visible > 0.);
-                            if visible > 0. && visible < 1. {
+                            let exiting = show == Some(false);
+                            let visible = if exiting { 1. - phase } else { phase };
+                            let partial = visible > 0. && visible < 1.;
+                            if partial {
                                 sample["reveal"] = json!({"effect":"fade","progress":visible,
-                                    "exiting":!show,"textSteps":steps});
+                                    "exiting":exiting,"textSteps":steps});
                             } else {
                                 sample.as_object_mut().unwrap().remove("reveal");
+                            }
+                            if show.is_some() {
+                                sample["show"] = json!(visible > 0.);
+                            } else if let Some(rows) = patch["paragraphs"].as_array() {
+                                // A style cut inherits both endpoints, not just the sampled weights.
+                                let prior = &old["reveal"]["rows"];
+                                let from = if lo > 0. && prior[1] == patch["paragraphs"] {
+                                    prior[0].clone()
+                                } else if old["paragraphs"].is_array() {
+                                    old["paragraphs"].clone()
+                                } else {
+                                    json!(vec![1.; rows.len()])
+                                };
+                                sample["paragraphs"] = mix(&from, &patch["paragraphs"], phase);
+                                if partial {
+                                    sample["reveal"]["rows"] = json!([from, rows]);
+                                }
                             }
                         }
                         // Carry the sampled appearance through subsequent edits to geometry.

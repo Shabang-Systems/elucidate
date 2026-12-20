@@ -40,7 +40,9 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, rev
   // sampled ink out of the editable text and its saved formatting.
   if (!editing && reveal?.textSteps) {
     const progress = reveal.exiting ? 1 - reveal.progress : reveal.progress;
-    const runs = revealRuns(visible, appearance, paragraphs, {show:!reveal.exiting}, reveal.textSteps, progress);
+    const change = reveal.rows ? { paragraphs:reveal.rows[1] } : { show:!reveal.exiting };
+    const runs = revealRuns(visible, appearance, reveal.rows?.[0] ?? paragraphs, change, reveal.textSteps, progress);
+    if (reveal.rows) paragraphs = undefined; // The runs already include each row’s alpha.
     appearance = { ...appearance, typography:{ ...(appearance.typography ?? defaultType), runs } };
   }
   const type = appearance.typography ?? defaultType;

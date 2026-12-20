@@ -1,4 +1,5 @@
 import { interpolateRunMetrics } from "./run-metrics";
+import { equivalent } from "../equivalent";
 import { steppedRuns } from "./text-steps";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
@@ -153,12 +154,23 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
             ...(run.stroke && { stroke: rotateHue(run.stroke, turn) }) })) };
       }
       if (alpha !== undefined) item.opacity = effect?.absoluteOpacity ? alpha : (start.opacity ?? 1) * alpha;
-      if (change.show !== undefined && item.reveal) delete item.reveal;
+      if ((change.show !== undefined || change.paragraphs) && item.reveal) delete item.reveal;
       const fade = textFadeProgress(t.changes[id], p, initial.show);
       if (fade !== undefined && item.content.kind === "text") {
-        item.show = fade > 0;
-        if (fade > 0 && fade < 1) {
-          item.reveal = { effect:"fade", progress:fade, exiting:!change.show, textSteps:_timing?.textSteps };
+        const steps = _timing?.textSteps;
+        const to = change.show === undefined && change.paragraphs;
+        if (to) {
+          // The next piece starts on the same word clock, even after a style cut.
+          const prior = start.reveal?.rows;
+          const from = steps?.fadeRange?.[0] && prior && equivalent(prior[1], to)
+            ? prior[0] : initial.paragraphs ?? to.map(() => 1);
+          item.paragraphs = mergeFields({ paragraphs:from }, { paragraphs:to }, fade).paragraphs;
+          if (fade > 0 && fade < 1)
+            item.reveal = { effect:"fade", progress:fade, exiting:false, textSteps:steps, rows:[from,to] };
+        } else {
+          item.show = fade > 0;
+          if (fade > 0 && fade < 1)
+            item.reveal = { effect:"fade", progress:fade, exiting:!change.show, textSteps:steps };
         }
       }
       const appearance = partialAppearance(t.changes[id], initial.show);

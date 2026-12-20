@@ -1555,6 +1555,38 @@ fn partial_text_cycles_keep_each_letters_opacity_on_the_next_click() {
 }
 
 #[test]
+fn split_paragraph_fades_keep_the_siblings_and_the_original_word_clock() {
+    let (mut scene, [first, mark, last]) = demo();
+    apply(&mut scene, json!({"type":"addObject","id":"ink","origin":{"x":100,"y":110},
+        "width":400,"height":300,"content":{"kind":"text","text":"A\nGo now\nB"}}));
+    scene.animation.transitions.entry(mark).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":2,"end":8,"bold":true}]}},
+            "timing":{"ease":"cut","duration":0}}));
+    for to in [0., 1.] {
+        scene.animation.transitions.entry("s".into()).or_default().changes
+            .insert("ink".into(), json!({"paragraphs":[1.,1.-to,0.]}));
+        for (key, range) in [(&first, [0., 0.4]), (&last, [0.4, 1.])] {
+            scene.animation.transitions.entry(key.clone()).or_default().changes.insert("ink".into(),
+                json!({"paragraphs":[1.,to,0.],"timing":{"ease":"linear","duration":range[1]-range[0],
+                    "textSteps":{"unit":"word","offsets":[2,5,8],"interval":0.25,"fadeRange":range}}}));
+        }
+        scene.validate_animation().unwrap();
+        for (index, t, p) in [(1, 1., 0.4), (2, 1., 0.4), (3, 0., 0.4), (3, 0.5, 0.7)] {
+            let pose = scene.evaluate("s", index, t).unwrap();
+            let ink = &pose.objects["ink"].playback;
+            assert!(ink.show);
+            let reveal = ink.reveal.as_ref().unwrap();
+            assert_eq!(reveal.rows, Some([vec![1.,1.-to,0.], vec![1.,to,0.]]));
+            assert!((reveal.progress - p).abs() < 1e-9);
+            assert!((ink.paragraphs[1] - if to == 1. { p } else { 1.-p }).abs() < 1e-9);
+        }
+        let end = scene.evaluate("s", 3, 1.).unwrap();
+        assert_eq!(end.objects["ink"].playback.paragraphs, [1.,to,0.]);
+        assert!(end.objects["ink"].playback.reveal.is_none());
+    }
+}
+
+#[test]
 fn a_text_fade_keeps_its_position_across_a_formatting_cut() {
     let (mut scene, [first, mark, last]) = demo();
     apply(&mut scene, json!({"type":"addObject","id":"ink","origin":{"x":100,"y":110},

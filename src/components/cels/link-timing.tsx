@@ -6,7 +6,7 @@ import { selectGroups } from "../../api/groups";
 import { useAppSelector } from "../../api/store";
 import { useMemo, useState } from "react";
 import type { Timing } from "../../api/animation";
-import { linkTiming, setLinkTiming } from "../../api/cels/timing";
+import { isTextFade, linkTiming, setLinkTiming } from "../../api/cels/timing";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
 import { useCel } from "./use-cel";
@@ -192,7 +192,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
             onChange={e => update({ ...timing, textSteps: { ...steps, backwards: e.target.checked } })} />
           {s.backwards}
         </label>
-        {patch?.show !== undefined && (patch[patch.show ? "appear" : "disappear"] ?? "fade") === "fade" &&
+        {patch && isTextFade(patch) &&
           <TimingPair field="fadeRange" timing={timing} update={update} />}
       </>}
     </>}

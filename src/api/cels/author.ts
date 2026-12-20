@@ -76,7 +76,7 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
     const timing = linkTiming(end, id);
     const patch = end.changes[id];
     const moving = patch?.motion || patch?.timing?.spin || patch?.rotationTiming;
-    const fading = (patch?.show !== undefined || patch?.opacity !== undefined) &&
+    const fading = (patch?.show !== undefined || patch?.opacity !== undefined || patch?.paragraphs) &&
       before.objects[id] && !end.morphs.some(m => m.to === id || m.from === id);
     if (moving || fading) {
       const waypoint = waypoints.get(id);

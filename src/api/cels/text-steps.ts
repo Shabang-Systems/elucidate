@@ -12,7 +12,7 @@ export function rowRange(rows: string[], first: number, limit: number): [number,
 export function textOffsets(text: string, unit: TextSteps["unit"], from = 0, to = text.length) {
   const part = text.slice(from, to);
   const offsets = unit === "word" ? Array.from(part.matchAll(/\S+/gu), m => from + m.index!)
-    : segments(part, "grapheme").map(({ index }) => from + index);
+    : segments(part, "grapheme").filter(({ segment }) => !/^[\r\n]+$/.test(segment)).map(({ index }) => from + index);
   if (offsets.length) offsets[0] = from;
   return [...offsets, to];
 }

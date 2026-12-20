@@ -210,7 +210,9 @@ When a text box fades in or out by word or letter, a formatting change can land 
 
 For a single text box, each pass includes every delay between letters or words. For example, four letters fading for 0.4 seconds each, starting 0.2 seconds apart, finish in one second. Two passes take two seconds. A return pass starts with the last letter. A formatting switch during either pass keeps its original time.
 
-A fade limited to one paragraph or shared by several layers can still delay a switch until the effect ends. Repeats that would expand to more than 4,096 segments stay on their original clock.
+A whole-object text build fades the full label, even when the effect names a paragraph. For a paragraph build, only the selected lines count toward the duration. If the middle line of a three-line text box fades in, the first and last lines stay in place. A formatting change at 0.25 seconds takes effect then, even if the middle line is still fading.
+
+A fade shared by several layers or limited to part of a line can still delay a switch until the effect ends. Repeats that would expand to more than 4,096 segments stay on their original clock.
 
 If the switch shares a click with a spin or temporary opacity change, it keeps its own start time and stays applied when the other effect reverses. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.
 

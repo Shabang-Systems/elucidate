@@ -90,6 +90,10 @@ export function builds(data: Animation, page: Page, root: Element) {
   const poses = new Map<string, TransformPose>();
   const peaks = new Map<string, TransformPose>();
   const offsets = new Map<string, { x: number; y: number }>();
+  // A whole-object build overrides the paragraph index on its visibility commands.
+  const wholeLabels = new Set(Array.from(root.getElementsByTagNameNS("*","bldP"))
+    .filter(build => (build.getAttribute("build") ?? "whole") === "whole")
+    .map(build => build.getAttribute("spid") + "/" + build.getAttribute("grpId")));
   const commands = Array.from(root.getElementsByTagNameNS("*","cTn"))
     .filter(node => node.getAttribute("nodeType")?.endsWith("Effect"))
     .flatMap(node => {
@@ -113,13 +117,17 @@ export function builds(data: Animation, page: Page, root: Element) {
       const targets = marks && (series >= 0 || category >= 0)
         ? Array.from(marks).filter(([,p]) => (series < 0 || series === p.series) && (category < 0 || category === p.category)).map(([layer]) => layer)
         : (member && page.drawing.diagramTargets.get(shape)?.get(member)) || page.drawing.targets.get(shape);
-      const range = first(target,"pRg") ?? first(target,"charRg");
       const background = child(target,"bg");
       const kind = node.getAttribute("presetClass");
+      const visibility = kind === "entr" || kind === "exit";
+      const paragraph = first(target,"pRg");
+      const whole = visibility && paragraph && wholeLabels.has(shape + "/" + node.getAttribute("grpId"));
+      const range = whole ? undefined : paragraph ?? first(target,"charRg");
+      const layers = (range || whole) && visibility ? targets?.filter(layer => layer.content.kind === "text") : targets;
       // A whole-label exit must not mask a later paragraph entrance.
       // Resolve all targets first so both use the same row visibility.
-      if (range && (kind === "entr" || kind === "exit")) {
-        for (const layer of targets ?? []) {
+      if (range && visibility) {
+        for (const layer of layers ?? []) {
           if (layer.content.kind !== "text") continue;
           paragraphs.add(layer.id);
           if (range.localName !== "charRg") continue;
@@ -130,14 +138,24 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (from < to && !(startsRow && endsRow)) inline.set(layer, []);
         }
       }
-      return {node, action, clock, type, wait, target, shape, targets, range, background, kind};
+      return {node, action, clock, type, wait, target, shape, targets:layers, range, background, kind};
     });
   const tracks = [];
   const movingHere = new Set<string>();
   for (let i = 0; i < commands.length;) {
     const start = i++;
     while (commands[i]?.type === "withEffect") i++;
-    for (const track of scheduleTrigger(commands.slice(start, i))) tracks.push(track);
+    const siblings = commands.slice(start, i).map(command => {
+      const { range, targets, kind } = command;
+      const layer = targets?.length === 1 && targets[0];
+      // A character selection inside a row uses ink runs instead of row weights.
+      if (!range || !layer || layer.content.kind !== "text" || inline.has(layer) ||
+          (kind !== "entr" && kind !== "exit")) return command;
+      const lines = layer.content.text.split("\n");
+      const rows = paragraphSpan(range, page.drawing.textPositions.get(layer.id), lines);
+      return { ...command, rowBounds:rowRange(lines, ...rows) };
+    });
+    for (const track of scheduleTrigger(siblings)) tracks.push(track);
   }
   const timeline = new BuildClock(data, owner);
   const merged = new Set<string>();
@@ -438,6 +456,15 @@ export function builds(data: Animation, page: Page, root: Element) {
           rows[i]=Number(show);
         }
         const timing = stagger ? textTiming(baseTiming, content.text, ...rowRange(lines, firstRow, limit)) : baseTiming;
+        if (effect === "fade" && !step.changes[id]) {
+          const before = rows.map((_, i) => i >= firstRow && i < limit ? Number(!show) : -1);
+          timeline.departures.set(id, { x:layer.x, y:layer.y, paragraphs:before });
+          if (track.pass?.restart) timeline.restart(frame, id, { paragraphs:before });
+          if (fraction < 1) {
+            if (timing.textSteps) timing.textSteps = { ...timing.textSteps, fadeRange:[0, amount] };
+            else rows.fill(show ? amount : 1-amount, firstRow, limit);
+          }
+        }
         step.changes[id] = combineEffect(step.changes[id], { paragraphs:[...rows], timing,
           ...(timing.ease !== "cut" ? { [show ? "appear" : "disappear"]: effect } : {})});
       } else {

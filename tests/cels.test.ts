@@ -1141,6 +1141,35 @@ test("a split keeps the path and signed spin on their own clocks before, during 
   }
 });
 
+test("splitting a paragraph fade keeps both incoming and outgoing lines on their smooth curve", () => {
+  for (const stagger of [false, true]) {
+    const animation = structuredClone(emptyAnimation);
+    const end = insertCel(animation, "s", 0);
+    const timing = { ease:"smooth", ramp:[.4,.6] as [number,number], duration:1,
+      ...(stagger && { textSteps:{unit:"word" as const, offsets:[0,4,8,12,18], interval:.2} }) };
+    const from = [0,1,1], to = [1,0,1];
+    entrance(animation, "s").changes.a = { paragraphs:from };
+    end.changes.a = { paragraphs:to, timing };
+    const scene = { ...document(), animation };
+    scene.objects.a.content = { kind:"text", text:"one two\nred orange\nblue" };
+    scene.objects.a.style = defaultText;
+    const cut = .32;
+    splitCel(animation, "s", 1, cut, previewScene(scene, {owner:"s",index:0}),
+      previewScene(scene, {owner:"s",index:1}, cut));
+    for (let i = 1; i < 60; i++) {
+      const t = i / 60;
+      const item = previewScene(scene, {owner:"s",index:t <= cut ? 1 : 2},
+        t <= cut ? t/cut : (t-cut)/(1-cut)).objects.a;
+      const p = eased(timing,t);
+      expect(item.paragraphs).toEqual([expect.closeTo(p,7),expect.closeTo(1-p,7),1]);
+      if (stagger) {
+        expect(item.reveal?.rows).toEqual([from,to]);
+        expect(item.reveal?.progress).toBeCloseTo(p,7);
+      } else expect(item.reveal).toBeUndefined();
+    }
+  }
+});
+
 test("a word fade keeps its clock across an inserted pose until visibility is edited", () => {
   for (const show of [true, false]) {
     const animation = structuredClone(emptyAnimation);
