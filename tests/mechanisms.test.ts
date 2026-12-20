@@ -23,6 +23,20 @@ function mechanism() {
   return { data, step };
 }
 
+test("new locks start at arrival while existing axes keep solving during travel", () => {
+  const { data, step } = mechanism();
+  data.sequences.slide = [{ id: "arrival", name: "", automatic: false, delay: 0 }];
+  const target = entrance(data, "arrival");
+  target.changes.red = { ...step.changes.red, angle: 0 };
+  step.changes.red.locks = { distance: true };
+  for (const t of [0, .5, .999]) {
+    const tip = solveWidgets(data, "slide", 1, {}, t).get("redtip")!;
+    expect(tip.x).toBeCloseTo(0);
+    expect(tip.y).toBeCloseTo(170);
+  }
+  expect(solveWidgets(data, "slide", 1, {}, 1).get("redtip")!.x).toBeCloseTo(170);
+});
+
 test("pulling either end edits the same channel and propagates through out-of-order links", () => {
   for (const [handle, y] of [["redtip", 50], ["bluetip", -50]] as const) {
     const { data, step } = mechanism();

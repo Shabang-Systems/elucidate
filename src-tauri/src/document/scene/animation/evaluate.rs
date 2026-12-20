@@ -271,7 +271,16 @@ impl Animation {
                 for (id, patch) in &step.changes {
                     if patch.get("widget").is_some() {
                         widgets.insert(id.clone());
-                        values.insert(id.clone(), patch.clone());
+                        let mut widget = patch.clone();
+                        // Only locks shared by both poses constrain the incoming motion.
+                        if n > 0 && t < 1.
+                            && let Some(locks) = widget["locks"].as_object_mut()
+                        {
+                            locks.retain(|axis, _| {
+                                values.get(id).is_some_and(|old| old["locks"][axis] == true)
+                            });
+                        }
+                        values.insert(id.clone(), widget);
                         continue;
                     }
                     // A reversed track reaches its authored pose halfway through
@@ -453,7 +462,7 @@ impl Animation {
                             sample["style"]["typography"]["runs"] = result;
                         }
                     }
-                    if widgets.contains(id) && t > 0. {
+                    if widgets.contains(id) {
                         sample["locks"] = value["locks"].clone();
                     }
                     if (turn.is_some() || change.is_some_and(|p| p["timing"]["spin"] == true))

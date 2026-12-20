@@ -26,6 +26,10 @@ export function widgetsAt(data: Animation, owner: string, index: number, progres
       if (!patch.widget) continue;
       const value = { ...patch } as Widget;
       const old = widgets.get(id);
+      // A lock created at the destination must not pull the incoming pose.
+      if (index > 0 && key === keys[index] && progress < 1) {
+        value.locks = Object.fromEntries(Object.entries(value.locks ?? {}).filter(([axis]) => old?.locks?.[axis]));
+      }
       if (old && key === keys[index] && progress < 1) {
         const p = linkProgress(linkTiming(step, id), progress, playbackDuration(step));
         for (const k of ["x", "y", "angle", "distance"] as const) {

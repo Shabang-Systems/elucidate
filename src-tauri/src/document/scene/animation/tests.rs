@@ -1089,6 +1089,44 @@ fn angle_follower_starts_at_the_previous_pose_and_tracks_the_sampled_driver() {
 }
 
 #[test]
+fn incoming_motion_does_not_inherit_a_destination_angle_lock() {
+    let (mut scene, [first, second, third]) = demo();
+    let steps = &mut scene.animation.transitions;
+    steps
+        .entry(first)
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"y":500.}));
+    let arrival = &mut steps.entry(second).or_default().changes;
+    arrival.insert("a".into(), json!({"y":100.}));
+    for (id, object, x) in [("left", "a", 150.), ("right", "b", 450.)] {
+        arrival.insert(
+            id.into(),
+            json!({"widget":"handle","object":object,
+            "x":x,"y":150.,"u":0.5,"v":0.5,"locks":{}}),
+        );
+    }
+    arrival.insert(
+        "span".into(),
+        json!({"widget":"measure","a":"left","b":"right",
+        "x":300.,"y":150.,"distance":300.,"angle":0.,"locks":{"angle":true}}),
+    );
+    steps
+        .entry(third)
+        .or_default()
+        .changes
+        .insert("a".into(), json!({"y":500.}));
+    for i in 0..=60 {
+        let t = i as f64 / 60.;
+        let incoming = scene.evaluate("s", 2, t).unwrap();
+        let b = incoming.objects["b"].local;
+        assert!((b.x - 400.).hypot(b.y - 100.) < 1e-6);
+        let outgoing = scene.evaluate("s", 3, t).unwrap();
+        assert!((outgoing.objects["a"].local.y - outgoing.objects["b"].local.y).abs() < 1e-6);
+    }
+}
+
+#[test]
 fn design_drag_translates_sparse_keys_without_recording_a_pose() {
     let (mut scene, [first, middle, last]) = demo();
     let start = scene
