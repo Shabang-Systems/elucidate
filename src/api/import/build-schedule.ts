@@ -46,7 +46,6 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
     const passes = repeat * (reverse ? 2 : 1);
     const period = duration / passes;
     if (!(passes > 0 && passes <= 4096 && period > .001) ||
-        (!Number.isInteger(passes) && (a || b)) ||
         !switches.some(s => s.wait >= wait && s.wait < wait + duration * 1000)) {
       tracks.push(track);
       continue;

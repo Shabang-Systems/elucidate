@@ -192,19 +192,17 @@ A font family, bold, italic, underline or strikethrough switch changes the targe
 
 When one effect sets several text styles, they share a click. Overlapping ranges combine their styles. Separate labels can have different delays. [Successive text styles](../warp.lisp/Timing.md#successive-text-styles) appear as separate keyframes. The first keeps the trigger. Later changes advance automatically. If a switch falls during a forward path, a repeat or a round trip, Elucidate splits the path at the switch and keeps both sections editable. A moving label changes style where the sections meet. For example, a bold switch 250 ms into a one-second path gives you 0.25 s of movement, then 0.75 s with the new weight. Both sections follow the original curve with sampled pacing.
 
-A whole object can fade in or out while text changes style on that object or another label. For a linear fade, each switch creates an editable opacity value. For example, if a picture fades from hidden to 60% opacity over one second, a switch a quarter of the way through lands at 15%. The fade continues automatically to 60%. A smooth fade can split this way during its constant-speed portion.
+A whole object can fade in or out while text changes style on that object or another label. For a linear fade, each switch creates an editable opacity value. For example, if a picture fades from hidden to 60% opacity over one second, a switch a quarter of the way through lands at 15%. The fade continues automatically to 60%. When a switch falls during acceleration or deceleration, each section keeps its part of the [Smooth curve](../warp.lisp/Timing.md#smooth-curve-range).
 
-When a text style changes during a repeating fade, each pass becomes editable. A forward repeat resets visibility with an automatic cut. A reversing fade retraces the previous pass. A linear fade that stops halfway through a pass keeps half the object’s original opacity. These keyframes share one click. A repeat without a simultaneous formatting change stays on one link.
-
-A staggered fade, a switch during acceleration or deceleration, or a partial pass with smoothing can still delay a switch.
+When a text style changes during a repeating fade, each pass becomes editable. A forward repeat resets visibility with an automatic cut. A reversing fade retraces the previous pass. A linear fade that stops halfway through a pass keeps half the object’s original opacity. A smooth fade stops at the opacity reached on its curve. These keyframes share one click. A repeat without a simultaneous formatting change stays on one link.
 
 A timed hold can span several style switches. A round trip keeps its turnaround as an editable waypoint unless the switch falls exactly there, in which case the turnaround becomes the shared keyframe.
 
 For example, a one-second curve repeated 2.5 times restarts at 1 and 2 seconds and stops halfway through its final pass at 2.5 seconds. A style change at 1.25 seconds keeps the first restart in the first section, and the second restart in the second section.
 
-A single object can spin while following the path, or a second object can spin alongside it. A switch during the constant-speed portion of the spin preserves the signed angle and both timings. For example, if a one-second path ends during a 1.2-second spin, the last 0.2 seconds of rotation continue in place.
+A single object can spin while following the path, or a second object can spin alongside it. A switch during the spin preserves the signed angle and both timings, including changes of speed. For example, if a one-second path ends during a 1.2-second spin, the last 0.2 seconds of rotation continue in place.
 
-A longer simultaneous effect that cannot be split can still delay the switch until the interval ends. Examples include a group turning together, a reversing spin and a switch inside a spin’s acceleration or deceleration ramp. Repeats that would expand to more than 4,096 segments stay on their original clock.
+A longer simultaneous effect that cannot be split can still delay the switch until the interval ends. Examples include a group turning together, a reversing spin and a staggered fade. Repeats that would expand to more than 4,096 segments stay on their original clock.
 
 If the switch shares a click with a spin or temporary opacity change, it keeps its own start time and stays applied when the other effect reverses. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.
 
@@ -283,5 +281,7 @@ When rebuilding a slide, unclipped frames export at their current layout positio
 Objects introduced under a keyframe in [slides.org](../slides.org/index.md) appear on that build even without a separate visibility change in [warp.lisp](../warp.lisp/index.md). Explicit entrance timing takes precedence.
 
 When an object fades while it moves along a path, grows or changes RGB color on the same clock, a rebuilt slide keeps both effects on one click. A simultaneous spin can have its own duration and offset.
+
+For a Smooth build with a custom curve range, PowerPoint export keeps the duration and the fractions spent speeding up and slowing down. PowerPoint starts acceleration at rest and finishes deceleration at rest, so a cut partway through a ramp can change the speed at the join. HTML preserves the original curve range.
 
 Structural changes, unsupported formatting or separate builds can require flattened export. Check the result before distributing.

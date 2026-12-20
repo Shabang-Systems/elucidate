@@ -7,6 +7,19 @@ export function legDuration(timing: Timing) {
   return Math.max(1, Math.round(1000 * (timing.duration ?? .6) / passes));
 }
 
+// Office can only start or end a ramp at rest. Retain the share of
+// the edited duration spent accelerating and decelerating.
+export function legRamp(timing: Timing): [number, number] | undefined {
+  if (timing.ease !== "smooth") return;
+  const [start, end] = timing.ramp ?? [.5, .5];
+  if (!timing.rampRange) return [start, end];
+  const [lo, hi] = timing.rampRange;
+  const span = hi - lo;
+  const a = Math.max(0, Math.min(1, (start - lo) / span));
+  const b = Math.max(0, Math.min(1 - a, (hi - (1 - end)) / span));
+  return [a, b];
+}
+
 export function writeCycles(clock: Element, timing: Pick<Timing, "cycles" | "autoReverse">) {
   if (timing.cycles) clock.setAttribute("repeatCount", String(Math.max(1, Math.round(timing.cycles * 1000))));
   else if (clock.hasAttribute("repeatCount")) clock.removeAttribute("repeatCount");

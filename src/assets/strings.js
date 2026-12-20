@@ -233,7 +233,7 @@ export const STRINGS = {
     fullRotation: "Preserve full turns", stretchContent: "Content scale", scaleX: "Horizontal", scaleY: "Vertical",
     absoluteOpacity: "Absolute opacity",
     separateEmphasis: "Separate emphasis timing", separateRotation: "Separate rotation timing", cycles: "Cycles", autoReverse: "Auto-reverse", blinks: "Blinks", delay: "Delay", duration: "Duration", offset: "Offset", seconds: "s", ease: "Easing", name: "Name", cut: "Cut",
-    smoothStart: "Smooth start", smoothEnd: "Smooth end",
+    smoothStart: "Smooth start", smoothEnd: "Smooth end", curveFrom: "Curve from", curveTo: "Curve to",
     eases: { cut: "Cut", linear: "Linear", smooth: "Smooth", glide: "Glide", quadratic: "Quadratic", ease: "Ease", "ease-in": "Ease in", "ease-out": "Ease out", spring: "Spring", bezier: "Bézier" },
     slideEffects: {
       cut: "Cut", fade: "Fade", morph: "Morph", push: "Push", cover: "Cover", pull: "Pull", wipe: "Wipe",

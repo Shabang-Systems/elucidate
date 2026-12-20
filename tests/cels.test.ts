@@ -1115,6 +1115,40 @@ test("a split keeps the path and signed spin on their own clocks before, during 
   }
 });
 
+test("repeated splits inside both smooth ramps preserve the original opacity and signed angle", () => {
+  for (const field of ["rotation", "opacity"] as const) {
+    const animation = structuredClone(emptyAnimation);
+    const end = insertCel(animation, "s", 0);
+    end.changes.a = {
+      [field]: field === "rotation" ? -540 : .12,
+      timing:{ease:"smooth", ramp:[.3,.4], duration:1, ...(field === "rotation" && {spin:true})},
+    };
+    const scene = { ...document(), animation };
+    scene.objects.a.rotation = 15;
+    scene.objects.a.opacity = .8;
+    const original = structuredClone(scene);
+    const times = [0, .1, .16, .71, .96, 1];
+    for (let index = 1; index < times.length - 1; index++) {
+      const prior = times[index - 1];
+      const cut = (times[index] - prior) / (1 - prior);
+      const cursor = { owner:"s", index };
+      splitCel(animation, "s", index, cut, previewScene(scene, {...cursor,index:index-1}), previewScene(scene, cursor, cut));
+    }
+    for (const [i, frame] of animation.sequences.s.entries()) {
+      const step = animation.transitions[frame.id];
+      const [from, to] = step.changes.a.timing!.rampRange!;
+      expect(from).toBeCloseTo(times[i], 10);
+      expect(to).toBeCloseTo(times[i+1], 10);
+      for (let n = 0; n <= 60; n++) {
+        const t = times[i] + (times[i+1] - times[i]) * n/60;
+        const expected = previewScene(original, {owner:"s",index:1}, t).objects.a;
+        const live = previewScene(scene, {owner:"s",index:i+1}, n/60).objects.a;
+        expect(live[field]).toBeCloseTo(expected[field]!, 8);
+      }
+    }
+  }
+});
+
 test("splitting a delayed fade keeps one visibility switch and the original resting opacity", () => {
   for (const show of [true, false]) {
     const animation = structuredClone(emptyAnimation);

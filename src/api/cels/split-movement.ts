@@ -10,12 +10,20 @@ function splitRamp(timing: Timing, elapsed: number) {
   const before = { ...timing, duration: elapsed };
   const after = { ...timing, duration: duration - elapsed };
   delete after.offset;
-  // Only a cut in the constant-speed interval leaves two complete ramps.
+  // A cut at cruising speed leaves two whole ramps. Inside a ramp,
+  // keep each piece on its exact interval of the original profile.
   if (timing.ease === "smooth") {
     const [a, b] = timing.ramp ?? [.5, .5];
-    if (cut < a - 1e-12 || cut > 1-b + 1e-12) return;
-    before.ramp = [Math.min(1, a/cut), 0];
-    after.ramp = [0, Math.min(1, b/(1-cut))];
+    if (!timing.rampRange && cut >= a && cut <= 1-b) {
+      before.ramp = [a/cut, 0];
+      after.ramp = [0, Math.min(1, b/(1-cut))];
+    } else {
+      const [lo, hi] = timing.rampRange ?? [0, 1];
+      const at = lo + (hi-lo) * cut;
+      if (!(lo < at && at < hi)) return;
+      before.rampRange = [lo, at];
+      after.rampRange = [at, hi];
+    }
   } else if (timing.ease !== "linear") return;
   return { before, after, progress: eased(timing, cut) };
 }
@@ -25,7 +33,7 @@ function splitRamp(timing: Timing, elapsed: number) {
 export function splitFade(start: Pose, change: Change, timing: Timing, seconds: number):
   { first: Change; second: Change } | undefined {
   if (Object.keys(change).some(k => !["show","opacity","appear","disappear","timing"].includes(k)) ||
-      Object.keys(timing).some(k => !["ease","duration","offset","ramp"].includes(k))) return;
+      Object.keys(timing).some(k => !["ease","duration","offset","ramp","rampRange"].includes(k))) return;
   const enter = start.show === false && change.show === true;
   const exit = start.show !== false && change.show === false;
   if ((!enter && !exit && (start.show === false || change.opacity === undefined)) ||
@@ -53,7 +61,7 @@ export function splitMovement(start: Point & { rotation?: number }, change: Chan
   if (rotation === undefined) return splitTravel(start, change, timing, seconds);
   const spin = rotationTiming ?? timing;
   if (start.rotation === undefined || !spin.spin || spin.cycles || spin.autoReverse ||
-      Object.keys(spin).some(k => !["spin","ease","duration","offset","ramp"].includes(k))) return;
+      Object.keys(spin).some(k => !["spin","ease","duration","offset","ramp","rampRange"].includes(k))) return;
   let first: Change = {}, second: Change = {};
   if (rotationTiming) {
     const offset = timing.offset ?? 0;

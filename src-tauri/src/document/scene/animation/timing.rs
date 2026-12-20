@@ -6,6 +6,18 @@ fn cubic(a: f64, b: f64, u: f64) -> f64 {
     3. * v * v * u * a + 3. * v * u * u * b + u * u * u
 }
 
+// Integral of the same smoothstep velocity used by the scrubber.
+fn smooth_distance(time: f64, start: f64, end: f64) -> f64 {
+    if time < start {
+        let u = time / start;
+        time * u * u * (1. - u / 2.)
+    } else if 1. - time < end {
+        1. - (start + end) / 2. - smooth_distance(1. - time, end, start)
+    } else {
+        time - start / 2.
+    }
+}
+
 impl Transition {
     pub(super) fn link_duration(&self, id: &str, field: &str) -> f64 {
         let patch = self.changes.get(id).unwrap_or(&Value::Null);
@@ -116,17 +128,24 @@ impl Transition {
                 // Integrate smoothstep velocity, normalizing the total travel to one.
                 let a = timing["ramp"][0].as_f64().unwrap_or(0.5);
                 let b = timing["ramp"][1].as_f64().unwrap_or(0.5);
-                let span = 1. - (a + b) / 2.;
-                let travel = |dt: f64, ramp: f64| {
-                    let u = dt / ramp;
-                    dt * u * u * (1. - u / 2.) / span
+                let Some(range) = timing.get("rampRange") else {
+                    return smooth_distance(t, a, b) / (1. - (a + b) / 2.);
                 };
-                return if t < a {
-                    travel(t, a)
-                } else if 1. - t < b {
-                    1. - travel(1. - t, b)
+                let lo = range[0].as_f64().unwrap_or(0.);
+                let hi = range[1].as_f64().unwrap_or(1.);
+                let distance = |u| {
+                    if lo >= 1. - b {
+                        -smooth_distance(1. - u, b, a)
+                    } else {
+                        smooth_distance(u, a, b)
+                    }
+                };
+                let start = distance(lo);
+                let span = distance(hi) - start;
+                return if span > 0. {
+                    (distance(lo + (hi - lo) * t) - start) / span
                 } else {
-                    (t - a / 2.) / span
+                    t
                 };
             }
             "spring" => return 1. - (-7. * t).exp() * (11. * t).cos(),

@@ -12,7 +12,7 @@ Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming 
 
 The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline. Splitting a motion path keeps both sections editable. Repeated passes become individual segments. Each forward repeat jumps back to its starting point. A round trip follows the curve back. If the final pass ends partway through, the object stops there. The first section retains the trigger and the second starts automatically. Elucidate samples the original easing into each section’s pace, so a curved path can show **Linear** while its speed still varies.
 
-A single object can spin as it moves. If you split a path during a constant-speed spin, the direction and number of turns stay the same. A spin that starts later or finishes early keeps its timing. For a **Smooth** spin, split between the acceleration and deceleration ramps to preserve both ramps.
+A single object can spin as it moves. If you split a path during a constant-speed spin, the direction and number of turns stay the same. A spin that starts later or finishes early keeps its timing. When you split a **Smooth** spin or fade during acceleration or deceleration, each section keeps its part of the speed curve. The object continues through the new keyframe at the same speed.
 
 On a slide connection, **Delay** waits before starting the build. **Offset** delays the transition within that build. For a non-cut transition, **Cycles** and **Auto-reverse** control repetition and return within the duration.
 
@@ -67,7 +67,10 @@ Additional controls depend on what changes in the link.
 | Offset | Start time within the interval when it contains offset tracks |
 | Cycles | Total passes within the track’s duration, including the first. Enter **1.5** to play once and stop halfway through the next pass. A linear fade from hidden to fully visible then stays at 50% opacity through the next move. A wipe stops with half the object revealed. |
 | Auto-reverse | Return to the initial value in each complete cycle. A reversing entrance ends hidden and a reversing exit ends visible. |
-| Smooth start · Smooth end | Fractions of the duration allocated to acceleration and deceleration. Their sum cannot exceed 100% |
+| Smooth start · Smooth end | Percentages of the full curve spent accelerating and slowing down. Their sum cannot exceed 100%. |
+| Curve from · Curve to | Portion of the Smooth curve to use over the link’s duration. The default is 0% to 100%. |
+
+For example, set **Smooth start** and **Smooth end** to 50% each. Set **Curve from** to 50% and leave **Curve to** at 100%. The object starts moving at full speed and slows to a stop. It still travels all the way to its destination.
 
 ### Text transition
 

@@ -1,4 +1,4 @@
-import { legDuration } from "./write-clock";
+import { legRamp, legDuration } from "./write-clock";
 import type { Change, Timing } from "../animation";
 import { equivalent } from "../equivalent";
 import { appearanceFilters } from "./filters";
@@ -19,14 +19,14 @@ export function filterRevision(before: Change | undefined, after: Change | undef
   const { timing } = after;
   if (before[side] === after[side] && equivalent(before.timing, timing)) return;
   if (!["cut","linear","smooth"].includes(timing.ease) ||
-      Object.keys(timing).some(k => !["ease","duration","offset","ramp","cycles","autoReverse"].includes(k))) return;
+      Object.keys(timing).some(k => !["ease","duration","offset","ramp","rampRange","cycles","autoReverse"].includes(k))) return;
   const name = after[side] ?? "fade";
   const filter = timing.ease === "cut" || name === "instant" ? "instant" : appearanceFilters(show)[name]?.[0];
   if (!filter) return;
   const visibility: VisibilityFilter = {
     show, filter, period: filter === "instant" ? 1 : legDuration(timing),
     cycles: timing.cycles, autoReverse: timing.autoReverse,
-    ramp: timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : undefined,
+    ramp: legRamp(timing),
   };
   const fields = after[side] === undefined ? {timing} : {timing, [side]:after[side]};
   return { visibility, fields };

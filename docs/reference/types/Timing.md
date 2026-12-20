@@ -14,6 +14,7 @@ Duration and offset use seconds. Ease selects the interpolation rule. The curve 
 | `:cycles` | `number` |
 | `:auto-reverse` | `t` or `nil` |
 | `:ramp` | `number`, `number` |
+| `:ramp-range` | `number`, `number` |
 | `:spin` | `t` or `nil` |
 | `:blinks` | `number` |
 | `:duration` | `number` |

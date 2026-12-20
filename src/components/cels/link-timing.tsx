@@ -34,6 +34,32 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
   </svg>;
 }
 
+function SmoothFields({ field, timing, update }: {
+  field: "ramp" | "rampRange";
+  timing: Timing;
+  update: (value: Timing) => void;
+}) {
+  const trim = field === "rampRange";
+  const values = timing[field] ?? (trim ? [0, 1] : [.5, .5]);
+  const labels = trim ? [s.curveFrom, s.curveTo] : [s.smoothStart, s.smoothEnd];
+  return labels.map((label, i) => {
+    const min = trim && i === 1 ? Math.min(100, 100 * values[0] + .01) : 0;
+    const max = trim ? (i ? 100 : Math.max(0, 100 * values[1] - .01)) : 100 * (1 - values[1-i]);
+    return <div key={label} className="timing-fields">
+      <span>{label}</span>
+      <NumberField label={label} unit={STRINGS.properties.percent} min={min} max={max} value={100 * values[i]}
+        onChange={(value, preview) => {
+          if (preview) return;
+          const pair: [number, number] = [values[0], values[1]];
+          pair[i] = trim ? value / 100 : Math.min(value / 100, 1 - values[1-i]);
+          const next = { ...timing, [field]: pair };
+          if (trim && !pair[0] && pair[1] === 1) delete next.rampRange;
+          update(next);
+        }} />
+    </div>;
+  });
+}
+
 export function LinkTiming({ id, routeId, emphasis, before, after }: { id: string; before?: Item; after?: Item; routeId?: string; emphasis?: boolean }) {
   const { transition, modify } = useCel(undefined, routeId);
   const groups = useAppSelector(selectGroups);
@@ -180,19 +206,10 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
           if (!preview) update({ ...timing, duration: value, ease: value ? timing.ease : "cut" });
         }} />
     </div>}
-    {timing.ease === "smooth" && [s.smoothStart, s.smoothEnd].map((label, index) => {
-      const ramp: [number, number] = [...(timing.ramp ?? [.5, .5])];
-      return <div key={label} className="timing-fields">
-        <span className="text-control-muted">{label}</span>
-        <NumberField label={label} unit={STRINGS.properties.percent} min={0}
-          max={100 * (1 - ramp[1-index])} value={100 * ramp[index]}
-          onChange={(value, preview) => {
-            if (preview) return;
-            ramp[index] = Math.min(value / 100, 1 - ramp[1-index]);
-            update({ ...timing, ramp });
-          }} />
-      </div>;
-    })}
+    {timing.ease === "smooth" && <>
+      <SmoothFields field="ramp" timing={timing} update={update} />
+      <SmoothFields field="rampRange" timing={timing} update={update} />
+    </>}
     {timing.ease !== "cut" && <>
       <div className="timing-fields">
         <span className="text-control-muted">{s.cycles}</span>

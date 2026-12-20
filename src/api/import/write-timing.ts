@@ -2,7 +2,7 @@ import { linkProgress } from "../cels/timing";
 import { clockSpeed, effectClocks } from "./powerpoint-motion";
 import { emphasisActions, writeHue, writeOpacity } from "./emphasis";
 import { emphasisKind } from "../cels/author";
-import { legDuration, writeCycles, writePeriod } from "./write-clock";
+import { legRamp, legDuration, writeCycles, writePeriod } from "./write-clock";
 import { setSlideEffect } from "../cels/slide-effect";
 import type { Scene } from "../scene";
 import { morphOption, writePageEffect, type PageEffect } from "./write-page-effect";
@@ -284,7 +284,7 @@ export function writeTiming(root: Element, edit: SlideEdit) {
     if (!transform && hue !== undefined && !writeHue(node, hue)) return false;
     if (opacityEffect && opacity !== undefined && !writeOpacity(node, opacity)) return false;
     writeCycles(node, timing);
-    const [a,b] = timing.ease === "smooth" ? timing.ramp ?? [.5,.5] : [0,0];
+    const [a,b] = legRamp(timing) ?? [0,0];
     node.setAttribute("accel", String(Math.round(a * 100000)));
     node.setAttribute("decel", String(Math.round(b * 100000)));
   }

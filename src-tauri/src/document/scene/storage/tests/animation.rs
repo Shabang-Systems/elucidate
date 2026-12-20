@@ -164,12 +164,15 @@ fn exposed_handles_bindings_morphs_and_custom_curves_survive_reopening() {
         {"at":0.375,"independent":true,"x":10,"y":-45,"incoming":zero,"handle":{"x":20,"y":3}},
         {"at":1,"x":0,"y":0,"incoming":zero,"handle":zero}
     ]}}}});
+    animation["transitions"][after]["changes"][to]["timing"] =
+        json!({"ease":"smooth","ramp":[0.35,0.45],"rampRange":[0.125,0.87]});
     let raw = Files::read(&f.0.root).unwrap();
     f.edit(json!({"type":"animate","animation":animation}));
     let updated = Files::read(&f.0.root).unwrap();
     assert_eq!(updated.org, raw.org);
     assert_eq!(updated.lisp, raw.lisp);
     assert!(updated.warp.contains(":target-property"));
+    assert!(updated.warp.contains(":ramp-range"));
     assert!(updated.warp.find(":transitions") < updated.warp.find(":handles"));
     let restored = Session::open(f.0.root.clone(), 800.);
     assert_eq!(restored.issue, None);

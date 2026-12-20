@@ -798,6 +798,34 @@ fn smooth_timing_preserves_constant_velocity_between_ramps() {
 }
 
 #[test]
+fn smooth_sections_follow_the_original_rotation_through_both_ramps() {
+    let (mut scene, [key, _, _]) = demo();
+    let original = json!({"rotation":360,"timing":{"ease":"smooth","duration":1,"spin":true,"ramp":[0.3,0.1]}});
+    scene.animation.transitions.entry(key.clone()).or_default().changes.insert("a".into(), original);
+    let angle = |scene: &Scene, time| scene.evaluate("s", 1, time).unwrap().objects["a"].playback.rotation;
+    let mut section = scene.clone();
+    let set_range = |section: &mut Scene, range: Value| {
+        let step = section.animation.transitions.get_mut(&key).unwrap();
+        step.changes.get_mut("a").unwrap()["timing"]["rampRange"] = range;
+    };
+    for (lo, hi) in [(0., 0.1), (0.1, 0.95), (0.95, 1.), (0.9999, 1.)] {
+        set_range(&mut section, json!([lo, hi]));
+        section.validate_animation().unwrap();
+        let start = angle(&scene, lo);
+        let span = angle(&scene, hi) - start;
+        for n in 0..=60 {
+            let t = n as f64 / 60.;
+            let travel = span * angle(&section, t) / 360.;
+            assert!((angle(&scene, lo + t * (hi - lo)) - start - travel).abs() < 1e-9);
+        }
+    }
+    for range in [json!([-0.1, 1]), json!([0, 1.1]), json!([0.5, 0.5]), json!([1, 0]), json!([0])] {
+        set_range(&mut section, range);
+        assert_eq!(section.validate_animation(), Err("invalid_easing"));
+    }
+}
+
+#[test]
 fn stretch_samples_from_identity_then_inherits_the_last_scale() {
     let (mut scene, [first, second, _]) = demo();
     for (key, factors) in [(first, [1.5, 1.]), (second, [2.25, 0.5])] {

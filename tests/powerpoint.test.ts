@@ -1148,7 +1148,16 @@ test("smooth PowerPoint starts and stops retain asymmetric rates when rebuilt", 
     expect(360 * linkProgress(timing, time, 1)).toBeCloseTo(angle);
   }
   const box = {x:0,y:0,width:100,height:100};
-  expect(nativeBuilds(data, "s", [{...box,id:"s"},{...box,id:"9"}])).toEqual(steps);
+  const items = [{...box,id:"s"},{...box,id:"9"}];
+  expect(nativeBuilds(data, "s", items)).toEqual(steps);
+  const change = data.transitions[data.sequences.s[0].id].changes["9"];
+  for (const [lo, hi, start, end] of [[.1, .5, .5, 0], [.3, .7, 0, 0], [.8, 1, 0, .5], [.92, .98, 0, 1]]) {
+    change.timing!.rampRange = [lo, hi];
+    const rebuilt = nativeBuilds(data, "s", items)![0].effects[0];
+    expect(rebuilt.ramp![0]).toBeCloseTo(start);
+    expect(rebuilt.ramp![1]).toBeCloseTo(end);
+    expect(rebuilt.period).toBe(1000);
+  }
 });
 
 test("PowerPoint blinds keep their axis when entering and exiting on the same layer", () => {
@@ -5035,7 +5044,7 @@ test("group scale and turn preserve both axis factors through every frame in eit
   }
 });
 
-test.each(["forward","return","repeat","partial","round trips","spin","parallel spin","long spin","smooth spin"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
+test.each(["forward","return","repeat","partial","round trips","spin","parallel spin","long spin","smooth spin","ramped spin"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
   const slide = page("s", ["a", "b"]);
   Object.assign(slide.sheet, {width:1000, height:500});
   for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
@@ -5049,12 +5058,12 @@ test.each(["forward","return","repeat","partial","round trips","spin","parallel 
   motion.getElementsByTagNameNS("*","cTn")[0].setAttribute("dur",String(1000/cycles/(reverse ? 2 : 1)));
   const rotating = direction === "parallel spin" ? "b" : "a";
   for (const item of slide.sheet.items) item.rotation = 17;
-  const smooth = direction === "smooth spin";
+  const smooth = direction === "smooth spin" || direction === "ramped spin";
   const span = direction === "long spin" ? 1.2 : 1;
   const spin = direction.endsWith("spin") ? [node("cTn",{id:"3",nodeType:"withEffect",presetClass:"emph",presetID:"8"},
     node("stCondLst",{},node("cond",{delay:"100"})),
     node("animRot",{by:"-32400000"},node("cBhvr",{},
-      node("cTn",{dur:direction === "long spin" ? "1100" : "750", ...(smooth && {accel:"10000",decel:"20000"})}),
+      node("cTn",{dur:direction === "long spin" ? "1100" : "750", ...(smooth && (direction === "ramped spin" ? {accel:"40000",decel:"60000"} : {accel:"10000",decel:"20000"}))}),
       node("spTgt",{spid:rotating}))))] : [];
   const source = structuredClone(emptyAnimation);
   builds(source,slide,node("timing",{},motion,...spin));
@@ -5126,10 +5135,13 @@ test.each([
   "entr", "exit", "smooth entr", "smooth exit", "label entr", "label exit",
   "reverse entr", "reverse exit", "repeat entr", "repeat exit", "reverse repeat entr", "reverse repeat exit",
   "partial entr", "partial exit", "smooth reverse entr", "smooth reverse exit",
+  "smooth ramp entr", "smooth ramp exit", "smooth ramp reverse repeat entr", "smooth ramp reverse repeat exit",
+  "smooth ramp partial entr", "smooth ramp partial exit",
   "label repeat entr", "label reverse exit", "label single entr", "label single exit",
 ])("a concurrent %s fade keeps its clock across automatic font changes", mode => {
   const kind = mode.endsWith("entr") ? "entr" : "exit";
   const smooth = mode.startsWith("smooth");
+  const ramp: [number, number] = mode.includes("ramp") ? [.4, .6] : [.1, .2];
   const reverse = mode.includes("reverse");
   const cycles = mode.includes("repeat") ? 2 : mode.includes("partial") ? 2.5 : 1;
   const passes = cycles * (reverse ? 2 : 1);
@@ -5139,7 +5151,7 @@ test.each([
   slide.sheet.items[target === "a" ? 0 : 1].content = { kind: "text", text: "ABC" };
   const fade = node("cTn", { id:"1", nodeType:"clickEffect", presetClass:kind, presetID:"10",
     repeatCount:String(cycles*1000), ...(reverse && {autoRev:"1"}),
-    ...(smooth && {accel:"10000",decel:"20000"}) },
+    ...(smooth && {accel:String(ramp[0]*100000),decel:String(ramp[1]*100000)}) },
     node("stCondLst", {}, node("cond", {delay:"100"})),
     node("animEffect", {filter:"fade", transition:kind === "entr" ? "in" : "out"}, node("cBhvr", {},
       node("cTn", {dur:String(1000/passes)}), node("spTgt", {spid:"a"}))));
@@ -5175,7 +5187,7 @@ test.each([
       if (atRestart && duration === 0 && progress < 1) continue;
       const pass = Math.min(Math.floor(pos+1e-9), Math.ceil(passes)-1);
       const u = atRestart && duration && progress === 1 ? 1 : reverse && pass%2 ? 1-(pos-pass) : pos-pass;
-      const phase = smooth ? eased({ease:"smooth",ramp:[.1,.2]},u) : u;
+      const phase = smooth ? eased({ease:"smooth",ramp},u) : u;
       const live = fadePose(from, to, {...step, duration, progress, before:[from], after:[to],
         timings:step.changes.a?.timing ? new Map([["a",step.changes.a.timing]]) : undefined}) ?? pose(progress).objects.a;
       if (duration && n > 0 && n < 60) {
@@ -5189,7 +5201,8 @@ test.each([
   expect(moments).toEqual(marks);
   expect(elapsed).toBeCloseTo(1.1);
   const final = poseTracks(scene,{owner:"s",index:animation.sequences.s.length})().objects.a;
-  expect(final.opacity).toBeCloseTo(mode.includes("partial") ? .3 : .6);
+  const halfway = smooth ? eased({ease:"smooth",ramp},.5) : .5;
+  expect(final.opacity).toBeCloseTo(mode.includes("partial") ? .6 * (kind === "entr" ? halfway : 1-halfway) : .6);
   expect(final.show !== false).toBe(mode.includes("partial") || (kind === "entr") !== reverse);
 });
 

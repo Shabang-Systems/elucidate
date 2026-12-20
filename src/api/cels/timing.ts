@@ -119,6 +119,16 @@ export function linkProgress(timing: Timing | undefined, fraction: number, span:
   return eased(timing, timing.autoReverse ? 2 * Math.min(phase, 1-phase) : phase);
 }
 
+// Distance under a smoothstep velocity profile, before normalization.
+function smoothDistance(time: number, start: number, end: number): number {
+  if (time < start) {
+    const u = time / start;
+    return time * u * u * (1 - u / 2);
+  }
+  if (1 - time < end) return 1 - (start + end) / 2 - smoothDistance(1-time, end, start);
+  return time - start / 2;
+}
+
 export function eased(t: Timing | undefined, progress: number) {
   if (progress >= 1) return 1;
   if (!t || t.ease === "cut" || progress <= 0) return 0;
@@ -133,14 +143,16 @@ export function eased(t: Timing | undefined, progress: number) {
   }
   if (t.ease === "smooth") {
     const [a, b] = t.ramp ?? [.5, .5];
-    const span = 1 - (a + b) / 2;
-    const travel = (dt: number, ramp: number) => {
-      const u = dt / ramp;
-      return dt * u * u * (1 - u / 2) / span;
-    };
-    if (progress < a) return travel(progress, a);
-    if (1 - progress < b) return 1 - travel(1 - progress, b);
-    return (progress - a / 2) / span;
+    if (!t.rampRange) return smoothDistance(progress, a, b) / (1 - (a+b)/2);
+    const [lo, hi] = t.rampRange;
+    const at = lo + (hi-lo) * progress;
+    // Measure short tails from the end to avoid subtracting near-equal totals.
+    const distance = lo >= 1-b
+      ? (u: number) => -smoothDistance(1-u, b, a)
+      : (u: number) => smoothDistance(u, a, b);
+    const start = distance(lo);
+    const span = distance(hi) - start;
+    return span > 0 ? (distance(at) - start) / span : progress;
   }
   if (t.ease === "spring") return 1 - Math.exp(-7 * progress) * Math.cos(11 * progress);
   const [x1, y1, x2, y2] = t.ease === "bezier" ? t.curve ?? [0.25, 0.1, 0.25, 1] :

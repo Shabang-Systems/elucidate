@@ -8,7 +8,7 @@ import { applyTextVisibility, type TextBuild } from "./text-visibility";
 import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
-import { linkProgress, setLinkTiming } from "../cels/timing";
+import { eased, linkProgress, setLinkTiming } from "../cels/timing";
 import { clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintDestination, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
@@ -47,7 +47,7 @@ function combineEffect(previous: Change | undefined, next: Change): Change {
     if (key) {
       const marker = added ? next.timing : previous.timing;
       const primary = added ? previous.timing : next.timing;
-      if (marker.ease === primary.ease && equivalent(marker.ramp, primary.ramp) &&
+      if (marker.ease === primary.ease && equivalent(marker.ramp, primary.ramp) && equivalent(marker.rampRange, primary.rampRange) &&
           marker.duration === primary.duration && marker.offset === primary.offset &&
           marker.cycles === primary.cycles && marker.autoReverse === primary.autoReverse) {
         combined.timing = { ...primary, [key]: marker[key], ...(marker.absoluteOpacity && { absoluteOpacity: true }) };
@@ -196,6 +196,9 @@ export function builds(data: Animation, page: Page, root: Element) {
     const { instant, reverse, repeat, duration, a, b } = track.pass ?? effectSpan(track, repeatable || blink);
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
+    const fraction = track.pass?.fraction ?? 1;
+    const amount = eased(travel, fraction);
+    if (fraction < 1 && travel.ease === "smooth") travel.rampRange = [0, fraction];
     if (wait > earliest) travel.offset = (wait-earliest)/1000;
     if (repeatable && repeat > 0 && repeat !== 1) travel.cycles = repeat;
     if (reverse) travel.autoReverse = true;
@@ -440,8 +443,8 @@ export function builds(data: Animation, page: Page, root: Element) {
           reset[id] = { ...reset[id], show: !show, timing: { ease: "cut", duration: 0 } };
         }
         const patch: Change = { show, timing, [show ? "appear" : "disappear"]: effect };
-        if (track.pass && track.pass.fraction < 1) {
-          patch.opacity = alpha * (show ? track.pass.fraction : 1 - track.pass.fraction);
+        if (fraction < 1) {
+          patch.opacity = alpha * (show ? amount : 1 - amount);
           opacities.set(id, patch.opacity);
           if (!show) {
             delete patch.show;

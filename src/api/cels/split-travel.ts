@@ -108,7 +108,7 @@ export function splitTravel(start: Point, change: Change, timing: Timing, second
   const { motion } = change;
   const x = change.x ?? start.x, y = change.y ?? start.y;
   if (Object.keys(change).some(key => !["motion", "timing", "x", "y"].includes(key)) ||
-      Object.keys(timing).some(key => !["ease","curve","ramp","offset","duration","cycles","autoReverse"].includes(key))) return;
+      Object.keys(timing).some(key => !["ease","curve","ramp","rampRange","offset","duration","cycles","autoReverse"].includes(key))) return;
   const offset = timing.offset ?? 0, duration = timing.duration ?? .6;
   const cut = (seconds - offset) / duration;
   if (!(cut > 0 && cut < 1) || !motion || typeof x !== "number" || typeof y !== "number" ||

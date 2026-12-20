@@ -3,7 +3,7 @@ import { movementPresets, zoomPresets, flightPresets } from "../api/import/power
 import { paintChannels, writeHue, writeOpacity } from "../api/import/emphasis";
 import { property } from "../api/import/write-paint";
 import { axisSamples, type Axis } from "./powerpoint-axes";
-import { legDuration, writeCycles } from "../api/import/write-clock";
+import { legRamp, legDuration, writeCycles } from "../api/import/write-clock";
 import { transformTargets } from "./powerpoint-transforms";
 import type { Growth } from "../api/cels/growth";
 import { effectGroups, type FlightLayer } from "../api/cels/flight";
@@ -94,7 +94,7 @@ export function nativeBuilds(animation: Animation, owner: string, initial: Fligh
     const emphasis = effectGroups(objects, step.changes, "emphasis");
     for (const [target, change] of [...Object.entries(markers), ...Object.entries(visibility), ...Object.entries(changes), ...Object.entries(turns)]) {
       const timing = change === markers[target] || change === turns[target] ? change.timing! : linkTiming(step, target);
-      const ramp = timing.ease === "smooth" ? timing.ramp ?? [.5, .5] as [number, number] : undefined;
+      const ramp = legRamp(timing);
       const period = legDuration(timing);
       const track = { target, period, ramp, ...(timing.cycles && {cycles:timing.cycles}),
         ...(timing.autoReverse && {autoReverse:true}) };

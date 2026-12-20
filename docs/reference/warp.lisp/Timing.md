@@ -13,6 +13,7 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:duration` | Seconds from 0 to 86400. Inherits the transition duration. |
 | `:offset` | Track start offset in seconds from 0 to 86400. Default 0. |
 | `:ramp` | Acceleration and deceleration fractions, both nonnegative with sum at most 1 |
+| `:ramp-range` | Portion of the Smooth curve to use. Two fractions with 0 ≤ start < end ≤ 1. Defaults to `(0 1)`. |
 | `:auto-reverse` | Boolean. Each complete cycle returns to the initial value. On a frame with `:show t`, the entrance reveals children according to their own visibility at that keyframe, then returns the frame to its starting state. |
 | `:cycles` | Positive cycle count. A fraction stops partway through the final cycle. For example, `:cycles 1.75` with linear easing and auto-reverse stops halfway back on the second pass. Later moves start there. For a whole-object fade, the visible fraction multiplies the object’s opacity. A halfway fade of an 80% opaque object leaves it visible at 40%. Other whole-object effects keep their sampled appearance until a later visibility change. For example, a wipe with half its travel remaining moves with the object. The mask is calculated from the effect and clock each time the deck opens. |
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
@@ -25,6 +26,16 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:flash` | Flash direction, `in` or `out` |
 
 The explicit track overrides transition defaults. With neither set, a change affecting only visibility, opacity or paragraphs defaults to a cut unless the destination participates in a morph. Movement defaults to ease. The interval ends at the largest active offset plus that track's duration. A cut has zero duration. Shorter tracks hold their endpoints.
+
+## Smooth curve range
+
+`:ramp` controls the speed of a full pass. `:ramp-range` selects an interval of that pass and fits it to the link’s full duration and distance. The first number is the start time on the curve and the second is the end time. Both are fractions of the full pass.
+
+```lisp
+(:timing (:ease "smooth" :ramp (0.5 0.5) :ramp-range (0.5 1) :duration 0.6))
+```
+
+This link uses only the slowing half of a symmetric curve. It reaches the destination in 0.6 seconds. Given the original curve’s progress function `F`, range `(a b)` and elapsed fraction `t`, progress is `(F(a + (b − a)t) − F(a)) / (F(b) − F(a))`. An automatic return traces the same section backwards. Other easing types ignore the range.
 
 ## Glide
 
