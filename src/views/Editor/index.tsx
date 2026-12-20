@@ -39,7 +39,7 @@ const formats = [
   { id: "pdf", label: STRINGS.media.pdf, icon: <FileText size={20} aria-hidden /> },
 ] as const;
 
-const tools = [
+export const designTools = [
   ...selectionTools,
   { id: "slide", label: STRINGS.editor.slide, icon: <SquarePlus size={20} aria-hidden /> },
   { id: "frame", label: STRINGS.editor.frame, icon: <Frame size={20} aria-hidden /> },
@@ -239,7 +239,7 @@ export default function Editor() {
       {notice && <div role="status" className="absolute bottom-22 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{notice}</div>}
       {enabled ? <AnimationDesk toggle={toggle} /> : <Bottom toggle={toggle}
         label={STRINGS.editor.tools}
-        tools={tools}
+        tools={designTools}
         shortcuts={SHORTCUTS.views.editor}
         active={active}
         recent={[pointerTool, shape, penTool, media.recent, media.format]}

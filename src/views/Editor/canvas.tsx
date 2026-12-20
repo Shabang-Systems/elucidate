@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tapDistance, useCanvasDrag } from "./useCanvasDrag";
 import { useForecast } from "./useForecast";
 import { SpacingOverlay } from "../../components/spacing-overlay";
-import { Footprint } from "../../components/footprint";
+import { Footprint, PlacementPreview } from "../../components/footprint";
 import { STRINGS } from "../../assets/strings.js";
 import { PathPreview } from "../../components/path-preview";
 import SelectionBox from "../../components/selection-box";
@@ -304,9 +304,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
               className="stroke-tool-active" vectorEffect="non-scaling-stroke" />}
             {!enabled && placement && !placement.resizing && forecast && <Footprint {...forecast} current={saved} zoom={zoom} />}
             {placing && placement && !dragging && !forecast && (
-              <rect {...placement.snap.origin} width={placement.source.width} height={placement.source.height}
-                rx={tool === "circle" ? placement.source.width / 2 : 0}
-                vectorEffect="non-scaling-stroke" strokeDasharray="5 3" className="fill-slide-preview stroke-slide-focus" />
+              <PlacementPreview {...placement.snap.origin} width={placement.source.width} height={placement.source.height} circle={tool === "circle"} />
             )}
             {placement && !placement.target && (placing || dragging || placement.resizing) && <AlignmentGuides snap={placement.snap} box={placement.source} zoom={zoom} />}
           </g>

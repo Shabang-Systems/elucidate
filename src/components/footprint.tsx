@@ -25,3 +25,8 @@ export function Footprint({ id, items, current, zoom }: Props) {
     </>}
   </g>;
 }
+
+export function PlacementPreview({x,y,width,height,circle}: {x:number;y:number;width:number;height:number;circle:boolean}) {
+  return <rect x={x} y={y} width={width} height={height} rx={circle ? width/2 : 0}
+    vectorEffect="non-scaling-stroke" strokeDasharray="5 3" className="fill-slide-preview stroke-slide-focus" />;
+}

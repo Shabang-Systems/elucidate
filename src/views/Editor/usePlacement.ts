@@ -7,7 +7,7 @@ import type { Item } from "../../components/scene";
 import { useAlignment } from "./useAlignment";
 
 const template = { id: "", x: 0, y: 0 };
-const footprints: Record<"frame" | "slide" | "circle" | "rectangle" | "text", Item> = {
+export const footprints: Record<"frame" | "slide" | "circle" | "rectangle" | "text", Item> = {
   frame: { ...template, kind: "object", content: { kind: "frame", layout: defaultLayout }, width: 720, height: 480 },
   slide: { ...template, kind: "slide", ...slideSize },
   rectangle: { ...template, kind: "object", content: { kind: "rectangle" }, width: 240, height: 160 },
@@ -15,7 +15,7 @@ const footprints: Record<"frame" | "slide" | "circle" | "rectangle" | "text", It
   text: { ...template, kind: "object", content: { kind: "text", text: "", autoSize: true }, ...initialTextSize },
 };
 
-function placementOrigin(item: Item, point: Point): Point {
+export function placementOrigin(item: Item, point: Point): Point {
   if (item.content?.kind !== "circle") return point;
   return { x: point.x - item.width / 2, y: point.y - item.height / 2 };
 }

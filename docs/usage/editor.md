@@ -6,9 +6,11 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ### Tutorial
 
-The interactive tutorial opens on first launch. Restart it with **View → Tutorial**. Click the square or wordmark to begin, then use the controls or the shortcut beside each instruction. The arrows below the slide revisit or advance a step. **Skip** returns to your workspace.
+The interactive tutorial opens on first launch. Restart it with **View → Tutorial**. Choose **Start**, then use the outlined tool. Hover over any tool to see its name. “Or press C” means the C key also selects Circle. Use the back arrow to revisit a step or **Next** to continue. **Skip** returns to your workspace.
 
-The tour uses a temporary slide. Drag the circle to set its second pose. **Show shadows** reveals the previous pose. In the distance exercise, drag between the handles, click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. Practice replays your original build. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
+The tour uses a temporary slide. Its dashed preview follows the pointer from the top left. Click to place it. The Circle preview follows from the center. Click to place the default circle or drag out its radius. In Animate, add a keyframe and move the circle. The gray shadow shows where it started. Click **Show shadows** to hide it.
+
+In the distance exercise, drag from the mark to the circle to create two handles. Click the left ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. In Practice, click the slide or press **→** to play your original build. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
 
 ### New, Open and Recent
 

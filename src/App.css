@@ -35,3 +35,25 @@ svg:has([data-film]) [data-cel-control] {
   from { opacity: 0; transform: translateX(-12px); }
   to { opacity: 1; transform: none; }
 }
+
+@keyframes fit-slide {
+  from { transform: translate(var(--drop-x), var(--drop-y)) scale(.5); }
+  to { transform: none; }
+}
+
+:where([data-tutorial]) [data-tool] {
+  opacity: .34;
+  cursor: default;
+}
+
+:where([data-tutorial]) [data-tool]:hover,
+:where([data-tutorial]) [data-tool][aria-pressed="true"] {
+  opacity: .68;
+}
+
+[data-tutorial] [data-guide="action"] {
+  cursor: pointer;
+  opacity: 1;
+  outline: 2px solid var(--color-tool-active);
+  outline-offset: 2px;
+}

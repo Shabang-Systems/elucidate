@@ -3,24 +3,24 @@ import { useRef, useState } from "react";
 import type { Point } from "../../api/scene";
 import { WidgetGlyph } from "../../components/cels/widget-point";
 import { STRINGS } from "../../assets/strings.js";
-import type { Step } from "./steps";
+import { measuredSteps, type Step } from "./steps";
+import { Placement } from "./placement";
 
 export const origin = { x: 160, y: 180 };
 export const destination = { x: 480, y: 180 };
 const position = (point: Point) => ({ left: point.x / 6.4 + "%", top: point.y / 3.6 + "%" });
-const disc = "absolute aspect-square w-[12.5%] -translate-1/2 rounded-full";
+const disc = "absolute aspect-square w-[var(--disc)] -translate-1/2 rounded-full";
 
 function slidePoint(e: React.MouseEvent) {
   const box = e.currentTarget.getBoundingClientRect();
   return { x: ((e.clientX - box.left) * 640) / box.width, y: ((e.clientY - box.top) * 360) / box.height };
 }
 
-function insideSlide({ x, y }: Point) {
-  return { x: Math.min(590, Math.max(50, x)), y: Math.min(310, Math.max(50, y)) };
-}
-
 export function Slide({
   step,
+  placement,
+  place,
+  diameter,
   start,
   end,
   update,
@@ -30,6 +30,9 @@ export function Slide({
 }: {
   distance: number;
   step: Step;
+  placement: Point;
+  place: (point: Point, diameter: number) => void;
+  diameter: number;
   start: Point;
   end: Point;
   update: (point: Point) => void;
@@ -40,8 +43,7 @@ export function Slide({
   const [line, setLine] = useState<{ from: Point; to: Point }>();
   const placing = step === "place" || step === "draw";
   const moving = step === "move" || step === "orbit";
-  const constrained = ["measure", "span", "midpoint", "lock", "orbit"].includes(step);
-  const measured = constrained && step !== "measure" && step !== "span";
+  const measured = measuredSteps.includes(step);
   const initial = ["animation", "frame", "advance"].includes(step);
   const point = initial && !playing ? start : end;
   const blank = ["slide", "place"].includes(step);
@@ -49,23 +51,24 @@ export function Slide({
 
   return (
     <div
-      className={`relative aspect-video w-full touch-none ${
-        blank ? "border border-dashed border-tray-edge" : "border border-slide-edge bg-slide"
+      style={
+        {
+          "--disc": diameter / 6.4 + "%",
+          "--drop-x": placement.x + "%",
+          "--drop-y": placement.y + "%",
+        } as React.CSSProperties
+      }
+      className={`relative aspect-video w-full touch-none overflow-hidden ${step === "circle" ? "origin-top-left motion-safe:animate-[fit-slide_380ms_ease-out_both]" : ""} ${
+        blank ? "bg-map-background" : "border border-slide-edge bg-slide"
       }`}
     >
-      {placing && (
-        <button
-          aria-label={label}
-          className="absolute inset-0 cursor-crosshair"
-          onClick={(e) => {
-            if (step === "draw" && e.detail) {
-              update(insideSlide(slidePoint(e)));
-            }
-            next();
-          }}
-        />
+      {step === "advance" && (
+        <button className="absolute inset-0 z-10 cursor-pointer" aria-label={label} disabled={playing} onClick={next} />
       )}
-      {step === "play" && !playing && <span className={disc + " bg-slate-500/20"} style={position(start)} />}
+      {placing && <Placement key={step} step={step} place={place} />}
+      {(step === "shadows" || (step === "move" && (point.x !== start.x || point.y !== start.y))) && (
+        <span className={disc + " bg-slide-label/20"} style={position(start)} />
+      )}
       {!blank && !placing && step !== "circle" && (
         <button
           disabled={!moving}
@@ -94,7 +97,7 @@ export function Slide({
             const y = from.point.y + (e.clientY - from.y) * scale;
             if (step === "orbit") {
               update(constrainArm({ x, y }, distance));
-            } else update(insideSlide({ x, y }));
+            } else update({ x: Math.min(640, Math.max(0, x)), y: Math.min(360, Math.max(0, y)) });
           }}
           onLostPointerCapture={() => {
             drag.current = null;
@@ -106,13 +109,20 @@ export function Slide({
         />
       )}
       {step === "span" && (
+        <span
+          aria-hidden
+          className="absolute size-3 -translate-1/2 rounded-full border border-tool-active bg-white outline-4 outline-tool-active/15"
+          style={position(hub)}
+        />
+      )}
+      {step === "span" && (
         <svg
           viewBox="0 0 640 360"
           className="absolute inset-0 w-full cursor-crosshair"
           onPointerDown={(e) => {
             if (e.button || !e.isPrimary) return;
             const { x, y } = slidePoint(e);
-            const from = [hub, end].find((p) => Math.hypot(x - p.x, y - p.y) < 32);
+            const from = Math.hypot(x - hub.x, y - hub.y) < 32 ? hub : undefined;
             if (!from) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             setLine({ from, to: from });
@@ -124,7 +134,7 @@ export function Slide({
           onLostPointerCapture={() => setLine(undefined)}
           onPointerUp={(e) => {
             if (!line) return;
-            const target = line.from === hub ? end : hub;
+            const target = end;
             const { x, y } = slidePoint(e);
             if (Math.hypot(target.x - x, target.y - y) < 32) next();
             setLine(undefined);
@@ -142,24 +152,25 @@ export function Slide({
           )}
         </svg>
       )}
-      {step === "midpoint" && (
+      {(step === "midpoint" || step === "anchor") && (
         <button
-          className="absolute size-8 -translate-1/2 cursor-pointer"
+          className="absolute size-8 -translate-1/2 cursor-pointer rounded-full bg-tool-active/10 ring-1 ring-tool-active/40 hover:bg-tool-active/20"
           aria-label={label}
-          style={position({ x: (hub.x + end.x) / 2, y: (hub.y + end.y) / 2 })}
+          style={position(step === "anchor" ? hub : { x: (hub.x + end.x) / 2, y: (hub.y + end.y) / 2 })}
           onClick={next}
         />
       )}
-      {constrained && (
+      {measured && (
         <div className="pointer-events-none absolute inset-0 stroke-tool-active">
-          {measured && (
-            <svg viewBox="0 0 640 360" className="absolute inset-0 w-full">
-              <line x1={hub.x} y1={hub.y} x2={end.x} y2={end.y} vectorEffect="non-scaling-stroke" opacity=".55" />
-            </svg>
-          )}
-          {[hub, end, ...(measured ? [{ x: (hub.x + end.x) / 2, y: (hub.y + end.y) / 2 }] : [])].map((p, i) => (
+          <svg viewBox="0 0 640 360" className="absolute inset-0 w-full">
+            <line x1={hub.x} y1={hub.y} x2={end.x} y2={end.y} vectorEffect="non-scaling-stroke" opacity=".55" />
+          </svg>
+          {[hub, end, { x: (hub.x + end.x) / 2, y: (hub.y + end.y) / 2 }].map((p, i) => (
             <svg key={i} className="absolute size-5 -translate-1/2" style={position(p)} viewBox="-10 -10 20 20">
-              <WidgetGlyph measure={i === 2} />
+              <WidgetGlyph
+                measure={i === 2}
+                active={(i === 0 && (step === "lockX" || step === "lockY")) || (i === 2 && step === "lock")}
+              />
             </svg>
           ))}
         </div>

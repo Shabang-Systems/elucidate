@@ -15,9 +15,13 @@ export const steps = {
   play: animation.play,
   measure: animation.measure,
   span: "",
+  anchor: "",
+  lockX: "",
+  lockY: "",
   midpoint: "",
   lock: "",
   orbit: "",
+  design: editor.animation,
   present: editor.present[0],
   advance: SHORTCUTS.views.player.next[0],
   share: "",
@@ -25,3 +29,6 @@ export const steps = {
 } as const;
 export type Step = keyof typeof steps;
 export const journey = Object.keys(steps) as Step[];
+
+export const measuredSteps: Step[] = ["anchor","lockX","lockY","midpoint","lock","orbit"];
+export const constraintSteps: Step[] = ["measure","span",...measuredSteps];

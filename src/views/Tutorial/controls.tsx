@@ -1,20 +1,16 @@
-import { ArrowRight, Circle, Pause, Play, Plus, Presentation, Ruler, Share, SquarePlus } from "lucide-react";
-import { buttonClass, ModeButtons, trayClass } from "../../components/bottom";
+import { useId } from "react";
+import { Tooltip } from "react-tooltip";
+import { ArrowLeft, ArrowRight, Maximize, Pause, Play, Plus, Share, SkipBack, X } from "lucide-react";
+import { designTools } from "../Editor";
+import { animationTools } from "../../components/cels/desk";
+import { SHORTCUTS } from "../../shotcuts.js";
+import { hub } from "./arm";
+import { ToolStrip } from "../../components/bottom";
 import { frameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
 import { control, ExportChoices } from "../../player/preview";
 import { STRINGS } from "../../assets/strings.js";
 import { NumericProperty, PropertyLock } from "../../components/cels/property";
 import type { Step } from "./steps";
-
-const tools = {
-  slide: SquarePlus,
-  place: SquarePlus,
-  circle: Circle,
-  draw: Circle,
-  measure: Ruler,
-  span: Ruler,
-  present: Presentation,
-};
 
 export function Controls({
   step,
@@ -31,61 +27,131 @@ export function Controls({
   next: () => void;
   back: () => void;
 }) {
-  const label = STRINGS.tutorial[step];
-  if (step === "animation") return <ModeButtons toggle={next} />;
-  if (step in tools) {
-    const Icon = tools[step as keyof typeof tools];
-    const selected = step === "place" || step === "draw" || step === "span";
+  const tip = useId();
+  const animation = ["measure", "span", "design"].includes(step);
+  if (animation || ["slide", "place", "circle", "draw", "animation", "present"].includes(step)) {
+    const label = animation ? STRINGS.animation.tools : STRINGS.editor.tools;
+    const toggle = () => {
+      if (step === "animation" || step === "design") next();
+    };
     return (
-      <div className={trayClass}>
-        <button className={buttonClass} aria-label={label} aria-pressed={selected} onClick={selected ? back : next}>
-          <Icon size={Icon === Ruler ? 18 : 20} />
-          {(step === "circle" || step === "draw") && (
-            <span
-              aria-hidden
-              className="absolute top-1 right-1 size-0 border-t-[5px] border-l-[5px] border-t-current border-l-transparent"
-            />
-          )}
-        </button>
+      <div role="group" aria-label={label} className="flex w-max shrink-0 items-center gap-2 text-tray-icon">
+        {animation ? (
+          <ToolStrip
+            guide={step}
+            animation
+            toggle={toggle}
+            tools={animationTools}
+            label={label}
+            shortcuts={SHORTCUTS.components.animation}
+            recent={["select"]}
+            active={step === "span" ? "measure" : "select"}
+            onSelect={(id) => {
+              if (step === "measure" && id === "measure") next();
+            }}
+          />
+        ) : (
+          <ToolStrip
+            guide={step}
+            toggle={toggle}
+            tools={designTools}
+            label={label}
+            shortcuts={SHORTCUTS.views.editor}
+            recent={["select", "circle", "text", "pen", "html"]}
+            active={step === "place" ? "slide" : step === "draw" ? "circle" : "select"}
+            onSelect={(id) => {
+              if (id === step) next();
+            }}
+            practice={
+              step === "slide" || step === "place"
+                ? undefined
+                : () => {
+                    if (step === "present") next();
+                  }
+            }
+          />
+        )}
       </div>
     );
   }
-  if (step === "midpoint") return null;
+  if (step === "midpoint" || step === "anchor") return null;
+  if (step === "lockX" || step === "lockY") {
+    const path = step === "lockX" ? "x" : "y";
+    return (
+      <div className="flex w-56 items-center gap-1 rounded-lg border border-tray-edge bg-tray p-2 text-xs shadow-tray">
+        <div data-guide="action" className="rounded">
+          <PropertyLock path={path} locked={false} toggle={next} />
+        </div>
+        <div inert className="min-w-0 flex-1">
+          <NumericProperty path={path} value={3 * hub[path]} update={next} />
+        </div>
+      </div>
+    );
+  }
   if (step === "lock" || step === "orbit")
     return (
       <div className="w-56 rounded-lg border border-tray-edge bg-tray p-2 text-xs shadow-tray">
         <div className="flex min-w-0 items-center gap-1">
-          <PropertyLock path="distance" locked={step === "orbit"} toggle={step === "lock" ? next : back} />
-          <NumericProperty path="distance" value={distance} update={resize} />
+          <div className="rounded" data-guide={step === "lock" ? "action" : undefined}>
+            <PropertyLock path="distance" locked={step === "orbit"} toggle={step === "lock" ? next : back} />
+          </div>
+          <NumericProperty path="distance" value={distance * 3} update={(n) => resize(n / 3)} />
         </div>
       </div>
     );
-  if (step === "advance")
+  if (step === "html" || step === "share" || step === "advance") {
+    const s = STRINGS.player;
+    const advance = step === "advance";
     return (
-      <button className={control} aria-label={label} onClick={next}>
-        <ArrowRight />
-      </button>
-    );
-  if (step === "html" || step === "share")
-    return (
-      <div className="relative ml-auto">
-        {step === "html" && (
-          <div className="absolute bottom-full right-0 mb-1 w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-            <ExportChoices onSelect={(format) => (format === "html" ? next() : back())} />
-          </div>
-        )}
-        <button className={control} aria-label={STRINGS.player.export} onClick={step === "share" ? next : back}>
-          <Share />
-        </button>
+      <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
+        <div className="col-start-2 flex items-center gap-1">
+          <button className={control} title={s.restart} disabled={advance} onClick={back}>
+            <SkipBack />
+          </button>
+          <button className={control} title={s.previous} disabled={advance} onClick={back}>
+            <ArrowLeft />
+          </button>
+          <span className="px-2 tabular-nums">1<span className="mx-[0.25em]">/</span>1</span>
+          <button className={control} title={s.next} disabled={!advance || playing} onClick={next}>
+            <ArrowRight />
+          </button>
+          <button className={control} title={s.fullscreen} disabled>
+            <Maximize />
+          </button>
+        </div>
+        <div className="relative flex justify-end gap-1">
+          {step === "html" && (
+            <div className="absolute bottom-full right-9 mb-1 w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
+              <ExportChoices onSelect={(format) => (format === "html" ? next() : back())} />
+            </div>
+          )}
+          <button
+            data-guide={step === "share" ? "action" : undefined}
+            title={s.export}
+            className={control}
+            aria-label={s.export}
+            disabled={advance}
+            onClick={step === "share" ? next : back}
+          >
+            <Share />
+          </button>
+          <button className={control} title={s.exit} disabled>
+            <X />
+          </button>
+        </div>
       </div>
     );
+  }
   const first = step === "frame";
-  const shadows = step === "play";
+  const shadows = step !== "play";
   return (
     <div className="flex h-[50px] items-center gap-0.5 rounded-xl border border-tray-edge bg-tray p-1 text-xs text-ink shadow-tray">
       <button
         className={timelineButton}
-        disabled={!shadows}
+        disabled={shadows}
+        data-guide={!shadows ? "action" : undefined}
+        data-tooltip-id={tip}
+        data-tooltip-content={playing ? STRINGS.animation.pause : STRINGS.animation.play}
         aria-label={playing ? STRINGS.animation.pause : STRINGS.animation.play}
         onClick={next}
       >
@@ -106,18 +172,30 @@ export function Controls({
           </>
         )}
       </div>
-      <button className={timelineButton} disabled={!first} onClick={next} aria-label={STRINGS.animation.next}>
+      <button
+        className={timelineButton}
+        data-tooltip-id={tip}
+        data-tooltip-content={STRINGS.animation.next}
+        data-guide={first ? "action" : undefined}
+        disabled={!first}
+        onClick={next}
+        aria-label={STRINGS.animation.next}
+      >
         <Plus size={16} />
       </button>
       <button
         className={timelineButton}
-        disabled={!shadows && step !== "shadows"}
+        data-tooltip-id={tip}
+        data-tooltip-content={STRINGS.animation.ghosts}
+        data-guide={step === "shadows" ? "action" : undefined}
+        disabled={first || step === "move"}
         aria-pressed={shadows}
-        onClick={shadows ? back : next}
+        onClick={shadows ? next : back}
         aria-label={STRINGS.animation.ghosts}
       >
         <ShadowsIcon />
       </button>
+      <Tooltip id={tip} delayShow={300} />
     </div>
   );
 }

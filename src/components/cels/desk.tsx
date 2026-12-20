@@ -27,7 +27,7 @@ const actions = [
 ] as const;
 
 const routeTools = [pointers[0], selectionTools[1], ...actions.filter(t => t.id === "connect" || t.id === "bend")];
-const tools = [...selectionTools, ...actions] as const;
+export const animationTools = [...selectionTools, ...actions] as const;
 const bindings = [...pointers, selectionTools[1], ...actions];
 
 export function useDesk() {
@@ -133,7 +133,7 @@ export function AnimationDesk({ toggle }: { toggle: () => void }) {
     else void toggle();
   }, { ...options, enabled: !editingPath });
   return <>
-    <Bottom animation toggle={toggle} label={s.tools} tools={link ? routeTools : tools} shortcuts={keys}
+    <Bottom animation toggle={toggle} label={s.tools} tools={link ? routeTools : animationTools} shortcuts={keys}
       active={selected ?? (tool === "pan" || tool === "resize" ? tool : "select")} recent={[pointerTool]} onSelect={choose} />
     <Timeline />
   </>;

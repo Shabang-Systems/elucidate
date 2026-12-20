@@ -7,7 +7,7 @@ import { SHORTCUTS, shortcutLabel } from "../../shotcuts.js";
 import { control } from "../../player/preview";
 import { Controls } from "./controls";
 import { Slide, origin, destination } from "./slide";
-import { journey, steps } from "./steps";
+import { constraintSteps, journey, steps } from "./steps";
 
 const seen = "elucidate.tutorial.v1";
 const labels = STRINGS.tutorial;
@@ -23,6 +23,8 @@ export function Tutorial() {
     }
   });
   const [start, setStart] = useState(origin);
+  const [diameter, setDiameter] = useState(60);
+  const [placement, setPlacement] = useState({ x: 25, y: 25 });
   const [end, setEnd] = useState(destination);
   const [arm, setArm] = useState({ x: 440, y: 180 });
   const [distance, setDistance] = useState(120);
@@ -53,6 +55,8 @@ export function Tutorial() {
     setPlaying(false);
     if (to === 0) {
       setStart(origin);
+      setDiameter(60);
+      setPlacement({ x: 25, y: 25 });
       setEnd(destination);
       setArm({ x: 440, y: 180 });
       setDistance(120);
@@ -77,7 +81,7 @@ export function Tutorial() {
     const command = (event: Event) => {
       const action = (event as CustomEvent).detail;
       if (!action) go(0);
-      else if (action === step) next();
+      else if (action === step || (action === "animation" && step === "design")) next();
     };
     const key = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement) return;
@@ -91,6 +95,11 @@ export function Tutorial() {
       if (event.target instanceof HTMLButtonElement && (chord === keys.accept || chord === "space") && !event.repeat)
         return;
       if (event.isComposing || event.altKey) return;
+      if (step === "advance" && SHORTCUTS.views.player.next.some((key) => key === name)) {
+        event.preventDefault();
+        if (!event.repeat && !playing) next();
+        return;
+      }
       if (chord !== binding && !Object.values<string>(keys).includes(chord)) return;
       event.preventDefault();
       if (event.repeat) return;
@@ -147,17 +156,30 @@ export function Tutorial() {
                 {labels[step]}
               </h1>
               {binding && (
-                <kbd className="rounded-md border border-tray-edge bg-tray px-2 py-1 font-sans text-xs font-medium text-control-muted">
-                  {shortcutLabel(binding).replace("ARROWRIGHT", "→").replace("RIGHT", "→")}
-                </kbd>
+                <span className="flex shrink-0 items-center gap-2 text-sm text-control-muted">
+                  {labels.shortcut}
+                  <kbd className="rounded-md border border-tray-edge bg-tray px-2 py-1 font-sans text-xs font-medium text-control-muted">
+                    {shortcutLabel(binding).replace("ARROWRIGHT", "→").replace("RIGHT", "→")}
+                  </kbd>
+                </span>
               )}
             </div>
             <Slide
               distance={distance}
+              placement={placement}
+              diameter={constraintSteps.includes(step) ? 60 : diameter}
+              place={(point, size) => {
+                if (step === "place") setPlacement({ x: point.x / 38.4, y: point.y / 21.6 });
+                else {
+                  setStart({ x: point.x / 3, y: point.y / 3 });
+                  setDiameter(size / 3);
+                }
+                next();
+              }}
               step={step}
               start={start}
-              end={["measure", "span", "midpoint", "lock", "orbit"].includes(step) ? arm : end}
-              update={step === "draw" ? setStart : step === "orbit" ? setArm : setEnd}
+              end={constraintSteps.includes(step) ? arm : end}
+              update={step === "orbit" ? setArm : setEnd}
               playing={playing}
               next={next}
             />
@@ -190,10 +212,11 @@ export function Tutorial() {
           />
         </div>
         <button
-          className={control + " text-tool-active"}
-          aria-label={step === "html" ? labels.finish : STRINGS.player.next}
-          onClick={() => go(index + 1)}
+          className="flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-tool-active px-3 text-sm font-medium text-tool-selected hover:brightness-95 disabled:opacity-60 [&>svg]:size-4"
+          disabled={playing}
+          onClick={next}
         >
+          {!index ? labels.begin : step === "html" ? labels.finish : STRINGS.player.next}
           {step === "html" ? <Check /> : <ArrowRight />}
         </button>
       </footer>
