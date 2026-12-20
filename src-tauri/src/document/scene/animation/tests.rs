@@ -1433,22 +1433,31 @@ fn temporary_emphasis_and_motion_have_independent_intervals() {
 }
 
 #[test]
-fn timed_styles_switch_at_the_offset_and_at_each_boundary() {
+fn legacy_style_keys_keep_the_trigger_offset_and_saved_pose() {
     let (mut scene, [one, _, _]) = demo();
     apply(
         &mut scene,
         json!({"type":"addObject","id":"ink","origin":{"x":120,"y":250},"width":300,"height":100,"content":{"kind":"text","text":"ABC"}}),
     );
-    scene.animation.transitions.entry(one).or_default().changes.insert("ink".into(),
+    scene.animation.transitions.entry(one.clone()).or_default().changes.insert("ink".into(),
         json!({"style":{"typography":{"runs":[{"start":0,"end":3,"underline":true}]}},
             "timing":{"ease":"linear","offset":0.5,"duration":0.5,"runHolds":[
                 {"until":0.5,"runs":[{"start":0,"end":3,"bold":true}]},
                 {"until":1,"runs":[{"start":0,"end":3,"italic":true}]}
             ]}}));
-    let at = |t| scene.evaluate("s", 1, t).unwrap().objects["ink"].properties();
-    assert_ne!(at(0.49)["style"]["typography"]["runs"][0]["bold"], true);
-    for (progress, mark) in [(0.5,"bold"), (0.749,"bold"), (0.75,"italic"), (1.,"underline")] {
-        assert_eq!(at(progress)["style"]["typography"]["runs"][0][mark], true);
+    let mut positions = [("s".to_string(),one.clone())].into();
+    assert!(scene.animation.expand_style_keys(&mut positions));
+    assert!(!scene.animation.expand_style_keys(&mut positions));
+    scene.validate_animation().unwrap();
+    let keys = &scene.animation.sequences["s"];
+    assert_eq!(keys.len(), 5);
+    assert_eq!(positions["s"],keys[2].id);
+    assert_eq!(keys[0].id,one);
+    assert!(!keys[0].automatic);
+    assert!(keys[1..3].iter().all(|k| k.automatic && k.delay == 0.25));
+    for (index, mark) in [(1,"bold"), (2,"italic"), (3,"underline")] {
+        let pose = scene.evaluate("s", index, 1.).unwrap();
+        assert_eq!(pose.objects["ink"].properties()["style"]["typography"]["runs"][0][mark], true);
     }
 }
 

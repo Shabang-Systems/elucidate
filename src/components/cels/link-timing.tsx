@@ -63,12 +63,12 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
     } else if (paint?.typography?.runs) {
       spans = changedRunSpans(before?.style ?? defaultText, paint, text.length);
     }
-    if (!spans.length && !steps && !timing.runHolds) return;
+    if (!spans.length && !steps) return;
     return {
       character: spanOffsets(text, "character", spans, steps),
       word: spanOffsets(text, "word", spans, steps),
     };
-  }, [text, patch, emphasis, rotation, timing.flash, before, paint, steps, timing.runHolds]);
+  }, [text, patch, emphasis, rotation, timing.flash, before, paint, steps]);
   const update = (next: Timing) => modify((data, step, key) => {
     const value = next.ease !== "cut" && !next.duration
       ? { ...next, duration: 0.6 } : next;
@@ -127,38 +127,23 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
     {options && <>
       <label className="timing-fields">
         <span className="text-control-muted">{s.format}</span>
-        <select className="control" value={timing.runHolds ? "timed" : steps?.unit ?? ""} onChange={event => {
+        <select className="control" value={steps?.unit ?? ""} onChange={event => {
           const unit = event.target.value;
           if (unit !== "word" && unit !== "character") {
-            const { textSteps, runHolds, ...next } = timing;
+            const { textSteps, ...next } = timing;
             update(next);
             return;
           }
           const offsets = options[unit];
           if (offsets.length < 3) return;
-          update({ ...timing, runHolds: undefined, ease: timing.ease === "cut" ? "linear" : timing.ease,
+          update({ ...timing, ease: timing.ease === "cut" ? "linear" : timing.ease,
             textSteps: { unit, offsets, interval: 1 / (offsets.length - 1), backwards: steps?.backwards } });
         }}>
-          {timing.runHolds && <option value="timed">{s.timedStyles}</option>}
           <option value="">{s.together}</option>
           <option value="character" disabled={options.character.length < 3}>{s.units.character}</option>
           <option value="word" disabled={options.word.length < 3}>{s.units.word}</option>
         </select>
       </label>
-      {timing.ease !== "cut" && timing.runHolds?.map(({ until }, index, holds) => {
-        if (index === holds.length - 1) return null;
-        const label = `${s.switchAt} ${index + 1}`;
-        return <div key={index} className="timing-fields">
-          <span className="text-control-muted">{label}</span>
-          <NumberField label={label} unit={STRINGS.properties.percent} value={100 * until}
-            min={100 * (holds[index-1]?.until ?? 0)} max={100 * holds[index+1].until}
-            onChange={(value, preview) => {
-              const at = value / 100;
-              if (preview || at <= (holds[index-1]?.until ?? 0) || at >= holds[index+1].until) return;
-              update({ ...timing, runHolds: holds.map((h, i) => i === index ? { ...h, until:at } : h) });
-            }} />
-        </div>;
-      })}
       {steps && timing.ease !== "cut" && <>
         <div className="timing-fields">
           <span className="text-control-muted">{s.interval}</span>
@@ -182,12 +167,11 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
         <option value="rgb">{s.rgb}</option>
       </select>
     </label>}
-    {(!routeId || timing.offset !== undefined) &&
-      <div className="timing-fields">
-        <span className="text-control-muted">{s.offset}</span>
-        <NumberField label={s.offset} step={0.1} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}
-          onChange={(offset, preview) => { if (!preview) update({ ...timing, offset }); }} />
-      </div>}
+    <div className="timing-fields">
+      <span className="text-control-muted">{s.offset}</span>
+      <NumberField label={s.offset} step={0.1} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}
+        onChange={(offset, preview) => { if (!preview) update({ ...timing, offset }); }} />
+    </div>
     {timing.ease !== "cut" && <div className="timing-fields">
       <span className="text-control-muted">{s.duration}</span>
       <NumberField label={s.duration} step={0.1} unit={s.seconds} min={routeId ? 0.01 : 0} max={86400} value={draft ?? timing.duration ?? 0.6}
@@ -198,7 +182,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
     </div>}
     {timing.ease === "smooth" && [s.smoothStart, s.smoothEnd].map((label, index) => {
       const ramp: [number, number] = [...(timing.ramp ?? [.5, .5])];
-      return <div key={label} className="grid grid-cols-2 items-center gap-2">
+      return <div key={label} className="timing-fields">
         <span className="text-control-muted">{label}</span>
         <NumberField label={label} unit={STRINGS.properties.percent} min={0}
           max={100 * (1 - ramp[1-index])} value={100 * ramp[index]}
@@ -209,7 +193,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
           }} />
       </div>;
     })}
-    {timing.ease !== "cut" && (!routeId || !!timing.cycles || timing.autoReverse) && <>
+    {timing.ease !== "cut" && <>
       <div className="timing-fields">
         <span className="text-control-muted">{s.cycles}</span>
         <NumberField label={s.cycles} min={0.01} max={1000} value={timing.cycles ?? 1}

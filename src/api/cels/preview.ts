@@ -125,7 +125,6 @@ export function browserEdit(base: Scene, edit: AuthorEdit, positions: Record<str
         if (text && match && formatting) {
           const type = (patch.style as typeof object.style)?.typography;
           if (type && runs) type.runs = text.format(runs, priorRuns, nextRuns);
-          for (const hold of patch.timing?.runHolds ?? []) hold.runs = text.format(hold.runs, priorRuns, nextRuns);
         } else if (text && match) text.apply(patch, !editedRuns || !equivalent(runs, priorRuns));
       }
       if (object && (start !== base.objects[id] || text)) {

@@ -35,15 +35,12 @@ test("discover font dependencies even after deleting all the source artwork", ()
   expect(fontSources({}, undefined)).toEqual([]);
 });
 
-test("collect fonts used only by timed text runs between keyframes", () => {
+test("collect fonts used only by text runs on a keyframe", () => {
   const regular = "assets/regular.fntdata", bold = "assets/bold.fntdata";
   const embedded = "font:" + regular + "," + bold + ",,#Transit";
-  const timing = { ease: "linear", runHolds: [
-    { until: .5, runs: [{ start: 0, end: 3, font: embedded }] },
-    { until: 1, runs: [{ start: 0, end: 3, font }, { start: 3, end: 4, font: embedded }] },
-  ] };
+  const style = { typography: { runs: [{ start: 0, end: 3, font }, { start: 3, end: 4, font: embedded }] } };
   const animation = { ...emptyAnimation, transitions: {
-    key: { duration: 1, changes: { name: { timing } }, morphs: [], connect: [], disconnect: [] },
+    key: { duration: 1, changes: { name: { style } }, morphs: [], connect: [], disconnect: [] },
   } };
   expect(fontSources({}, animation)).toEqual([bold, src, regular]);
 });

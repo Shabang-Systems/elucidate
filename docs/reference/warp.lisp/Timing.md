@@ -18,7 +18,6 @@ Timing lives inside a [change](Changes.md). Every explicit `:timing` needs `:eas
 | `:spin` | Boolean. Preserves the signed turn, including full revolutions. For a group, give each member its destination center and angle around the same pivot. The center follows the arc on the rotation clock. Translation and scaling follow the main clock. |
 | `:blinks` | Blink count from 0 to 1000 |
 | `:hue` | Signed hue rotation from −360° to 360°. Positive angles turn clockwise. Negative angles turn counterclockwise. |
-| `:run-holds` | [Timed styles](#timed-styles) for successive sets of text runs on one link |
 | `:text-steps` | [Formatting steps](#formatting-steps) for text visibility, paragraph visibility or typography runs |
 | `:rgb` | Boolean RGB interpolation flag |
 | `:temporary-opacity` | Transient opacity in 0–1 |
@@ -62,22 +61,11 @@ For example, if the box spacing is 2, a linear link to the following change give
 
 Timed holds, formatting steps and RGB effects use their own run timing. A change to the wording uses the text transition.
 
-## Timed styles
+## Successive text styles
 
-To make **Go** bold, then italic too, then leave it underlined, use one change on the text box.
+Use one keyframe per change of style. For example, make a word bold on click, then italic 0.2 seconds later. Set the first link to **Cut**. On a second keyframe, keep bold and add italic to the same [text run](../types/TextRun.md). Set that link to **Cut** and the incoming interval to **Automatic** with a delay of 0.2 seconds.
 
-```lisp
-(:style (:typography (:runs ((:start 0 :end 2 :underline t))))
- :timing (:ease "linear" :duration 0.8
-          :run-holds ((:until 0.25 :runs ((:start 0 :end 2 :bold t)))
-                      (:until 1 :runs ((:start 0 :end 2 :bold t :italic t))))))
-```
-
-Each hold supplies the complete list of [text runs](../types/TextRun.md) until the link reaches that fraction of eased progress. The first hold starts when the link starts. Here the second starts at 0.2 seconds. At 0.8 seconds the destination runs take over. Use strictly increasing fractions above zero ending at 1. Choose either `:run-holds` or `:text-steps` on a link.
-
-A run can use a document font just for part of an animation. Keep the source font or PDF in `assets/` even if neither keyframe uses it. Copying the animation to another deck carries the file with it. HTML export embeds the font for offline playback.
-
-In Animate, open the link and look for **Format → Timed styles**. Adjust **Switch** percentages for the intermediate changes. **Duration** sets the end of the last hold. Choosing **Together**, **Character** or **Word** replaces the custom timing.
+Changes that happen together belong on the same keyframe. Automatic delays begin when the preceding build ends.
 
 ## Formatting steps
 

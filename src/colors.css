@@ -115,7 +115,7 @@ body {
   gap: 0.5rem;
 }
 .timing-fields {
-  --label-width: 4rem;
+  --label-width: 4.75rem;
 }
 :is(.property-fields, .timing-fields) > span,
 :is(.property-fields, .timing-fields) > .contents > span,

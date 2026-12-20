@@ -6,7 +6,7 @@ import { applyTextVisibility, type TextBuild } from "./text-visibility";
 import { characterSpan, paragraphSpan, textBuildSpan } from "./paragraphs";
 import { pageField } from "../page-number";
 import { defaultSlideTiming } from "../cels/slide-effect";
-import { linkProgress, setLinkTiming } from "../cels/timing";
+import { linkProgress, playbackDuration, setLinkTiming } from "../cels/timing";
 import { clockRepeats, clockReverses, clockSpeed, effectClocks, movementPresets, zoomPresets, flightPresets } from "./powerpoint-motion";
 import { paintDestination, formatTextRange, textEmphasis, opacityValue, emphasisActions } from "./emphasis";
 import { spinPoses } from "../cels/group-motion";
@@ -83,7 +83,6 @@ export function builds(data: Animation, page: Page, root: Element) {
   const owner = page.sheet.id;
   const effects: EffectMap = {};
   let frame: Keyframe | undefined;
-  const switchTimes = new Map<string, number>();
   const textRuns = new Map<string, TextRun[]>();
   const paragraphs = new Set<string>();
   const inline = new Map<Layer, TextBuild[]>();
@@ -134,21 +133,25 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       return {node, action, clock, type, wait, target, shape, targets, range, background, kind};
     });
-  // XML order need not match start order. Sort only the style commands
-  // within a build and leave the trigger and other effect slots in place.
+  // Partition each trigger at discrete formatting changes. Commands at the
+  // same instant share a pose even when the XML lists them out of order.
+  const continuations = new Set<number>();
   for (let i = 0; i < tracks.length;) {
     const start = i++;
     while (tracks[i]?.type === "withEffect") i++;
-    const switches = tracks.slice(start, i).filter(t => t.action.localName === "set");
-    if (switches.length < 2) continue;
-    switches.sort((a, b) => a.wait - b.wait);
-    let next = 0;
-    for (let j = start; j < i; j++) {
-      const { action, type } = tracks[j];
-      if (action.localName === "set") tracks[j] = { ...switches[next++], type };
+    const group = tracks.slice(start, i);
+    const times = new Set(group.filter(({ action }) => action.localName === "set" &&
+      (textEmphasis(action) || paintDestination(action)?.channel.text)).map(t => t.wait));
+    if (times.size < 2) continue;
+    const trigger = group[0].type;
+    group.sort((a, b) => a.wait - b.wait);
+    for (const [n, track] of group.entries()) {
+      const split = n > 0 && times.has(track.wait) && track.wait > group[n-1].wait;
+      if (split) continuations.add(start + n);
+      tracks[start + n] = { ...track, type: !n ? trigger : split ? "afterEffect" : "withEffect" };
     }
   }
-  let earliest = 0;
+  let earliest = 0, elapsed = 0;
   for (const [index, track] of tracks.entries()) {
     const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
     const color = kind === "emph" ? effectCommand(action, "animClr") : undefined;
@@ -164,10 +167,11 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (!frame || type !== "withEffect") {
       // PowerPoint counts every sibling's delay from the same click.
       peaks.clear();
-      switchTimes.clear();
       earliest = wait;
       for (let i=index+1; tracks[i]?.type === "withEffect"; i++) earliest = Math.min(earliest, tracks[i].wait);
-      frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:earliest/1000};
+      elapsed = frame && continuations.has(index)
+        ? elapsed + (frame.delay + playbackDuration(data.transitions[frame.id])) * 1000 : 0;
+      frame = {id:crypto.randomUUID(),name:"",automatic:type !== "clickEffect",delay:Math.max(0, earliest - elapsed)/1000};
       (data.sequences[owner] ??= []).push(frame);
     }
     const step = entrance(data,frame.id);
@@ -263,21 +267,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (inlineStyle) {
             if (from >= to) continue;
             next = formatTextRange(runs, from, to, marks);
-            if (set && !stagger) {
-              const last = switchTimes.get(id);
-              if (last !== undefined && wait > last && shared && !shared.textSteps &&
-                  (shared.ease === "cut" || shared.runHolds)) {
-                // The destination holds the final style. Earlier styles occupy
-                // fractions of the link so resizing its duration preserves spacing.
-                const duration = (wait - earliest) / 1000 - (shared.offset ?? 0);
-                const scale = (shared.duration ?? 0) / duration;
-                const holds = shared.runHolds?.map(h => ({ ...h, until:h.until * scale })) ?? [];
-                timing = { ...shared, ease:"linear", duration, runHolds:[...holds, { until:1, runs }] };
-              }
-              switchTimes.set(id, wait);
-            }
             if (stagger) {
-              switchTimes.delete(id);
               timing = textTiming(set ? { ...travel, ease: "linear" } : timing, content.text, from, to);
             }
           } else if (runs.some(run => run.fill)) {

@@ -32,6 +32,7 @@ type Props = {
 export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon, unit, value, min, max, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
+  const [scrubbing, setScrubbing] = useState<number>();
   const [draft, setDraft] = useState<string | null>(null);
   // Limit display precision without changing geometry on focus and blur.
   const display = mixed ? "" : String(truncate(value));
@@ -58,7 +59,10 @@ export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon
     const pixels = d.fine ? (wholeSteps ? 16 : 1) : 4;
     const steps = Math.trunc((d.lastX - d.x) / pixels);
     if (steps) d.moved = true;
-    if (!preview) drag.current = null;
+    if (!preview) {
+      drag.current = null;
+      setScrubbing(undefined);
+    }
     if (!d.moved) {
       if (!preview) input.current?.focus();
       return;
@@ -66,6 +70,7 @@ export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon
     const next = advance(d.origin, steps, d.fine);
     if (next !== d.last) {
       d.last = next;
+      if (preview) setScrubbing(next);
       if (!d.fine) hapticTick();
     } else if (preview) return;
     if (!preview && next === d.start && onCancel) onCancel();
@@ -83,6 +88,7 @@ export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon
     onPointerMove={event => scrub(event, true)}
     onPointerUp={event => scrub(event, false)}
     onLostPointerCapture={() => {
+      setScrubbing(undefined);
       if (drag.current?.moved) {
         if (onCancel) onCancel();
         else onChange(drag.current.start, false);
@@ -90,7 +96,7 @@ export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon
       drag.current = null;
     }}>
     {icon && <span className="shrink-0 text-control-muted">{icon}</span>}
-    <input ref={input} type="text" inputMode="decimal" aria-label={label} placeholder={mixed ? STRINGS.properties.mixed : undefined} value={draft ?? display}
+    <input ref={input} type="text" inputMode="decimal" aria-label={label} placeholder={mixed ? STRINGS.properties.mixed : undefined} value={draft ?? scrubbing ?? display}
       className="min-w-0 flex-1 cursor-inherit outline-none focus:cursor-text"
       onFocus={event => { setDraft(display); event.currentTarget.select(); }}
       onChange={event => setDraft(event.target.value)}

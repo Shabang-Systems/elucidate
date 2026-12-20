@@ -148,14 +148,24 @@ impl Session {
                 notes = scene.notes_source();
             }
             if !raw.templates.is_empty() {
-                let library: super::templates::Library = sexp::decode(&raw.templates)
+                let mut library: super::templates::Library = sexp::decode(&raw.templates)
                     .map_err(|e| e.replacen("layout.lisp", "template.lisp", 1))?;
+                for template in &mut library.templates {
+                    if let Some(animation) = &mut template.animation {
+                        animation.expand_style_keys(&mut HashMap::new());
+                    }
+                }
                 library.validate()?;
                 Arc::make_mut(&mut doc.scene).library = Arc::new(library);
             }
             let transitions = Warp::read(&raw.warp)?;
             transitions.apply(&mut doc, &outline.copies, &disk_constraints)?;
-            let migrated = Arc::make_mut(&mut doc.scene).migrate_group_tracks(&mut positions)?;
+            let scene = Arc::make_mut(&mut doc.scene);
+            let mut migrated = scene.migrate_group_tracks(&mut positions)?;
+            migrated |= scene.animation.expand_style_keys(&mut positions);
+            if migrated {
+                scene.validate_animation()?;
+            }
             disk_warp = Some(transitions);
             if dirty {
                 let before = doc.scene.notes_source();

@@ -138,7 +138,9 @@ impl<'a> TextEdit<'a> {
                 })
                 .collect();
         }
-        let shift = |runs: &mut Vec<Value>| {
+        if update_runs
+            && let Some(runs) = patch.pointer_mut("/style/typography/runs").and_then(Value::as_array_mut)
+        {
             runs.retain_mut(|run| {
                 let (Some(from), Some(to)) = (run["start"].as_u64(), run["end"].as_u64()) else {
                     return true;
@@ -149,18 +151,6 @@ impl<'a> TextEdit<'a> {
                 run["end"] = json!(end);
                 start < end
             });
-        };
-        if update_runs
-            && let Some(runs) = patch.pointer_mut("/style/typography/runs").and_then(Value::as_array_mut)
-        {
-            shift(runs);
-        }
-        if let Some(holds) = patch.pointer_mut("/timing/runHolds").and_then(Value::as_array_mut) {
-            for hold in holds {
-                if let Some(runs) = hold["runs"].as_array_mut() {
-                    shift(runs);
-                }
-            }
         }
         let show = patch.get("show").is_some();
         let Some(timing) = patch.get_mut("timing").and_then(Value::as_object_mut) else {

@@ -18,7 +18,7 @@ import { Parts, relationship } from "../src/api/import/xml";
 import { JSZip } from "../vendor/export/pptxgen.mjs";
 import { placeholderChain } from "../src/api/import/placeholder";
 import { zoomEffects, zoomPose } from "../src/api/cels/zoom";
-import { artworkBox, artworkStamp, artworkInk, inkInsets } from "../src/api/media/math-artwork";
+import { artworkStamp, artworkInk, inkInsets } from "../src/api/media/math-artwork";
 import { labelBoundary } from "../src/api/import/math-label";
 import { expect, spyOn, test } from "bun:test";
 import * as tracking from "../src/api/import/tracking";
@@ -1180,7 +1180,7 @@ test("wipes and fades release their masks before the next click on the same obje
   expect(nativeBuilds(data, "s")).toEqual(steps);
 });
 
-import { latex } from "../src/api/import/equation";
+import { artworkBox, latex } from "../src/api/import/equation";
 
 test("Office Math distinguishes DrawingML wrappers, upright variables and empty cells", () => {
   const math = "http://schemas.openxmlformats.org/officeDocument/2006/math";
@@ -2596,21 +2596,22 @@ test("discrete color commands preserve shape paint and delayed word switches on 
     paint("style.color",node("srgbClr",{val:"AA0088"}),"300",0)));
   const animation = structuredClone(emptyAnimation);
   builds(animation,slide,root);
-  expect(animation.sequences.s).toHaveLength(2);
+  expect(animation.sequences.s.map(f => [f.automatic, f.delay])).toEqual([
+    [false,0], [true,.2], [true,.4], [false,0], [true,.3],
+  ]);
   const step = animation.transitions[animation.sequences.s[0].id];
   expect(step.changes.box.style).toEqual({fill:"#CC0000",stroke:"#336699"});
   expect(step.changes.box.timing?.ease).toBe("cut");
-  expect(playbackDuration(step)).toBeCloseTo(.6);
+  expect(playbackDuration(step)).toBe(0);
   const scene = {...emptyScene,animation,order:["s"],objectOrder:["box","label"],
     objects:{box:{...shape,parent:"s"},label:{...label,parent:"s"}}} as Scene;
-  const pose = poseTracks(scene,{owner:"s",index:1});
+  const pose = (index:number) => poseTracks(scene,{owner:"s",index})();
   const first = {start:0,end:3,bold:true,fill:"#FF0000"};
-  expect(pose(.1).objects.label.style?.typography?.runs).toEqual(label.style.typography!.runs);
-  expect(pose(.5).objects.label.style?.typography?.runs).toEqual([first]);
-  expect(pose(1).objects.label.style?.typography?.runs).toEqual([first,{start:4,end:7,fill:"#00FF00"}]);
-  const recolor = poseTracks(scene,{owner:"s",index:2});
-  expect(recolor(.5).objects.label.style?.typography?.runs?.map(r => r.fill)).toEqual(["#112233","#112233","#112233"]);
-  expect(recolor(1).objects.label.style?.typography?.runs?.map(r => r.fill)).toEqual(["#AA0088","#112233","#112233"]);
+  expect(pose(1).objects.label.style?.typography?.runs).toEqual(label.style.typography!.runs);
+  expect(pose(2).objects.label.style?.typography?.runs).toEqual([first]);
+  expect(pose(3).objects.label.style?.typography?.runs).toEqual([first,{start:4,end:7,fill:"#00FF00"}]);
+  expect(pose(4).objects.label.style?.typography?.runs?.map(r => r.fill)).toEqual(["#112233","#112233","#112233"]);
+  expect(pose(5).objects.label.style?.typography?.runs?.map(r => r.fill)).toEqual(["#AA0088","#112233","#112233"]);
 });
 
 test("PowerPoint emphasis targets shape paint, label paint and temporary opacity separately", () => {
@@ -4342,16 +4343,19 @@ test("parallel text commands share one click and preserve their own targets and 
       action("x","style.fontStyle","italic",1,"400"),
       action("y","style.textDecorationUnderline","true",2,"600")));
   const source = builds(data,slide,xml);
-  expect(data.sequences.s).toHaveLength(1);
-  const [frame] = data.sequences.s;
+  expect(data.sequences.s).toHaveLength(2);
+  const [frame, underline] = data.sequences.s;
   expect(frame.delay).toBe(.2);
-  expect(source[frame.id]).toEqual([{node:"15",targets:["x","y"]}]);
-  const {x,y} = data.transitions[frame.id].changes;
+  expect(source[frame.id]).toEqual([{node:"15",targets:["x"]}]);
+  expect(source[underline.id]).toEqual([{node:"15",targets:["y"]}]);
+  expect(underline).toMatchObject({automatic:true,delay:.1});
+  const {y} = data.transitions[underline.id].changes;
+  const {x} = data.transitions[frame.id].changes;
   expect(x.style).toEqual({typography:{runs:[
     {start:0,end:1,bold:true}, {start:1,end:3,bold:true,italic:true},
   ]}});
   expect(y.style).toEqual({typography:{runs:[{start:2,end:3,underline:true}]}});
-  expect(y.timing?.offset).toBeCloseTo(.1);
+  expect(y.timing?.ease).toBe("cut");
 
   const delayed = structuredClone(emptyAnimation);
   const later = node("timing",{},
@@ -4361,27 +4365,15 @@ test("parallel text commands share one click and preserve their own targets and 
     node("cTn",{id:"17",nodeType:"withEffect",presetClass:"emph"},
       action("x","style.fontStyle","italic",1,"350")));
   const addresses = builds(delayed,slide,later);
-  expect(delayed.sequences.s).toHaveLength(1);
-  const [cue] = delayed.sequences.s;
-  expect(cue.delay).toBe(.2);
-  expect(cue.automatic).toBe(false);
-  expect(addresses[cue.id]).toHaveLength(2);
-  const patch = delayed.transitions[cue.id].changes.x;
-  expect(patch.timing?.duration).toBeCloseTo(.6);
-  const holds = patch.timing!.runHolds!;
-  expect(holds[0].until).toBeCloseTo(.25);
-  expect(holds[0].runs).toEqual([{start:0,end:3,bold:true}]);
-  expect(holds[1]).toEqual({until:1,runs:[{start:0,end:1,bold:true},{start:1,end:3,bold:true,italic:true}]});
-  expect(patch.style).toEqual({typography:{runs:[{start:0,end:1,bold:false},{start:1,end:3,bold:false,italic:true}]}});
-
+  expect(delayed.sequences.s.map(f=>[f.automatic,f.delay])).toEqual([[false,.2],[true,.15],[true,.45]]);
+  expect(delayed.sequences.s.map(f=>addresses[f.id].map(a=>a.node))).toEqual([["16"],["17"],["16"]]);
   const label = {...slide.sheet.items[0],parent:"s",style:{...defaultCircle,typography:defaultType}};
   const scene = {...emptyScene, animation:delayed, order:["s"], objectOrder:["x"], objects:{x:label}} as Scene;
-  const pose = poseTracks(scene,{owner:"s",index:1});
-  for (const [time, expected] of [[.1,0],[.249,0],[.25,1],[.99,1]] as const) {
-    expect(pose(time).objects.x.style?.typography?.runs).toEqual(holds[expected].runs);
-  }
-  patch.timing!.autoReverse = true;
-  expect(pose(1).objects.x.style?.typography?.runs ?? []).toEqual([]);
+  expect([1,2,3].map(index=>poseTracks(scene,{owner:"s",index})().objects.x.style?.typography?.runs)).toEqual([
+    [{start:0,end:3,bold:true}],
+    [{start:0,end:1,bold:true},{start:1,end:3,bold:true,italic:true}],
+    [{start:0,end:1,bold:false},{start:1,end:3,bold:false,italic:true}],
+  ]);
 
   const delay = {effects:new Map([["15",{delay:.5}]])};
   expect(writeTiming(xml,delay)).toBe(false);

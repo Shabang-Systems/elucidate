@@ -26,7 +26,7 @@ pub(super) struct Template {
     root: String,
     slide: Option<Slide>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    animation: Option<Animation>,
+    pub(super) animation: Option<Animation>,
     objects: Vec<(String, Object)>,
 }
 

@@ -837,7 +837,6 @@ fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
     let other = &scene.animation.sequences[owner][1].id;
     let mut animation = json!(&scene.animation);
     animation["transitions"][owner] = json!({"changes":{(text):{
-        "timing":{"ease":"linear","runHolds":[{"until":1,"runs":[{"start":3,"end":10,"italic":true}]}]},
         "style":{"typography":{"runs":[{"start":3,"end":10,"fill":"#11111100"}]}}
     }}});
     animation["transitions"][key] = json!({"changes":{(text):{
@@ -860,8 +859,6 @@ fn design_edits_move_rich_text_and_stagger_offsets_through_reopen() {
         let restored = Session::open(f.0.root.clone(), 800.);
         assert_eq!(restored.issue, None);
         let steps = &restored.history.current().scene.animation.transitions;
-        let held = &steps[owner].changes[text]["timing"]["runHolds"][0]["runs"][0];
-        assert_eq!(held, &json!({"start":start,"end":end,"italic":true}));
         for frame in [owner, key] {
             let run = &steps[frame].changes[text]["style"]["typography"]["runs"][0];
             assert_eq!(run["start"], start);
@@ -909,19 +906,23 @@ fn design_keeps_paragraph_builds_with_their_text_through_reopen() {
 }
 
 #[test]
-fn design_formats_matching_words_through_timed_styles_and_reopen() {
+fn design_formats_matching_words_through_style_keys_and_reopen() {
     let mut f = Fixture::new();
-    f.replace("slides.org", "* Test\n** Text\nGo now\n** Keyframe: Strike :click:\n** Keyframe: Other :click:\n");
+    f.replace("slides.org", "* Test\n** Text\nGo now\n** Keyframe: Bold :click:\n** Keyframe: Strike :click:\n** Keyframe: Other :click:\n");
     let doc = f.0.history.current().clone();
     let scene = &doc.scene;
     let owner = &scene.order[0];
     let text = &scene.object_order[0];
-    let key = &scene.animation.sequences[owner][0].id;
-    let other = &scene.animation.sequences[owner][1].id;
+    let bold = &scene.animation.sequences[owner][0].id;
+    let key = &scene.animation.sequences[owner][1].id;
+    let other = &scene.animation.sequences[owner][2].id;
     let mut animation = json!(&scene.animation);
+    animation["transitions"][bold] = json!({"changes":{(text):{
+        "style":{"typography":{"runs":[{"start":0,"end":6,"bold":true}]}}
+    }}});
     animation["transitions"][key] = json!({"changes":{(text):{
         "style":{"typography":{"runs":[{"start":0,"end":6,"bold":true,"strikethrough":true}]}},
-        "timing":{"ease":"linear","duration":1,"runHolds":[{"until":1,"runs":[{"start":0,"end":6,"bold":true}]}]}
+        "timing":{"ease":"cut"}
     }}});
     animation["transitions"][other] = json!({"changes":{(text):{
         "content":{"text":"Other"},"style":{"typography":{"runs":[{"start":0,"end":5,"bold":true}]}}
@@ -939,13 +940,13 @@ fn design_formats_matching_words_through_timed_styles_and_reopen() {
         json!(pose.objects[text].style)["typography"]["runs"].clone()
     };
     assert_eq!(at(0,1.), json!([{"start":0,"end":2,"italic":true}]));
-    assert_eq!(at(1,0.5), json!([{"start":0,"end":2,"italic":true,"bold":true},{"start":2,"end":6,"bold":true}]));
-    assert_eq!(at(1,1.), runs);
-    assert_eq!(at(2,1.), json!([{"start":0,"end":5,"bold":true}]));
+    assert_eq!(at(1,1.), json!([{"start":0,"end":2,"italic":true,"bold":true},{"start":2,"end":6,"bold":true}]));
+    assert_eq!(at(2,1.), runs);
+    assert_eq!(at(3,1.), json!([{"start":0,"end":5,"bold":true}]));
     f.0.remember([(owner.clone(), owner.clone())].into()).unwrap();
     f.edit(json!({"type":"setText","id":text,"text":"Go now","runs":[]}));
-    let updated = &f.0.history.current().scene.animation.transitions[key].changes[text];
-    assert_eq!(updated["timing"]["runHolds"][0]["runs"], json!([{"start":0,"end":6,"bold":true}]));
+    let updated = &f.0.history.current().scene.animation.transitions[bold].changes[text];
+    assert_eq!(updated["style"]["typography"]["runs"], json!([{"start":0,"end":6,"bold":true}]));
 }
 
 #[test]
@@ -982,4 +983,34 @@ fn design_template_adjusts_the_displayed_rotation_across_keys() {
         let pose = f.0.history.current().scene.evaluate(owner, i, 1.).unwrap();
         assert_eq!(pose.objects[target].playback.rotation, angle);
     }
+}
+
+#[test]
+fn legacy_text_switches_reopen_as_stable_automatic_keyframes() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Demo\n** Text\nABC\n** Keyframe: Start :click:\n");
+    let doc = f.0.history.current().clone();
+    let scene = &doc.scene;
+    let owner = &scene.order[0];
+    let id = &scene.object_order[0];
+    let key = &scene.animation.sequences[owner][0].id;
+    f.0.remember([(owner.clone(), key.clone())].into()).unwrap();
+    let legacy = format!(r#"(:version 1 :transitions (("{key}" (:duration 0.6 :changes (("{id}"
+        (:style (:typography (:runs ((:start 0 :end 3 :italic t))))
+         :timing (:ease "linear" :duration 0.4
+                  :run-holds ((:until 1 :runs ((:start 0 :end 3 :bold t))))))))))))"#);
+    fs::write(f.0.root.join("warp.lisp"), legacy).unwrap();
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    let keys = &loaded.history.current().scene.animation.sequences[owner];
+    assert_eq!(keys.len(), 2);
+    assert!(keys[1].automatic);
+    assert_eq!(keys[1].delay, 0.4);
+    assert_eq!(loaded.positions[owner], keys[1].id);
+    let raw = Files::read(&f.0.root).unwrap();
+    assert!(!raw.warp.contains("run-holds"));
+    assert!(raw.org.contains(&keys[1].id));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    assert_eq!(&reopened.history.current().scene.animation.sequences[owner], keys);
 }

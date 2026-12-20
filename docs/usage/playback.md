@@ -12,6 +12,8 @@ Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming 
 
 The short timeline segment leading to a keyframe controls **On click**, **Automatic** and **Delay** in seconds. A small dot above a number marks a click. Drag across an interval to scrub. Double-click to insert a sampled pose on an ordinary slide timeline.
 
+On a slide connection, **Delay** waits before starting the build. **Offset** delays the transition within that build. For a non-cut transition, **Cycles** and **Auto-reverse** control repetition and return within the duration.
+
 ### Play and pause
 
 Space previews the next interval. Automatic intervals follow until a click is required. Play on the last pose restarts from the first interval. Pause preserves the current fraction. The toolbar button labeled **Practice** opens a preview in the editor window.

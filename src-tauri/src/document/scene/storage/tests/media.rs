@@ -472,7 +472,7 @@ fn legacy_pdf_template_keeps_its_resolved_face_after_reopening() {
 }
 
 #[test]
-fn named_font_in_a_timed_run_survives_reopen_and_clipboard() {
+fn named_font_in_a_keyframe_survives_reopen_and_clipboard() {
     let mut f = Fixture::new();
     f.replace("slides.org", "* Test\n** Text\nHello\n** Keyframe\n");
     let src = "assets/Body_1.FNTDATA";
@@ -486,8 +486,7 @@ fn named_font_in_a_timed_run_survives_reopen_and_clipboard() {
     let frame = &base.animation.sequences[owner][0].id;
     let mut animation = json!(&base.animation);
     animation["transitions"][frame] = json!({"duration":1,"changes":{(text):{
-        "x":200,"timing":{"ease":"linear","runHolds":[{"until":1,
-            "runs":[{"start":0,"end":5,"font":font}]}]}
+        "x":200,"style":{"typography":{"runs":[{"start":0,"end":5,"font":font}]}}
     }}});
     f.edit(json!({"type":"animate","animation":animation}));
     let reopened = Session::open(f.0.root.clone(), 800.);
@@ -496,7 +495,7 @@ fn named_font_in_a_timed_run_survives_reopen_and_clipboard() {
     let files = clipboard::encode_fragment(scene.as_ref().clone()).unwrap();
     let pasted = clipboard::decode_fragment(files).unwrap();
     for deck in [scene.as_ref(), &pasted] {
-        let pose = deck.evaluate(owner, 1, 0.5).unwrap();
+        let pose = deck.evaluate(owner, 1, 1.).unwrap();
         assert_eq!(
             json!(pose.objects[text].style)["typography"]["runs"][0]["font"],
             font

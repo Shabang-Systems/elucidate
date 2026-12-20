@@ -63,11 +63,6 @@ impl Animation {
                     {
                         rebase_runs(&mut typography["runs"], from, to);
                     }
-                    if let Some(holds) = value.pointer_mut("/timing/runHolds").and_then(Value::as_array_mut) {
-                        for hold in holds {
-                            rebase_runs(&mut hold["runs"], from, to);
-                        }
-                    }
                 } else if matches && let Some(edit) = &text {
                     edit.apply(value, shift);
                 }
