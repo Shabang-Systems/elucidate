@@ -14,6 +14,7 @@ export const STRINGS = {
     startHere: "Click {icon} to start on slide 1", stopHere: "Click {icon} to stop after slide 2",
     design: "Click {icon} Design", present: "Click {icon} Practice",
     practice: "Click the slide to play your animation", export: "Click Export to render your slides", done: "Done",
+    practiceDone: "That’s it! Press Done when you are ready.",
     welcome: "Welcome to", glad: "We are glad you are here.",
     enjoy: "We hope you enjoy making stunning elucidations.",
     copyright: "© 2027 Shabang Systems, LLC.", license: "Licensed under GNU AGPL v3",

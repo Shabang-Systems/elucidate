@@ -11,6 +11,7 @@ import { Preview } from "../../player/preview";
 import { Gesture } from "./gesture";
 
 const labels = STRINGS.tutorial;
+const prompts = { advance: labels.practice, export: labels.export, done: labels.practiceDone };
 
 export function Practice({ start, end, diameter, duration, fill, finish, back }: {
   start: Point; end: Point; diameter: number; duration: number; fill: string; finish: () => void; back: () => void;
@@ -48,9 +49,7 @@ export function Practice({ start, end, diameter, duration, fill, finish, back }:
     <section data-practice="" className="absolute inset-0 pb-12">
       <Preview deck={slides} guide={{ step, setStep }} onExit={back} />
       <header data-tauri-drag-region className="absolute inset-x-0 top-0 grid h-12 place-items-center">
-        {step !== "done" && <h1 aria-live="polite" className="text-lg font-semibold tracking-tight">
-          {step === "advance" ? labels.practice : labels.export}
-        </h1>}
+        <h1 aria-live="polite" className="text-lg font-semibold tracking-tight">{prompts[step]}</h1>
       </header>
       <button className="absolute bottom-3 right-[4%] cursor-pointer rounded-lg bg-ocean px-5 py-1.5 text-sm font-medium text-white motion-safe:animate-[start-pulse_1500ms_ease-in-out_infinite]" onClick={finish}>
         {labels.done}

@@ -183,6 +183,8 @@ try {
   }
   await page.keyboard.press("Escape");
   await lesson.locator(":popover-open").waitFor({ state: "hidden" });
+  const completion = lesson.getByRole("heading", { name: "That’s it! Press Done when you are ready." });
+  await completion.waitFor();
   await page.keyboard.press("ArrowRight");
   await page.waitForFunction(() => document.querySelector("main div:not(nav *) > [data-stage=one]")?.dataset.index === "2");
   const notes = lesson.getByRole("textbox", { name: "Presenter notes" });
@@ -192,6 +194,7 @@ try {
   await click(lesson.locator("button[data-slide=one]"));
   await slide.waitFor();
   assert.equal(await notes.inputValue(), "Rehearsal");
+  assert(await completion.isVisible());
   await lesson.evaluate(el => {
     window.fadedThrough = false;
     // Start the reading clock on the actual paint, before Playwright polls.

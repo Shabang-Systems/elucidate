@@ -17,7 +17,7 @@ The tutorial opens on first launch. **View → Tutorial** reopens it. The exampl
 | **Skip** | Returns to the workspace. |
 | **Practice** | Plays the two slides you made. Click the slide to advance. |
 | **Export** in the tutorial | Shows the available formats without writing a file. |
-| **Done** | Ends Practice at any time. |
+| **Done** | Ends Practice at any time. After you open Export, the heading reminds you that you can finish when ready. |
 | **Get Started** | Returns to the workspace. |
 
 In Practice you can replay the movement, show or hide the circle, switch slides and try the notes field. Close Practice to return to the exercise.

@@ -32,7 +32,7 @@ export function Closing({ dismiss }: { dismiss: () => void }) {
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setProgress(1);
         const begin = performance.now();
         const tick = (now: number) => {
-          const t = Math.max(0, Math.min(1, (now - begin) / 750));
+          const t = Math.max(0, Math.min(1, (now - begin) / 450));
           setProgress(eased({ ease: "ease" }, t));
           if (t < 1) frame = requestAnimationFrame(tick);
         };
