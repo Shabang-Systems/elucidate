@@ -1,9 +1,10 @@
 use super::{
     Change, Content, Object, Scene, Slide,
-    animation::{Animation, merge},
+    animation::{Animation, Playback, changes, merge},
     style::valid_color,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
@@ -243,6 +244,29 @@ impl Scene {
             object.parent = parent.clone();
             if let Some(frame) = object.frame.as_mut() {
                 *frame = copies.get(frame).ok_or("invalid_template_frame")?.clone();
+            }
+            // Frame templates capture a pose. Layout stores only rotation and
+            // opacity, so keep the remaining values on the slide's opening key.
+            if kind == "frame"
+                && let Some(owner) = &parent
+            {
+                object.playback.reveal = None;
+                let layout = Playback {
+                    rotation: object.playback.rotation,
+                    opacity: object.playback.opacity,
+                    ..Default::default()
+                };
+                if object.playback != layout {
+                    if let Some(patch) = changes(&json!(layout), &json!(object.playback)) {
+                        self.animation
+                            .transitions
+                            .entry(owner.clone())
+                            .or_default()
+                            .changes
+                            .insert(fresh.clone(), patch);
+                    }
+                    object.playback = layout;
+                }
             }
             for group in &mut object.groups {
                 *group = groups

@@ -306,7 +306,7 @@ pub(in crate::document::scene) fn merge(base: &mut Value, patch: &Value) {
     }
 }
 
-pub(super) fn changes(base: &Value, edited: &Value) -> Option<Value> {
+pub(in crate::document::scene) fn changes(base: &Value, edited: &Value) -> Option<Value> {
     if base == edited {
         return None;
     }

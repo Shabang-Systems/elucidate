@@ -94,7 +94,7 @@ mod evaluate;
 mod group_motion;
 mod hue;
 mod interpolate;
-pub(super) use interpolate::merge;
+pub(super) use interpolate::{changes, merge};
 mod line;
 mod links;
 mod migrate;

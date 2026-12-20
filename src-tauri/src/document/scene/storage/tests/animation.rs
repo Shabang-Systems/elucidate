@@ -1,6 +1,37 @@
 use super::*;
 
 #[test]
+fn frame_template_keeps_the_displayed_children_after_reopening() {
+    let mut f = Fixture::new();
+    f.replace(
+        "slides.org",
+        "* Sample\n** Frame\n*** Frame\n**** Text\nWide\n*** Circle\n* Copy\n** Frame\n",
+    );
+    let scene = &f.0.history.current().scene;
+    let [source, _, label, circle, target]: [String; 5] =
+        scene.object_order.clone().try_into().unwrap();
+    let [first, second]: [String; 2] = scene.order.clone().try_into().unwrap();
+    f.replace("warp.lisp", &format!(
+        r#"(:version 1 :transitions (("{first}" (:changes (("{label}" (:stretch (1.5 1.0) :frame-offset (16.0 8.0))) ("{circle}" (:show nil)))))))"#
+    ));
+    assert_eq!(f.0.issue, None);
+    f.edit(json!({"type":"saveTemplate","id":source,"name":"Wide"}));
+    f.edit(json!({"type":"applyTemplate","id":target,"name":"Wide"}));
+    let reopened = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(reopened.issue, None);
+    for session in [&f.0, &reopened] {
+        let scene = &session.history.current().scene;
+        let visible = scene.evaluate(&second, 0, 1.).unwrap();
+        let ids = &visible.object_order;
+        let copy = &visible.objects[&ids[6]].playback;
+        assert_eq!(copy.stretch, Some([1.5, 1.]));
+        assert_eq!(copy.frame_offset, Some([16., 8.]));
+        assert!(!visible.objects[&ids[7]].playback.show);
+        assert!(!scene.animation.sequences.contains_key(&second));
+    }
+}
+
+#[test]
 fn keyframes_introduce_drawables_and_keep_stable_uuids() {
     let mut f = Fixture::new();
     let source = "* Demo\n** Rectangle\n** Keyframe: Reveal :click:\n*** Frame\n**** Text\nNested\n*** Circle\n** Keyframe :auto:\n:PROPERTIES:\n:DELAY: 0.25\n:END:\nGoodbye\n";

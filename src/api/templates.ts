@@ -1,7 +1,7 @@
 import { fitTemplateText } from "./template-text";
 import { current, isDraft } from "@reduxjs/toolkit";
 import { copyTracks } from "./cels/copy-tracks";
-import { emptyAnimation, type Animation } from "./animation";
+import { emptyAnimation, entrance, type Animation } from "./animation";
 import { applyMeasuredStyle, savedStyle } from "./selection-style";
 import { subtree } from "./frame";
 import type { Scene, SceneEdit } from "./scene";
@@ -80,7 +80,30 @@ export function editLibrary(scene: Scene, edit: LibraryEdit, keyed = false) {
     return;
   }
   const t = library.templates.find(matches);
-  if (t) applyTemplate(scene, edit.id, withTemplateFont(t, edit.pdfFont), keyed, edit.size);
+  if (!t) return;
+  applyTemplate(scene, edit.id, withTemplateFont(t, edit.pdfFont), keyed, edit.size);
+  const owner = scene.objects[edit.id]?.parent;
+  if (kind !== "frame" || keyed || !owner) return;
+
+  // The hover preview uses the captured pose directly. Committed copies
+  // need the original slots because playback adds each ancestor's offset.
+  const offsets = new Map<string, [number, number]>();
+  for (const id of subtree(scene, [edit.id])) {
+    if (id === edit.id) continue;
+    const { frameOffset, stretch, show, paragraphs, reveal: _reveal, ...slot } = scene.objects[id];
+    const [x, y] = (slot.frame && offsets.get(slot.frame)) || [0, 0];
+    const dx = x + (frameOffset?.[0] ?? 0), dy = y + (frameOffset?.[1] ?? 0);
+    offsets.set(id, [dx, dy]);
+    scene.objects[id] = { ...slot, x: slot.x - dx, y: slot.y - dy };
+    if (frameOffset || stretch || show === false || paragraphs?.length) {
+      const opening = entrance(scene.animation ??= structuredClone(emptyAnimation), owner);
+      const patch = opening.changes[id] ??= {};
+      if (frameOffset) patch.frameOffset = frameOffset;
+      if (stretch) patch.stretch = stretch;
+      if (show === false) patch.show = false;
+      if (paragraphs?.length) patch.paragraphs = paragraphs;
+    }
+  }
 }
 
 export function applyDefault(scene: Scene, id: string) {
@@ -113,6 +136,10 @@ export function applyTemplate(scene: Scene, id: string, t: Template, keyed = fal
   }
   const removed = subtree(scene, [id]);
   removed.delete(id);
+  if (!slide && target.parent && scene.animation?.transitions[target.parent]) {
+    const opening = scene.animation.transitions[target.parent];
+    for (const key of removed) delete opening.changes[key];
+  }
   if (slide && scene.animation) {
     const data = scene.animation;
     const owners = new Set([id]);

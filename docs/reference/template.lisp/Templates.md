@@ -21,6 +21,8 @@ Older templates may store a fallback font name. When the original PDF is availab
 
 Slide and frame templates replace their contents. For individual objects, Design applies the template to the displayed pose and carries the edit across the track. For example, if a rectangle rotates from 0° to 30° to 90°, applying a 45° template while viewing the middle pose gives 15°, 45° and 105°. The keyframes keep their timing.
 
+A frame template captures its children as they look when saved. Applying it on a slide stores their visibility, paragraph visibility, content scale and offsets on [keyframe 0](../warp.lisp/Changes.md). This adds no playback step. To reuse the complete animation, save a slide template.
+
 ## Applying a template in Animate
 
 An object template writes property changes on the active keyframe. Earlier poses stay intact. Later keys still override those properties. A frame keeps its current children so the layout of earlier poses stays intact.

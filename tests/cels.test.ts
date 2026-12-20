@@ -815,6 +815,36 @@ test("frame templates translate every descendant once and keep foreground siblin
   expect(saved.objects.label).toMatchObject({ x:32, y:24, frame:"inner" });
 });
 
+test("frame templates carry nested offsets once and keep the captured pose without new builds", () => {
+  const base = document();
+  const item = base.objects.a;
+  const content = { kind: "frame" as const, layout: defaultLayout };
+  base.objects.a = { ...item, content };
+  base.objects.inner = { ...item, x: 25, y: 20, frame: "a", content };
+  base.objects.label = { ...item, x: 32, y: 24, frame: "inner", content: { kind: "text", text: "Wide" } };
+  base.objects.target = { ...item, x: 820, y: 310, content };
+  base.objectOrder = base.slides.s.children = ["a", "inner", "label", "target"];
+  const animation = structuredClone(emptyAnimation);
+  const step = insertCel(animation, "s", 0);
+  step.changes.inner = { frameOffset: [10, 20] };
+  step.changes.label = { frameOffset: [16, 8], stretch: [1.5, 1], paragraphs: [0] };
+  const saved = browserEdit({ ...base, animation }, { type: "saveTemplate", id: "a", name: "Wide" }, {},
+    { owner: "s", index: 1 });
+  const apply = { type: "applyTemplate" as const, id: "target", name: "Wide" };
+  const once = browserEdit(saved, apply);
+  const twice = browserEdit(once, apply);
+  for (const scene of [once, twice]) {
+    const [, , , , inner, label] = scene.objectOrder;
+    expect(scene.animation!.sequences.s).toEqual(animation.sequences.s);
+    expect(Object.keys(scene.animation!.transitions.s.changes)).toEqual([inner, label]);
+    expect(scene.objects[label]).toMatchObject({ x: 832, y: 324 });
+    for (const index of [0, 1]) {
+      const pose = previewScene(scene, { owner: "s", index });
+      expect(pose.objects[label]).toMatchObject({ x: 858, y: 352, stretch: [1.5, 1], paragraphs: [0] });
+    }
+  }
+});
+
 test("text templates fit whole and mixed styles to destination characters", () => {
   const style = { ...defaultText, typography: { ...defaultType, runs: [{ start: 0, end: 3, bold: true, fill: "#B9314F" }] } };
   const source = { ...document().objects.a, content: { kind: "text" as const, text: "ABC" }, style };
