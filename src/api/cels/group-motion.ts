@@ -1,5 +1,5 @@
 import { equivalent } from "../equivalent";
-import { motionProgress } from "./motion";
+import { motionOffset, motionProgress } from "./motion";
 import { linkProgress, linkTiming } from "./timing";
 import type { Transition } from "../animation";
 import { rotationPivot, type Member } from "../pivot";
@@ -31,9 +31,36 @@ export function spinPoses(items: (Member & { id: string })[], turn: number) {
   });
 }
 
+export type GroupWaypoint = Point & { travel: Point; remaining?: Point };
+
+// Both a timeline split and a timed formatting change need the same member
+// positions. Group centers include linear travel, but not the path's bend.
+export function groupWaypoints(start: Scene["objects"], step: Transition, seconds: number, span: number) {
+  const positions = new Map<string, GroupWaypoint>();
+  if (!(seconds > 0 && seconds < span)) return positions;
+  const raw = seconds / span;
+  for (const [id, center] of groupCenters(start, step, raw, span)) {
+    const { motion } = step.changes[id];
+    const timing = linkTiming(step, id);
+    const t = motionProgress(motion, linkProgress(timing, raw, span));
+    const dx = motion ? motionOffset(motion, t, "x") : 0;
+    const dy = motion ? motionOffset(motion, t, "y") : 0;
+    const travel = center.travel;
+    // A completed return still needs its outward endpoint on the first link.
+    const remaining = motion && t !== 1 && (timing.offset ?? 0) + (timing.duration ?? .6) <= seconds + 1e-9
+      ? { x: travel.x * (1-t) - dx, y: travel.y * (1-t) - dy } : undefined;
+    positions.set(id, {
+      travel, remaining,
+      x: center.x - start[id].width/2 + dx,
+      y: center.y - start[id].height/2 + dy,
+    });
+  }
+  return positions;
+}
+
 // Match Rust's shared turn only when every member reaches its authored end pose.
 export function groupCenters(start: Scene["objects"], step: Transition, raw: number, span: number) {
-  const result = new Map<string, Point>();
+  const result = new Map<string, Point & { travel: Point }>();
   if (raw === 0 || !Object.values(step.changes).some(c => c.rotation !== undefined &&
       (raw !== 1 || !Number.isInteger(c.timing?.cycles ?? 1) || !Number.isInteger(c.rotationTiming?.cycles ?? 1) ||
         (c.rotationTiming && (c.rotationTiming.autoReverse || c.timing?.autoReverse))))) return result;
@@ -76,12 +103,13 @@ export function groupCenters(start: Scene["objects"], step: Transition, raw: num
     const move = translation(false) ?? (sx !== sy ? translation(true) : undefined);
     if (!move) continue;
     const { dx, dy, resizeLast } = move;
+    const travel = { x: dx, y: dy };
     for (const member of members) {
       const t = motionProgress(member.change?.motion, linkProgress(linkTiming(step, member.id), raw, span));
       const rotation = member.change?.rotationTiming;
       const angleProgress = rotation ? linkProgress(rotation, raw, span) : t;
       const p = rotate(member.from, pivot, turn * angleProgress, 1 + (sx - 1) * t, 1 + (sy - 1) * t, resizeLast);
-      result.set(member.id, { x: p.x + dx * t, y: p.y + dy * t });
+      result.set(member.id, { travel, x: p.x + dx * t, y: p.y + dy * t });
     }
   }
   return result;

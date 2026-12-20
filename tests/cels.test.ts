@@ -1115,6 +1115,33 @@ test("a split keeps the path and signed spin on their own clocks before, during 
   }
 });
 
+test("inserting a pose during a group turn preserves the shared arc and speed", () => {
+  for (const cut of [.15, .72]) {
+    const animation = structuredClone(emptyAnimation);
+    const end = insertCel(animation, "s", 0);
+    const scene = { ...document(), animation };
+    scene.objects.a.groups = ["g"];
+    scene.objects.b = { ...scene.objects.a, x:420 };
+    scene.objectOrder.push("b");
+    for (const [id, x] of [["a",420],["b",20]] as const) {
+      end.changes[id] = { x, y:10, rotation:-540, timing:{ spin:true, ease:"smooth", duration:1 } };
+    }
+    const original = structuredClone(scene), cursor = { owner:"s", index:1 };
+    splitCel(animation, "s", 1, cut, scene, previewScene(scene, cursor, cut));
+    for (let i=0; i<=60; i++) {
+      const t = i/60;
+      const reference = previewScene(original, cursor, t).objects;
+      const sample = previewScene(scene, {owner:"s",index:t<=cut ? 1 : 2},
+        t<=cut ? t/cut : (t-cut)/(1-cut)).objects;
+      for (const id of ["a","b"]) {
+        expect(sample[id].rotation ?? 0).toBeCloseTo(reference[id].rotation ?? 0, 6);
+        expect(sample[id].x).toBeCloseTo(reference[id].x, 6);
+        expect(sample[id].y).toBeCloseTo(reference[id].y, 6);
+      }
+    }
+  }
+});
+
 test("repeated splits inside both smooth ramps preserve the original opacity and signed angle", () => {
   for (const field of ["rotation", "opacity"] as const) {
     const animation = structuredClone(emptyAnimation);

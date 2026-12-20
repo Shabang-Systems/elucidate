@@ -1,5 +1,6 @@
 import type { Change, Pose, Timing } from "../animation";
 import type { Point } from "../scene";
+import type { GroupWaypoint } from "./group-motion";
 import { splitTravel } from "./split-travel";
 import { eased } from "./timing";
 
@@ -55,13 +56,14 @@ function withTurn(patch: Change, rotation: number, clock: Timing): Change {
 
 // A turn can have a different start and finish from the object's path.
 // Divide both clocks together, retaining signed turns beyond 360 degrees.
-export function splitMovement(start: Point & { rotation?: number }, change: Change, timing: Timing, seconds: number):
+export function splitMovement(start: Point & { rotation?: number }, change: Change, timing: Timing, seconds: number, waypoint?: GroupWaypoint):
   { first: Change; second: Change } | undefined {
   const { rotation, rotationTiming, ...path } = change;
   if (rotation === undefined) return splitTravel(start, change, timing, seconds);
   const spin = rotationTiming ?? timing;
   if (start.rotation === undefined || !spin.spin || spin.cycles || spin.autoReverse ||
       Object.keys(spin).some(k => !["spin","ease","duration","offset","ramp","rampRange"].includes(k))) return;
+  const orbit = waypoint && typeof path.x === "number" && typeof path.y === "number" ? { x:path.x, y:path.y } : undefined;
   let first: Change = {}, second: Change = {};
   if (rotationTiming) {
     const offset = timing.offset ?? 0;
@@ -71,11 +73,20 @@ export function splitMovement(start: Point & { rotation?: number }, change: Chan
     else if (offset >= seconds) second = { ...path, timing: { ...timing, offset: offset - seconds } };
     else if (offset + (timing.duration ?? .6) <= seconds + 1e-9) first = path;
     else {
-      const parts = splitTravel(start, path, timing, seconds);
+      // Split the center path once per member. Including the orbital chord in
+      // the sampled speed table would give the members different clocks.
+      const parts = orbit && waypoint
+        ? splitTravel({x:0,y:0}, { ...path, ...waypoint.travel }, timing, seconds)
+        : splitTravel(start, path, timing, seconds);
       if (!parts) return;
+      if (orbit && waypoint) {
+        // A reversing or partial path settles short of its full displacement.
+        orbit.x += parts.second.x - waypoint.travel.x;
+        orbit.y += parts.second.y - waypoint.travel.y;
+      }
       ({ first, second } = parts);
     }
-  } else if (Object.keys(path).some(k => k !== "timing")) return;
+  } else if (Object.keys(path).some(k => k !== "timing" && !(orbit && (k === "x" || k === "y")))) return;
 
   const duration = spin.duration ?? .6;
   const elapsed = seconds - (spin.offset ?? 0);
@@ -88,5 +99,15 @@ export function splitMovement(start: Point & { rotation?: number }, change: Chan
     first = withTurn(first, start.rotation + (rotation - start.rotation) * progress, before);
     second = withTurn(second, rotation, after);
   }
-  if (first.timing && second.timing) return { first, second };
+  if (!first.timing || !second.timing) return;
+  // An orbit follows the shared arc. Keep the sampled position at the cut
+  // and the original endpoint, even if one section has finished spinning.
+  if (orbit && waypoint) {
+    const {x, y} = waypoint.remaining ?? {x:0,y:0};
+    first.x = waypoint.x + x;
+    first.y = waypoint.y + y;
+    second.x = orbit.x - x;
+    second.y = orbit.y - y;
+  }
+  return { first, second };
 }

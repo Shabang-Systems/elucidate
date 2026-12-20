@@ -5123,6 +5123,74 @@ test.each([
   }
 });
 
+test.each([
+  "one turn","repeat","reverse","partial","path first","spin first","repeat moving","reverse moving",
+  "return path","repeated path","partial path","early return path",
+])("text switches preserve a group's shared pivot during %s", mode => {
+  const slide = page("s", ["a","b"]);
+  const [a,b] = slide.sheet.items;
+  Object.assign(a, {groups:["g"], rotation:45, content:{kind:"text",text:"AB"}});
+  Object.assign(b, {groups:["g"], rotation:-15, x:300, y:60});
+  slide.drawing.targets.set("group", [a,b]);
+  slide.drawing.targetAngles.set("group", 30);
+  const count = mode === "repeat" || mode === "repeat moving" ? 2 : mode === "partial" ? 1.5 : 1;
+  const spin = node("cTn",{id:"1",nodeType:"clickEffect",presetClass:"emph",presetID:"8",
+    repeatCount:String(count*1000),autoRev:mode.startsWith("reverse") ? "1" : "0"},
+    node("animRot",{to:"-30600000"},node("cBhvr",{},
+      node("cTn",{dur:"1000",accel:"40000",decel:"60000"}),node("spTgt",{spid:"group"}))));
+  const span = mode.startsWith("reverse") ? 2 : count;
+  const times = [125,550,1125,1430].filter(t => t < span*1000);
+  const switches = times.map((t,i) => node("set",{},node("cBhvr",{},
+    node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:String(t)}))),
+    node("spTgt",{spid:"a"}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+    node("to",{},node("strVal",{val:i%2?"normal":"bold"}))));
+  const original = structuredClone(emptyAnimation), animation = structuredClone(emptyAnimation);
+  const effects = [spin];
+  if (mode.endsWith("first") || mode.endsWith("moving") || mode.endsWith("path")) {
+    Object.assign(slide.sheet, {width:800,height:400});
+    const path = node("cTn",{id:"3",nodeType:"withEffect",presetClass:"path"},
+      node("animMotion",{path:"M 0 0 C .25 .2 -.1 .7 .5 .5 E"},node("cBhvr",{},
+        node("cTn",{dur:mode === "early return path" ? "50" : span===2?"1600":"400"}),node("spTgt",{spid:"group"}))));
+    if (mode.endsWith("return path")) path.setAttribute("autoRev","1");
+    if (mode === "repeated path") path.setAttribute("repeatCount","2000");
+    if (mode === "partial path") path.setAttribute("repeatCount","1500");
+    if (mode === "path first") {
+      path.setAttribute("nodeType","clickEffect");
+      spin.setAttribute("nodeType","withEffect");
+      effects.unshift(path);
+    } else effects.push(path);
+  }
+  builds(original,slide,node("timing",{},...effects));
+  builds(animation,slide,node("timing",{},...effects,node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
+  const objects = Object.fromEntries([a,b].map(item => [item.id,{...item,parent:"s",style:{...defaultCircle,typography:defaultType}}]));
+  const scene = {...emptyScene,animation,order:["s"],objectOrder:["a","b"],objects} as Scene;
+  const reference = poseTracks({...scene,animation:original},{owner:"s",index:1});
+  const marks = [];
+  let error = 0;
+  let elapsed = 0;
+  for (const [i,frame] of animation.sequences.s.entries()) {
+    expect(frame.automatic).toBe(i>0);
+    elapsed += frame.delay;
+    const step = animation.transitions[frame.id];
+    const duration = playbackDuration(step);
+    if (step.changes.a?.style) marks.push(Math.round((elapsed + duration)*1000));
+    const pose = poseTracks(scene,{owner:"s",index:i+1});
+    for (let n=0; duration && n<60; n++) {
+      const t = elapsed + duration*n/60;
+      const expected = reference(t/span).objects, actual = pose(n/60).objects;
+      for (const id of ["a","b"]) {
+        expect(actual[id].rotation).toBeCloseTo(expected[id].rotation!, 6);
+        error = Math.max(error, Math.hypot(actual[id].x-expected[id].x, actual[id].y-expected[id].y));
+      }
+      expect(!!actual.a.style?.typography?.runs?.[0]?.bold).toBe(times.filter(ms => ms <= t*1000+1e-6).length%2 === 1);
+    }
+    elapsed += duration;
+  }
+  expect(error).toBeLessThan(effects.length > 1 ? .05 : 1e-6);
+  expect(marks).toEqual(times);
+  expect(elapsed).toBeCloseTo(span, 7);
+});
+
 test("formatting shares a turnaround and leaves unrelated repeats compact", () => {
   const clock = node("cTn", {dur:"400"});
   const pulse = node("cTn", {presetID:"10",autoRev:"1"},

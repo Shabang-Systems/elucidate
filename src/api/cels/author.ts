@@ -1,4 +1,5 @@
 import { splitFade, splitMovement } from "./split-movement";
+import { groupWaypoints } from "./group-motion";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
@@ -63,7 +64,8 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
   frame.delay = destination.delay;
   destination.delay = 0;
   destination.automatic = true;
-  const split = playbackDuration(end) * p;
+  const span = playbackDuration(end), split = span * p;
+  const waypoints = groupWaypoints(before.objects, end, split, span);
   start.duration = end.duration * p;
   const remaining = end.duration - start.duration;
   start.ease = end.ease;
@@ -77,9 +79,10 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
     const fading = (patch?.show !== undefined || patch?.opacity !== undefined) &&
       before.objects[id] && !end.morphs.some(m => m.to === id || m.from === id);
     if (moving || fading) {
-      const rotation = before.objects[id]?.groups?.length ? undefined : before.objects[id]?.rotation ?? 0;
+      const waypoint = waypoints.get(id);
+      const rotation = before.objects[id]?.groups?.length && !waypoint ? undefined : before.objects[id]?.rotation ?? 0;
       const parts = moving
-        ? splitMovement({ x: a.x, y: a.y, rotation }, patch, timing, split)
+        ? splitMovement({ x: a.x, y: a.y, rotation }, patch, timing, split, waypoint)
         : splitFade(before.objects[id], patch, timing, split);
       if (parts) {
         start.changes[id] = parts.first;

@@ -44,13 +44,14 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
     const { node, clock, kind, wait } = track;
     const fade = (kind === "entr" || kind === "exit") && num(node, "presetID") === 10 &&
       first(node, "animEffect")?.getAttribute("filter") === "fade";
-    const spin = splitSpins && kind === "emph" && track.targets?.length === 1 && effectCommand(track.action, "animRot");
-    if ((!fade && !spin) || track.range || child(node, "iterate") || child(clock, "iterate")) {
+    const spin = kind === "emph" && effectCommand(track.action, "animRot");
+    const grouped = spin && (track.targets?.length ?? 0) > 1;
+    if ((!fade && !(spin && (grouped || splitSpins))) || track.range || child(node, "iterate") || child(clock, "iterate")) {
       tracks.push(track);
       continue;
     }
-    // Before or after the fade, a style still needs its own clock.
-    if (fade) boundaries.add(wait);
+    // A fade or group turn needs a separate keyframe for a simultaneous style.
+    if (fade || grouped) boundaries.add(wait);
     const { duration, reverse, repeat, a, b, instant } = effectSpan(track, true);
     const passes = repeat * (reverse ? 2 : 1);
     const period = duration / passes;

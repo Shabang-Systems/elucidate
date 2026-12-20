@@ -161,7 +161,11 @@ export function builds(data: Animation, page: Page, root: Element) {
       earliest = wait;
       for (let i=index; i === index || tracks[i]?.type === "withEffect"; i++) {
         earliest = Math.min(earliest, tracks[i].wait);
-        if (tracks[i].kind === "path" || tracks[i].pass) for (const layer of tracks[i].targets ?? []) movingHere.add(layer.id);
+        const sibling = tracks[i];
+        if (sibling.kind === "path" || sibling.pass ||
+            ((sibling.targets?.length ?? 0) > 1 && effectCommand(sibling.action, "animRot"))) {
+          for (const layer of sibling.targets ?? []) movingHere.add(layer.id);
+        }
       }
       frame = timeline.advance(earliest, type !== "clickEffect", track.continuation ? frame : undefined);
     }
@@ -312,13 +316,18 @@ export function builds(data: Animation, page: Page, root: Element) {
       if (track.pass) spinStarts.set(spin, origin);
       const start = track.pass?.restart ? origin : angle;
       if (track.pass?.restart) {
-        const item = items[0];
-        timeline.restart(frame, item.id, { rotation: start });
-        items[0] = { ...item, rotation: start };
+        const reset = items.length > 1 ? spinPoses(items, start - angle) : undefined;
+        for (const [i,item] of items.entries()) {
+          const pose = reset?.[i], offset = offsets.get(item.id);
+          items[i] = { ...item, ...pose, rotation: pose?.rotation ?? start };
+          timeline.restart(frame, item.id, pose ? {
+            rotation:pose.rotation, x:pose.x + (offset?.x ?? 0), y:pose.y + (offset?.y ?? 0),
+          } : { rotation:start }, pose && { x:pose.x - item.x, y:pose.y - item.y });
+        }
       }
       const end = spin.hasAttribute("by") ? origin + num(spin, "by") / 60000 : num(spin, "to") / 60000;
       const turn = ((track.pass?.returning ? origin : end) - start) * amount;
-      if (items.length > 1) angles.set(shape, angle + turn * rest);
+      if (items.length > 1) angles.set(shape, start + turn * rest);
       const turns = composeTransform(items, poses, peaks, rest, (group, phase) => spinPoses(group, turn * phase));
       for (const [i, item] of items.entries()) {
         const { id } = item;
@@ -330,6 +339,10 @@ export function builds(data: Animation, page: Page, root: Element) {
           const offset = offsets.get(id);
           change.x = pose.x + (prior?.motion && typeof prior.x === "number" ? prior.x - item.x : offset?.x ?? 0);
           change.y = pose.y + (prior?.motion && typeof prior.y === "number" ? prior.y - item.y : offset?.y ?? 0);
+          const departure = prior?.motion && timeline.departures.get(id);
+          timeline.departures.set(id, { member:layers[i], rotation:item.rotation ?? 0,
+            x:departure ? departure.x : item.x + (offset?.x ?? 0),
+            y:departure ? departure.y : item.y + (offset?.y ?? 0) });
         } else {
           const { x, y } = timeline.departures.get(id) ?? item;
           timeline.departures.set(id, { x, y, rotation: start });
@@ -366,7 +379,10 @@ export function builds(data: Animation, page: Page, root: Element) {
           y: (typeof prior?.y === "number" ? prior.y - previous.y : pose?.y ?? y) + end.y,
           motion, timing: travel,
         });
-        timeline.departures.set(id, { ...timeline.departures.get(id), x: (pose?.x ?? x) + previous.x, y: (pose?.y ?? y) + previous.y });
+        const departure = timeline.departures.get(id);
+        if (!prior?.timing?.spin || !departure?.member) {
+          timeline.departures.set(id, { ...departure, x: (pose?.x ?? x) + previous.x, y: (pose?.y ?? y) + previous.y });
+        }
         offsets.set(id, motionRest(previous, end, motion, rest));
       }
       continue;

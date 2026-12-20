@@ -1,12 +1,14 @@
 import { entrance, type Animation, type Keyframe, type Pose } from "../animation";
+import { groupWaypoints } from "../cels/group-motion";
 import { splitFade, splitMovement } from "../cels/split-movement";
 import { playbackDuration } from "../cels/timing";
-import type { Point } from "../scene";
+import type { Point, Scene } from "../scene";
+import type { Layer } from "./deck";
 
 // All sibling delays in a trigger are relative to the same click. Each
 // automatic continuation consumes only the time since the previous split.
 export class BuildClock {
-  readonly departures = new Map<string, Point & Pose>();
+  readonly departures = new Map<string, Point & Pose & { member?: Layer }>();
   private readonly arrivals = new Map<string, string>();
   private elapsed = 0;
   private style?: Keyframe;
@@ -25,11 +27,18 @@ export class BuildClock {
       const boundary = (earliest - this.elapsed) / 1000 - previous.delay;
       const changes = { ...step.changes };
       const parts = new Map<string, NonNullable<ReturnType<typeof splitMovement>>>();
+      const members: Scene["objects"] = {};
+      for (const [key, {member, ...pose}] of this.departures) {
+        if (member) members[key] = { ...member, ...pose, parent: this.owner };
+      }
+      const waypoints = groupWaypoints(members, step, boundary, playbackDuration(step));
       for (const [key, start] of this.departures) {
         const patch = changes[key];
         if (!patch?.timing) continue;
+        const waypoint = waypoints.get(key);
+        if (start.member && patch.rotation !== undefined && !waypoint) continue;
         const split = patch.show === undefined && patch.opacity === undefined
-          ? splitMovement(start, patch, patch.timing, boundary)
+          ? splitMovement(start, patch, patch.timing, boundary, waypoint)
           : splitFade(start, patch, patch.timing, boundary);
         if (!split) continue;
         parts.set(key, split);
@@ -51,8 +60,9 @@ export class BuildClock {
           const { x, y, rotation, show, opacity } = split.first;
           if (show !== undefined) origin.show = show;
           if (opacity !== undefined) origin.opacity = opacity;
-          if (typeof x === "number") origin.x = x;
-          if (typeof y === "number") origin.y = y;
+          const waypoint = waypoints.get(key);
+          if (typeof x === "number") origin.x = waypoint?.x ?? x;
+          if (typeof y === "number") origin.y = waypoint?.y ?? y;
           if (rotation !== undefined) origin.rotation = rotation;
         }
       }
@@ -77,12 +87,24 @@ export class BuildClock {
   styleKey(frame: Keyframe, targets: string[], moving: Set<string>) {
     if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
     const { changes } = this.data.transitions[frame.id];
-    if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined)) return frame.id;
+    if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined ||
+        (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
     return this.cutKey(frame);
   }
 
   // Only the repeating channel resets. Preserve any simultaneous text switch.
-  restart(frame: Keyframe, id: string, pose: { rotation: number } | { show: boolean }) {
+  restart(frame: Keyframe, id: string, pose: { rotation: number } & Partial<Point> | { show: boolean }, shift?: Point) {
+    // Move both ends of a continuing path by the orbital reset. The cut
+    // belongs at the current center, even when the path finishes later.
+    const path = this.data.transitions[frame.id].changes[id];
+    const from = this.departures.get(id);
+    if (shift && from && path?.motion && typeof path.x === "number" && typeof path.y === "number") {
+      from.x += shift.x;
+      from.y += shift.y;
+      path.x += shift.x;
+      path.y += shift.y;
+      pose = { ...pose, x:from.x, y:from.y };
+    }
     const reset = entrance(this.data, this.cutKey(frame)).changes;
     reset[id] = { ...reset[id], ...pose, timing: { ease: "cut", duration: 0 } };
   }
