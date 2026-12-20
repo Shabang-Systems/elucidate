@@ -1,11 +1,12 @@
 import type { Page } from "../../../vendor/pdfjs/pdf.min.mjs";
+import type { RevealedRun } from "../cels/text-steps";
 import type { Point } from "../scene";
 import type { Gradient, Typography } from "../style";
 
 // Distance from the top of an imported text box to its first baseline, in em.
 export const pdfBaseline = .9;
 
-export type GlyphPath = { d: string; x: number; y: number };
+export type GlyphPath = { d: string; x: number; y: number; offset: number };
 export type GlyphAlphabet = Map<string, { d: string; width: number; origin?: Point }>;
 export type GlyphRun = {
   ink?: { fill: string; gradient: Gradient; width: number; height: number; advanceScale: number };
@@ -40,6 +41,27 @@ export function glyphPosition(advance: number, origin?: Point) {
   return origin ? { x: origin.x, y: origin.y + advance } : { x: advance, y: 0 };
 }
 
+// Text spans use UTF-16 offsets. A space can have no outline, an accent
+// can have two, and a ligature can cover several characters.
+export function glyphSpans(paths: GlyphPath[], runs?: RevealedRun[]) {
+  const spans: { paths: GlyphPath[]; paint?: RevealedRun }[] = [];
+  if (!runs?.length) return [{ paths, paint: undefined }];
+  let index = 0;
+  for (const paint of runs) {
+    if (paint.font || paint.size || paint.casing || paint.letterSpacing !== undefined ||
+        paint.kerning !== undefined || paint.bold !== undefined || paint.italic !== undefined ||
+        paint.underline || paint.strikethrough) return;
+    const gap = index;
+    while (index < paths.length && paths[index].offset < paint.start) index++;
+    if (index > gap) spans.push({ paths: paths.slice(gap, index) });
+    const start = index;
+    while (index < paths.length && paths[index].offset < paint.end) index++;
+    if (index > start) spans.push({ paths: paths.slice(start, index), paint });
+  }
+  if (index < paths.length) spans.push({ paths: paths.slice(index) });
+  return spans;
+}
+
 // Reuse a subset's own outlines only for simple one-glyph-per-character
 // edits. Shaping, multiline layout and missing glyphs stay with the browser.
 export function displayGlyphs(run: GlyphRun, text: string) {
@@ -62,11 +84,13 @@ export function displayGlyphs(run: GlyphRun, text: string) {
   }
   const paths: GlyphPath[] = [];
   let advance = positions?.[0] ?? 0;
+  let offset = 0;
   for (let i = 0; i < edited.length; i++) {
     const char = edited[i];
     const index = !delta || i < prefix ? i : i >= tail ? i + delta : -1;
     const glyph = alphabet.get(char) ?? (char === " " ? alphabet.get("\u00a0") : undefined);
-    if (glyph?.d) paths.push({ d: glyph.d, ...glyphPosition(advance, glyph.origin) });
+    if (glyph?.d) paths.push({ d: glyph.d, offset, ...glyphPosition(advance, glyph.origin) });
+    offset += char.length;
     const previous = original[index];
     if (positions && previous === char) {
       if (!glyph && char !== " ") return;

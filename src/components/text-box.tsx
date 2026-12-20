@@ -1,7 +1,7 @@
 import { GradientPaint } from "./gradient";
 import { visualLines } from "../api/list";
 import { pageField } from "../api/page-number";
-import { displayGlyphs, pdfBaseline } from "../api/media/pdf-glyphs";
+import { displayGlyphs, glyphSpans, pdfBaseline } from "../api/media/pdf-glyphs";
 import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/media/document-fonts";
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
@@ -53,11 +53,11 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, rev
   const sameFont = run && (type.font === run.font || resolved === `pdf:${pdf}#${run.font}`);
   const embedded = sameFont && run.family;
   const glyphs = !editing && sameFont && type.face === run.face &&
-    type.kerning !== false && !type.letterSpacing && !type.runs?.length && !type.underline && !type.strikethrough && type.casing === "normal" &&
+    type.kerning !== false && !type.letterSpacing && !type.underline && !type.strikethrough && type.casing === "normal" &&
     type.align === "left" && type.vertical === "top" && (!type.bullet || type.bullet === "none") ? displayGlyphs(run, visible) : undefined;
   const paint = useId().replace(/:/g, "");
   const ink = glyphs?.ink && glyphs.ink.fill === appearance.fill ? glyphs.ink : undefined;
-  const outlines = glyphs?.paths.map(({ d, x, y }, i) => <path key={i} d={d} transform={`translate(${x} ${y})`} />);
+  const spans = glyphs && glyphSpans(glyphs.paths, type.runs);
   const field = useRef<HTMLDivElement>(null);
   const autoSize = useAppSelector(state => {
     const item = state.slides.objects[id];
@@ -78,7 +78,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, rev
   // line height back into selection bounds, alignment or document geometry.
   const [measured, setMeasured] = useState(0);
   const [baselineShift, setBaselineShift] = useState(0);
-  const alignBaseline = !!embedded && !run?.vertical && !glyphs && type.vertical === "top";
+  const alignBaseline = !!embedded && !run?.vertical && !spans && type.vertical === "top";
   useLayoutEffect(() => {
     if (!alignBaseline) return;
     // The PDF specifies a baseline. CSS positions a line box, whose ascent
@@ -137,17 +137,28 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, rev
   };
 
   return <>
-    {ink && glyphs && <g pointerEvents="none" aria-hidden="true" transform={`scale(${type.size})`} opacity={paragraphs?.[0]}>
-      <GradientPaint box={ink} id={paint} start={ink.fill} gradient={ink.gradient} />
-      <clipPath id={paint + "-letters"} transform={glyphs.transform}>{outlines}</clipPath>
-      <rect x={-1} y={-1} width={ink.width} height={ink.height} fill={`url(#${paint})`} clipPath={`url(#${paint}-letters)`} />
+    {glyphs && spans && <g pointerEvents="none" aria-hidden="true" transform={`scale(${type.size})`} opacity={paragraphs?.[0]}>
+      {ink && <GradientPaint box={ink} id={paint} start={ink.fill} gradient={ink.gradient} />}
+      {spans.map(({ paths, paint: marks }, index) => {
+        const gradient = ink && (!marks?.fill || marks.gradientOpacity !== undefined);
+        const stroke = marks?.strokeWidth ?? appearance.strokeWidth;
+        const clip = paint + "-letters-" + index;
+        const outlines = paths.map(({ d, x, y }, i) => <path key={i} d={d} transform={`translate(${x} ${y})`} />);
+        return <g key={index}>
+          {gradient && <>
+            <clipPath id={clip} transform={glyphs.transform}>{outlines}</clipPath>
+            <rect x={-1} y={-1} width={ink.width} height={ink.height} fill={`url(#${paint})`}
+              opacity={marks?.gradientOpacity} clipPath={`url(#${clip})`} />
+          </>}
+          {(!gradient || stroke > 0) && <g transform={glyphs.transform}
+            fill={gradient ? "none" : marks?.fill ?? appearance.fill}
+            stroke={marks?.stroke ?? appearance.stroke} strokeWidth={stroke/type.size}>
+            {outlines}
+          </g>}
+        </g>;
+      })}
     </g>}
-    {glyphs && (!ink || appearance.strokeWidth > 0) && <g pointerEvents="none" aria-hidden="true" transform={`scale(${type.size}) ${glyphs.transform}`}
-      fill={ink ? "none" : appearance.fill} stroke={appearance.stroke} strokeWidth={appearance.strokeWidth/type.size}
-      opacity={paragraphs?.[0]}>
-      {outlines}
-    </g>}
-    <foreignObject overflow={pdf ? "visible" : undefined} opacity={glyphs ? 0 : undefined} x={box.x} y={box.y + (alignBaseline ? baselineShift : 0)} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
+    <foreignObject overflow={pdf ? "visible" : undefined} opacity={spans ? 0 : undefined} x={box.x} y={box.y + (alignBaseline ? baselineShift : 0)} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
       <div ref={grid} className="grid size-full grid-cols-1 grid-rows-1">
         {bullet && <ListMarkers appearance={appearance} paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
         {editing && !draft && (

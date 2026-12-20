@@ -75,11 +75,15 @@ export function inlineReveal(effect?: string) {
   return !effect || effect === "fade" || effect === "instant" || effect === "typewriter";
 }
 
+// A gradient has no single colour to mix. Keep its fade separate from
+// the flat fallback colour used for editable browser text.
+export type RevealedRun = TextRun & { gradientOpacity?: number };
+
 // Keep the native line boxes, kerning and marker gutter throughout a reveal.
 // The sampled color spans are transient and never enter the saved typography.
 export function revealRuns(text: string, style: ObjectStyle, before: number[] | undefined,
   change: Change, steps: TextSteps, progress: number, movingUnit?: number) {
-  const runs: TextRun[] = [];
+  const runs: RevealedRun[] = [];
   const offsets = steps.offsets;
   let unit = -1, row = 0, newline = text.indexOf("\n");
   for (const part of textParts(style.typography?.runs, 0, text.length)) {
@@ -101,8 +105,9 @@ export function revealRuns(text: string, style: ObjectStyle, before: number[] | 
       if (movingUnit !== undefined) alpha = Number(unit === movingUnit && from !== to);
       else if (timed && !inlineReveal(effect)
         && from !== to && local > 0 && local < 1) alpha = 0;
-      const run = { ...part, start, end };
+      const run: RevealedRun = { ...part, start, end };
       if (alpha < 1) {
+        if (alpha > 0 && !part.fill) run.gradientOpacity = alpha;
         for (const key of ["fill", "stroke"] as const) {
           if (key === "stroke" && !(part.strokeWidth ?? style.strokeWidth)) continue;
           run[key] = alpha <= 0 ? "transparent" : `color-mix(in srgb, ${part[key] ?? style[key]} ${alpha * 100}%, transparent)`;

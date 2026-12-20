@@ -18,6 +18,8 @@ For PDF/X files with a supported embedded CMYK output profile, Elucidate uses th
 
 You can animate one object on a PDF page. For example, a label can fade in while the chart behind it stays visible. Practice and the HTML player show the effect. Once all objects match the original page again, Elucidate can reuse the page image.
 
+When a label has outlines, fading words or letters preserves the PDF’s spacing and horizontal scale. A gradient stays aligned across the label as each letter appears. If the font draws several letters as one shape, they appear together on the first letter’s cue.
+
 PDF export shows the end of each included build. If a wipe stops halfway, the exported page shows the visible half. Elucidate can use an image for the partially revealed artwork and keep nearby shapes as vectors. A stretched vector scales its stroke and arrowheads with the shape.
 
 ## Text and fonts

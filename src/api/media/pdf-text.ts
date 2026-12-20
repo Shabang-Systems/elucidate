@@ -84,7 +84,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
     const outline = (char: string, x: number, y: number) => {
       const key = state.font.loadedName + "_path_" + char;
       const d = page.commonObjs.has(key) && page.commonObjs.get(key);
-      if (typeof d === "string" && d) paths.push({ d, x, y });
+      if (typeof d === "string" && d) paths.push({ d, x, y, offset: text.length });
       else complete = false;
     };
     const glyphs = args[0] as (Glyph | number)[];
@@ -120,7 +120,7 @@ export async function textOperator(page: Page, items: Artwork[], state: Graphics
           if (!program || program.fnArray.some(op => op !== OPS.setCharWidth && op !== OPS.setCharWidthAndBounds))
             metricsOnly = false;
           const d = program && glyphProgram(program, state.font.fontMatrix);
-          if (d) paths.push({ d, x: gx, y: gy });
+          if (d) paths.push({ d, x: gx, y: gy, offset: text.length });
           else if (!program || d === undefined) outline(glyph.fontChar, gx, gy);
           const accent = glyph.accent;
           if (accent) outline(accent.fontChar, gx + accent.offset.x, gy + accent.offset.y);
