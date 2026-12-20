@@ -83,7 +83,7 @@ export function editableSlide(layers: Item[], first: Pick<Box, "width" | "height
   const insertions = [];
   for (const layer of objects) {
     if (!targets.delete(layer.id) && (layer.show === false || layer.opacity === 0)) continue;
-    if (!layer.content || sourceMask(layer)) return;
+    if (!layer.content || layer.reveal || sourceMask(layer)) return;
     const item = { ...layer, show: true, parent: page.id, content: layer.content, x: layer.x - page.x, y: layer.y - page.y };
     if (item.groups?.some(key => split.has(key))) item.groups = item.groups.filter(key => !split.has(key));
     const rows = paragraphs.get(layer.id);

@@ -2,7 +2,7 @@ import { ScenePose } from "../animation/scene-pose";
 import { usePdfPages, type PageRequest } from "./use-pdf-pages";
 import { useAppSelector } from "../../api/store";
 import { pageTransform } from "../../api/media/pdf-layout";
-import type { Item } from "../scene";
+import type { Item, SceneTransition } from "../scene";
 
 const pageKey = (item: Item) => JSON.stringify([item.pdf, item.pdfPage ?? 1]);
 
@@ -13,6 +13,7 @@ export function usePdfLayers(
   interactive?: boolean,
   excluded?: Set<string>,
   peripheral?: ReadonlySet<string>,
+  changes?: SceneTransition["changes"],
 ) {
   const editing = useAppSelector((state) => state.slides.viewport.selection.editing);
   const preview = useAppSelector((state) => state.slides.viewport.stylePreview);
@@ -71,7 +72,7 @@ export function usePdfLayers(
       )
     )
       continue;
-    const transform = pageTransform(layout, members);
+    const transform = pageTransform(layout, members, changes);
     if (!transform) continue;
     for (const item of members) paint.set(item.id, null);
     paint.set(

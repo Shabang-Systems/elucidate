@@ -80,7 +80,12 @@ function drawMarker(page: PDFPage, cap: Cap, marker: ReturnType<typeof pathMarke
 }
 
 export function drawVectors(page: PDFPage, {height, layers}: Batch) {
-  for (const layer of layers) {
+  for (const item of layers) {
+    // Draw in the original box so the transform scales strokes and tips too.
+    const [sx, sy] = item.stretch ?? [1,1];
+    const layer = sx === 1 && sy === 1 ? item : {
+      ...item, width: item.width / Math.max(sx, 1e-9), height: item.height / Math.max(sy, 1e-9),
+    };
     const { fill, stroke, strokeWidth, strokeJoin = defaultJoin(layer.content?.kind), miterLimit = 10 } = layer.style ?? defaultCircle;
     const opacity = layer.opacity ?? 1;
     const paint = {
@@ -89,10 +94,11 @@ export function drawVectors(page: PDFPage, {height, layers}: Batch) {
     };
     page.pushOperators(pushGraphicsState(), setLineJoin(strokeJoin === "miter" ? 0 : strokeJoin === "round" ? 1 : 2),
       PDFOperator.of("M", [asPDFNumber(miterLimit)]));
-    if (layer.rotation) page.pushOperators(
-      concatTransformationMatrix(...layerMatrix(layer, height, layer.width, layer.height)));
-    const x = layer.rotation ? 0 : layer.x;
-    const y = layer.rotation ? 0 : height - layer.y - layer.height;
+    const transformed = layer !== item || !!item.rotation;
+    if (transformed) page.pushOperators(
+      concatTransformationMatrix(...layerMatrix(item, height, layer.width, layer.height)));
+    const x = transformed ? 0 : layer.x;
+    const y = transformed ? 0 : height - layer.y - layer.height;
     if (layer.content?.kind === "path") {
       const { nodes, closed } = layer.content;
       const { startCap = "round", endCap = "round", startCapSize, endCapSize } = layer.style ?? defaultCircle;

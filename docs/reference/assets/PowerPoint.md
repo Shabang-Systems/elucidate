@@ -302,4 +302,4 @@ When an object fades while it moves along a path, grows or changes RGB color on 
 
 For a Smooth build with a custom curve range, PowerPoint export keeps the duration and the fractions spent speeding up and slowing down. PowerPoint starts acceleration at rest and finishes deceleration at rest, so a cut partway through a ramp can change the speed at the join. HTML preserves the original curve range.
 
-Structural changes, unsupported formatting or separate builds can require flattened export. Check the result before distributing.
+Structural changes, unsupported formatting or separate builds can require flattened export. For example, a build that ends partway through a wipe can export as a picture of that moment. Check the result before distributing.

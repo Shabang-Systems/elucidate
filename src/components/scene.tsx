@@ -145,7 +145,7 @@ function SceneLayer({ items: source, thumbnails, snapshots, peripheral, zoom, in
     }
     return node;
   };
-  const pdf = usePdfLayers(items,zoom,movingIds,interactive,new Set([...morphs.keys(),...consumed]), peripheral);
+  const pdf = usePdfLayers(items, zoom, movingIds, interactive, new Set([...morphs.keys(), ...consumed]), peripheral, transition?.changes);
   // A label and backing imported from one shape share a single alpha mask.
   // Keep nonadjacent runs separate so unrelated layers retain their z-order.
   const composites: { group: string; start: number; end: number; opacity: number }[] = [];

@@ -1,5 +1,5 @@
 import { defaultJoin } from "../style";
-import type { Item } from "../../components/scene";
+import type { Item, SceneTransition } from "../../components/scene";
 import { incoming } from "../path";
 import { sameGradient } from "../gradient";
 import type { Artwork } from "./pdf";
@@ -8,7 +8,7 @@ export type Layout = { width: number; height: number; items: Artwork[] };
 
 // A page may move, rotate and scale as a unit. Derive its transform from
 // its largest member so hairlines cannot amplify round-off after reloading.
-export function pageTransform(layout: Layout, members: Item[]) {
+export function pageTransform(layout: Layout, members: Item[], changes?: SceneTransition["changes"]) {
   if (!members.length || layout.items.length !== members.length) return;
   const index = layout.items.reduce(
     (best, o, i, all) => (o.width * o.height > all[best].width * all[best].height ? i : best),
@@ -25,13 +25,20 @@ export function pageTransform(layout: Layout, members: Item[]) {
     .translate(-a.x - a.width / 2, -a.y - a.height / 2);
   const near = (n: number, m: number) => Math.abs(n - m) < 0.001;
   for (const [i, item] of members.entries()) {
+    // ScenePose applies these effects after geometry and color sampling.
+    // Even a fully visible pose can be partway through a wipe or blink.
+    const change = changes?.[item.id];
+    if (change && (change.show !== undefined || change.paragraphs || change.appear || change.disappear ||
+        change.emphasisTiming || change.timing?.blinks || change.timing?.flash ||
+        change.timing?.temporaryOpacity !== undefined)) return;
     const ref = layout.items[i],
       style = item.style,
       type = style?.typography,
       original = ref.style?.typography;
     if (
       item.pdfIndex !== i ||
-      item.show === false || item.paragraphs?.some(value => value !== 1) ||
+      item.show === false || item.reveal || item.paragraphs?.some(value => value !== 1) ||
+      item.stretch?.some(value => value !== 1) ||
       style?.radius || (style?.effect && style.effect !== "none") || (style?.blend ?? "normal") !== (ref.style?.blend ?? "normal") ||
       !sameGradient(style?.gradient, ref.style?.gradient) ||
       item.frame ||

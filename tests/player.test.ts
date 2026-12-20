@@ -298,6 +298,8 @@ test("editable slide export keeps exiting objects and offsets layers from the ca
   const page = editableSlide([slide, circle], slide, builds);
   expect(page?.patch.insertions?.[0].item).toMatchObject({ x:60, y:50 });
   expect(editableSlide([slide, circle], slide)?.patch.insertions).toHaveLength(0);
+  const partial = { ...circle, show:true, reveal:{effect:"wipe",progress:.5,exiting:true} };
+  expect(editableSlide([slide, partial], slide)).toBeUndefined();
   expect(editableSlide([slide], slide, builds)).toBeUndefined();
   step.changes.c.x = 16;
   expect(nativeBuilds(data, "s")).toBeUndefined();

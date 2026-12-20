@@ -14,6 +14,14 @@ The matching layout entry uses `:pdf-page` (one-based, default 1) and `:pdf-inde
 
 For PDF/X files with a supported embedded CMYK output profile, Elucidate uses that profile to convert device CMYK and grayscale artwork to screen colors. Grayscale uses the black ink channel. The original profile stays in the source PDF. Editable objects store their screen colors. Spot inks, overprint and blends can look different from a print proof.
 
+## Animating imported artwork
+
+You can animate one object on a PDF page. For example, a label can fade in while the chart behind it stays visible. Practice and the HTML player show the effect. Once all objects match the original page again, Elucidate can reuse the page image.
+
+PDF export shows the end of each included build. If a wipe stops halfway, the exported page shows the visible half. Elucidate can use an image for the partially revealed artwork and keep nearby shapes as vectors. A stretched vector scales its stroke and arrowheads with the shape.
+
+## Text and fonts
+
 Font changes in a PDF graphics state apply to the enclosed text. Restoring the previous graphics state restores its font and size, even after you edit other objects on the page.
 
 When you edit a single line, Elucidate can reuse the original outlines and spacing for Latin, Greek, Cyrillic, Han, hiragana and katakana characters, common punctuation, currency signs and mathematical symbols. Each character must have its own available glyph. For example, changing **Café Ω12** to **Café Ω21** preserves the gap before the digits. Replacing **i** with **W** in **“i”** shifts the closing quote by the difference in letter widths and preserves any extra gap before the quote. Replacing a space with a letter removes the space’s gap. Insertions and deletions shift the remaining text together. Multiline text and characters outside the available glyphs use browser text layout.
@@ -22,11 +30,15 @@ Text with PDF glyph outlines can keep a linear or radial gradient across the who
 
 A PDF font with vertical writing places characters down a column. Consecutive text objects can continue in the same column. Each remains separately editable. Replacing a character with one available in the same vertical font keeps its own horizontal offset and vertical advance. While typing, the editor uses upright browser text, so spacing can differ from the finished column.
 
+## Annotations and transparency
+
 Visible annotation artwork, including highlights, shapes and free text, imports above the page content. You can move or edit it independently. Hidden annotations stay out of the scene. Only the visible artwork is editable. Comment threads, links and form actions do not become interactive slide controls.
 
 When you place artwork over a PDF annotation and export to PDF, the new artwork stays on top. Elucidate draws the annotation’s saved appearance into the page before drawing your additions. If the annotation has no saved appearance, export can render the whole page as an image. Exporting every build keeps earlier pages free of artwork introduced later.
 
 Unpainted areas show the slide background and any objects behind the PDF. White shapes are opaque unless their paint specifies transparency. A blend such as Multiply interacts with the artwork behind the page. Inside an isolated group, the blend uses the group’s own backdrop. To give a transparent page a paper background, place a white rectangle behind the page group.
+
+## Fills and strokes
 
 Text with a supported embedded font can retain a selectable text layer with separate fill and stroke colors, widths and opacities. A PDF can split differently styled words into separate text objects. A stroke-only text object imports with a transparent fill.
 
@@ -53,6 +65,8 @@ Repeating patterns such as hatching import as tiled images when the grid aligns 
 Linear and radial shading patterns become editable gradients on shapes when the inner circle fits inside the outer circle and the axes of the resulting ellipse align with the page. The focus can be off center. Mesh shading and circles that cross or sit apart use an image clipped to the painted area. Each shape keeps its portion of the original color ramp. A gradient stroke becomes a filled outline, so you can change its colors independently of the interior. The pattern’s own bounds and the surrounding clip both limit the painted area.
 
 A transparency group's opacity, blend mode and soft mask apply once to the combined artwork. Overlapping objects share the same mask. When you move the group, its mask follows. If you move individual objects, the mask follows the placement shared by the most members. A tie favors the first placement to reach that count. The source PDF supplies the group boundaries. If you move an unrelated object between group members in the stacking order, the objects on either side blend separately.
+
+## Exporting an edited page
 
 When you move text on an imported PDF page, PDF export can keep the original glyphs, spacing and surrounding artwork. Moving a word that has its own text object leaves the following words and lines in place, even when they share a running text position.
 

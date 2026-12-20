@@ -97,6 +97,10 @@ async function* pages(deck: Scene, builds: boolean, vector: boolean) {
                 if (!await preparePdfText(batch.layers[0])) batch.mode = "snapshot";
               }
               if (batch.mode === "snapshot") {
+                // A flight or zoom needs the page edges even when the original
+                // PDF or another batch already supplies the background.
+                if (batch.layers[0]?.kind !== "slide" && batch.layers.some(item => item.reveal))
+                  batch.layers.unshift({ id:owner, kind:"slide", x:0, y:0, width, height, opacity:0 });
                 batch.bounds = {x:0,y:0,width,height};
                 batch.data = await render(batch,batch.bounds);
               }

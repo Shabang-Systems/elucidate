@@ -1,4 +1,5 @@
 import { imageColorMatrix } from "../api/media/image-color";
+import { effectGroups } from "../api/cels/flight";
 import { faceSlots, fontAsset } from "../api/media/font-assets";
 import { runType } from "../api/text-runs";
 import { renderedFont } from "../api/media/font-family";
@@ -44,6 +45,9 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
     frame || (style?.blend && style.blend !== "normal") || (style?.effect && style.effect !== "none"))) return;
   const { width, height } = surface;
   const batches: Batch[] = [];
+  // Resolve shared masks before separating unaffected vector siblings.
+  const held = items.some(item => item.reveal && item.groups?.length)
+    ? effectGroups(items, {}, "held") : undefined;
   // Keep the page background under the bottom run so text is antialiased
   // against the same surface as in playback.
   if (surface.background || (surface.gradient && surface.gradient.kind !== "none")) items.unshift(surface);
@@ -59,9 +63,13 @@ export function pdfBatches([surface, ...items]: Item[], source?: Layout) {
       (!style?.background || style.background === transparent) &&
       (!style?.gradient || style.gradient.kind === "none") && !content.text.includes("[[") &&
       !type.runs?.some(r => !pdfFontKey(runType(type,r)) || (r.casing && r.casing !== "normal"));
-    const mode = text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
+    const mode = item.reveal ? "snapshot" : text ? "text" : picture ? "image" : vectorOverlay(item) ? "vector" : "snapshot";
     const prior = batches[batches.length-1];
     const layer = { ...item, x: item.x - surface.x, y: item.y - surface.y };
+    if (item.reveal && layer.groups) {
+      const group = held?.get(item.id);
+      layer.groups = group ? [group.id] : [];
+    }
     if (mode !== "image" && mode !== "text" && prior?.mode === mode) prior.layers.push(layer);
     else batches.push({ mode, width, height, layers:[layer] });
   }

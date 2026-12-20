@@ -235,6 +235,45 @@ test("a copied PDF page keeps mixed additions in drawing order and retains edita
   }
 });
 
+test("a PDF page yields to its members' animation and returns when their appearance settles", () => {
+  const original = globalThis.DOMMatrix;
+  globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
+  try {
+    const art = { x:0, y:0, width:100, height:50, content:{kind:"rectangle" as const} };
+    const layout = {width:200, height:50, items:[art, {...art,x:100}]};
+    const members: Item[] = layout.items.map((item, i) => ({
+      ...item, kind:"object", id:i ? "red" : "blue", pdf:"assets/a.pdf", pdfIndex:i,
+    }));
+    const timing = {ease:"linear",duration:1};
+    const blink = {...timing,blinks:1};
+    for (const red of [{show:true}, {show:false}, {paragraphs:[1]}, {appear:"fade"},
+      {timing:blink}, {emphasisTiming:blink}, {timing:{...timing,flash:"in" as const}},
+      {timing:{...timing,temporaryOpacity:.5}}]) {
+      expect(pageTransform(layout,members,{red})).toBeUndefined();
+    }
+    expect(pageTransform(layout,members,{other:{timing:blink}})).toBeDefined();
+    expect(pageTransform(layout,members)).toBeDefined();
+    const [blue, red] = members;
+    expect(pageTransform(layout,[blue,{...red,stretch:[2,1]}])).toBeUndefined();
+    const partial = {...red,reveal:{effect:"wipe",progress:.5,exiting:true}};
+    expect(pageTransform(layout,[blue,partial])).toBeUndefined();
+    const page: Item = {...art,kind:"slide",id:"page",width:200};
+    expect(pdfBatches([page,blue,partial],layout)?.map(batch => batch.mode)).toEqual(["vector","snapshot"]);
+    const grouped = [blue,partial].map(item => ({...item,groups:["art"]}));
+    const separate = pdfBatches([page,...grouped],layout)!;
+    expect(separate.map(batch => batch.mode)).toEqual(["vector","snapshot"]);
+    expect(separate[1].layers[0].groups).toEqual([]);
+    const shared = grouped.map(item => ({...item,reveal:partial.reveal}));
+    const extra: Item = {...art,id:"extra",kind:"object"};
+    const together = pdfBatches([page,...shared,extra],layout)!;
+    expect(together.map(batch => batch.mode)).toEqual(["snapshot","vector"]);
+    expect(together[0].layers.map(item => item.groups)).toEqual([["art"],["art"]]);
+  } finally {
+    if (original) globalThis.DOMMatrix = original;
+    else Reflect.deleteProperty(globalThis, "DOMMatrix");
+  }
+});
+
 test("an edited PDF curve cannot reuse a page with a different incoming tangent", () => {
   const original = globalThis.DOMMatrix;
   globalThis.DOMMatrix = PageMatrix as unknown as typeof DOMMatrix;
@@ -295,6 +334,18 @@ test("PDF vectors preserve a limited miter and the next rectangle's bevel indepe
   const ops = await pageOperators(await exportPdf([{width:400,height:300,batches}]));
   expect(ops).toContain("0 j\n2.5 M");
   expect(ops).toContain("2 j\n10 M");
+});
+
+test("stretched PDF artwork scales the stroke in the same coordinates as the shaft", async () => {
+  const surface: Item = {kind:"slide",id:"slide",x:0,y:0,width:400,height:300};
+  const path: Item = {kind:"object",id:"path",x:40,y:90,width:240,height:50,stretch:[2,.5],
+    style:{...defaultPath,strokeWidth:4,startCap:"flat",endCap:"flat"},
+    content:{kind:"path",tool:"pen",closed:false,nodes:[{x:0,y:0},{x:1,y:1}]}};
+  const batches = pdfBatches([surface,path])!;
+  const ops = await pageOperators(await exportPdf([{width:400,height:300,batches}]));
+  expect(ops).toContain("2 0 0 0.5 40 160 cm");
+  expect(ops).toContain("4 w");
+  expect(ops).toContain("120 100 l");
 });
 
 test("a rotated cubic with a dot and arrow keeps its shaft and both tips as PDF vectors", async () => {
