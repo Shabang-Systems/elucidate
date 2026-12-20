@@ -1,4 +1,4 @@
-import { Ellipsis, Plus, Star, Trash2, X } from "lucide-react";
+import { Plus, Star, Trash2, X } from "lucide-react";
 import { Tooltip } from "react-tooltip";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { TemplatePreview, templateSize } from "./template-preview";
@@ -116,11 +116,11 @@ export function Templates({ id, onDismiss }: { id: string; onDismiss?: (accepted
         </div>
       </div>)}
       {(create || !count) && <button role="option" id={`${tip}-${matches.length}`} aria-selected={!selected}
-        aria-label={name || s.search} onPointerMove={() => select(matches.length)} onFocus={() => select(matches.length)}
+        onPointerMove={() => select(matches.length)} onFocus={() => select(matches.length)}
         className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 aria-selected:bg-control"
         onClick={() => name ? accept() : dialog.current?.querySelector("input")?.focus()}>
         <Plus size={15} className="shrink-0"/>
-        {name ? <span className="truncate">{name}</span> : <Ellipsis size={16}/>}
+        <span className="truncate">{name || s.create}</span>
       </button>}
     </div>
     {matches.length > 0 && <button type="button" aria-label={hint} data-tooltip-id={tip} data-tooltip-content={hint} aria-pressed={starred} disabled={!selected}

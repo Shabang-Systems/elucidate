@@ -155,6 +155,6 @@ Press **Tab** to open templates for the selected item. With nothing selected, po
 
 Each saved template shows its name above a full-width preview. Type to filter the list. Click a preview to apply it. You can also highlight one with the pointer or arrow keys and press Enter.
 
-When no templates match, only the **+** row appears. Type a new name and choose that row to save a template.
+If there are no saved templates, the **+** row invites you to type a name. As you type, the row shows that name. Choose it to save the template.
 
 Slide templates carry their children and animations. For individual objects, [applying a template](../reference/template.lisp/Templates.md#applying-a-template-in-design) in Design adjusts the whole track. In Animate it changes the current keyframe and carries forward until overridden. Escape dismisses the menu and returns to the editor.

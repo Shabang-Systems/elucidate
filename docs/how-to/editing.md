@@ -86,6 +86,9 @@ A **template** saves a design you can reuse in this presentation.
 
 1. Select an object.
 2. Press <kbd>Tab</kbd>.
+
+    ![The plus sign prompts you to type a name](../assets/controls/template-empty.png){ width="526" }
+
 3. Type a name.
 4. Choose the row marked **+**.
 
