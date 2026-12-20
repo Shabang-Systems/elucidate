@@ -8,6 +8,7 @@ const serve = process.argv.includes("--serve");
 const output = await build({
   configFile: false,
   root: "website",
+  publicDir: "../design/social",
   plugins: [react(), tailwind()],
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
