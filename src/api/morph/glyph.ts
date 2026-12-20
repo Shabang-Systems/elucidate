@@ -1,6 +1,6 @@
 import { displayCase } from "../text-format";
 import { markerType } from "../list";
-import { fontStack } from "../media/document-fonts";
+import { fontFace } from "../../components/text-metrics";
 import { textTracking, type Typography } from "../style";
 import type { Run } from "./fragments";
 import type { Outline } from "./vector";
@@ -65,16 +65,18 @@ export function glyphContours(run: Run, body: Typography, resolution = Math.min(
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return [];
   ctx.scale(scale, scale);
-  const italic = type.face === "italic" || type.face === "boldItalic";
-  const bold = type.face === "bold" || type.face === "boldItalic";
-  ctx.font = `${italic ? "italic" : "normal"} ${bold ? "bold" : "normal"} ${type.size}px ${fontStack(type.font)}`;
+  const face = fontFace(type);
+  ctx.font = `${face.fontStyle} ${face.fontWeight} ${type.size}px ${face.fontFamily}`;
   ctx.fontKerning = type.kerning === false ? "none" : "normal";
   ctx.letterSpacing = textTracking(body) + "px";
   const text = displayCase(run.text, type.casing);
   const metrics = ctx.measureText(text);
   const ascent = metrics.fontBoundingBoxAscent ?? type.size * 0.9;
   const descent = metrics.fontBoundingBoxDescent ?? type.size * 0.2;
-  ctx.fillText(text, pad, pad + (run.baseline ?? (run.height + ascent - descent) / 2));
+  // Canvas has no continuous wdth axis. Match the measured DOM advance.
+  const stretch = type.fontWidth && !run.marker && metrics.width && run.width ? run.width / metrics.width : 1;
+  if (stretch !== 1) ctx.scale(stretch, 1);
+  ctx.fillText(text, pad / stretch, pad + (run.baseline ?? (run.height + ascent - descent) / 2));
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   return traceInk(data, canvas.width, canvas.height, run.x - pad - (run.marker === "end" ? metrics.width : 0), run.y - pad, scale);
 }

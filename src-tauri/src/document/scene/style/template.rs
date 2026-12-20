@@ -44,6 +44,14 @@ impl Style {
             t.underline = run.underline.unwrap_or(t.underline);
             t.strikethrough = run.strikethrough.unwrap_or(t.strikethrough);
             t.kerning = run.kerning.or(t.kerning);
+            t.font_weight = run.font_weight.or_else(|| {
+                if run.bold.is_some() && t.font_weight.is_some() {
+                    Some(if bold { 700. } else { 400. })
+                } else {
+                    t.font_weight
+                }
+            });
+            t.font_width = run.font_width.or(t.font_width);
             t.letter_spacing = run.letter_spacing.or(t.letter_spacing);
             t.size = run.size.unwrap_or(t.size);
             if let Some(font) = run.font.take() {

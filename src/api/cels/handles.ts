@@ -42,6 +42,8 @@ export function labelFor(path: string) {
 
 export function limits(path: string): [number, number] {
   const key = path.split(".").pop()!;
+  if (key === "fontWeight") return [1, 1000];
+  if (key === "fontWidth") return [50, 200];
   if (key === "letterSpacing") return [-1024, 1024];
   if (key === "miterLimit") return [1, 10000];
   if (key === "repeatCount") return [1, 128];

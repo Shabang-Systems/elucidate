@@ -142,6 +142,13 @@ impl Object {
                     value["style"][key] = json!(n.clamp(min, max));
                 }
             }
+            if let Some(t) = value.pointer_mut("/style/typography") {
+                for (key, min, max) in [("fontWidth", 50., 200.), ("fontWeight", 1., 1000.)] {
+                    if let Some(n) = t[key].as_f64() {
+                        t[key] = json!(n.clamp(min, max));
+                    }
+                }
+            }
             // Spring curves can overshoot. Keep physical domain limits on
             // the rendered sample without clamping the authored motion.
             if let Some(arc) = value.pointer_mut("/content/arc") {

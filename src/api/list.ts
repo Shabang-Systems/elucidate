@@ -10,7 +10,7 @@ export function visualLines(text: string) {
 }
 
 export function markerType(type: Typography): Typography {
-  return type.bulletFont ? { ...type, font: type.bulletFont, face: "regular", letterSpacing: textTracking(type) } : type;
+  return type.bulletFont ? { ...type, font: type.bulletFont, face: "regular", fontWeight: undefined, fontWidth: undefined, letterSpacing: textTracking(type) } : type;
 }
 
 export function listRows(text: string, bullet: Bullet, align: Typography["bulletAlign"] = "auto") {

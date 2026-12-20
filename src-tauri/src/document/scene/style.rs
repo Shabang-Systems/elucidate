@@ -171,6 +171,10 @@ pub(super) struct Typography {
     line_height: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) letter_spacing: Option<f64>,
+    #[serde(rename = "fontWeight", skip_serializing_if = "Option::is_none")]
+    font_weight: Option<f64>,
+    #[serde(rename = "fontWidth", skip_serializing_if = "Option::is_none")]
+    font_width: Option<f64>,
     align: String,
     vertical: String,
     casing: String,
@@ -255,6 +259,10 @@ pub(crate) struct TextRun {
     pub(super) size: Option<f64>,
     #[serde(rename = "letterSpacing", skip_serializing_if = "Option::is_none")]
     pub(super) letter_spacing: Option<f64>,
+    #[serde(rename = "fontWeight", skip_serializing_if = "Option::is_none")]
+    font_weight: Option<f64>,
+    #[serde(rename = "fontWidth", skip_serializing_if = "Option::is_none")]
+    font_width: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     bold: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -350,6 +358,8 @@ impl Object {
                         && r.fill.as_deref().is_none_or(valid_color)
                         && r.stroke.as_deref().is_none_or(valid_color)
                         && r.stroke_width.is_none_or(|n| (0.0..=100.0).contains(&n))
+                        && r.font_weight.is_none_or(|n| (1.0..=1000.).contains(&n))
+                        && r.font_width.is_none_or(|n| (50.0..=200.).contains(&n))
                         && r.letter_spacing.is_none_or(f64::is_finite)
                         && r.size.is_none_or(|n| (1.0..=1024.0).contains(&n))
                 })
@@ -367,6 +377,8 @@ impl Object {
                     && t.bullet_font.as_ref().is_none_or(|font| {
                         font.len() <= 1024 && !font.chars().any(char::is_control)
                     })
+                    && t.font_weight.is_none_or(|n| (1.0..=1000.).contains(&n))
+                    && t.font_width.is_none_or(|n| (50.0..=200.).contains(&n))
                     && t.letter_spacing.is_none_or(|v| v.is_finite())
                     && (50.0..=500.0).contains(&t.line_height)
                     && matches!(t.align.as_str(), "left" | "center" | "right")
@@ -454,6 +466,8 @@ impl From<&Content> for Style {
                 size: 48.,
                 line_height: 125.,
                 letter_spacing: None,
+                font_weight: None,
+                font_width: None,
                 align: "left".into(),
                 vertical: "middle".into(),
                 casing: "normal".into(),

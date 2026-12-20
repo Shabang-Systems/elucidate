@@ -218,6 +218,7 @@ export const STRINGS = {
     browserFonts: ["Arial", "Arial Black", "Avenir Next", "Baskerville", "Calibri", "Cambria", "Courier New", "Georgia", "Helvetica Neue", "Impact", "Menlo", "Palatino", "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana"],
     underline: "Underline", strikethrough: "Strikethrough", kerning: "Kerning", kerningSample: "AV",
     faces: { regular: "Regular", italic: "Italic", bold: "Bold", boldItalic: "Bold Italic" },
+    fontWeight: "Weight", fontWidth: "Font width", semibold: "Semibold", semiboldItalic: "Semibold Italic",
     size: "Font size", lineHeight: "Line height", letterSpacing: "Letter spacing",
     tile: "Tile", tileOffset: { x: "Offset X", y: "Offset Y" },
     shear: "Shear", crop: "Crop", cropEdges: ["Left", "Top", "Right", "Bottom"], resetCrop: "Reset crop", degrees: "°", percent: "%", pixels: "px",

@@ -19,6 +19,8 @@ Size uses logical units. Line height is a percentage. Letter spacing and bullet 
 | `:size` | `number` |
 | `:line-height` | `number` |
 | `:letter-spacing` | `number` |
+| `:font-weight` | `number` |
+| `:font-width` | `number` |
 | `:align` | `"left"` or `"center"` or `"right"` |
 | `:vertical` | `"top"` or `"middle"` or `"bottom"` |
 | `:casing` | `"normal"` or `"small-caps"` or `"uppercase"` or `"lowercase"` |

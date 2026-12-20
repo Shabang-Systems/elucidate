@@ -1,15 +1,17 @@
-use super::interpolate::default_tracking;
+use super::interpolate::{default_tracking, default_weight};
 use serde_json::{Value, json};
 
-const METRICS: [&str; 3] = ["size", "strokeWidth", "letterSpacing"];
+const METRICS: [&str; 5] = ["size", "strokeWidth", "letterSpacing", "fontWeight", "fontWidth"];
 
-fn defaults(style: &Value) -> [Value; 3] {
+fn defaults(style: &Value) -> [Value; 5] {
     let t = &style["typography"];
     let spacing = t
         .get("letterSpacing")
         .cloned()
         .unwrap_or_else(|| default_tracking(t));
-    [t["size"].clone(), style["strokeWidth"].clone(), spacing]
+    let weight = t.get("fontWeight").cloned().unwrap_or_else(|| default_weight(t));
+    let width = t.get("fontWidth").cloned().unwrap_or_else(|| json!(100.));
+    [t["size"].clone(), style["strokeWidth"].clone(), spacing, weight, width]
 }
 
 // Include the gap before a run so either endpoint can inherit from its box.
@@ -62,6 +64,8 @@ pub(super) fn interpolate(before: &Value, after: &Value, p: f64) -> Option<Value
             let value = x + (y - x) * p;
             part[*key] = json!(match *key {
                 "size" => value.clamp(1., 1024.),
+                "fontWeight" => value.clamp(1., 1000.),
+                "fontWidth" => value.clamp(50., 200.),
                 "strokeWidth" => value.clamp(0., 100.),
                 _ => value,
             });

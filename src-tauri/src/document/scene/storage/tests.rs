@@ -1020,6 +1020,21 @@ fn template_library_round_trip() {
 }
 
 #[test]
+fn typography_axes_survive_reopening_a_formatted_word() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* First\nTwo words\n");
+    let id = f.0.history.current().scene.object_order[0].clone();
+    let paint = json!({"fill":"#000000","stroke":"#000000","strokeWidth":0.0,
+        "typography":{"font":"IBM Plex Sans","face":"regular","size":48.0,"lineHeight":125.0,
+            "align":"left","vertical":"middle","casing":"normal","fontWeight":600.0,"fontWidth":90.0,
+            "runs":[{"start":4,"end":9,"fontWeight":450.0,"fontWidth":77.5}]}});
+    f.edit(json!({"type":"setStyle","styles":{(id.clone()):paint}}));
+    let restored = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(restored.issue, None);
+    assert_eq!(json!(restored.history.current().scene.objects[&id].style), paint);
+}
+
+#[test]
 fn glass_and_blend_survive_reopening() {
     let mut f = Fixture::new();
     f.replace("slides.org", "* First\n** Rectangle\n");

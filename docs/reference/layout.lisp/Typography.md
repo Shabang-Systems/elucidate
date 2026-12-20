@@ -27,11 +27,13 @@ Optional fields include finite `:letter-spacing`, booleans `:underline :striketh
 
 | Optional field | Meaning |
 | --- | --- |
+| `:font-weight` | 1–1000. Overrides the weight from the face. Regular defaults to 400, Bold to 700. Semibold uses 600. |
+| `:font-width` | 50–200 percent. Defaults to 100. Variable fonts use their supported width range. |
 | `:bullet-font` | Font family for the marker in regular face. Omit it or supply an empty string to follow the text font and face. |
 | `:bullet-align` | `"start"` aligns markers left and `"end"` aligns them right. The default `"auto"` aligns symbols right and numbers left until any level reaches 10, then aligns all numbers right. |
 
 A list marker keeps the base font size and follows the first baseline of its item. Larger words can change wrapping and move subsequent markers down. During a line animation, words on the same baseline move together even when their sizes differ.
 
-A run covers `[start, end)` in UTF-16 code units. Runs must have positive length and be sorted without overlap. Optional `:font :fill :stroke :stroke-width :size :letter-spacing :casing :bold :italic :underline :strikethrough :kerning` override only those attributes. A run with `:letter-spacing -1.5` tightens the letters by 1.5 slide units. Zero overrides the box spacing and an omitted value inherits it. Stroke accepts the same hex colors as fill. Width is 0–100. For example, `(:start 0 :end 4 :stroke "#3E7CB1" :stroke-width 2)` outlines the first four units. Set `:stroke-width 0` to suppress an inherited outline. A run with `:casing "normal"` keeps the original letters inside an uppercase box. Count offsets in the original text, even when an uppercase letter expands into two letters. An emoji outside the basic multilingual plane counts as two code units.
+A run covers `[start, end)` in UTF-16 code units. Runs must have positive length and be sorted without overlap. Optional `:font :font-weight :font-width :fill :stroke :stroke-width :size :letter-spacing :casing :bold :italic :underline :strikethrough :kerning` override only those attributes. A run with `:letter-spacing -1.5` tightens the letters by 1.5 slide units. Zero overrides the box spacing and an omitted value inherits it. Stroke accepts the same hex colors as fill. Width is 0–100. For example, `(:start 0 :end 4 :stroke "#3E7CB1" :stroke-width 2)` outlines the first four units. Set `:stroke-width 0` to suppress an inherited outline. A run with `:casing "normal"` keeps the original letters inside an uppercase box. Count offsets in the original text, even when an uppercase letter expands into two letters. An emoji outside the basic multilingual plane counts as two code units.
 
 The editor writes bold, italic, underline and strikethrough as [Org emphasis](../slides.org/Text.md#inline-emphasis) when the selection survives a round trip. Overlapping font, size, casing and color overrides stay in `:runs`. Offsets exclude the delimiters.

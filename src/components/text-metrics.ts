@@ -1,24 +1,27 @@
 import { segments } from "../api/morph/fragments";
 import { emojiPresentation } from "../api/text-format";
 import { markerType, softBreak, visualLines } from "../api/list";
-import { renderedFont } from "../api/media/font-family";
+import { localFace, renderedFont } from "../api/media/font-family";
 import { fontStack } from "../api/media/document-fonts";
 import { runType, textParts, type Marks } from "../api/text-runs";
 import type { CSSProperties } from "react";
 import { initialTextSize, type Scene } from "../api/scene";
-import { textTracking, type ObjectStyle, type TextRun, type Typography } from "../api/style";
+import { textTracking, textWeight, type ObjectStyle, type TextRun, type Typography } from "../api/style";
 
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLDivElement | undefined;
 
-export function fontFace(t: Pick<Typography, "font" | "face" | "kerning"> & Partial<Pick<Typography, "casing">>, family = fontStack(t.font)): CSSProperties {
+export function fontFace(t: Pick<Typography, "font" | "face" | "kerning" | "fontWeight" | "fontWidth"> & Partial<Pick<Typography, "casing">>, family = fontStack(t.font)): CSSProperties {
+  const alias = localFace(t.font);
   return {
     textTransform: t.casing === "uppercase" || t.casing === "lowercase" ? t.casing : "none",
     fontVariantCaps: t.casing === "small-caps" ? "small-caps" : "normal",
-    fontFamily: family,
+    fontFamily: alias && family !== "inherit" ? fontStack(alias.family) : family,
     fontKerning: t.kerning === false ? "none" : "normal",
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
-    fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
+    fontWeight: alias && t.fontWeight === undefined && textWeight(t) === 400 ? alias.weight : textWeight(t),
+    fontStretch: t.fontWidth === undefined ? "normal" : t.fontWidth + "%",
+    fontVariationSettings: t.fontWidth === undefined ? "normal" : '"wdth" ' + t.fontWidth,
   };
 }
 

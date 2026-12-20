@@ -5,7 +5,7 @@ import type { TextRun, Typography } from "../api/style";
 import { renderRuns } from "./text-metrics";
 
 export type TextPaint = Pick<Marks, "fill" | "stroke" | "strokeWidth" | "letterSpacing">;
-export type InlineStyle = TextPaint & Pick<Marks, "font" | "size" | "bold" | "italic">;
+export type InlineStyle = TextPaint & Pick<Marks, "font" | "size" | "fontWeight" | "fontWidth" | "bold" | "italic">;
 export type PaintRange = { id: string; start: number; end: number; parts: TextRun[] };
 export type InlineFormat = TextFormat | { casing: Typography["casing"] } |
   { range: PaintRange; paint: InlineStyle; preview: boolean };
@@ -92,10 +92,11 @@ export class InlineDraft {
     const key = typeof command === "string" ? command : "casing";
     const value = typeof command === "string" ? !hasFormat(current, command) : command.casing;
     if (start === end) {
-      this.typing = { offset: start, marks: { ...marks, [key]: value } };
+      this.typing = { offset: start, marks: { ...marks, ...(key === "bold" && { fontWeight: undefined }), [key]: value } };
     } else {
       const inherited = key === "casing" ? type.casing : hasFormat(type, key);
       const parts = textParts(this.runs, start, end).map(part => {
+        if (key === "bold") delete part.fontWeight;
         if (inherited !== value) return { ...part, [key]: value };
         delete part[key];
         return part;

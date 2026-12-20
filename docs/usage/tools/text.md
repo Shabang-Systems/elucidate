@@ -10,6 +10,12 @@ When you open a deck, Elucidate lists any missing font families. Choose a replac
 
 **Replace** saves your choices across slides, keyframes and templates. Bold and italic styles stay in place. Different fonts can change line breaks. Undo restores all the original fonts together.
 
+## Font weights and widths
+
+Choose **IBM Plex Sans** under **Typography** if installed. Pick **Semibold** under **Style** or set **Weight** to 600. For narrower letters, try **Font width** at 85%.
+
+Weight ranges from 1 to 1000. Font width ranges from 50% to 200%. A font with a variable width axis can change continuously within its supported range. Other families use the closest available face. Select words first to change just those words.
+
 ## Insert editable text
 
 Click to place and type. A free text box grows or shrinks as you type, change typography or apply a text template. Resizing it by hand fixes the box dimensions. Turn **Auto-size text** back on to fit the text again. Inside a frame, the frame layout controls the box. Click existing text to place the caret. Dragging inside an active editor selects characters. Escape ends editing. An empty box is removed on blur.

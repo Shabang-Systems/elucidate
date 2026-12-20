@@ -10,8 +10,8 @@ export class PdfMarkers {
   private readonly paths = new Map<string, string>();
 
   path(run: Run, body: Typography) {
-    const { font, face, size } = markerType(body);
-    const key = JSON.stringify([font, face, size, textTracking(body), run.marker, run.baseline, run.text]);
+    const { font, face, fontWeight, fontWidth, size } = markerType(body);
+    const key = JSON.stringify([font, face, fontWeight, fontWidth, size, textTracking(body), run.marker, run.baseline, run.text]);
     const cached = this.paths.get(key);
     if (cached !== undefined) return cached;
     const outlines = glyphContours({ ...run, x: 0, y: 0 }, body, 384);

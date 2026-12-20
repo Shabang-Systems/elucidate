@@ -1,3 +1,23 @@
+// Keep genuine families like “Sans Condensed” intact. Only collapse a
+// weight suffix when the platform also offers its parent family.
+const weights: Record<string, number> = {
+  thin: 100, extralight: 200, light: 300, regular: 400, medium: 500,
+  semibold: 600, demibold: 600, bold: 700, extrabold: 800, black: 900,
+};
+export function familyFace(name: string) {
+  if (/^(?:pdf|font):/.test(name)) return;
+  name = name.replace(/^(?:system|fallback):/, "");
+  const match = /^(.+?)[ -]+((?:(?:extra|semi|demi)[ -]?)?(?:light|bold)|thin|regular|medium|black)$/i.exec(name);
+  if (!match) return;
+  const weight = weights[match[2].replace(/[ -]/g, "").toLowerCase()];
+  if (weight) return { family: match[1], weight };
+}
+
+export function localFace(font: string) {
+  const face = familyFace(font);
+  if (face && portableFont(face.family) === face.family) return face;
+}
+
 const families = new Map<string, string>();
 const utf8 = new TextEncoder();
 const prefix = "fallback:";

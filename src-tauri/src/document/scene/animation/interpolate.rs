@@ -159,6 +159,14 @@ fn mix_rgb(start: &Value, end: &Value, t: f64) -> Option<Value> {
     Some(json!(color))
 }
 
+pub(super) fn default_weight(typography: &Value) -> Value {
+    if matches!(typography["face"].as_str(), Some("bold" | "boldItalic")) {
+        json!(700.)
+    } else {
+        json!(400.)
+    }
+}
+
 pub(super) fn default_tracking(typography: &Value) -> Value {
     if typography["font"] == "Arial" {
         json!(typography["size"].as_f64().unwrap_or(48.) / 80.)
@@ -263,6 +271,10 @@ pub(super) fn mix(start: &Value, end: &Value, t: f64) -> Value {
                     result.insert(k.clone(), mix(&json!(0.), v, t.clamp(0., 1.)));
                 } else if k == "crop" {
                     result.insert(k.clone(), mix(&json!([0., 0., 0., 0.]), v, t.clamp(0., 1.)));
+                } else if k == "fontWidth" {
+                    result.insert(k.clone(), mix(&json!(100.), v, t));
+                } else if k == "fontWeight" {
+                    result.insert(k.clone(), mix(&default_weight(start), v, t));
                 } else if k == "letterSpacing" {
                     result.insert(k.clone(), mix(&default_tracking(start), v, t));
                 } else if k == "frameOffset" {

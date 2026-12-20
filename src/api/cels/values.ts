@@ -3,7 +3,7 @@ import { shadowStyle } from "../shadow";
 import { mixInkAlpha, stepProgress } from "./text-steps";
 import { mixContour } from "./contour";
 import type { Change, TextSteps } from "../animation";
-import { effectInk, defaultJoin, textTracking, type TextRun, type ObjectStyle } from "../style";
+import { effectInk, defaultJoin, textTracking, textWeight, type Typography, type TextRun, type ObjectStyle } from "../style";
 import type { Content, Scene } from "../scene";
 import { savedStyle } from "../selection-style";
 import { mixAngle } from "../morph/contour";
@@ -62,6 +62,8 @@ export function properties(item: Scene["objects"][string]) {
 // freeze automatic tracking when the user changes the font or size.
 export function propertyValue(item: Scene["objects"][string], path: string) {
   const pose = properties(item);
+  if (path === "style.typography.fontWeight" && pose.style.typography) return textWeight(pose.style.typography);
+  if (path === "style.typography.fontWidth" && pose.style.typography) return pose.style.typography.fontWidth ?? 100;
   if (path === "style.typography.letterSpacing" && pose.style.typography) return textTracking(pose.style.typography);
   return field(pose, path);
 }
@@ -87,6 +89,7 @@ export function mergeFields(a: Fields, b: Fields, p = 1, rgb = false, steps?: Te
   for (const [k, v] of Object.entries(b)) {
     // The first paragraph fade starts with every row visible, as in the Rust sampler.
     const prior = a[k] ?? (k === "shear" ? 0 : k === "crop" ? [0,0,0,0]
+      : k === "fontWidth" ? 100 : k === "fontWeight" ? textWeight(a as Typography)
       : k === "letterSpacing" ? textTracking({ font: String(a.font), size: Number(a.size) })
       : k === "frameOffset" ? [0, 0] : k === "stretch" ? [1, 1] : k === "paragraphs" && Array.isArray(v) ? v.map(() => 1) : undefined);
     if (k === "gradient" && p >= 1 && v && typeof v === "object" && "kind" in v && "color" in v) {

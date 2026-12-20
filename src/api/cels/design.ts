@@ -6,6 +6,7 @@ const bounds: Record<string, [number, number]> = {
   shadowSkewX: [-89.99999,89.99999], shadowSkewY: [-89.99999,89.99999],
   brightness: [-100, 100], contrast: [-100, 100],
   strokeWidth: [0, 100], blur: [0, 100], oval: [0, 100], grayscale: [0, 100], depth: [0, 100], size: [1, 1024],
+  fontWeight: [1, 1000], fontWidth: [50, 200],
   repeatCount: [1, 128], repeatX: [-1000, 1000], repeatY: [-1000, 1000],
   bulletGap: [0, 1024], lineHeight: [50, 500], radius: [0, 10000], ratio: [0, 99],
 };

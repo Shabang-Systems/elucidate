@@ -11,6 +11,7 @@ export function displayCase(text: string, casing: Typography["casing"]) {
 }
 
 export function hasFormat(type: Typography, format: TextFormat) {
+  if (format === "bold" && type.fontWeight !== undefined) return type.fontWeight >= 700;
   if (format === "bold" || format === "italic") return type.face === format || type.face === "boldItalic";
   return format === "kerning" ? type.kerning !== false : !!type[format];
 }
@@ -20,11 +21,13 @@ export function toggleFormat(type: Typography, format: TextFormat, on: boolean):
   if (format !== "bold" && format !== "italic") return { [format]: on };
   const bold = format === "bold" ? on : hasFormat(type, "bold");
   const italic = format === "italic" ? on : hasFormat(type, "italic");
-  return { face: bold ? (italic ? "boldItalic" : "bold") : (italic ? "italic" : "regular") };
+  return { ...(format === "bold" && type.fontWeight !== undefined && { fontWeight: on ? 700 : 400 }),
+    face: bold ? (italic ? "boldItalic" : "bold") : (italic ? "italic" : "regular") };
 }
 
 // A whole-box action replaces only its own overrides, preserving other emphasis.
-export function clearOverrides(type: Typography, ...keys: (TextFormat | "casing" | "fill" | "stroke" | "strokeWidth" | "size" | "letterSpacing" | "font")[]) {
+export function clearOverrides(type: Typography, ...keys: (TextFormat | "casing" | "fill" | "stroke" | "strokeWidth" | "size" | "letterSpacing" | "fontWeight" | "fontWidth" | "font")[]) {
+  if (keys.includes("bold")) keys.push("fontWeight");
   if (!type.runs?.some(run => keys.some(key => run[key] !== undefined))) return {};
   const runs = type.runs.flatMap(run => {
     const next = { ...run };

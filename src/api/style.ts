@@ -12,6 +12,8 @@ export type TextRun = {
   strokeWidth?: number;
   size?: number;
   letterSpacing?: number;
+  fontWeight?: number;
+  fontWidth?: number;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
@@ -35,10 +37,16 @@ export type Typography = {
   size: number;
   lineHeight: number;
   letterSpacing?: number;
+  fontWeight?: number;
+  fontWidth?: number;
   align: "left" | "center" | "right";
   vertical: "top" | "middle" | "bottom";
   casing: "normal" | "small-caps" | "uppercase" | "lowercase";
 };
+
+export function textWeight(type: Pick<Typography, "face" | "fontWeight">) {
+  return type.fontWeight ?? (type.face === "bold" || type.face === "boldItalic" ? 700 : 400);
+}
 
 export function textTracking(type: Pick<Typography, "font" | "size" | "letterSpacing">) {
   return type.letterSpacing ?? (type.font === "Arial" ? type.size / 80 : 0);

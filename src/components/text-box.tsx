@@ -52,7 +52,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, rev
   const resolved = resolvedFont(source, type.font);
   const sameFont = run && (type.font === run.font || resolved === `pdf:${pdf}#${run.font}`);
   const embedded = sameFont && run.family;
-  const glyphs = !editing && sameFont && type.face === run.face &&
+  const glyphs = !editing && sameFont && type.face === run.face && type.fontWidth === undefined && type.fontWeight === undefined &&
     type.kerning !== false && !type.letterSpacing && !type.underline && !type.strikethrough && type.casing === "normal" &&
     type.align === "left" && type.vertical === "top" && (!type.bullet || type.bullet === "none") ? displayGlyphs(run, visible) : undefined;
   const paint = useId().replace(/:/g, "");

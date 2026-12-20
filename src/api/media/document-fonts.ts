@@ -1,7 +1,7 @@
 import { deckFontFields, fontFields } from "./font-fields";
 import { fontAsset, loadFontAsset } from "./font-assets";
 export { fontFiles } from "./font-assets";
-import { portableFont, renderedFont } from "./font-family";
+import { familyFace, portableFont, renderedFont } from "./font-family";
 import { useSyncExternalStore } from "react";
 import { pageGlyphs, type GlyphRun } from "./pdf-glyphs";
 import type { Scene } from "../scene";
@@ -143,10 +143,11 @@ export function missingFonts(scene: Scene, installed: string[], embedded: Docume
     if (embedded.has(font)) continue;
     const name = fontName(font);
     const family = normalize(name);
+    const face = familyFace(name);
     // An unusable asset needs an explicit replacement even if a local
     // font shares its name. System aliases may be absent from the picker.
     if (!fontAsset(font) && !reference.test(font) &&
-        (available.has(family) || portableFont(name) === name)) continue;
+        (available.has(family) || (face && available.has(normalize(face.family))) || portableFont(name) === name)) continue;
     const group = missing.get(family) ?? { name, keys: new Set<string>() };
     group.keys.add(font);
     missing.set(family, group);

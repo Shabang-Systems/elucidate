@@ -38,7 +38,7 @@ export function savedStyle(object: Pick<Scene["objects"][string], "content" | "s
 export function mixedKeys<T extends object>(values: T[]) {
   const mixed = new Set<keyof T>();
   if (values.length < 2) return mixed;
-  for (const key of Object.keys(values[0]) as (keyof T)[]) {
+  for (const key of new Set(values.flatMap(value => Object.keys(value) as (keyof T)[]))) {
     if (values.some(value => value[key] !== values[0][key])) mixed.add(key);
   }
   return mixed;
@@ -59,7 +59,8 @@ export function styleChanges(objects: Scene["objects"], ids: string[], patch: St
         ...patch.typography, ...(patch.typography.face ? clearOverrides(type, "bold", "italic") : {}),
       };
       const typography = { ...type, ...change };
-      const fields = (["font", "size", "casing", "letterSpacing"] as const).filter(key => change[key] !== undefined);
+      const fields = (["font", "size", "casing", "letterSpacing", "fontWidth", "fontWeight"] as const).filter(key => change[key] !== undefined);
+      if (change.fontWeight !== undefined) Object.assign(typography, clearOverrides(typography, "bold"));
       if (fields.length) Object.assign(typography, clearOverrides(typography, ...fields));
       if (change.font && objects[id].pdf) typography.font = chosenFont(objects[id], change.font);
       if (!shallowEqual(type, typography)) changes[id] = { ...saved, typography };

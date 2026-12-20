@@ -1,6 +1,6 @@
-import { textTracking, type ObjectStyle, type TextRun } from "../style";
+import { textTracking, textWeight, type ObjectStyle, type TextRun } from "../style";
 
-const metrics = ["size", "strokeWidth", "letterSpacing"] as const;
+const metrics = ["size", "strokeWidth", "letterSpacing", "fontWeight", "fontWidth"] as const;
 
 // A gap inherits from its own box. Walk each side once, including when
 // one word gains a new override or loses the last one on the next pose.
@@ -15,7 +15,7 @@ function intervals(runs: TextRun[]) {
 
 function defaults(style: ObjectStyle) {
   const type = style.typography!;
-  return { size: type.size, strokeWidth: style.strokeWidth, letterSpacing: textTracking(type) };
+  return { fontWeight: textWeight(type), fontWidth: type.fontWidth ?? 100, size: type.size, strokeWidth: style.strokeWidth, letterSpacing: textTracking(type) };
 }
 
 export function interpolateRunMetrics(before: ObjectStyle, after: ObjectStyle, p: number) {
@@ -35,6 +35,8 @@ export function interpolateRunMetrics(before: ObjectStyle, after: ObjectStyle, p
       const x = old.run?.[key] ?? a[key], y = next.run?.[key] ?? b[key];
       const value = x + (y - x) * p;
       part[key] = key === "size" ? Math.max(1, Math.min(1024, value))
+        : key === "fontWeight" ? Math.max(1, Math.min(1000, value))
+        : key === "fontWidth" ? Math.max(50, Math.min(200, value))
         : key === "strokeWidth" ? Math.max(0, Math.min(100, value)) : value;
     }
     if (old.run || metrics.some(key => part[key] !== undefined)) result.push(part);

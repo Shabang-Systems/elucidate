@@ -126,6 +126,8 @@ fn rebase(
             "shadowSkewX" | "shadowSkewY" => shifted.clamp(-89.99999, 89.99999),
             "size" => shifted.clamp(1., 1024.),
             "bulletGap" => shifted.clamp(0., 1024.),
+            "fontWidth" => shifted.clamp(50., 200.),
+            "fontWeight" => shifted.clamp(1., 1000.),
             "lineHeight" => shifted.clamp(50., 500.),
             "brightness" | "contrast" => shifted.clamp(-100., 100.),
             "repeatCount" => shifted.clamp(1., 128.),

@@ -13,6 +13,8 @@ Start is inclusive and end exclusive, in UTF-16 code units. Keep runs sorted and
 | `:stroke-width` | `number` |
 | `:size` | `number` |
 | `:letter-spacing` | `number` |
+| `:font-weight` | `number` |
+| `:font-width` | `number` |
 | `:bold` | `t` or `nil` |
 | `:italic` | `t` or `nil` |
 | `:underline` | `t` or `nil` |

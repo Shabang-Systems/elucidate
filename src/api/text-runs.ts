@@ -1,10 +1,10 @@
-import { textTracking, defaultType, type ObjectStyle, type TextRun, type Typography } from "./style";
+import { textTracking, textWeight, defaultType, type ObjectStyle, type TextRun, type Typography } from "./style";
 import { hasFormat, toggleFormat, type TextFormat } from "./text-format";
 
 export type Marks = Omit<TextRun, "start" | "end">;
 const formats: TextFormat[] = ["bold", "italic", "underline", "strikethrough", "kerning"];
 
-const attributes = [...formats, "casing", "fill", "stroke", "strokeWidth", "letterSpacing", "size", "font"] as const;
+const attributes = [...formats, "casing", "fill", "stroke", "strokeWidth", "letterSpacing", "fontWeight", "fontWidth", "size", "font"] as const;
 
 export function runType(base: Typography, marks: Marks): Typography {
   let type = marks.font || marks.size || marks.casing || marks.letterSpacing !== undefined ? {
@@ -14,6 +14,9 @@ export function runType(base: Typography, marks: Marks): Typography {
   for (const key of formats) {
     const value = marks[key];
     if (value !== undefined) type = { ...type, ...toggleFormat(type, key, value) };
+  }
+  if (marks.fontWeight !== undefined || marks.fontWidth !== undefined) {
+    type = { ...type, fontWeight: marks.fontWeight ?? type.fontWeight, fontWidth: marks.fontWidth ?? type.fontWidth };
   }
   return type;
 }
@@ -53,7 +56,7 @@ export function textParts(runs: TextRun[] = [], start: number, end: number) {
 function resolvedMarks(style: ObjectStyle, run: TextRun): Marks {
   const type = style.typography ?? defaultType;
   const marks: Marks = {
-    font: type.font, size: type.size, letterSpacing: textTracking(type), casing: type.casing,
+    font: type.font, size: type.size, fontWeight: textWeight(type), fontWidth: type.fontWidth ?? 100, letterSpacing: textTracking(type), casing: type.casing,
     fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth,
   };
   for (const key of formats) marks[key] = hasFormat(type, key);
@@ -84,9 +87,11 @@ export function changedRunSpans(before: ObjectStyle, patch: Partial<ObjectStyle>
 
 export function selectionType(base: Typography, runs: TextRun[], start: number, end: number) {
   const parts = textParts(runs, start, end);
-  return formats.reduce((type, key) => ({
-    ...type, ...toggleFormat(type, key, parts.every(part => part[key] ?? hasFormat(base, key))),
-  }), runType(base, parts[0] ?? {}));
+  const types = parts.map(part => runType(base, part));
+  return formats.reduce((type, key) => {
+    const on = types.every(part => hasFormat(part, key));
+    return on === hasFormat(type, key) ? type : { ...type, ...toggleFormat(type, key, on) };
+  }, types[0] ?? base);
 }
 
 // Both typing and formatting replace one interval. Split touching runs and

@@ -22,7 +22,11 @@ export function richText(text: string, type: Typography, paint: ObjectStyle, sta
     span.style.fontFamily = face.font;
     span.style.color = span.dataset.fill;
     span.style.fontSize = face.size + "px";
-    span.style.fontWeight = hasFormat(face,"bold") ? "bold" : "normal";
+    span.style.fontWeight = face.fontWeight === undefined ? (hasFormat(face,"bold") ? "bold" : "normal") : String(face.fontWeight);
+    if (face.fontWidth !== undefined) {
+      span.dataset.fontWidth = String(face.fontWidth);
+      span.style.fontStretch = face.fontWidth + "%";
+    }
     span.style.fontStyle = hasFormat(face,"italic") ? "italic" : "normal";
     span.style.textDecorationLine = [face.underline && "underline", face.strikethrough && "line-through"].filter(Boolean).join(" ") || "none";
     span.textContent = text.slice(part.start,part.end);
@@ -45,6 +49,8 @@ export function pastedRuns(html: string, text: string, offset: number) {
     if (strokeWidth !== undefined && !(strokeWidth >= 0 && strokeWidth <= 100)) return;
     const value = span.textContent ?? "";
     const style = span.style;
+    const weight = Number(style.fontWeight);
+    const width = Number(span.dataset.fontWidth);
     const spacing = style.letterSpacing.endsWith("px") ? parseFloat(style.letterSpacing) : undefined;
     const size = Number(style.fontSize.replace(/px$/, ""));
     if (!font?.trim() || /[\x00-\x1f\x7f-\x9f]/.test(font) || new TextEncoder().encode(font).length > 1024 ||
@@ -56,7 +62,9 @@ export function pastedRuns(html: string, text: string, offset: number) {
         style.textTransform === "uppercase" || style.textTransform === "lowercase" ? style.textTransform : "normal",
       ...(spacing !== undefined && Math.abs(spacing) <= 1024 && { letterSpacing: spacing }),
       ...(style.fontKerning && { kerning: style.fontKerning !== "none" }),
-      bold: style.fontWeight === "bold" || Number(style.fontWeight) >= 600,
+      ...(weight >= 1 && weight <= 1000 && { fontWeight: weight }),
+      ...(width >= 50 && width <= 200 && { fontWidth: width }),
+      bold: style.fontWeight === "bold" || weight >= 700,
       italic: style.fontStyle === "italic", underline: style.textDecorationLine.includes("underline"),
       strikethrough: style.textDecorationLine.includes("line-through") });
     cursor += value.length;
