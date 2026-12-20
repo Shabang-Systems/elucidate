@@ -5033,7 +5033,7 @@ test("group scale and turn preserve both axis factors through every frame in eit
   }
 });
 
-test.each(["forward","return","repeat","partial","round trips"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
+test.each(["forward","return","repeat","partial","round trips","spin","parallel spin","long spin","smooth spin"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
   const slide = page("s", ["a", "b"]);
   Object.assign(slide.sheet, {width:1000, height:500});
   for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
@@ -5045,8 +5045,17 @@ test.each(["forward","return","repeat","partial","round trips"])("text switches 
   if (reverse) motion.setAttribute("autoRev","1");
   motion.setAttribute("repeatCount", String(cycles*1000));
   motion.getElementsByTagNameNS("*","cTn")[0].setAttribute("dur",String(1000/cycles/(reverse ? 2 : 1)));
+  const rotating = direction === "parallel spin" ? "b" : "a";
+  for (const item of slide.sheet.items) item.rotation = 17;
+  const smooth = direction === "smooth spin";
+  const span = direction === "long spin" ? 1.2 : 1;
+  const spin = direction.endsWith("spin") ? [node("cTn",{id:"3",nodeType:"withEffect",presetClass:"emph",presetID:"8"},
+    node("stCondLst",{},node("cond",{delay:"100"})),
+    node("animRot",{by:"-32400000"},node("cBhvr",{},
+      node("cTn",{dur:direction === "long spin" ? "1100" : "750", ...(smooth && {accel:"10000",decel:"20000"})}),
+      node("spTgt",{spid:rotating}))))] : [];
   const source = structuredClone(emptyAnimation);
-  builds(source,slide,node("timing",{},motion));
+  builds(source,slide,node("timing",{},motion,...spin));
   const objects = Object.fromEntries(slide.sheet.items.map(item => [item.id,
     {...item,parent:"s",style:{...defaultCircle,typography:defaultType}}]));
   const scene = {...emptyScene,animation:source,order:["s"],objectOrder:["a","b"],objects} as Scene;
@@ -5057,7 +5066,7 @@ test.each(["forward","return","repeat","partial","round trips"])("text switches 
       node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay}))),
       node("spTgt",{spid:target}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
       node("to",{},node("strVal",{val:i===1?"normal":"bold"}))));
-    builds(animation,slide,node("timing",{},motion,
+    builds(animation,slide,node("timing",{},motion,...spin,
       node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
     let elapsed = 0;
     const changes = [];
@@ -5070,20 +5079,22 @@ test.each(["forward","return","repeat","partial","round trips"])("text switches 
       const pose = poseTracks({...scene,animation},{owner:"s",index:i+1});
       for (let n=0; n<=60; n++) {
         const t = elapsed + duration*n/60;
-        const expected = reference(t).objects.a;
+        const baseline = reference(t / span).objects;
+        const expected = baseline.a;
         const sample = pose(n/60).objects;
         const actual = sample.a;
+        expect(sample[rotating].rotation).toBeCloseTo(baseline[rotating].rotation!, 6);
         expect(Math.hypot(actual.x-expected.x,actual.y-expected.y)).toBeLessThan(.25);
         if (n > 0 && n < 60 && duration > 0) {
           const bold = sample[target].style?.typography?.runs?.[0]?.bold;
-          expect(!!bold).toBe(t >= .25 && t < .6);
+          expect(!!bold).toBe((t >= .25 && t < .6) || t >= 1);
         }
       }
       elapsed += duration;
     }
-    if (target === "a") expect(animation.sequences.s).toHaveLength(3);
+    if (target === "a") expect(animation.sequences.s).toHaveLength(direction === "long spin" ? 4 : 3);
     expect(changes).toEqual([250,600,1000]);
-    expect(elapsed).toBeCloseTo(1);
+    expect(elapsed).toBeCloseTo(span);
   }
 });
 

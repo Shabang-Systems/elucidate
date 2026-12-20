@@ -1,4 +1,4 @@
-import { splitTravel } from "./split-travel";
+import { splitMovement } from "./split-movement";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
@@ -73,8 +73,9 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
     if (!b || data.introduced[id] === destination.id) continue;
     const timing = linkTiming(end, id);
     const patch = end.changes[id];
-    if (patch?.motion) {
-      const parts = splitTravel(a, patch, timing, split);
+    if (patch?.motion || patch?.timing?.spin || patch?.rotationTiming) {
+      const rotation = before.objects[id]?.groups?.length ? undefined : before.objects[id]?.rotation ?? 0;
+      const parts = splitMovement({ x: a.x, y: a.y, rotation }, patch, timing, split);
       if (parts) {
         start.changes[id] = parts.first;
         end.changes[id] = parts.second;

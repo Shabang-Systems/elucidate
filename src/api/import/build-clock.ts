@@ -1,12 +1,12 @@
 import { entrance, type Animation, type Keyframe } from "../animation";
-import { splitTravel } from "../cels/split-travel";
+import { splitMovement } from "../cels/split-movement";
 import { playbackDuration } from "../cels/timing";
 import type { Point } from "../scene";
 
 // All sibling delays in a trigger are relative to the same click. Each
 // automatic continuation consumes only the time since the previous split.
 export class BuildClock {
-  readonly departures = new Map<string, Point>();
+  readonly departures = new Map<string, Point & { rotation?: number }>();
   private readonly arrivals = new Map<string, string>();
   private elapsed = 0;
   private style?: Keyframe;
@@ -24,11 +24,11 @@ export class BuildClock {
       const step = this.data.transitions[previous.id];
       const boundary = (earliest - this.elapsed) / 1000 - previous.delay;
       const changes = { ...step.changes };
-      const parts = new Map<string, NonNullable<ReturnType<typeof splitTravel>>>();
+      const parts = new Map<string, NonNullable<ReturnType<typeof splitMovement>>>();
       for (const [key, start] of this.departures) {
         const patch = changes[key];
         if (!patch?.timing) continue;
-        const split = splitTravel(start, patch, patch.timing, boundary);
+        const split = splitMovement(start, patch, patch.timing, boundary);
         if (!split) continue;
         parts.set(key, split);
         changes[key] = split.first;
@@ -45,7 +45,11 @@ export class BuildClock {
         if (divideHold) next[this.owner] = { timing: { ease: "linear", duration: hold-boundary } };
         for (const [key, split] of parts) {
           next[key] = split.second;
-          this.departures.set(key, { x: split.first.x, y: split.first.y });
+          const origin = this.departures.get(key)!;
+          const { x, y, rotation } = split.first;
+          if (typeof x === "number") origin.x = x;
+          if (typeof y === "number") origin.y = y;
+          if (rotation !== undefined) origin.rotation = rotation;
         }
       }
       this.elapsed += (previous.delay + playbackDuration(step)) * 1000;

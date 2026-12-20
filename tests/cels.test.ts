@@ -1085,3 +1085,32 @@ test("splitting a curved path preserves its clock, delay and trajectory", () => 
     }
   }
 });
+
+test("a split keeps the path and signed spin on their own clocks before, during and after their overlap", () => {
+  for (const cut of [.1, .3, .5, .8, .9]) for (const longer of ["spin", "path"]) {
+    const animation = structuredClone(emptyAnimation);
+    const end = insertCel(animation, "s", 0);
+    const short = { ease:"linear", offset:.3, duration:.5 };
+    const long = { ease:"linear", duration:1 };
+    end.changes.a = { x:600, y:410, motion:{x:-80,y:290}, rotation:-485,
+      timing:longer === "spin" ? short : long,
+      rotationTiming:{ ...(longer === "path" ? short : long), spin:true } };
+    const initial = { ...document(), animation };
+    initial.objects.a.rotation = 55;
+    const original = structuredClone(initial);
+    const cursor = { owner:"s", index:1 };
+    splitCel(animation, "s", 1, cut, initial, previewScene(initial, cursor, cut));
+    const [first, second] = animation.sequences.s.map(f => animation.transitions[f.id]);
+    expect(playbackDuration(first)).toBeCloseTo(cut);
+    expect(playbackDuration(second)).toBeCloseTo(1-cut);
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const reference = previewScene(original, cursor, t).objects.a;
+      const point = previewScene(initial, {owner:"s",index:t <= cut ? 1 : 2},
+        t <= cut ? t/cut : (t-cut)/(1-cut)).objects.a;
+      expect(point.rotation).toBeCloseTo(reference.rotation!, 6);
+      expect(point.x).toBeCloseTo(reference.x, 6);
+      expect(point.y).toBeCloseTo(reference.y, 6);
+    }
+  }
+});

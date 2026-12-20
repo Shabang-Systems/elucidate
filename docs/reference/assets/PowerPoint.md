@@ -196,7 +196,9 @@ A timed hold can span several style switches. A round trip keeps its turnaround 
 
 For example, a one-second curve repeated 2.5 times restarts at 1 and 2 seconds and stops halfway through its final pass at 2.5 seconds. A style change at 1.25 seconds keeps the first restart in the first section, and the second restart in the second section.
 
-A path combined with other effects on the same object or a longer simultaneous effect that cannot be split can still delay the switch until the interval ends. Repeats that would expand to more than 4,096 segments stay on their original clock.
+A single object can spin while following the path, or a second object can spin alongside it. A switch during the constant-speed portion of the spin preserves the signed angle and both timings. For example, if a one-second path ends during a 1.2-second spin, the last 0.2 seconds of rotation continue in place.
+
+A longer simultaneous effect that cannot be split can still delay the switch until the interval ends. Examples include a group turning together, a reversing spin and a switch inside a spin’s acceleration or deceleration ramp. Repeats that would expand to more than 4,096 segments stay on their original clock.
 
 If the switch shares a click with a spin or temporary opacity change, it keeps its own start time and stays applied when the other effect reverses. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.
 

@@ -346,6 +346,9 @@ export function builds(data: Animation, page: Page, root: Element) {
           const offset = offsets.get(id);
           change.x = pose.x + (prior?.motion && typeof prior.x === "number" ? prior.x - item.x : offset?.x ?? 0);
           change.y = pose.y + (prior?.motion && typeof prior.y === "number" ? prior.y - item.y : offset?.y ?? 0);
+        } else {
+          const { x, y } = timeline.departures.get(id) ?? item;
+          timeline.departures.set(id, { x, y, rotation: angle });
         }
         step.changes[id] = combineEffect(step.changes[id], change);
       }
@@ -379,7 +382,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           y: (typeof prior?.y === "number" ? prior.y - previous.y : pose?.y ?? y) + end.y,
           motion, timing: travel,
         });
-        timeline.departures.set(id, { x: (pose?.x ?? x) + previous.x, y: (pose?.y ?? y) + previous.y });
+        timeline.departures.set(id, { ...timeline.departures.get(id), x: (pose?.x ?? x) + previous.x, y: (pose?.y ?? y) + previous.y });
         offsets.set(id, motionRest(previous, end, motion, rest));
       }
       continue;
