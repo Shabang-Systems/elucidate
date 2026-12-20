@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
 import { Pause, Play, Plus, Square } from "lucide-react";
-import { designTools } from "../Editor";
+import { designTools } from "../../components/design-tools";
 import { animationTools } from "../../components/cels/desk";
 import { SHORTCUTS } from "../../shotcuts.js";
 import { modeIcons, ToolStrip } from "../../components/bottom";

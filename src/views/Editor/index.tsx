@@ -5,10 +5,8 @@ import { runPresentation } from "../../api/presentation";
 import { showTemplates } from "../../api/workspace";
 import { Templates } from "../../components/templates";
 import { useMedia } from "./useMedia";
-import { HtmlEditor } from "../../components/media/html-editor";
-import { MathEditor } from "../../components/media/math-editor";
+import { MediaDialogs } from "./media-dialogs";
 import { useEffect, useState } from "react";
-import { CodeXml, Image, FileText, Sigma, Frame, RectangleHorizontal, Circle, PenTool, Spline, Pencil, Slash, SquarePlus, Type } from "lucide-react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { isTauri } from "@tauri-apps/api/core";
 import { joinSelection } from "../../api/menu";
@@ -19,41 +17,12 @@ import { store, useAppDispatch, useAppSelector } from "../../api/store";
 import { STRINGS } from "../../assets/strings.js";
 import { showTree } from "../../api/tree";
 import Properties from "../../components/properties";
-import { selectionTools } from "../../components/selection-tools";
+import { designTools, formats } from "../../components/design-tools";
 import Bottom from "../../components/bottom";
 import UndoTree from "../../components/undo-tree";
 import { SHORTCUTS } from "../../shotcuts.js";
 import { AnimationDesk, useDesk } from "../../components/cels/desk";
 import Canvas from "./canvas";
-
-const shapes = [
-  { id: "rectangle", label: STRINGS.editor.rectangle, icon: <RectangleHorizontal size={20} aria-hidden /> },
-  { id: "circle", label: STRINGS.editor.circle, icon: <Circle size={20} aria-hidden /> },
-  { id: "line", label: STRINGS.editor.line, icon: <Slash size={18} aria-hidden /> },
-  { id: "sketch", label: STRINGS.editor.sketch, icon: <Pencil size={19} aria-hidden /> },
-] as const;
-
-const formats = [
-  { id: "html", label: STRINGS.media.html, icon: <CodeXml size={20} aria-hidden /> },
-  { id: "image", label: STRINGS.media.image, icon: <Image size={20} aria-hidden /> },
-  { id: "pdf", label: STRINGS.media.pdf, icon: <FileText size={20} aria-hidden /> },
-] as const;
-
-export const designTools = [
-  ...selectionTools,
-  { id: "slide", label: STRINGS.editor.slide, icon: <SquarePlus size={20} aria-hidden /> },
-  { id: "frame", label: STRINGS.editor.frame, icon: <Frame size={20} aria-hidden /> },
-  { label: STRINGS.editor.shapes, options: shapes },
-  { label: STRINGS.editor.penTools, options: [
-    { id: "pen", label: STRINGS.editor.pen, icon: <PenTool size={20} aria-hidden /> },
-    { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} aria-hidden /> },
-  ] },
-  { label: STRINGS.equation.tools, options: [
-    { id: "text", label: STRINGS.editor.text, icon: <Type size={20} aria-hidden /> },
-    { id: "math", label: STRINGS.equation.label, icon: <Sigma size={20} aria-hidden /> },
-  ] },
-  { label: STRINGS.media.title, options: formats },
-] as const;
 
 const options = {
   // Resolve printable shortcuts through the active keyboard layout, including modifiers.
@@ -77,7 +46,6 @@ export default function Editor() {
   const { enabled, toggle, notice, slideUnderPointer } = useDesk();
   const media = useMedia();
   useClipboard(media.setStatus, slideUnderPointer);
-  const original = useAppSelector(state => media.editor?.id ? state.slides.objects[media.editor.id] : undefined);
   const toolOptions = { ...options, enabled: !enabled };
   const previewing = useAppSelector(state => state.studio.progress !== undefined);
   const animationTool = useAppSelector(state => state.studio.tool);
@@ -228,14 +196,7 @@ export default function Editor() {
       {issue && <StorageAlert issue={issue} />}
       {templateTarget && <Templates id={templateTarget} />}
       <Canvas pan={active === "pan"} editSource={media.open} />
-      <input hidden ref={media.input} type="file" multiple aria-label={STRINGS.media.title}
-        onChange={event => void media.importFiles(Array.from(event.currentTarget.files ?? []))} />
-      {media.editor?.kind === "html" && <HtmlEditor source={media.editor.source} width={original?.width} height={original?.height}
-        onSave={media.save} onClose={() => media.open(undefined)} />}
-      {media.editor?.kind === "math" && <MathEditor source={media.editor.source} fill={original?.style?.fill}
-        onSave={media.save} onClose={() => media.open(undefined)} />}
-      {media.status && <button role="status" onClick={() => media.setStatus("")}
-        className="absolute top-10 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{media.status}</button>}
+      <MediaDialogs media={media}/>
       {notice && <div role="status" className="absolute bottom-22 left-1/2 -translate-x-1/2 rounded-lg border border-tray-edge bg-tray px-3 py-2 text-xs shadow-tray">{notice}</div>}
       {enabled ? <AnimationDesk toggle={toggle} /> : <Bottom toggle={toggle}
         label={STRINGS.editor.tools}

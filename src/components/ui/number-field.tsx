@@ -77,7 +77,7 @@ export function NumberField({ mixed, wholeSteps, step = 1, onCancel, label, icon
     else onChange(next, preview);
   };
   return <div className="control flex min-w-0 touch-none cursor-ew-resize items-center gap-1.5 tabular-nums"
-    title={STRINGS.properties.drag.replace("{label}", label)}
+    title={label}
     onPointerDown={event => {
       if (event.button || draft !== null) return;
       event.preventDefault();
