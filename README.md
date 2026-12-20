@@ -2,6 +2,10 @@
 
 An offline presentation editor for arranging slides on a canvas, animating objects and presenting connected slides.
 
+![Elucidate’s editor showing a flower made from one selected rectangle with Repeat set to 16](design/elucidate.png)
+
+Try [Motion Studies](examples/Motion%20Studies.elucidation). Select the top petal and change **Count**.
+
 - [Your first presentation](docs/tutorials/editor.md) moves a circle and connects two slides.
 - [Edit a deck programmatically](docs/tutorials/programming.md) introduces Org, layout and transitions.
 - [Browse the manual](docs/manual.md) or jump to the [deck format](docs/reference/storage.md).

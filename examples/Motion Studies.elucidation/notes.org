@@ -1,0 +1,2 @@
+* [[id:032d5e28-08f0-4b4a-ba88-89f13afd7a8e]]
+Start with one rectangle. Round the corners, then repeat it around a point just beyond its edge.

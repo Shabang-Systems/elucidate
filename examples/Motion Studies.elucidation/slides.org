@@ -1,0 +1,294 @@
+# slides.org --- Elucidate outline  -*- mode: org; coding: utf-8 -*-
+# Commentary:
+# * Title starts a slide. Each plain paragraph becomes a text box.
+# A list becomes one text box. Indent nested items. Escape a literal marker with a comma.
+# ** Frame creates a flex container. Use *** Text or *** Frame to nest children.
+# ** Text, Circle, Rectangle, Line, Sketch or Path adds an object.
+# ** Image takes a [[file:assets/name.png]] link. :PDF: links extracted objects to the original.
+# ** HTML takes a #+begin_src html block. ** Math takes a \begin{equation*} environment.
+# ** Keyframe: Name :click: introduces *** objects. Use :auto: for automatic playback.
+# :DELAY: is in seconds. Follow the warp link to edit the incoming transition.
+# :GROUPS: lists shared group UUIDs, outermost first. Grouping leaves layout unchanged.
+# Every heading gets a UUID in :ID: automatically. Keep it when moving a subtree.
+# Duplicate a subtree to copy it. Later occurrences receive fresh IDs.
+# Objects stack back to front in outline order. The canvas has :ELUCIDATE: canvas.
+# [[id:field]] mirrors a field. [[id:field][label]] displays a fixed label.
+# Escape literal headings with a comma. Save to update the canvas.
+#+STARTUP: showall
+* Motion studies [[file:layout.lisp::032d5e28-08f0-4b4a-ba88-89f13afd7a8e][layout]]
+:PROPERTIES:
+:ID: 032d5e28-08f0-4b4a-ba88-89f13afd7a8e
+:END:
+** Rectangle [[file:layout.lisp::f952ea17-f4d6-4e21-9627-17dc11f5882a][layout]]
+:PROPERTIES:
+:ID: f952ea17-f4d6-4e21-9627-17dc11f5882a
+:END:
+** Text [[file:layout.lisp::d74cc491-7cf2-4c44-ae1d-974c20115c9b][layout]]
+:PROPERTIES:
+:ID: d74cc491-7cf2-4c44-ae1d-974c20115c9b
+:END:
+Form and rhythm
+** Text [[file:layout.lisp::9585d8c1-8be4-4e23-824e-faf930a012fd][layout]]
+:PROPERTIES:
+:ID: 9585d8c1-8be4-4e23-824e-faf930a012fd
+:END:
+01  /  04
+** Rectangle [[file:layout.lisp::e92f795c-4fe4-48db-a5c6-248616af9bb1][layout]]
+:PROPERTIES:
+:ID: e92f795c-4fe4-48db-a5c6-248616af9bb1
+:END:
+** Text [[file:layout.lisp::4202c6c5-66fa-4ab9-a564-e99d211d95be][layout]]
+:PROPERTIES:
+:ID: 4202c6c5-66fa-4ab9-a564-e99d211d95be
+:END:
+Motion
+Studies
+** Text [[file:layout.lisp::9a8bd0c7-1c1a-4df3-acf4-5cb598f73304][layout]]
+:PROPERTIES:
+:ID: 9a8bd0c7-1c1a-4df3-acf4-5cb598f73304
+:END:
+Radial repetition
+** Rectangle [[file:layout.lisp::84eb89fe-8444-4902-9e6f-a89cfa3adfc9][layout]]
+:PROPERTIES:
+:ID: 84eb89fe-8444-4902-9e6f-a89cfa3adfc9
+:END:
+** Circle [[file:layout.lisp::2b00bc26-553e-4bb8-857c-89ed409247ca][layout]]
+:PROPERTIES:
+:ID: 2b00bc26-553e-4bb8-857c-89ed409247ca
+:END:
+* Convergence [[file:layout.lisp::326a492f-1986-45a2-94f6-bdf75c6fbab4][layout]]
+:PROPERTIES:
+:ID: 326a492f-1986-45a2-94f6-bdf75c6fbab4
+:END:
+** Rectangle [[file:layout.lisp::02c26e32-a50c-4211-bfa5-780d398980d3][layout]]
+:PROPERTIES:
+:ID: 02c26e32-a50c-4211-bfa5-780d398980d3
+:END:
+** Text [[file:layout.lisp::7c2e3e48-feca-41ef-8d24-46339f5898d7][layout]]
+:PROPERTIES:
+:ID: 7c2e3e48-feca-41ef-8d24-46339f5898d7
+:END:
+Form and rhythm
+** Text [[file:layout.lisp::2a283496-4941-41cb-8eea-9d9e3c1b7d6b][layout]]
+:PROPERTIES:
+:ID: 2a283496-4941-41cb-8eea-9d9e3c1b7d6b
+:END:
+02  /  04
+** Rectangle [[file:layout.lisp::f0b55db2-f3d5-4101-97be-d2a49a22b479][layout]]
+:PROPERTIES:
+:ID: f0b55db2-f3d5-4101-97be-d2a49a22b479
+:END:
+** Text [[file:layout.lisp::d8b96e8b-8fb9-4276-89c4-0033801d75ac][layout]]
+:PROPERTIES:
+:ID: d8b96e8b-8fb9-4276-89c4-0033801d75ac
+:END:
+Converge
+** Text [[file:layout.lisp::202e3464-bf8e-4edb-a9a5-7f833639e491][layout]]
+:PROPERTIES:
+:ID: 202e3464-bf8e-4edb-a9a5-7f833639e491
+:END:
+Common center
+** Circle [[file:layout.lisp::a6bfa1fb-158e-43c7-bd43-d01c5a5e90da][layout]]
+:PROPERTIES:
+:ID: a6bfa1fb-158e-43c7-bd43-d01c5a5e90da
+:END:
+** Circle [[file:layout.lisp::47c4d7c4-9cdd-4b5e-a3ee-4d70e0a0e60d][layout]]
+:PROPERTIES:
+:ID: 47c4d7c4-9cdd-4b5e-a3ee-4d70e0a0e60d
+:END:
+** Circle [[file:layout.lisp::a39670cb-92da-4b8e-b9e0-6d35a004ea81][layout]]
+:PROPERTIES:
+:ID: a39670cb-92da-4b8e-b9e0-6d35a004ea81
+:END:
+** Circle [[file:layout.lisp::be2ce0cb-214a-43f2-8dd7-c14e76fe0649][layout]]
+:PROPERTIES:
+:ID: be2ce0cb-214a-43f2-8dd7-c14e76fe0649
+:END:
+** Circle [[file:layout.lisp::9ae6bf3c-3a25-465b-aeae-3db5e0a71d4b][layout]]
+:PROPERTIES:
+:ID: 9ae6bf3c-3a25-465b-aeae-3db5e0a71d4b
+:END:
+** Circle [[file:layout.lisp::06b49712-9726-475e-875a-8fa9f95097c9][layout]]
+:PROPERTIES:
+:ID: 06b49712-9726-475e-875a-8fa9f95097c9
+:END:
+** Circle [[file:layout.lisp::e76ed352-ac6c-47f4-84d2-0ac31d483fd7][layout]]
+:PROPERTIES:
+:ID: e76ed352-ac6c-47f4-84d2-0ac31d483fd7
+:END:
+** Circle [[file:layout.lisp::17049907-1767-4d08-a858-b7704dcaa360][layout]]
+:PROPERTIES:
+:ID: 17049907-1767-4d08-a858-b7704dcaa360
+:END:
+** Circle [[file:layout.lisp::ac7fd267-7407-4825-9200-da5cc1e48810][layout]]
+:PROPERTIES:
+:ID: ac7fd267-7407-4825-9200-da5cc1e48810
+:END:
+** Circle [[file:layout.lisp::f81d7657-76b0-42b2-875d-9581e758b444][layout]]
+:PROPERTIES:
+:ID: f81d7657-76b0-42b2-875d-9581e758b444
+:END:
+** Circle [[file:layout.lisp::3d5c38ec-7336-4fa3-8118-19eeb88b41d5][layout]]
+:PROPERTIES:
+:ID: 3d5c38ec-7336-4fa3-8118-19eeb88b41d5
+:END:
+** Circle [[file:layout.lisp::5145687d-71e0-46fa-9ceb-9e7245647eb1][layout]]
+:PROPERTIES:
+:ID: 5145687d-71e0-46fa-9ceb-9e7245647eb1
+:END:
+* Orbit [[file:layout.lisp::6bbc2677-b2de-4d46-8335-1146471fdc39][layout]]
+:PROPERTIES:
+:ID: 6bbc2677-b2de-4d46-8335-1146471fdc39
+:END:
+** Rectangle [[file:layout.lisp::d24ec722-de18-4021-9cd5-3e47a68f9871][layout]]
+:PROPERTIES:
+:ID: d24ec722-de18-4021-9cd5-3e47a68f9871
+:END:
+** Text [[file:layout.lisp::b758dfb0-4a1b-45fb-9fa5-27d812bb35ae][layout]]
+:PROPERTIES:
+:ID: b758dfb0-4a1b-45fb-9fa5-27d812bb35ae
+:END:
+Form and rhythm
+** Text [[file:layout.lisp::5e1dfbec-3f04-4c21-b0c1-6522447c91bb][layout]]
+:PROPERTIES:
+:ID: 5e1dfbec-3f04-4c21-b0c1-6522447c91bb
+:END:
+03  /  04
+** Rectangle [[file:layout.lisp::f1af45c0-c0e4-4e3d-94d4-cc617bd691cd][layout]]
+:PROPERTIES:
+:ID: f1af45c0-c0e4-4e3d-94d4-cc617bd691cd
+:END:
+** Text [[file:layout.lisp::a38b37e0-4426-4070-ab90-97468482758f][layout]]
+:PROPERTIES:
+:ID: a38b37e0-4426-4070-ab90-97468482758f
+:END:
+Orbit
+** Text [[file:layout.lisp::557d1dc7-95b8-4fb9-85b1-7118c179a94f][layout]]
+:PROPERTIES:
+:ID: 557d1dc7-95b8-4fb9-85b1-7118c179a94f
+:END:
+Constant speed
+** Circle [[file:layout.lisp::4ce96e59-6feb-4a99-9501-8af25800c8d3][layout]]
+:PROPERTIES:
+:ID: 4ce96e59-6feb-4a99-9501-8af25800c8d3
+:END:
+** Circle [[file:layout.lisp::ae4538e8-08e7-4eb4-9ad8-3732426113d3][layout]]
+:PROPERTIES:
+:ID: ae4538e8-08e7-4eb4-9ad8-3732426113d3
+:END:
+** Circle [[file:layout.lisp::9f3af1af-ca9f-4601-b795-b430871b603c][layout]]
+:PROPERTIES:
+:ID: 9f3af1af-ca9f-4601-b795-b430871b603c
+:END:
+** Circle [[file:layout.lisp::d1b8bb45-0d25-4642-b162-6d11bf75956b][layout]]
+:PROPERTIES:
+:ID: d1b8bb45-0d25-4642-b162-6d11bf75956b
+:END:
+** Circle [[file:layout.lisp::d46a76ae-4eb3-45ca-917d-f2bafdf7559b][layout]]
+:PROPERTIES:
+:ID: d46a76ae-4eb3-45ca-917d-f2bafdf7559b
+:END:
+** Circle [[file:layout.lisp::666a1ad2-9ff3-4569-987e-1bc92efdbc7c][layout]]
+:PROPERTIES:
+:ID: 666a1ad2-9ff3-4569-987e-1bc92efdbc7c
+:END:
+** Circle [[file:layout.lisp::3f8de434-d18e-45c6-8538-58193e0e0118][layout]]
+:PROPERTIES:
+:ID: 3f8de434-d18e-45c6-8538-58193e0e0118
+:END:
+* Frequency [[file:layout.lisp::66c1b72c-d540-49ba-94b7-6a6005570ef0][layout]]
+:PROPERTIES:
+:ID: 66c1b72c-d540-49ba-94b7-6a6005570ef0
+:END:
+** Rectangle [[file:layout.lisp::6519c26d-0985-4fa0-a113-b70348bf734d][layout]]
+:PROPERTIES:
+:ID: 6519c26d-0985-4fa0-a113-b70348bf734d
+:END:
+** Text [[file:layout.lisp::c7e781d4-0d2f-4c82-b5d4-aad6751ba1b3][layout]]
+:PROPERTIES:
+:ID: c7e781d4-0d2f-4c82-b5d4-aad6751ba1b3
+:END:
+Form and rhythm
+** Text [[file:layout.lisp::706db007-bc22-447a-9322-c5a8456762da][layout]]
+:PROPERTIES:
+:ID: 706db007-bc22-447a-9322-c5a8456762da
+:END:
+04  /  04
+** Rectangle [[file:layout.lisp::d0fbc9ee-bd82-4f3b-a8c9-ee5a75994588][layout]]
+:PROPERTIES:
+:ID: d0fbc9ee-bd82-4f3b-a8c9-ee5a75994588
+:END:
+** Text [[file:layout.lisp::04e5c89c-3b26-4cb2-aae7-f84bdc3f5b98][layout]]
+:PROPERTIES:
+:ID: 04e5c89c-3b26-4cb2-aae7-f84bdc3f5b98
+:END:
+Frequency
+** Text [[file:layout.lisp::7eac768d-7066-4af3-8952-a67c286eb17e][layout]]
+:PROPERTIES:
+:ID: 7eac768d-7066-4af3-8952-a67c286eb17e
+:END:
+Harmonic motion
+** Rectangle [[file:layout.lisp::10ecc48b-514b-4775-a883-d679e3543ce1][layout]]
+:PROPERTIES:
+:ID: 10ecc48b-514b-4775-a883-d679e3543ce1
+:END:
+** Rectangle [[file:layout.lisp::e948b8ba-54e5-4f03-8652-3d5e60c65c52][layout]]
+:PROPERTIES:
+:ID: e948b8ba-54e5-4f03-8652-3d5e60c65c52
+:END:
+** Rectangle [[file:layout.lisp::fb01aa63-25d6-4e58-b967-1275feec6b9a][layout]]
+:PROPERTIES:
+:ID: fb01aa63-25d6-4e58-b967-1275feec6b9a
+:END:
+** Rectangle [[file:layout.lisp::f7aa79be-0f50-4888-97a5-70d19e8096ea][layout]]
+:PROPERTIES:
+:ID: f7aa79be-0f50-4888-97a5-70d19e8096ea
+:END:
+** Rectangle [[file:layout.lisp::a99542b5-844f-444a-8652-be23fe6b6fb6][layout]]
+:PROPERTIES:
+:ID: a99542b5-844f-444a-8652-be23fe6b6fb6
+:END:
+** Rectangle [[file:layout.lisp::6cddbfff-3df9-4f65-b477-8dbfed528780][layout]]
+:PROPERTIES:
+:ID: 6cddbfff-3df9-4f65-b477-8dbfed528780
+:END:
+** Rectangle [[file:layout.lisp::4e41eba7-8af8-4f3d-82b1-7050c1b5ed4e][layout]]
+:PROPERTIES:
+:ID: 4e41eba7-8af8-4f3d-82b1-7050c1b5ed4e
+:END:
+** Rectangle [[file:layout.lisp::e4cd1cfb-108a-442e-8f2b-be94e68df5c8][layout]]
+:PROPERTIES:
+:ID: e4cd1cfb-108a-442e-8f2b-be94e68df5c8
+:END:
+** Rectangle [[file:layout.lisp::6d48d352-b2d7-4a6d-9b46-5ae95fdb9f66][layout]]
+:PROPERTIES:
+:ID: 6d48d352-b2d7-4a6d-9b46-5ae95fdb9f66
+:END:
+** Rectangle [[file:layout.lisp::08f39d4b-eb95-47bf-87e8-a62fc75f2ea8][layout]]
+:PROPERTIES:
+:ID: 08f39d4b-eb95-47bf-87e8-a62fc75f2ea8
+:END:
+** Rectangle [[file:layout.lisp::80e39bf2-3261-4ba8-9398-0c5fa28260ec][layout]]
+:PROPERTIES:
+:ID: 80e39bf2-3261-4ba8-9398-0c5fa28260ec
+:END:
+** Rectangle [[file:layout.lisp::3553a126-dd4b-414a-b234-7fc1342fb9bb][layout]]
+:PROPERTIES:
+:ID: 3553a126-dd4b-414a-b234-7fc1342fb9bb
+:END:
+** Rectangle [[file:layout.lisp::963eaf87-51a1-47c6-bede-778f7d23ea1d][layout]]
+:PROPERTIES:
+:ID: 963eaf87-51a1-47c6-bede-778f7d23ea1d
+:END:
+** Rectangle [[file:layout.lisp::f8e54c9b-5e6e-4737-a954-00ecb68812b3][layout]]
+:PROPERTIES:
+:ID: f8e54c9b-5e6e-4737-a954-00ecb68812b3
+:END:
+** Rectangle [[file:layout.lisp::bf22b02f-5487-4ee6-ac31-2e683598eb14][layout]]
+:PROPERTIES:
+:ID: bf22b02f-5487-4ee6-ac31-2e683598eb14
+:END:
+** Rectangle [[file:layout.lisp::20ba93fe-d871-4a19-811e-71a49c461cec][layout]]
+:PROPERTIES:
+:ID: 20ba93fe-d871-4a19-811e-71a49c461cec
+:END:
