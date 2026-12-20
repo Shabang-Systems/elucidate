@@ -102,9 +102,9 @@ For a slide template, clear the selection and point inside the slide before pres
 2. Press <kbd>Tab</kbd>.
 3. Click a preview to apply it.
 
-![A saved template with the default star at bottom left](../assets/controls/template-use.png){ width="526" }
+![A saved template with the star beside its name](../assets/controls/template-use.png){ width="526" }
 
-To use this look for new objects, click the star before applying. Click the filled star to [clear the default](../reference/template.lisp/Defaults.md).
+Point at a template. Click its star to make it the default. Click the filled star to [clear the default](../reference/template.lisp/Defaults.md).
 
 ## Edit an animated slide
 

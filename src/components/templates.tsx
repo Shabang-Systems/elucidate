@@ -30,8 +30,6 @@ export function Templates({ id, onDismiss }: { id: string; onDismiss?: (accepted
   const target = scene.objects[id];
   const selected = matches[index];
   const defaultName = scene.library?.defaults?.[kind];
-  const starred = !!selected && selected.name === defaultName;
-  const hint = starred ? s.clearDefault : s.makeDefault;
   const toggleDefault = (template: typeof selected) => dispatch(editScene({
     type: "setDefaultTemplate", kind, name: template.name === defaultName ? null : template.name,
     pdfFont: templatePdfFont(template),
@@ -123,11 +121,6 @@ export function Templates({ id, onDismiss }: { id: string; onDismiss?: (accepted
         <span className="truncate">{name || s.create}</span>
       </button>}
     </div>
-    {matches.length > 0 && <button type="button" aria-label={hint} data-tooltip-id={tip} data-tooltip-content={hint} aria-pressed={starred} disabled={!selected}
-      className="m-1.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-control-muted enabled:hover:bg-control disabled:cursor-default disabled:opacity-30 aria-pressed:text-tool-active"
-      onClick={() => toggleDefault(selected)}>
-      <Star size={16} fill={starred ? "currentColor" : "none"}/>
-    </button>}
     <Tooltip id={tip} place="top-start" positionStrategy="fixed" delayShow={300} />
   </dialog>;
 }
