@@ -38,7 +38,7 @@ import { SHORTCUTS } from "../../shotcuts.js";
 
 const macOS = navigator.platform.startsWith("Mac");
 
-export default function Canvas({ pan, editSource }: { pan: boolean; editSource: (object:{id:string;kind:"html"|"math";source:string})=>void }) {
+export default function Canvas({ pan, editSource }: { pan: boolean; editSource?: (object:{id:string;kind:"html"|"math";source:string})=>void }) {
   const dispatch = useAppDispatch();
   const { x, y, zoom, spacingHint, marquee, tool, selection, hovered, editingPath } = useAppSelector(state => state.slides.viewport);
   const minimapOpen = useAppSelector(state => state.slides.minimapOpen);
@@ -220,7 +220,7 @@ export default function Canvas({ pan, editSource }: { pan: boolean; editSource: 
             return;
           }
           const content = id && byId.get(id)?.content;
-          if (id && content && (content.kind === "html" || content.kind === "math")) editSource({id,...content});
+          if (id && content && (content.kind === "html" || content.kind === "math")) editSource?.({id,...content});
           if (id && content && content.kind === "path" && content.tool !== "line") dispatch(editPath(id));
         }}
         onPointerOver={({ target, buttons }) => {

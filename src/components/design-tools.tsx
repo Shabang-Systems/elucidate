@@ -16,17 +16,22 @@ export const formats = [
   { id: "pdf", label: STRINGS.media.pdf, icon: <FileText size={20} aria-hidden /> },
 ] as const;
 
-export const designTools = [
-  ...selectionTools,
-  { id: "slide", label: STRINGS.editor.slide, icon: <SquarePlus size={20} aria-hidden /> },
+export const textTool = { id: "text", label: STRINGS.editor.text, icon: <Type size={20} aria-hidden /> } as const;
+export const drawingTools = [
   { id: "frame", label: STRINGS.editor.frame, icon: <Frame size={20} aria-hidden /> },
   { label: STRINGS.editor.shapes, options: shapes },
   { label: STRINGS.editor.penTools, options: [
     { id: "pen", label: STRINGS.editor.pen, icon: <PenTool size={20} aria-hidden /> },
     { id: "bend", label: STRINGS.editor.bend, icon: <Spline size={20} aria-hidden /> },
   ] },
+] as const;
+
+export const designTools = [
+  ...selectionTools,
+  { id: "slide", label: STRINGS.editor.slide, icon: <SquarePlus size={20} aria-hidden /> },
+  ...drawingTools,
   { label: STRINGS.equation.tools, options: [
-    { id: "text", label: STRINGS.editor.text, icon: <Type size={20} aria-hidden /> },
+    textTool,
     { id: "math", label: STRINGS.equation.label, icon: <Sigma size={20} aria-hidden /> },
   ] },
   { label: STRINGS.media.title, options: formats },
