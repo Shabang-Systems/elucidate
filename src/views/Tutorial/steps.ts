@@ -27,7 +27,8 @@ export const steps = {
   share: "",
   html: "",
 } as const;
-export type Step = keyof typeof steps;
-export const journey = Object.keys(steps) as Step[];
+export const journey = Object.keys(steps) as (keyof typeof steps)[];
+// Inspecting the first pose temporarily suspends the current exercise.
+export type Step = keyof typeof steps | "compare";
 
 export const measuredSteps: Step[] = ["anchor","lockX","lockY","midpoint","lock","orbit"];

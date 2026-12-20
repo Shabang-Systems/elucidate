@@ -16,8 +16,24 @@ import { Interval } from "./interval";
 import { TransitionPanel } from "./transition-panel";
 
 const s = STRINGS.animation, keys = SHORTCUTS.components.animation;
-export const frameButton = "relative my-2 grid size-6 cursor-pointer place-items-center rounded-full border border-tray-edge font-medium tabular-nums hover:border-tool-active aria-[current=step]:border-tool-active aria-[current=step]:bg-tool-active aria-[current=step]:text-white";
+const frameButton = "relative my-2 grid size-6 cursor-pointer place-items-center rounded-full border border-tray-edge font-medium tabular-nums hover:border-tool-active aria-[current=step]:border-tool-active aria-[current=step]:bg-tool-active aria-[current=step]:text-white";
 export const timelineButton = "grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-control disabled:opacity-30 aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
+
+export function FrameButton({ index, current, automatic, name, label, ...props }: {
+  index: number;
+  current: boolean;
+  automatic?: boolean;
+  name?: string;
+  label?: string;
+  onClick: () => void;
+}) {
+  const title = s.frame + " " + index;
+  return <button className={frameButton} aria-current={current ? "step" : undefined}
+    aria-label={title} data-cel={index} title={name || title} {...props}>
+    {label ?? index}
+    {index > 0 && !automatic && <span className="absolute -top-[7px] size-1 rounded-full bg-tool-active" />}
+  </button>;
+}
 
 export function Timeline() {
   const dispatch = useAppDispatch();
@@ -73,12 +89,10 @@ export function Timeline() {
       onWheel={e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
       {[undefined, ...frames].map((frame, i) => <div key={frame?.id ?? owner} className="flex shrink-0 items-center">
         {frame && <Interval at={i} progress={index === i ? progress : undefined} />}
-        <button className={frameButton}
-          aria-current={inspect === undefined && progress === undefined && index === i ? "step" : undefined} aria-label={s.frame + " " + i} data-cel={i}
-          title={frame?.name || s.frame + " " + i}
-          onClick={() => go(i)}>{link ? STRINGS.routes.endpoints[i] : i}
-          {frame && !frame.automatic && <span className="absolute -top-[7px] size-1 rounded-full bg-tool-active" />}
-        </button>
+        <FrameButton index={i} name={frame?.name} automatic={frame?.automatic}
+          label={link ? STRINGS.routes.endpoints[i] : undefined}
+          current={inspect === undefined && progress === undefined && index === i}
+          onClick={() => go(i)} />
       </div>)}
     </div>
     {!link && <button className={timelineButton} title={s.next} aria-label={s.next} onClick={() => go(index + 1, true)}><Plus size={16} /></button>}

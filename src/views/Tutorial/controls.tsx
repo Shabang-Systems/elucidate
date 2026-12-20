@@ -6,7 +6,7 @@ import { animationTools } from "../../components/cels/desk";
 import { SHORTCUTS } from "../../shotcuts.js";
 import type { Point } from "../../api/scene";
 import { ToolStrip } from "../../components/bottom";
-import { frameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
+import { FrameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
 import { control, ExportChoices } from "../../player/preview";
 import { STRINGS } from "../../assets/strings.js";
 import { NumericProperty, PropertyLock } from "../../components/cels/property";
@@ -16,6 +16,8 @@ export function Controls({
   step,
   animation,
   playing,
+  seek,
+  shadows,
   next,
   back,
   distance,
@@ -32,6 +34,8 @@ export function Controls({
   step: Step;
   animation: boolean;
   playing: boolean;
+  seek: (frame: number) => void;
+  shadows: boolean;
   next: () => void;
   back: () => void;
 }) {
@@ -145,7 +149,7 @@ export function Controls({
     </>;
   }
   const first = step === "frame";
-  const shadows = first || step === "move" || step === "shadows";
+  const selected = first || step === "compare" ? 0 : playing || progress > 0 ? undefined : 1;
   const play = step === "play";
   return <>
     {tools}
@@ -162,23 +166,22 @@ export function Controls({
         {playing ? <Pause size={15} /> : <Play size={15} />}
       </button>
       <div className="flex items-center px-1">
-        <span className={frameButton} title={STRINGS.animation.frame + " 0"} aria-current={first ? "step" : undefined}>
-          0
-        </span>
-        {!first && (
-          <>
-            <span className="relative grid w-8 place-items-center border-t-2 border-tray-edge">
-              {playing || progress > 0 ? (
-                <span className="absolute h-5 w-0.5 bg-tool-active" style={{ left: progress * 100 + "%" }} />
-              ) : (
-                <span className="absolute size-1.5 rounded-full border border-tool-active/60 bg-tray" />
-              )}
-            </span>
-            <span className={frameButton} title={STRINGS.animation.frame + " 1"} aria-current={playing || progress > 0 ? undefined : "step"}>
-              1<span className="absolute -top-[7px] size-1 rounded-full bg-tool-active" />
-            </span>
-          </>
-        )}
+        {(first ? [0] : [0, 1]).map(i => (
+          <div key={i} className="flex shrink-0 items-center">
+            {i === 1 && (
+              <span className="relative grid w-8 place-items-center border-t-2 border-tray-edge">
+                {selected === undefined ? (
+                  <span className="absolute h-5 w-0.5 bg-tool-active" style={{ left: progress * 100 + "%" }} />
+                ) : (
+                  <span className="absolute size-1.5 rounded-full border border-tool-active/60 bg-tray" />
+                )}
+              </span>
+            )}
+            <FrameButton index={i} current={selected === i}
+              data-guide={step === "compare" && i === 1 ? "action" : undefined}
+              onClick={() => { if (selected !== i) seek(i); }} />
+          </div>
+        ))}
       </div>
       <button
         className={timelineButton}

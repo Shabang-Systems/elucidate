@@ -48,6 +48,7 @@ export function Slide({
   next: () => void;
   playing: boolean;
 }) {
+  const cursor = useRef<(Point & { zoom: number; bypass: boolean }) | undefined>(undefined);
   const drag = useRef<(Point & { point: Point }) | null>(null);
   const [guides, setGuides] = useState<ReturnType<typeof snapCircle>>();
   const [line, setLine] = useState<{ from: Point; to: Point; zoom: number }>();
@@ -57,12 +58,21 @@ export function Slide({
   const phase = eased({ ease: "ease" }, progress);
   const point = playing || progress > 0
     ? { x: start.x + (end.x - start.x) * phase, y: start.y + (end.y - start.y) * phase }
-    : ["animation", "frame", "advance"].includes(step) ? start : end;
+    : ["animation", "frame", "compare", "advance"].includes(step) ? start : end;
   const blank = ["slide", "place"].includes(step);
   const label = STRINGS.tutorial[step];
 
+  const trackCursor = (e: React.PointerEvent) => {
+    if (step !== "slide" && step !== "place" && step !== "circle") return;
+    cursor.current = { ...slidePoint(e), zoom: e.currentTarget.getBoundingClientRect().width / 1920,
+      bypass: e[SHORTCUTS.components.canvas.bypassSnap] };
+  };
+
   return (
     <div
+      onPointerMove={trackCursor}
+      onPointerDown={trackCursor}
+      onPointerLeave={() => { cursor.current = undefined; }}
       style={
         {
           "--disc": diameter / 6.4 + "%",
@@ -77,7 +87,7 @@ export function Slide({
       {step === "advance" && (
         <button className="absolute inset-0 z-10 cursor-pointer" aria-label={label} disabled={playing} onClick={next} />
       )}
-      {placing && <Placement key={step} step={step} place={place} />}
+      {placing && <Placement key={step} step={step} place={place} cursor={cursor.current} />}
       {(step === "shadows" || (step === "move" && (point.x !== start.x || point.y !== start.y))) && (
         <span className={disc + " bg-slide-label/20"} style={position(start)} />
       )}

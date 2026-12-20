@@ -21,18 +21,22 @@ export function snapCircle(center: Point, diameter: number, zoom: number, bypass
 
 export function Placement({
   step,
+  cursor,
   place,
 }: {
   step: "place" | "draw";
+  cursor?: Point & { zoom: number; bypass: boolean };
   place: (point: Point, diameter: number) => void;
 }) {
   const circle = step === "draw";
   const width = slideSize.width * (circle ? 1 : 2);
   const height = slideSize.height * (circle ? 1 : 2);
-  const initial = { x: width / 4, y: height / (circle ? 2 : 4) };
+  const initial = cursor
+    ? { x: cursor.x * width / 640, y: cursor.y * height / 360 }
+    : { x: width / 4, y: height / (circle ? 2 : 4) };
   const start = useRef<Point | undefined>(undefined);
   const [preview, setPreview] = useState(() => circle
-    ? snapCircle(initial, footprints.circle.width, 1, true)
+    ? snapCircle(initial, footprints.circle.width, cursor?.zoom ?? 1, cursor?.bypass ?? true)
     : { box: { ...footprints.slide, ...initial }, point: initial, zoom: 1, snap: undefined });
   const track = (e: PointerEvent, down = false) => {
     const rect = e.currentTarget.getBoundingClientRect();

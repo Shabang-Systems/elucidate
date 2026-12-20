@@ -32,8 +32,9 @@ export function Tutorial() {
   const { distance, angle } = polar(hub, end);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
-  const step = journey[index];
-  const binding = steps[step];
+  const [comparing, setComparing] = useState(false);
+  const step = comparing ? "compare" : journey[index];
+  const binding = step === "compare" ? "" : steps[step];
   const animate = index >= journey.indexOf("frame") && index < journey.indexOf("present");
   const open = index >= 0;
 
@@ -54,9 +55,13 @@ export function Tutorial() {
     return () => node.close();
   }, [open]);
 
-  const go = (to: number) => {
+  const seek = (frame: number) => {
     setPlaying(false);
     setProgress(0);
+    setComparing(frame === 0);
+  };
+  const go = (to: number) => {
+    seek(1);
     if (to === 0) {
       setStart(origin);
       setDiameter(60);
@@ -73,10 +78,11 @@ export function Tutorial() {
     setIndex(to >= journey.length ? -1 : to);
   };
   const next = () => {
-    if (step === "play" || step === "advance") setPlaying(!playing);
+    if (comparing) seek(1);
+    else if (step === "play" || step === "advance") setPlaying(!playing);
     else go(index + 1);
   };
-  const back = () => go(index - 1);
+  const back = () => comparing ? seek(1) : go(index - 1);
   useEffect(() => {
     if (!playing) return;
     const begin = performance.now() - progress * 600;
@@ -203,6 +209,8 @@ export function Tutorial() {
             <div className="mt-5 flex h-[82px] items-start justify-center gap-4 [@media(max-height:620px)]:mt-2 max-[909px]:h-[142px] max-[909px]:flex-col max-[909px]:items-center max-[909px]:justify-start max-[909px]:gap-2.5 [&>*]:shrink-0">
               <Controls
                 animation={animate}
+                seek={seek}
+                shadows={["frame", "move", "shadows"].includes(journey[index])}
                 progress={progress}
                 angle={angle}
                 hub={hub}
