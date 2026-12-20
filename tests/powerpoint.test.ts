@@ -4579,6 +4579,29 @@ test("SVG labels keep their baseline, anchor and local rotation as editable text
   expect(applyPaint(paint, "font-size", "2ex")).toBe(false);
 });
 
+test("SVG text strokes inherit, scale and turn off on individual editable runs", () => {
+  const paint = {...svgDefaults, stroke:"currentcolor", color:"#369", width:1.5, strokeAlpha:.5};
+  const box = {x:0,y:0,width:200,height:200};
+  const matrix = {a:.01,b:0,c:0,d:.01,transformPoint:() => ({x:.5,y:.5})} as unknown as DOMMatrix;
+  const measure = () => ({width:60,height:30,baseline:22});
+  const spans = [
+    {start:0,end:1,paint:{...paint,stroke:"none"}},
+    {start:2,end:3,paint:{...paint,stroke:"#F30",width:2}},
+  ];
+  const origin = {x:50,y:50};
+  expect(svgText("Test",origin,matrix,box,paint,spans,[],measure)).toMatchObject({
+    content:{kind:"text",text:"Test"},
+    style:{stroke:"#33669980",strokeWidth:3,typography:{runs:[
+      {start:0,end:1,strokeWidth:0},{start:2,end:3,stroke:"#FF330080",strokeWidth:4},
+    ]}},
+  });
+  for (const override of [{width:51},{pattern:[2,3]},{stroke:"url(#g)"}]) {
+    expect(svgText("Test",origin,matrix,box,{...paint,...override},[],[],measure)).toBeUndefined();
+  }
+  Object.assign(matrix,{transformPoint:() => ({x:.005,y:.5})});
+  expect(svgText("Test",origin,matrix,box,paint,spans,[],measure)).toBeUndefined();
+});
+
 test("SVG lines resolve nested styles, whitespace, and successive baseline shifts", () => {
   const text = (nodeValue: string) => ({nodeType:3, nodeValue});
   const span = (attrs: Record<string,string>, ...childNodes: unknown[]) =>

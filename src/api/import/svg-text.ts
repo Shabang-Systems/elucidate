@@ -48,10 +48,20 @@ export function readSvgRuns(node: Element, paint: typeof defaults, lines: SvgLin
     const span = child as Element;
     if (span.localName !== "tspan" || depth >= 32 || --budget.remaining < 0) return false;
     const style = svgPaint(span, paint, budget);
-    if (!style || style.stroke !== "none" || style.opacity !== 1 ||
+    if (!style || style.opacity !== 1 ||
         !readSvgRuns(span, style, lines, budget, depth + 1)) return false;
   }
   return true;
+}
+
+// Text and inline runs share the same stroke limits and slide-unit scale.
+function textOutline(paint: typeof defaults, scale: number) {
+  if (paint.stroke === "none" || paint.width === 0) return { stroke: defaultText.stroke, strokeWidth: 0 };
+  const strokeWidth = paint.width * scale;
+  if (!(strokeWidth > 0 && strokeWidth <= 100) || paint.pattern.length ||
+      paint.join !== "miter" || paint.miter !== 4) return;
+  const stroke = svgColor(paint.stroke, paint.strokeAlpha, paint.color);
+  if (stroke) return { stroke, strokeWidth };
 }
 
 // SVG positions a baseline anchor. The editor rotates a line box about its center.
@@ -63,7 +73,9 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const reflected = a*d < b*c;
   if (!(size >= 1 && size <= 1024) || Math.hypot(a - (reflected ? -d : d), b + (reflected ? -c : c)) > scale * 1e-5) return;
   const fill = svgColor(paint.fill, paint.fillAlpha, paint.color);
-  if (!fill || paint.stroke !== "none") return;
+  const outline = textOutline(paint, scale);
+  if (!fill || !outline) return;
+  let padding = outline.strokeWidth / 2;
   const typography: Typography = {
     ...defaultType, font: portableFont(paint.family), size, vertical: "top",
     face: paint.bold ? paint.italic ? "boldItalic" : "bold" : paint.italic ? "italic" : "regular",
@@ -80,6 +92,11 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
     if (!ink || !(em >= 1 && em <= 1024)) return;
     const run: TextRun = { start, end: Math.min(end, text.length) };
     if (ink !== fill) run.fill = ink;
+    const edge = textOutline(span, scale);
+    if (!edge) return;
+    if (edge.strokeWidth && edge.stroke !== outline.stroke) run.stroke = edge.stroke;
+    if (edge.strokeWidth !== outline.strokeWidth) run.strokeWidth = edge.strokeWidth;
+    padding = Math.max(padding, edge.strokeWidth / 2);
     if (span.spacing !== paint.spacing) run.letterSpacing = span.spacing * scale;
     if (em !== size) run.size = em;
     if (span.family !== paint.family) run.font = portableFont(span.family);
@@ -100,8 +117,8 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const offset = rotatedOffset({ x: width * (.5 - anchor), y: (height/2 - baseline) * (reflected ? -1 : 1) }, rotation);
   const origin = matrix.transformPoint(point);
   const x = box.width * origin.x + offset.x, y = box.height * origin.y + offset.y;
-  const dx = (width * Math.abs(a) + height * Math.abs(b)) / (2 * scale);
-  const dy = (width * Math.abs(b) + height * Math.abs(a)) / (2 * scale);
+  const dx = (width * Math.abs(a) + height * Math.abs(b)) / (2 * scale) + padding;
+  const dy = (width * Math.abs(b) + height * Math.abs(a)) / (2 * scale) + padding;
   if (!(x >= dx && y >= dy && x+dx <= box.width && y+dy <= box.height)) return;
   // Keep complete labels editable. A partially cut glyph needs the source renderer.
   if (clips.length) {
@@ -111,5 +128,5 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
     if (clips.some(clip => !label.subtract(clipShape(clip)).isEmpty())) return;
   }
   return { x: box.x + x - width/2, y: box.y + y - height/2, width, height, rotation,
-    content: { kind:"text", text }, style: { ...defaultText, fill, typography } };
+    content: { kind:"text", text }, style: { ...defaultText, fill, ...outline, typography } };
 }

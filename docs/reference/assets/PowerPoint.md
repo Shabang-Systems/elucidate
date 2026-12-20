@@ -66,7 +66,9 @@ SVG labels become editable text boxes alongside the paths. The box follows the b
 
 A nested `<tspan>` can change the color, family, size or formatting of individual words within one box. A span with its own `x` position starts a separate box. For example, two rows sharing an `x` position can use `dy="1.2em"` on the second row to place its baseline 1.2 times its font size below the first.
 
-Stretched lettering, text with a stroke, per-character positioning, and labels extending outside the picture use the picture fallback. For SVGs with clipping, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+Solid text outlines become editable strokes. Nested spans can change the stroke color, opacity or width, or turn the outline off. The imported width includes the picture’s scale.
+
+Stretched lettering, dashed or gradient text outlines, custom stroke joins, outlines wider than 100 slide units, per-character positioning and labels extending outside the picture use the picture fallback. For SVGs with partially clipped letters, percentage dash lengths or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 
