@@ -4,7 +4,7 @@ export const STRINGS = {
     shortcut: "or press",
     slide: "Click {icon} Slide", place: "Click to place your slide",
     circle: "Click {icon} Circle", draw: "Click inside your slide",
-    templates: "Press Tab to choose a template", choose: "Click Mint to change the circle’s color", mint: "Mint", blue: "Blue",
+    templates: "Press Tab to choose a template", choose: "Click Mint to apply the mint template", mint: "Mint", blue: "Blue",
     animation: "Click {icon} Animate", frame: "Click {icon} to add a keyframe", move: "Drag to animate the circle",
     motion: "Click the dashed line to change speed", duration: "Drag Duration right to slow the circle",
     compare: "Click the last keyframe", play: "Click {icon} Play to watch the circle",

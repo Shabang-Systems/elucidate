@@ -59,7 +59,7 @@ try {
   const menu = lesson.locator("dialog[data-templates]");
   await page.keyboard.press("Tab");
   await menu.waitFor();
-  await lesson.getByText("Click Mint to change the circle’s color").waitFor();
+  await lesson.getByText("Click Mint to apply the mint template").waitFor();
   const star = menu.getByRole("button", { name: "Make Default", exact: true }).last();
   await point(star);
   await menu.getByText("Make Default", { exact: true }).waitFor();
