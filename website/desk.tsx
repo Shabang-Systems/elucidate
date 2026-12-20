@@ -11,7 +11,8 @@ import { useMedia } from "../src/views/Editor/useMedia";
 import { MediaDialogs } from "../src/views/Editor/media-dialogs";
 
 const keys = SHORTCUTS.views.editor;
-const bindings = designTools.flatMap<{ id: keyof typeof keys }>(t => "options" in t ? t.options : [t]);
+const tools = designTools.filter(tool => !("id" in tool) || tool.id !== "slide");
+const bindings = tools.flatMap<{ id: keyof typeof keys }>(t => "options" in t ? t.options : [t]);
 
 export function Desk({ animate, toggle, present, children }: {
   animate: boolean; toggle: () => void; present?: () => void; children?: ReactNode;
@@ -49,7 +50,7 @@ export function Desk({ animate, toggle, present, children }: {
     <div className="dock">
       <ToolStrip toggle={() => { choose("select"); toggle(); }} animation={animate} practice={present} label={STRINGS.editor.tools}
         recent={[pointerTool, shape, penTool, media.recent, media.format]} shortcuts={keys}
-        active={tool} tools={animate ? selectionTools : designTools} onSelect={choose}/>
+        active={tool} tools={animate ? selectionTools : tools} onSelect={choose}/>
       {children}
     </div>
   </div>;
