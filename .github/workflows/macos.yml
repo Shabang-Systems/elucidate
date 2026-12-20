@@ -110,6 +110,10 @@ jobs:
           xcrun stapler validate "$DMG"
           codesign --verify --strict --verbose "$DMG"
           spctl --assess --type open --context context:primary-signature --verbose "$DMG"
+          mount_dir=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$DMG"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          codesign --verify --deep --strict --verbose "$mount_dir/Elucidate.app"
           shasum -a 256 "$DMG" > "$DMG.sha256"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
