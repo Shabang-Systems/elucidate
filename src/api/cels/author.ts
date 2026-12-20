@@ -3,7 +3,7 @@ import { groupWaypoints } from "./group-motion";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
-import { linkTiming, playbackDuration, textFadeProgress } from "./timing";
+import { linkProgress, linkTiming, playbackDuration, textFadeProgress } from "./timing";
 import { slideTracks } from "./pose-tracks";
 import { changedFields, mergeFields, properties } from "./values";
 
@@ -167,7 +167,9 @@ export function hiddenObjects(data: Animation, owner: string, index: number) {
     if (!step) continue;
     for (const [id, change] of Object.entries(step.changes)) {
       if (change.show === undefined) continue;
-      const fade = textFadeProgress(change, 1);
+      const phase = linkProgress(change.timing, 1, 1);
+      const fade = textFadeProgress(change, phase, !hidden.has(id));
+      if (fade === undefined && phase === 0 && change.timing?.autoReverse && !change.unlinked) continue;
       if (fade !== undefined ? fade === 0 : !change.show) hidden.add(id);
       else hidden.delete(id);
     }

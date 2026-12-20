@@ -402,13 +402,16 @@ impl Animation {
                         // A split text fade holds the original word or letter clock
                         // through the following keyframe, including a style cut.
                         let steps = &patch["timing"]["textSteps"];
+                        let partial_cycle = patch["timing"]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.);
                         if let Some(show) = patch["show"].as_bool()
-                            && let Some(lo) = steps["fadeRange"][0].as_f64()
-                            && let Some(hi) = steps["fadeRange"][1].as_f64()
+                            && steps.is_object()
+                            && (steps["fadeRange"].is_array() || (partial_cycle && old["show"] != show))
                             && patch["unlinked"] != true
                             && patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade") == "fade"
                             && old["content"]["kind"] == "text"
                         {
+                            let lo = steps["fadeRange"][0].as_f64().unwrap_or(0.);
+                            let hi = steps["fadeRange"][1].as_f64().unwrap_or(1.);
                             let local = t.clamp(0., 1.);
                             let phase = lo * (1. - local) + hi * local;
                             let visible = if show { phase } else { 1. - phase };
@@ -425,7 +428,7 @@ impl Animation {
                             && old["show"] != show
                             && patch["unlinked"] != true
                             && patch["timing"]["textSteps"].is_null()
-                            && patch["timing"]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.)
+                            && partial_cycle
                         {
                             let effect = patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade");
                             let visible = (if show { t } else { 1. - t }).clamp(0., 1.);

@@ -1,3 +1,4 @@
+import { stepProgress } from "../src/api/cels/text-steps";
 import { interpolateRunMetrics } from "../src/api/cels/run-metrics";
 import { defaultLayout } from "../src/api/frame";
 import { interpolateLine } from "../src/api/cels/line";
@@ -1018,6 +1019,31 @@ test("inline springs overshoot without negative stroke widths or font sizes", ()
   ] } };
   const to = { ...defaultText, typography: { ...defaultType, size:1, letterSpacing:0 } };
   expect(interpolateRunMetrics(from,to,1.25)).toEqual([{start:0,end:2,size:1,letterSpacing:-1.5,strokeWidth:0}]);
+});
+
+test("visibility follows the final pass of a repeating letter fade", () => {
+  for (const show of [true, false]) {
+    const animation = structuredClone(emptyAnimation);
+    const scene = { ...document(), animation };
+    scene.objects.a.content = { kind:"text", text:"ABCD" };
+    entrance(animation, "s").changes.a = { show:!show };
+    const timing = { ease:"linear", duration:2.5, cycles:2.5, autoReverse:false,
+      textSteps:{unit:"character" as const, offsets:[0,1,2,3,4], interval:.2} };
+    insertCel(animation, "s", 0).changes.a = { show, timing };
+    insertCel(animation, "s", 1).changes.a = { x:240 };
+    for (const [index, progress] of [[1,1], [2,.5], [2,1]]) {
+      const item = previewScene(scene, {owner:"s",index}, progress).objects.a;
+      expect(hiddenObjects(animation, "s", index).has("a")).toBe(false);
+      expect(item.reveal).toMatchObject({progress:.5, exiting:!show});
+      const {textSteps, progress:p} = item.reveal!;
+      expect(textSteps!.offsets.slice(0,-1).map(i => Math.round(100*stepProgress(textSteps!,i,p))))
+        .toEqual([100,75,25,0]);
+    }
+    timing.cycles = 1;
+    timing.autoReverse = true;
+    expect(hiddenObjects(animation, "s", 2).has("a")).toBe(show);
+    expect(previewScene(scene, {owner:"s",index:2}).objects.a.show === false).toBe(show);
+  }
 });
 
 test("partial fades inherit authored opacity and hold it through the next move", () => {

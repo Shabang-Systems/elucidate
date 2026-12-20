@@ -5,11 +5,13 @@ import type { Cursor } from "./studio";
 
 // Keep the original stagger through a split. The returned value is visible
 // progress, so a fully hidden exit and an unstarted entrance both give zero.
-export function textFadeProgress(change: Change, progress: number) {
-  const range = change.timing?.textSteps?.fadeRange;
-  if (!range || change.show === undefined || change.unlinked ||
+export function textFadeProgress(change: Change, progress: number, shown = true) {
+  const steps = change.timing?.textSteps;
+  if (!steps || change.show === undefined || change.unlinked ||
       (change[change.show ? "appear" : "disappear"] ?? "fade") !== "fade") return;
-  const [lo, hi] = range;
+  // A fractional repeat can stop with different letters at different opacities.
+  if (!steps.fadeRange && (change.show === shown || Number.isInteger(change.timing?.cycles ?? 1))) return;
+  const [lo, hi] = steps.fadeRange ?? [0, 1];
   const phase = progress <= 0 ? lo : progress >= 1 ? hi : lo + (hi-lo) * progress;
   return change.show ? phase : 1-phase;
 }

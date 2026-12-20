@@ -154,7 +154,7 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       }
       if (alpha !== undefined) item.opacity = effect?.absoluteOpacity ? alpha : (start.opacity ?? 1) * alpha;
       if (change.show !== undefined && item.reveal) delete item.reveal;
-      const fade = textFadeProgress(t.changes[id], p);
+      const fade = textFadeProgress(t.changes[id], p, initial.show);
       if (fade !== undefined && item.content.kind === "text") {
         item.show = fade > 0;
         if (fade > 0 && fade < 1) {

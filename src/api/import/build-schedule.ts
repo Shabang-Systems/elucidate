@@ -1,19 +1,31 @@
 import { paintDestination, textEmphasis } from "./emphasis";
+import type { TextSteps } from "../animation";
+import { textOffsets } from "../cels/text-steps";
+import type { Layer } from "./deck";
 import { clockRepeats, clockReverses, clockSpeed } from "./powerpoint-motion";
 import { child, first, num, percentage } from "./xml";
 
 type Command = { node: Element; action: Element; clock?: Element };
-type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element; targets?: readonly unknown[] };
+type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element; targets?: readonly Layer[] };
+type Stagger = Pick<TextSteps, "unit" | "backwards"> & { gap: number };
 type Pass = ReturnType<typeof effectSpan> & { restart: boolean; returning: boolean; fraction: number };
-type Scheduled<T> = T & { continuation?: boolean; pass?: Pass; staggeredFade?: boolean };
+type Scheduled<T> = T & { continuation?: boolean; pass?: Pass };
 
 // A track can point at a single command or its enclosing effect.
 export function effectCommand(action: Element, name: string) {
   return action.localName === name ? action : first(action, name);
 }
 
+// The gap between starts belongs to each pass, including a return pass.
+export function textSpan({ unit, backwards, gap }: Stagger, duration: number, text: string, from = 0, to = text.length) {
+  const offsets = textOffsets(text, unit, from, to);
+  if (offsets.length < 3) return;
+  const span = duration + (offsets.length - 2) * gap;
+  return { duration: span, textSteps: { unit, offsets, interval: gap / span, backwards } };
+}
+
 // A 1 ms visibility gate often precedes the filter that owns the duration.
-export function effectSpan({ node, action, clock }: Command, reversible: boolean) {
+export function effectSpan({ node, action, clock, targets, range, kind }: Track, reversible: boolean) {
   const behaviors = Array.from(action.getElementsByTagNameNS("*", "cBhvr"));
   const instant = behaviors.length === 1 && !!first(node, "set");
   const span = behaviors.reduce((max, behavior) => {
@@ -22,12 +34,27 @@ export function effectSpan({ node, action, clock }: Command, reversible: boolean
   }, 1);
   const reverse = reversible && [node, clock].some(clockReverses);
   const local = clockRepeats(clock);
-  const cycle = num(node, "dur", span) * (reverse ? 2 : 1);
+  const speed = clockSpeed(node);
+  const legMs = num(node, "dur", span);
+  const leg = legMs / (1000 * speed);
+  const iterate = child(node, "iterate") ?? child(clock, "iterate");
+  const unit = iterate?.getAttribute("type");
+  const gap = child(iterate, "tmAbs")
+    ? num(child(iterate, "tmAbs"), "val") / (1000 * speed)
+    : leg * percentage(child(iterate, "tmPct"), "val");
+  const stagger: Stagger | undefined = gap > 0 && (unit === "lt" || unit === "wd")
+    ? { unit: unit === "lt" ? "character" : "word", gap,
+      backwards: ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "") } : undefined;
+  // One whole label has known boundaries before the schedule is split.
+  // Ranges and compound targets resolve their own spans during layout.
+  const label = targets?.length === 1 && !range && (kind === "entr" || kind === "exit") ? targets[0].content : undefined;
+  const full = stagger && label?.kind === "text" ? textSpan(stagger, leg, label.text) : undefined;
+  const cycle = (full ? full.duration * 1000 * speed : legMs) * (reverse ? 2 : 1);
   const repeat = local * clockRepeats(node, cycle * local);
-  const duration = cycle * repeat / (1000 * clockSpeed(node));
+  const duration = cycle * repeat / (1000 * speed);
   const a = percentage(clock, "accel", percentage(node, "accel"));
   const b = percentage(clock, "decel", percentage(node, "decel"));
-  return { instant, reverse, repeat, duration, a, b };
+  return { instant, reverse, repeat, duration, a, b, stagger, textSteps: full?.textSteps };
 }
 
 // Only expand a looping fade or spin when a switch needs an intermediate pose.
@@ -41,7 +68,7 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
   const splitSpins = boundaries.size > 1 || group.some(t => t.kind === "path" || t.kind === "entr" || t.kind === "exit");
   const tracks: Scheduled<T>[] = [];
   for (const track of group) {
-    const { node, clock, kind, wait } = track;
+    const { node, kind, wait } = track;
     const fade = (kind === "entr" || kind === "exit") && num(node, "presetID") === 10 &&
       first(node, "animEffect")?.getAttribute("filter") === "fade";
     const spin = kind === "emph" && effectCommand(track.action, "animRot");
@@ -52,13 +79,12 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
     }
     // A fade or group turn needs a separate keyframe for a simultaneous style.
     if (fade || grouped) boundaries.add(wait);
-    // A stagger includes the delay before the last word or letter. Split the
-    // full text clock after layout has supplied the unit boundaries.
-    if (child(node, "iterate") || child(clock, "iterate")) {
-      tracks.push({ ...track, staggeredFade: fade });
+    const span = effectSpan(track, true);
+    if (span.stagger && !span.textSteps) {
+      tracks.push(track);
       continue;
     }
-    const { duration, reverse, repeat, a, b, instant } = effectSpan(track, true);
+    const { duration, reverse, repeat, a, b, textSteps } = span;
     const passes = repeat * (reverse ? 2 : 1);
     const period = duration / passes;
     if ((spin && !reverse && repeat === 1) || !(passes > 0 && passes <= 4096 && period > .001) ||
@@ -71,14 +97,15 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
       const fraction = Math.min(1, passes-i);
       const returning = reverse && i % 2 === 1;
       // A return traverses the original easing backwards.
-      const pass = { duration: period * fraction, fraction, returning, restart: i > 0 && !reverse,
-        instant, repeat: 1, reverse: false, a: returning ? b : a, b: returning ? a : b };
+      const pass = { ...span, duration: period * fraction, fraction, returning, restart: i > 0 && !reverse,
+        textSteps: returning && textSteps ? { ...textSteps, backwards: !textSteps.backwards } : textSteps,
+        repeat: 1, reverse: false, a: returning ? b : a, b: returning ? a : b };
       const opposite = kind === "entr" ? "exit" : "entr";
       tracks.push({ ...track, kind: fade && returning ? opposite : kind, wait: at, pass });
       boundaries.add(at);
     }
   }
-  if (boundaries.size < 2 && !tracks.some(t => t.kind === "path" || t.pass)) return tracks;
+  if (boundaries.size < 2 && !tracks.some(t => t.kind === "path" || t.pass)) return group;
   // A switch and a turnaround can coincide even if nested XML clocks
   // introduce a few ulps of error. Keep the original trigger on the first pose.
   const trigger = group[0].type;

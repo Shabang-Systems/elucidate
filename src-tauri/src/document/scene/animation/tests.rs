@@ -1530,6 +1530,31 @@ fn legacy_style_keys_keep_the_trigger_offset_and_saved_pose() {
 }
 
 #[test]
+fn partial_text_cycles_keep_each_letters_opacity_on_the_next_click() {
+    let (mut scene, [first, second, _]) = demo();
+    apply(&mut scene, json!({"type":"addObject","id":"ink","origin":{"x":100,"y":110},
+        "width":400,"height":100,"content":{"kind":"text","text":"ABCD"}}));
+    scene.animation.transitions.entry(second).or_default().changes.insert("ink".into(), json!({"x":200}));
+    for (show, reverse, cycles) in [(true, false, 2.5), (false, true, 1.75)] {
+        scene.animation.transitions.entry("s".into()).or_default().changes
+            .insert("ink".into(), json!({"show":!show}));
+        scene.animation.transitions.entry(first.clone()).or_default().changes.insert("ink".into(),
+            json!({"show":show,"timing":{"ease":"linear","cycles":cycles,"autoReverse":reverse,
+                "duration":2.5,"textSteps":{"unit":"character","offsets":[0,1,2,3,4],"interval":0.2}}}));
+        scene.validate_animation().unwrap();
+        for (index, progress) in [(1, 1.), (2, 0.), (2, 0.5), (2, 1.)] {
+            let pose = scene.evaluate("s", index, progress).unwrap();
+            let ink = &pose.objects["ink"].playback;
+            assert!(ink.show);
+            let reveal = ink.reveal.as_ref().unwrap();
+            assert_eq!(reveal.exiting, !show);
+            assert_eq!(reveal.progress, 0.5);
+            assert_eq!(reveal.text_steps.as_ref().unwrap()["offsets"], json!([0,1,2,3,4]));
+        }
+    }
+}
+
+#[test]
 fn a_text_fade_keeps_its_position_across_a_formatting_cut() {
     let (mut scene, [first, mark, last]) = demo();
     apply(&mut scene, json!({"type":"addObject","id":"ink","origin":{"x":100,"y":110},

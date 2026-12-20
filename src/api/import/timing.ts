@@ -1,6 +1,6 @@
-import { effectCommand, effectSpan, scheduleTrigger } from "./build-schedule";
+import { effectCommand, effectSpan, scheduleTrigger, textSpan } from "./build-schedule";
 import { BuildClock } from "./build-clock";
-import { rowRange, textOffsets } from "../cels/text-steps";
+import { rowRange } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
 import { emphasisKind, emphasisKinds } from "../cels/author";
 import type { TextRun } from "../style";
@@ -143,7 +143,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const merged = new Set<string>();
   let earliest = 0;
   for (const [index, track] of tracks.entries()) {
-    const {node, action, clock, type, wait, target, shape, targets, range, background, kind} = track;
+    const {node, action, type, wait, target, shape, targets, range, background, kind} = track;
     const color = kind === "emph" ? effectCommand(action, "animClr") : undefined;
     const set = kind === "emph" && !color ? effectCommand(action, "set") : undefined;
     const destination = paintDestination(color ?? set);
@@ -162,7 +162,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       for (let i=index; i === index || tracks[i]?.type === "withEffect"; i++) {
         earliest = Math.min(earliest, tracks[i].wait);
         const sibling = tracks[i];
-        if (sibling.kind === "path" || sibling.pass || sibling.staggeredFade ||
+        if (sibling.kind === "path" || sibling.pass ||
             ((sibling.targets?.length ?? 0) > 1 && effectCommand(sibling.action, "animRot"))) {
           for (const layer of sibling.targets ?? []) movingHere.add(layer.id);
         }
@@ -193,7 +193,7 @@ export function builds(data: Animation, page: Page, root: Element) {
     if (!layers?.length) continue;
     const transform = !!hsl || (!!channel && !set) || kind === "path" || (kind === "emph" && !!(scale || spin));
     const repeatable = transform || kind === "entr" || kind === "exit" || (kind === "emph" && preset === 9);
-    const { instant, reverse, repeat, duration, a, b } = track.pass ?? effectSpan(track, repeatable || blink);
+    const { instant, reverse, repeat, duration, a, b, stagger, textSteps } = track.pass ?? effectSpan(track, repeatable || blink);
     const travel: Timing = a >= 0 && b >= 0 && a+b > 0 && a+b <= 1
       ? { ease: "smooth", ramp: [a, b], duration } : { ease: "linear", duration };
     const fraction = track.pass?.fraction ?? 1;
@@ -216,21 +216,10 @@ export function builds(data: Animation, page: Page, root: Element) {
       }
       continue;
     }
-    const iterate = child(node, "iterate") ?? child(clock, "iterate");
-    const unit = iterate?.getAttribute("type");
-    const gap = child(iterate, "tmAbs")
-      ? num(child(iterate, "tmAbs"), "val") / 1000 / clockSpeed(node)
-      : duration * percentage(child(iterate, "tmPct"), "val");
-    const stagger = gap > 0 && (unit === "lt" || unit === "wd");
     const textTiming = (base: Timing, text: string, from = 0, to = text.length): Timing => {
       if (!stagger) return base;
-      const kind = unit === "lt" ? "character" : "word";
-      const offsets = textOffsets(text, kind, from, to);
-      if (offsets.length < 3) return base;
-      const backwards = ["true", "1"].includes(iterate?.getAttribute("backwards") ?? "");
-      const span = duration + (offsets.length - 2) * gap;
-      return { ...base, ease: base.ease === "cut" ? "linear" : base.ease, duration: span,
-        textSteps: { unit: kind, offsets, interval: gap / span, backwards } };
+      const span = textSteps ? { textSteps } : textSpan(stagger, duration, text, from, to);
+      return span ? { ...base, ...span, ease: base.ease === "cut" ? "linear" : base.ease } : base;
     };
     if (channel || format) {
       const paint = destination ? page.drawing.palette.paint(destination.target, "") : undefined;
@@ -461,7 +450,9 @@ export function builds(data: Animation, page: Page, root: Element) {
         }
         if (track.pass?.restart) timeline.restart(frame, id, { show: !show });
         const patch: Change = { show, timing, [show ? "appear" : "disappear"]: effect };
-        if (fraction < 1) {
+        if (fraction < 1 && timing.textSteps) {
+          timing.textSteps = { ...timing.textSteps, fadeRange: [0, amount] };
+        } else if (fraction < 1) {
           patch.opacity = alpha * (show ? amount : 1 - amount);
           opacities.set(id, patch.opacity);
           if (!show) {

@@ -102,6 +102,14 @@ For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit us
 
 To split a one-second linear fade at 0.4 seconds, use `:fade-range (0 0.4)` on the first link and `:fade-range (0.4 1)` on the next. Set their durations to 0.4 and 0.6 seconds. Keep the same `:show`, offsets, interval and order on both. A formatting change between them preserves the partly visible letters. The range measures progress after easing. For an exit, 0 starts fully visible and 1 finishes hidden.
 
+For a four-letter entrance, this example plays twice and stops halfway through the third pass. The letters hold at 100%, 75%, 25% and 0% of their original opacity.
+
+```lisp
+(:show t :appear "fade"
+ :timing (:ease "linear" :duration 2.5 :cycles 2.5
+          :text-steps (:unit "character" :offsets (0 1 2 3 4) :interval 0.2)))
+```
+
 For a partial line, keep the text in place and change the fill of a span in `:style :typography :runs` between transparent and visible ink. Omit `:show` and `:paragraphs`. Set `:appear` for letters becoming visible or `:disappear` for letters becoming transparent. For example, a span changing from `#3E7CB100` to `#3E7CB1` with `:appear "flyRight"` enters from the right. Adjacent letters travel together across color changes. Use `:text-steps` to separate their start times.
 
 When a color includes an alpha byte, both RGB and Oklab blend the opacity and weight each color by its opacity. Fading from transparent red to solid blue produces translucent blue at the midpoint.

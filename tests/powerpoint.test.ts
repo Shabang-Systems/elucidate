@@ -5288,6 +5288,66 @@ test.each([
   expect(final.show !== false).toBe(mode.includes("partial") || (kind === "entr") !== reverse);
 });
 
+test.each(["repeat", "return", "fraction", "duration limit", "reverse exit"])(
+  "each staggered fade pass includes every gap, with and without a formatting switch (%s)", mode => {
+    const reverse = mode === "return" || mode === "reverse exit";
+    const show = mode !== "reverse exit";
+    const partial = mode === "fraction" || mode === "duration limit";
+    const total = partial ? 2.5 : 2;
+    for (const split of [false,true]) {
+      const slide = page("s", ["a"]);
+      slide.sheet.items[0].content = {kind:"text", text:"ABCD"};
+      const limit = reverse ? {autoRev:"1"} : mode === "duration limit" ? {repeatDur:"2500"} : {repeatCount:String(total*1000)};
+      const fade = node("cTn", {id:"1",nodeType:"clickEffect",presetClass:show ? "entr" : "exit",presetID:"10",...limit},
+        node("iterate",{type:"lt",backwards:show?"0":"1"},mode === "fraction" ? node("tmPct",{val:"50000"}) : node("tmAbs",{val:"200"})),
+        node("animEffect",{filter:"fade",transition:show?"in":"out"},node("cBhvr",{},
+          node("cTn",{dur:"400"}),node("spTgt",{spid:"a"}))));
+      const marks = !split ? [] : mode === "duration limit" ? [2300] : partial ? [250,1450,2300] : [250,1450];
+      const switches = marks.map((delay,i) => node("set",{},node("cBhvr",{},
+        node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:String(delay)}))),
+        node("spTgt",{spid:"a"}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+        node("to",{},node("strVal",{val:i===1?"normal":"bold"}))));
+      const animation = structuredClone(emptyAnimation);
+      builds(animation,slide,node("timing",{},fade,
+        ...(split ? [node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)] : [])));
+      const scene = {...emptyScene,animation,order:["s"],objectOrder:["a"],
+        objects:{a:{...slide.sheet.items[0],parent:"s",style:{...defaultCircle,typography:defaultType}}}} as Scene;
+      const frames = animation.sequences.s;
+      if (!split) expect(frames).toHaveLength(1);
+      let elapsed = 0;
+      const switchesAt = [];
+      for (const [i,frame] of frames.entries()) {
+        expect(frame.automatic).toBe(i > 0);
+        elapsed += frame.delay;
+        const step = animation.transitions[frame.id], patch = step.changes.a;
+        if (patch.style) switchesAt.push(Math.round(elapsed*1000));
+        const duration = playbackDuration(step);
+        const sample = poseTracks(scene,{owner:"s",index:i+1});
+        for (let n=0; n<Math.round(duration*60); n++) {
+          const local = (n+.5)/60, time = elapsed + local;
+          const item = sample(local/duration).objects.a;
+          const phase = reverse && time > 1 ? 2-time : time%1;
+          const steps = item.reveal?.textSteps ?? patch.timing!.textSteps!;
+          const entering = item.reveal ? !item.reveal.exiting : show;
+          const p = item.reveal ? (entering ? item.reveal.progress : 1-item.reveal.progress)
+            : linkProgress(patch.timing,local/duration,duration);
+          for (let j=0; j<4; j++) {
+            const unit = stepProgress(steps,j,p);
+            const expected = Math.min(1,Math.max(0,(phase-(show?j:3-j)*.2)/.4));
+            expect(entering ? unit : 1-unit).toBeCloseTo(show ? expected : 1-expected, 7);
+          }
+          expect(!!item.style?.typography?.runs?.[0]?.bold).toBe(marks.filter(ms => time*1000 >= ms).length%2 === 1);
+        }
+        elapsed += duration;
+      }
+      expect(elapsed).toBeCloseTo(total, 8);
+      expect(switchesAt).toEqual(marks);
+      const end = poseTracks(scene,{owner:"s",index:frames.length})().objects.a;
+      if (partial) expect(end.reveal?.progress).toBeCloseTo(.5);
+      else expect(end.show !== false).toBe(reverse ? !show : show);
+    }
+  });
+
 test.each(["enter", "exit", "reverse words", "smooth", "other label", "at start", "start only"])(
   "format changes keep the staggered fade on one click (%s)", mode => {
     const slide = page("s", ["a","b"]);
