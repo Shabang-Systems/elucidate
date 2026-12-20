@@ -681,7 +681,7 @@ fn motion_contours_jump_without_spending_time_between_them() {
         {"at":1,"x":0,"y":80,"incoming":zero,"handle":zero}
     ]});
     assert!(super::motion::valid(&path["nodes"]));
-    for (time, y) in [(0.499, 0.), (0.501, 80.), (1., 80.)] {
+    for (time, y) in [(0.499, 0.), (0.5, 80.), (0.501, 80.), (1., 80.)] {
         let mut target = json!({"x":0,"y":0});
         super::motion::apply_offset(&mut target, &path, time);
         assert!((target["y"].as_f64().unwrap() - y).abs() < 1e-10);

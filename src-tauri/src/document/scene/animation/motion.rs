@@ -51,6 +51,13 @@ pub(super) fn progress(motion: &Value, t: f64) -> f64 {
     if i == 0 || i >= nodes.len() {
         return t;
     }
+    // Match the editor at a repeat boundary after conversion to seconds.
+    if nodes.get(i + 1).is_some_and(|n| n["move"] == true) {
+        let at = nodes[i]["at"].as_f64().unwrap();
+        if at - t < 1e-12 {
+            return at;
+        }
+    }
     let Some(pace) = nodes[i - 1]["pace"].as_array() else {
         return t;
     };
@@ -95,7 +102,7 @@ fn offset(motion: &Value, progress: f64, axis: &str) -> Option<f64> {
         return nodes.last()?[axis].as_f64();
     }
     let i = nodes
-        .partition_point(|n| n["at"].as_f64().is_some_and(|at| at < progress))
+        .partition_point(|n| n["at"].as_f64().is_some_and(|at| at <= progress))
         .max(1)
         .min(nodes.len().saturating_sub(1));
     let b = nodes.get(i)?;

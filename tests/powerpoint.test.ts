@@ -5033,17 +5033,18 @@ test("group scale and turn preserve both axis factors through every frame in eit
   }
 });
 
-test.each(["forward","return"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
+test.each(["forward","return","repeat","partial","round trips"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
   const slide = page("s", ["a", "b"]);
   Object.assign(slide.sheet, {width:1000, height:500});
   for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
   const motion = node("cTn",{id:"1",nodeType:"clickEffect",presetClass:"path",accel:"20000",decel:"30000"},
     node("animMotion",{path:"M 0 0 C .1 -.2 .4 .7 .5 .5 E"},node("cBhvr",{},
       node("cTn",{dur:"1000"}),node("spTgt",{spid:"a"}))));
-  if (direction === "return") {
-    motion.setAttribute("autoRev","1");
-    motion.getElementsByTagNameNS("*","cTn")[0].setAttribute("dur","500");
-  }
+  const reverse = direction === "return" || direction === "round trips";
+  const cycles = direction === "partial" ? 2.5 : ["repeat","round trips"].includes(direction) ? 2 : 1;
+  if (reverse) motion.setAttribute("autoRev","1");
+  motion.setAttribute("repeatCount", String(cycles*1000));
+  motion.getElementsByTagNameNS("*","cTn")[0].setAttribute("dur",String(1000/cycles/(reverse ? 2 : 1)));
   const source = structuredClone(emptyAnimation);
   builds(source,slide,node("timing",{},motion));
   const objects = Object.fromEntries(slide.sheet.items.map(item => [item.id,

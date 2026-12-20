@@ -62,6 +62,8 @@ export function saveMotion(knots: MotionKnot[], times: number[], start: Point = 
 export function motionProgress(motion: Motion | undefined, p: number) {
   if (!motion || !("nodes" in motion) || p <= 0 || p >= 1) return p;
   const i = motion.nodes.findIndex(n => n.at >= p);
+  // A repeat restarts on its boundary, even after conversion to seconds.
+  if (motion.nodes[i+1]?.move && motion.nodes[i].at-p < 1e-12) return motion.nodes[i].at;
   const a = motion.nodes[i-1], pace = a?.pace;
   if (!pace || pace.length < 2) return p;
   const span = motion.nodes[i].at - a.at;
@@ -83,7 +85,7 @@ export function motionOffset(motion: Motion, p: number, axis: keyof Point) {
   const nodes = motion.nodes;
   if (p >= 1) return nodes[nodes.length - 1][axis];
   let i = 1;
-  while (i < nodes.length - 1 && nodes[i].at < p) i++;
+  while (i < nodes.length - 1 && nodes[i].at <= p) i++;
   const a = nodes[i-1], b = nodes[i];
   const t = (p - a.at) / (b.at - a.at), u = 1 - t;
   return a[axis] * u*u*(1+2*t) + b[axis] * t*t*(1+2*u)

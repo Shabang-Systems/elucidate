@@ -1057,14 +1057,24 @@ test("a sampled reveal follows the next move without becoming an authored proper
 
 test("splitting a curved path preserves its clock, delay and trajectory", () => {
   for (const ease of ["linear", "smooth", "ease"]) for (const cut of [.37, .6, .81]) {
-    for (const autoReverse of [false,true]) {
+    for (const autoReverse of [false,true]) for (const cycles of [.75,1,2,2.5,2.75]) {
       const animation = structuredClone(emptyAnimation);
       const end = insertCel(animation, "s", 0);
-      end.changes.a = { x: 600, y: 410, motion: {x: -80, y: 290}, timing: {ease, offset: .2, duration: .8, autoReverse} };
+      end.changes.a = { x: 600, y: 410, motion: {x: -80, y: 290}, timing: {ease, offset: .2, duration: .8, autoReverse, cycles} };
       const initial = { ...document(), animation };
       const original = structuredClone(initial);
       const cursor = { owner:"s", index:1 };
       splitCel(animation, "s", 1, cut, initial, previewScene(initial, cursor, cut));
+      for (const frame of animation.sequences.s) {
+        const path = animation.transitions[frame.id].changes.a.motion!;
+        if (!("nodes" in path)) throw new Error("Expected a split cubic");
+        expect(path.nodes[0].at).toBe(0);
+        expect(path.nodes[path.nodes.length-1].at).toBe(1);
+        for (const [i,node] of path.nodes.entries()) {
+          if (node.move) expect(node.at).toBe(path.nodes[i-1].at);
+          else if (i) expect(node.at).toBeGreaterThan(path.nodes[i-1].at);
+        }
+      }
       for (let i = 0; i <= 120; i++) {
         const t = i / 120;
         const expected = previewScene(original, cursor, t).objects.a;
