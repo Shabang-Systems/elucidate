@@ -13,6 +13,8 @@
 
 To soften an instant reveal, click the object’s transition line on the canvas and choose **Fade** under **Appear**. A cut with no visible duration starts at 0.6 seconds with **Linear** easing. Use **Disappear** for an exit. Group members with identical changes follow the same choice. Choose **Wipe from left** to reveal the group in one sweep. Click a member directly to edit it.
 
+To adjust a whole object partway through a linear fade, double-click the interval where you want the change. Edit **Opacity** on the new keyframe. The second part continues automatically. For a fade out, the object stays visible until the end and keeps its original opacity for the next reveal.
+
 Edits carry forward until another keyframe changes the same property. A blank keyframe keeps the previous pose until the next advance. To stagger two changes, put the second on a later keyframe. To change how long each takes, edit its own link.
 
 ## Spread out one word

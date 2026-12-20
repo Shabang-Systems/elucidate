@@ -26,7 +26,8 @@ import * as textMetrics from "../src/components/text-metrics";
 import { typeLayer } from "../src/api/import/text";
 import { emptyAnimation, slideEffects } from "../src/api/animation";
 import { builds, connect, type Page } from "../src/api/import/timing";
-import { linkProgress, linkTiming, playbackDuration, setLinkTiming } from "../src/api/cels/timing";
+import { fadePose } from "../src/api/cels/fade";
+import { eased, linkProgress, linkTiming, playbackDuration, setLinkTiming } from "../src/api/cels/timing";
 
 // Exercise the same DrawingML lookup interface in Bun without a browser DOM.
 function node(localName: string, attrs: Record<string,string> = {}, ...children: Element[]): Element {
@@ -5096,6 +5097,56 @@ test.each(["forward","return","repeat","partial","round trips","spin","parallel 
     expect(changes).toEqual([250,600,1000]);
     expect(elapsed).toBeCloseTo(span);
   }
+});
+
+test.each(["entr","exit","smooth entr","smooth exit","label entr","label exit"])("a concurrent %s fade keeps its clock across two automatic font changes", mode => {
+  const kind = mode.endsWith("entr") ? "entr" : "exit";
+  const smooth = mode.startsWith("smooth");
+  const target = mode.startsWith("label") ? "a" : "b";
+  const slide = page("s", ["a","b"]);
+  slide.sheet.items[0].opacity = .6;
+  slide.sheet.items[target === "a" ? 0 : 1].content = { kind: "text", text: "ABC" };
+  const fade = node("cTn", { id:"1", nodeType:"clickEffect", presetClass:kind, presetID:"10",
+    ...(smooth && {accel:"20000",decel:"20000"}) },
+    node("stCondLst", {}, node("cond", {delay:"100"})),
+    node("animEffect", {filter:"fade", transition:kind === "entr" ? "in" : "out"}, node("cBhvr", {},
+      node("cTn", {dur:"1000"}), node("spTgt", {spid:"a"}))));
+  const switches = ["350","700"].map((delay,i) => node("set",{},node("cBhvr",{},
+    node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay}))),
+    node("spTgt",{spid:target}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+    node("to",{},node("strVal",{val:i?"normal":"bold"}))));
+  const animation = structuredClone(emptyAnimation);
+  builds(animation,slide,node("timing",{},fade,
+    node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
+  const objects = Object.fromEntries(slide.sheet.items.map(item => [item.id,
+    {...item,parent:"s",style:{...defaultCircle,typography:defaultType}}]));
+  const scene = {...emptyScene,animation,order:["s"],objectOrder:["a","b"],objects} as Scene;
+  let elapsed = 0;
+  const moments = [];
+  for (const [i,frame] of animation.sequences.s.entries()) {
+    expect(frame.automatic).toBe(i > 0);
+    elapsed += frame.delay;
+    const step = animation.transitions[frame.id];
+    const duration = playbackDuration(step);
+    if (step.changes[target]?.style) moments.push(Math.round(elapsed * 1000));
+    const pose = poseTracks(scene, {owner:"s", index:i+1});
+    const from = {...poseTracks(scene,{owner:"s",index:i})().objects.a,id:"a",kind:"object" as const};
+    const to = {...pose().objects.a,id:"a",kind:"object" as const};
+    for (let n=0; n<=60; n++) {
+      const progress = n/60;
+      const time = elapsed + duration*progress - .1;
+      const phase = smooth ? eased({ease:"smooth",ramp:[.2,.2]},time) : time;
+      const live = fadePose(from, to, {...step, duration, progress, before:[from], after:[to],
+        timings:step.changes.a?.timing ? new Map([["a",step.changes.a.timing]]) : undefined}) ?? pose(progress).objects.a;
+      expect(live.show === false ? 0 : live.opacity).toBeCloseTo(.6 * (kind === "entr" ? phase : 1-phase), 6);
+    }
+    elapsed += duration;
+  }
+  expect(moments).toEqual([350,700]);
+  expect(elapsed).toBeCloseTo(1.1);
+  const final = poseTracks(scene,{owner:"s",index:animation.sequences.s.length})().objects.a;
+  expect(final.opacity).toBeCloseTo(.6);
+  expect(final.show).toBe(kind === "entr");
 });
 
 import { BuildClock } from "../src/api/import/build-clock";

@@ -1,4 +1,4 @@
-import { splitMovement } from "./split-movement";
+import { splitFade, splitMovement } from "./split-movement";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
@@ -73,9 +73,14 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
     if (!b || data.introduced[id] === destination.id) continue;
     const timing = linkTiming(end, id);
     const patch = end.changes[id];
-    if (patch?.motion || patch?.timing?.spin || patch?.rotationTiming) {
+    const moving = patch?.motion || patch?.timing?.spin || patch?.rotationTiming;
+    const fading = (patch?.show !== undefined || patch?.opacity !== undefined) &&
+      before.objects[id] && !end.morphs.some(m => m.to === id || m.from === id);
+    if (moving || fading) {
       const rotation = before.objects[id]?.groups?.length ? undefined : before.objects[id]?.rotation ?? 0;
-      const parts = splitMovement({ x: a.x, y: a.y, rotation }, patch, timing, split);
+      const parts = moving
+        ? splitMovement({ x: a.x, y: a.y, rotation }, patch, timing, split)
+        : splitFade(before.objects[id], patch, timing, split);
       if (parts) {
         start.changes[id] = parts.first;
         end.changes[id] = parts.second;

@@ -1,12 +1,12 @@
-import { entrance, type Animation, type Keyframe } from "../animation";
-import { splitMovement } from "../cels/split-movement";
+import { entrance, type Animation, type Keyframe, type Pose } from "../animation";
+import { splitFade, splitMovement } from "../cels/split-movement";
 import { playbackDuration } from "../cels/timing";
 import type { Point } from "../scene";
 
 // All sibling delays in a trigger are relative to the same click. Each
 // automatic continuation consumes only the time since the previous split.
 export class BuildClock {
-  readonly departures = new Map<string, Point & { rotation?: number }>();
+  readonly departures = new Map<string, Point & Pose>();
   private readonly arrivals = new Map<string, string>();
   private elapsed = 0;
   private style?: Keyframe;
@@ -28,7 +28,9 @@ export class BuildClock {
       for (const [key, start] of this.departures) {
         const patch = changes[key];
         if (!patch?.timing) continue;
-        const split = splitMovement(start, patch, patch.timing, boundary);
+        const split = patch.show === undefined && patch.opacity === undefined
+          ? splitMovement(start, patch, patch.timing, boundary)
+          : splitFade(start, patch, patch.timing, boundary);
         if (!split) continue;
         parts.set(key, split);
         changes[key] = split.first;
@@ -46,7 +48,9 @@ export class BuildClock {
         for (const [key, split] of parts) {
           next[key] = split.second;
           const origin = this.departures.get(key)!;
-          const { x, y, rotation } = split.first;
+          const { x, y, rotation, show, opacity } = split.first;
+          if (show !== undefined) origin.show = show;
+          if (opacity !== undefined) origin.opacity = opacity;
           if (typeof x === "number") origin.x = x;
           if (typeof y === "number") origin.y = y;
           if (rotation !== undefined) origin.rotation = rotation;
@@ -73,7 +77,7 @@ export class BuildClock {
   styleKey(frame: Keyframe, targets: string[], moving: Set<string>) {
     if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
     const { changes } = this.data.transitions[frame.id];
-    if (!targets.some(id => moving.has(id) || changes[id]?.motion)) return frame.id;
+    if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined)) return frame.id;
     if (!this.style) {
       const sequence = this.data.sequences[this.owner];
       this.style = { ...frame, id: crypto.randomUUID() };

@@ -88,6 +88,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const paragraphs = new Set<string>();
   const inline = new Map<Layer, TextBuild[]>();
   const visibleAtStart = new Set<string>();
+  const opacities = new Map<string, number>();
   const angles = new Map(page.drawing.targetAngles);
   const poses = new Map<string, TransformPose>();
   const peaks = new Map<string, TransformPose>();
@@ -299,6 +300,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       const fill = child(child(set, "cBhvr"), "cTn")?.getAttribute("fill");
       const held = fill === "hold" || fill === "freeze";
       for (const {id} of layers) {
+        if (held) opacities.set(id, temporaryOpacity);
         step.changes[id] = combineEffect(step.changes[id], {
           ...(held && { opacity: temporaryOpacity }),
           timing: { ...travel, temporaryOpacity, ...(set && { absoluteOpacity: true }) },
@@ -455,6 +457,9 @@ export function builds(data: Animation, page: Page, root: Element) {
         if (show && !visibleAtStart.has(id)) (entrance(data,owner).changes[id] ??= {}).show = false;
         if (!show) visibleAtStart.add(id);
         const timing = content.kind === "text" ? textTiming(baseTiming, content.text) : baseTiming;
+        if (effect === "fade" && !step.changes[id]) {
+          timeline.departures.set(id, { x:layer.x, y:layer.y, show:!show, opacity:opacities.get(id) ?? layer.opacity ?? 1 });
+        }
         step.changes[id] = combineEffect(step.changes[id], {show,timing,[show?"appear":"disappear"]:effect});
       }
     }

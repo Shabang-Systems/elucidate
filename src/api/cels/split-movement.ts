@@ -1,7 +1,45 @@
-import type { Change, Timing } from "../animation";
+import type { Change, Pose, Timing } from "../animation";
 import type { Point } from "../scene";
 import { splitTravel } from "./split-travel";
 import { eased } from "./timing";
+
+function splitRamp(timing: Timing, elapsed: number) {
+  const duration = timing.duration ?? .6;
+  if (elapsed <= 0 || elapsed >= duration - 1e-9) return;
+  const cut = elapsed / duration;
+  const before = { ...timing, duration: elapsed };
+  const after = { ...timing, duration: duration - elapsed };
+  delete after.offset;
+  // Only a cut in the constant-speed interval leaves two complete ramps.
+  if (timing.ease === "smooth") {
+    const [a, b] = timing.ramp ?? [.5, .5];
+    if (cut < a - 1e-12 || cut > 1-b + 1e-12) return;
+    before.ramp = [Math.min(1, a/cut), 0];
+    after.ramp = [0, Math.min(1, b/(1-cut))];
+  } else if (timing.ease !== "linear") return;
+  return { before, after, progress: eased(timing, cut) };
+}
+
+// Fade to the visible alpha at the boundary. Only the part touching the
+// hidden endpoint changes visibility. Keep the resting opacity for later reveals.
+export function splitFade(start: Pose, change: Change, timing: Timing, seconds: number):
+  { first: Change; second: Change } | undefined {
+  if (Object.keys(change).some(k => !["show","opacity","appear","disappear","timing"].includes(k)) ||
+      Object.keys(timing).some(k => !["ease","duration","offset","ramp"].includes(k))) return;
+  const enter = start.show === false && change.show === true;
+  const exit = start.show !== false && change.show === false;
+  if ((!enter && !exit && (start.show === false || change.opacity === undefined)) ||
+      (enter && change.appear && change.appear !== "fade") ||
+      (exit && change.disappear && change.disappear !== "fade")) return;
+  const parts = splitRamp(timing, seconds - (timing.offset ?? 0));
+  if (!parts) return;
+  const opacity = change.opacity ?? start.opacity ?? 1;
+  const a = enter ? 0 : start.opacity ?? 1, b = exit ? 0 : opacity;
+  return {
+    first: { ...(enter && {show:true, appear:"fade"}), opacity:a + (b-a)*parts.progress, timing:parts.before },
+    second: { ...(exit && {show:false, disappear:"fade"}), opacity, timing:parts.after },
+  };
+}
 
 function withTurn(patch: Change, rotation: number, clock: Timing): Change {
   return patch.timing ? { ...patch, rotation, rotationTiming: clock } : { rotation, timing: clock };
@@ -36,18 +74,10 @@ export function splitMovement(start: Point & { rotation?: number }, change: Chan
   if (elapsed <= 0) second = withTurn(second, rotation, { ...spin, offset: -elapsed });
   else if (duration <= elapsed + 1e-9) first = withTurn(first, rotation, spin);
   else {
-    const cut = elapsed / duration;
-    const before = { ...spin, duration: elapsed };
-    const after = { ...spin, duration: duration - elapsed };
-    delete after.offset;
-    // Only a cut in the constant-speed interval leaves two complete ramps.
-    if (spin.ease === "smooth") {
-      const [a, b] = spin.ramp ?? [.5, .5];
-      if (cut < a - 1e-12 || cut > 1-b + 1e-12) return;
-      before.ramp = [Math.min(1, a/cut), 0];
-      after.ramp = [0, Math.min(1, b/(1-cut))];
-    } else if (spin.ease !== "linear") return;
-    first = withTurn(first, start.rotation + (rotation - start.rotation) * eased(spin, cut), before);
+    const parts = splitRamp(spin, elapsed);
+    if (!parts) return;
+    const { before, after, progress } = parts;
+    first = withTurn(first, start.rotation + (rotation - start.rotation) * progress, before);
     second = withTurn(second, rotation, after);
   }
   if (first.timing && second.timing) return { first, second };

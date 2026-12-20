@@ -1114,3 +1114,23 @@ test("a split keeps the path and signed spin on their own clocks before, during 
     }
   }
 });
+
+test("splitting a delayed fade keeps one visibility switch and the original resting opacity", () => {
+  for (const show of [true, false]) {
+    const animation = structuredClone(emptyAnimation);
+    const end = insertCel(animation, "s", 0);
+    end.changes.a = { show, [show ? "appear" : "disappear"]:"fade", timing:{ease:"linear", offset:.2, duration:.8} };
+    const scene = { ...document(), animation };
+    scene.objects.a.opacity = .6;
+    scene.objects.a.show = !show;
+    splitCel(animation, "s", 1, .4, scene, previewScene(scene, {owner:"s",index:1}, .4));
+    const first = animation.transitions[animation.sequences.s[0].id];
+    expect(playbackDuration(first)).toBeCloseTo(.4);
+    expect(playbackDuration(end)).toBeCloseTo(.6);
+    expect(first.changes.a.opacity).toBeCloseTo(show ? .15 : .45);
+    expect(end.changes.a.opacity).toBeCloseTo(.6);
+    expect(first.changes.a.show).toBe(show ? true : undefined);
+    expect(end.changes.a.show).toBe(show ? undefined : false);
+    expect(end.changes.a.timing?.offset).toBeUndefined();
+  }
+});
