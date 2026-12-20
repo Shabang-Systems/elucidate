@@ -4,7 +4,7 @@
 
 Meet Elucidate. An offline presentation editor for turning drawings into animations you can play with.
 
-**Alt text** — A red square and blue circle hang from a striped pulley beside the words “Stunning visualizations.” The drawing tools sit below.
+**Alt text** — Elucidate’s editor with a blue star selected beside the words “Stunning visualizations” and an illustrated pulley.
 
 ## 2 · [Design](02-design.png)
 
@@ -34,9 +34,9 @@ Your presentation is a folder of plain text files and assets. Write the words in
 
 “Make the flower blue. Give it eight petals.”
 
-Open the presentation in Elucidate. Start your coding agent inside the presentation folder and point it at the file format guide. Watch the slide update as it saves.
+Open Flowers.elucidation in Elucidate. Start your coding agent inside that folder. Share the file format guide and ask, “Give the flower eight blue petals.” The slide updates when the agent saves.
 
-**Alt text** — The commands cd "Motion Studies.elucidation" and codex appear above two slides. The black flower with sixteen petals becomes a blue flower with eight. The type and red center stay put.
+**Alt text** — The commands cd Flowers.elucidation and codex appear above two flowers. Sixteen mint petals become eight blue ones around the same red center.
 
 ## 7 · [Practice](07-present.png)
 
