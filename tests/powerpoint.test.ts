@@ -5044,7 +5044,10 @@ test("group scale and turn preserve both axis factors through every frame in eit
   }
 });
 
-test.each(["forward","return","repeat","partial","round trips","spin","parallel spin","long spin","smooth spin","ramped spin"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
+test.each([
+  "forward","return","repeat","partial","round trips","spin","parallel spin","long spin","smooth spin","ramped spin",
+  "return spin","round trips spin","partial return spin","repeat spin","partial spin","parallel return spin",
+])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
   const slide = page("s", ["a", "b"]);
   Object.assign(slide.sheet, {width:1000, height:500});
   for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
@@ -5056,14 +5059,21 @@ test.each(["forward","return","repeat","partial","round trips","spin","parallel 
   if (reverse) motion.setAttribute("autoRev","1");
   motion.setAttribute("repeatCount", String(cycles*1000));
   motion.getElementsByTagNameNS("*","cTn")[0].setAttribute("dur",String(1000/cycles/(reverse ? 2 : 1)));
-  const rotating = direction === "parallel spin" ? "b" : "a";
+  const rotating = direction.startsWith("parallel") ? "b" : "a";
+  const reverseSpin = direction.includes("return spin") || direction === "round trips spin";
+  const spins = direction === "partial return spin" ? 1.75 : direction === "partial spin" ? 2.5
+    : ["repeat spin","round trips spin"].includes(direction) ? 2 : 1;
+  const looping = reverseSpin || spins !== 1;
   for (const item of slide.sheet.items) item.rotation = 17;
-  const smooth = direction === "smooth spin" || direction === "ramped spin";
+  const smooth = looping || direction === "smooth spin" || direction === "ramped spin";
   const span = direction === "long spin" ? 1.2 : 1;
-  const spin = direction.endsWith("spin") ? [node("cTn",{id:"3",nodeType:"withEffect",presetClass:"emph",presetID:"8"},
+  const spinDuration = direction === "long spin" ? 1100 : 750 / spins / (reverseSpin ? 2 : 1);
+  const ramp = direction === "ramped spin" ? {accel:"40000",decel:"60000"} : {accel:"10000",decel:"20000"};
+  const spin = direction.endsWith("spin") ? [node("cTn",{id:"3",nodeType:"withEffect",presetClass:"emph",presetID:"8",
+    ...(reverseSpin && {autoRev:"1"}), repeatCount:String(spins*1000)},
     node("stCondLst",{},node("cond",{delay:"100"})),
-    node("animRot",{by:"-32400000"},node("cBhvr",{},
-      node("cTn",{dur:direction === "long spin" ? "1100" : "750", ...(smooth && (direction === "ramped spin" ? {accel:"40000",decel:"60000"} : {accel:"10000",decel:"20000"}))}),
+    node("animRot",direction.startsWith("partial") ? {to:"-31380000"} : {by:"-32400000"},node("cBhvr",{},
+      node("cTn",{dur:String(spinDuration), ...(smooth && ramp)}),
       node("spTgt",{spid:rotating}))))] : [];
   const source = structuredClone(emptyAnimation);
   builds(source,slide,node("timing",{},motion,...spin));
@@ -5094,7 +5104,11 @@ test.each(["forward","return","repeat","partial","round trips","spin","parallel 
         const expected = baseline.a;
         const sample = pose(n/60).objects;
         const actual = sample.a;
-        expect(sample[rotating].rotation).toBeCloseTo(baseline[rotating].rotation!, 6);
+        // The incoming pose of a forward restart is immediately followed by a cut.
+        const restart = !reverseSpin && spins > 1 && t > .1 && t < .85 &&
+          Math.abs((t-.1)*spins/.75 - Math.round((t-.1)*spins/.75)) < 1e-9;
+        const beforeCut = restart && (duration > 0 ? n === 60 : n < 60);
+        expect(sample[rotating].rotation).toBeCloseTo(beforeCut ? 17 - 540 : baseline[rotating].rotation!, 6);
         expect(Math.hypot(actual.x-expected.x,actual.y-expected.y)).toBeLessThan(.25);
         if (n > 0 && n < 60 && duration > 0) {
           const bold = sample[target].style?.typography?.runs?.[0]?.bold;
@@ -5103,7 +5117,7 @@ test.each(["forward","return","repeat","partial","round trips","spin","parallel 
       }
       elapsed += duration;
     }
-    if (target === "a") expect(animation.sequences.s).toHaveLength(direction === "long spin" ? 4 : 3);
+    if (target === "a" && !looping) expect(animation.sequences.s).toHaveLength(direction === "long spin" ? 4 : 3);
     expect(changes).toEqual([250,600,1000]);
     expect(elapsed).toBeCloseTo(span);
   }

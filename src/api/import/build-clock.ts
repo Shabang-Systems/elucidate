@@ -81,7 +81,13 @@ export class BuildClock {
     return this.cutKey(frame);
   }
 
-  cutKey(frame: Keyframe) {
+  // Only the repeating channel resets. Preserve any simultaneous text switch.
+  restart(frame: Keyframe, id: string, pose: { rotation: number } | { show: boolean }) {
+    const reset = entrance(this.data, this.cutKey(frame)).changes;
+    reset[id] = { ...reset[id], ...pose, timing: { ease: "cut", duration: 0 } };
+  }
+
+  private cutKey(frame: Keyframe) {
     if (!this.style) {
       const sequence = this.data.sequences[this.owner];
       this.style = { ...frame, id: crypto.randomUUID() };

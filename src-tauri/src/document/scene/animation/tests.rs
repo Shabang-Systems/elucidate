@@ -881,8 +881,10 @@ fn repeated_turns_reverse_to_the_resting_pose_before_later_clicks() {
         (0.125, 360., 450.),
         (0.25, 0., 500.),
         (0.4375, 180., 575.),
+        (0.5 - f64::EPSILON, 0., 400.),
         (0.5, 0., 400.),
         (0.75, 0., 500.),
+        (1. - f64::EPSILON, 0., 600.),
         (1., 0., 600.),
     ] {
         let pose = scene.evaluate("s", 1, t).unwrap();

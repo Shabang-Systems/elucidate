@@ -3,9 +3,14 @@ import { clockRepeats, clockReverses, clockSpeed } from "./powerpoint-motion";
 import { child, first, num, percentage } from "./xml";
 
 type Command = { node: Element; action: Element; clock?: Element };
-type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element };
-type Pass = ReturnType<typeof effectSpan> & { restart: boolean; fraction: number };
+type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element; targets?: readonly unknown[] };
+type Pass = ReturnType<typeof effectSpan> & { restart: boolean; returning: boolean; fraction: number };
 type Scheduled<T> = T & { continuation?: boolean; pass?: Pass };
+
+// A track can point at a single command or its enclosing effect.
+export function effectCommand(action: Element, name: string) {
+  return action.localName === name ? action : first(action, name);
+}
 
 // A 1 ms visibility gate often precedes the filter that owns the duration.
 export function effectSpan({ node, action, clock }: Command, reversible: boolean) {
@@ -25,27 +30,31 @@ export function effectSpan({ node, action, clock }: Command, reversible: boolean
   return { instant, reverse, repeat, duration, a, b };
 }
 
-// Only expand a looping fade when a switch needs an intermediate pose.
+// Only expand a looping fade or spin when a switch needs an intermediate pose.
 // Its endpoints become ordinary keyframes and restarts get a zero-time cut.
 export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
   const switches = group.filter(({ action }) => action.localName === "set" &&
     (textEmphasis(action) || paintDestination(action)?.channel.text));
   if (!switches.length) return group;
   const boundaries = new Set(switches.map(t => t.wait));
+  // A single formatting offset can coexist with an independent rotation clock.
+  const splitSpins = boundaries.size > 1 || group.some(t => t.kind === "path" || t.kind === "entr" || t.kind === "exit");
   const tracks: Scheduled<T>[] = [];
   for (const track of group) {
     const { node, clock, kind, wait } = track;
-    if ((kind !== "entr" && kind !== "exit") || track.range || child(node, "iterate") || child(clock, "iterate") ||
-        num(node, "presetID") !== 10 || first(node, "animEffect")?.getAttribute("filter") !== "fade") {
+    const fade = (kind === "entr" || kind === "exit") && num(node, "presetID") === 10 &&
+      first(node, "animEffect")?.getAttribute("filter") === "fade";
+    const spin = splitSpins && kind === "emph" && track.targets?.length === 1 && effectCommand(track.action, "animRot");
+    if ((!fade && !spin) || track.range || child(node, "iterate") || child(clock, "iterate")) {
       tracks.push(track);
       continue;
     }
     // Before or after the fade, a style still needs its own clock.
-    boundaries.add(wait);
+    if (fade) boundaries.add(wait);
     const { duration, reverse, repeat, a, b, instant } = effectSpan(track, true);
     const passes = repeat * (reverse ? 2 : 1);
     const period = duration / passes;
-    if (!(passes > 0 && passes <= 4096 && period > .001) ||
+    if ((spin && !reverse && repeat === 1) || !(passes > 0 && passes <= 4096 && period > .001) ||
         !switches.some(s => s.wait >= wait && s.wait < wait + duration * 1000)) {
       tracks.push(track);
       continue;
@@ -55,10 +64,10 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
       const fraction = Math.min(1, passes-i);
       const returning = reverse && i % 2 === 1;
       // A return traverses the original easing backwards.
-      const pass = { duration: period * fraction, fraction, restart: i > 0 && !reverse,
+      const pass = { duration: period * fraction, fraction, returning, restart: i > 0 && !reverse,
         instant, repeat: 1, reverse: false, a: returning ? b : a, b: returning ? a : b };
       const opposite = kind === "entr" ? "exit" : "entr";
-      tracks.push({ ...track, kind: returning ? opposite : kind, wait: at, pass });
+      tracks.push({ ...track, kind: fade && returning ? opposite : kind, wait: at, pass });
       boundaries.add(at);
     }
   }

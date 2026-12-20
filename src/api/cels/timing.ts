@@ -111,7 +111,7 @@ export function linkProgress(timing: Timing | undefined, fraction: number, span:
   if (!timing || timing.ease === "cut" || timing.duration === 0) return fraction >= 1 || span > 0 ? end : 0;
   const elapsed = fraction >= 1 ? 1 : Math.min(1, local / (timing.duration ?? 0.6));
   const cycles = timing.cycles ?? 1;
-  if (elapsed === 1 && Number.isInteger(cycles)) return end;
+  if (cycles - elapsed * cycles < 1e-12 && Number.isInteger(cycles)) return end;
   // An exact cycle boundary can drift by a few ulps when converting seconds.
   const phase = elapsed * cycles % 1;
   if (Math.min(phase, 1-phase) < 1e-12) return 0;

@@ -66,7 +66,9 @@ function travelPart(points: MotionKnot[], times: number[], motion: Motion, timin
       part.nodes[i].pace = cached;
       continue;
     }
-    const count = timing.ease === "linear" ? 512 : 2048;
+    // A previous split may already have baked easing into the pace table.
+    // Preserve its resolution when cutting that section again.
+    const count = timing.ease === "linear" && (!segment || !segment.pace || segment.pace.length <= 513) ? 512 : 2048;
     const pace = [0];
     for (let j = 1; j < count; j++) {
       const local = (travelTime(motion, timing, a + (b-a) * (j/count)) - stamps[i]) / (stamps[i+1] - stamps[i]);

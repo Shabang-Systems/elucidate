@@ -90,7 +90,7 @@ impl Transition {
         }
         let elapsed = if t >= 1. { 1. } else { (local / duration).min(1.) };
         let cycles = timing["cycles"].as_f64().unwrap_or(1.);
-        if elapsed == 1. && cycles.fract() == 0. {
+        if cycles - elapsed * cycles < 1e-12 && cycles.fract() == 0. {
             return end;
         }
         let phase = (elapsed * cycles).fract();

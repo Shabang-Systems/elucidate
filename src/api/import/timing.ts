@@ -1,4 +1,4 @@
-import { effectSpan, scheduleTrigger } from "./build-schedule";
+import { effectCommand, effectSpan, scheduleTrigger } from "./build-schedule";
 import { BuildClock } from "./build-clock";
 import { rowRange, textOffsets } from "../cels/text-steps";
 import { equivalent } from "../equivalent";
@@ -24,11 +24,6 @@ import { child, first, num, percentage, timingNamespace } from "./xml";
 export type Page = { sheet: Sheet; drawing: Drawing; transition?: Element; alternatives?: Element[] };
 
 export type EffectMap = Record<string, { node: string; spin?: boolean; emphasis?: boolean; targets: string[] }[]>;
-
-// A track can point at a single command or its enclosing effect.
-function effectCommand(action: Element, name: string) {
-  return action.localName === name ? action : first(action, name);
-}
 
 // Spin and another effect can target the same shape in either XML order.
 function combineEffect(previous: Change | undefined, next: Change): Change {
@@ -91,6 +86,7 @@ export function builds(data: Animation, page: Page, root: Element) {
   const visibleAtStart = new Set<string>();
   const opacities = new Map<string, number>();
   const angles = new Map(page.drawing.targetAngles);
+  const spinStarts = new Map<Element, number>();
   const poses = new Map<string, TransformPose>();
   const peaks = new Map<string, TransformPose>();
   const offsets = new Map<string, { x: number; y: number }>();
@@ -311,8 +307,17 @@ export function builds(data: Animation, page: Page, root: Element) {
       // Absolute angles belong to the whole target. Its children can have
       // different local rotations, including a caption on a rotated shape.
       const angle = items.length === 1 ? items[0].rotation ?? 0 : angles.get(shape) ?? 0;
-      const turn = spin.hasAttribute("by") ? num(spin, "by") / 60000
-        : num(spin, "to") / 60000 - angle;
+      // Each repeat starts at the original angle, even for absolute targets.
+      const origin = spinStarts.get(spin) ?? angle;
+      if (track.pass) spinStarts.set(spin, origin);
+      const start = track.pass?.restart ? origin : angle;
+      if (track.pass?.restart) {
+        const item = items[0];
+        timeline.restart(frame, item.id, { rotation: start });
+        items[0] = { ...item, rotation: start };
+      }
+      const end = spin.hasAttribute("by") ? origin + num(spin, "by") / 60000 : num(spin, "to") / 60000;
+      const turn = ((track.pass?.returning ? origin : end) - start) * amount;
       if (items.length > 1) angles.set(shape, angle + turn * rest);
       const turns = composeTransform(items, poses, peaks, rest, (group, phase) => spinPoses(group, turn * phase));
       for (const [i, item] of items.entries()) {
@@ -327,7 +332,7 @@ export function builds(data: Animation, page: Page, root: Element) {
           change.y = pose.y + (prior?.motion && typeof prior.y === "number" ? prior.y - item.y : offset?.y ?? 0);
         } else {
           const { x, y } = timeline.departures.get(id) ?? item;
-          timeline.departures.set(id, { x, y, rotation: angle });
+          timeline.departures.set(id, { x, y, rotation: start });
         }
         step.changes[id] = combineEffect(step.changes[id], change);
       }
@@ -438,10 +443,7 @@ export function builds(data: Animation, page: Page, root: Element) {
         if (effect === "fade" && !step.changes[id]) {
           timeline.departures.set(id, { x: layer.x, y: layer.y, show: !show, opacity: alpha });
         }
-        if (track.pass?.restart) {
-          const reset = entrance(data, timeline.cutKey(frame)).changes;
-          reset[id] = { ...reset[id], show: !show, timing: { ease: "cut", duration: 0 } };
-        }
+        if (track.pass?.restart) timeline.restart(frame, id, { show: !show });
         const patch: Change = { show, timing, [show ? "appear" : "disappear"]: effect };
         if (fraction < 1) {
           patch.opacity = alpha * (show ? amount : 1 - amount);
