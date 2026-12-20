@@ -56,4 +56,11 @@ bunx playwright-core@1.66.0 install webkit
 bun --install=force scripts/installer.tsx
 ```
 
-Commit both PNGs. Normal builds read them directly.
+Commit `src-tauri/icons/installer.tiff`. The file contains both the standard and Retina artwork. Both packagers copy it directly. To verify both resolutions, run `tiffutil -info src-tauri/icons/installer.tiff` on macOS.
+
+To preview the release layout without Finder or a tiling window manager resizing the window, run the same packager as CI. This creates an unsigned test image.
+
+```sh
+bun run tauri build --bundles app --no-sign
+uvx dmgbuild==2.0.0 -s scripts/dmg.py Elucidate /tmp/Elucidate-preview.dmg
+```

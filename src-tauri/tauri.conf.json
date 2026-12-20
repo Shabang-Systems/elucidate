@@ -38,7 +38,7 @@
     "targets": "all",
     "macOS": {
       "dmg": {
-        "background": "icons/installer.png",
+        "background": "icons/installer.tiff",
         "windowSize": { "width": 660, "height": 370 },
         "appPosition": { "x": 154, "y": 200 },
         "applicationFolderPosition": { "x": 506, "y": 200 }
