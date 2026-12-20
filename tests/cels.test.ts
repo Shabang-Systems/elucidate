@@ -1056,21 +1056,22 @@ test("a sampled reveal follows the next move without becoming an authored proper
 });
 
 test("splitting a curved path preserves its clock, delay and trajectory", () => {
-  for (const ease of ["linear", "smooth", "ease"]) {
-    const animation = structuredClone(emptyAnimation);
-    const end = insertCel(animation, "s", 0);
-    end.changes.a = { x: 600, y: 410, motion: {x: -80, y: 290}, timing: {ease, offset: .2, duration: .8} };
-    const initial = { ...document(), animation };
-    const original = structuredClone(initial);
-    const cursor = { owner:"s", index:1 };
-    const cut = .37;
-    splitCel(animation, "s", 1, cut, initial, previewScene(initial, cursor, cut));
-    for (let i = 0; i <= 120; i++) {
-      const t = i / 120;
-      const expected = previewScene(original, cursor, t).objects.a;
-      const actual = t < cut ? previewScene(initial, cursor, t / cut).objects.a
-        : previewScene(initial, {owner:"s",index:2}, (t-cut)/(1-cut)).objects.a;
-      expect(Math.hypot(actual.x-expected.x, actual.y-expected.y)).toBeLessThan(.5);
+  for (const ease of ["linear", "smooth", "ease"]) for (const cut of [.37, .6, .81]) {
+    for (const autoReverse of [false,true]) {
+      const animation = structuredClone(emptyAnimation);
+      const end = insertCel(animation, "s", 0);
+      end.changes.a = { x: 600, y: 410, motion: {x: -80, y: 290}, timing: {ease, offset: .2, duration: .8, autoReverse} };
+      const initial = { ...document(), animation };
+      const original = structuredClone(initial);
+      const cursor = { owner:"s", index:1 };
+      splitCel(animation, "s", 1, cut, initial, previewScene(initial, cursor, cut));
+      for (let i = 0; i <= 120; i++) {
+        const t = i / 120;
+        const expected = previewScene(original, cursor, t).objects.a;
+        const actual = t < cut ? previewScene(initial, cursor, t / cut).objects.a
+          : previewScene(initial, {owner:"s",index:2}, (t-cut)/(1-cut)).objects.a;
+        expect(Math.hypot(actual.x-expected.x, actual.y-expected.y)).toBeLessThan(.5);
+      }
     }
   }
 });

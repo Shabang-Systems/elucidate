@@ -33,11 +33,18 @@ export class BuildClock {
         parts.set(key, split);
         changes[key] = split.first;
       }
+      // A slide-only hold reserves time without changing the picture. Carry
+      // its remaining duration across the same boundary as the moving objects.
+      const hold = changes[this.owner]?.timing?.duration ?? 0;
+      const divideHold = boundary > 0 && hold > boundary && Object.keys(changes[this.owner]).length === 1;
+      if (divideHold) changes[this.owner] = { timing: { ease: "linear", duration: boundary } };
       // Leave all paths intact if another effect still holds this interval open.
-      if (parts.size && playbackDuration({ ...step, changes }) <= boundary + 1e-9) {
+      if ((parts.size || divideHold) && playbackDuration({ ...step, changes }) <= boundary + 1e-9) {
         step.changes = changes;
+        const next = entrance(this.data, id).changes;
+        if (divideHold) next[this.owner] = { timing: { ease: "linear", duration: hold-boundary } };
         for (const [key, split] of parts) {
-          entrance(this.data, id).changes[key] = split.second;
+          next[key] = split.second;
           this.departures.set(key, { x: split.first.x, y: split.first.y });
         }
       }

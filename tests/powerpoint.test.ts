@@ -5033,13 +5033,17 @@ test("group scale and turn preserve both axis factors through every frame in eit
   }
 });
 
-test("text switches cut a concurrent curve at the authored time, including on the moving label", () => {
+test.each(["forward","return"])("text switches cut a concurrent curve at the authored time during %s travel", (direction) => {
   const slide = page("s", ["a", "b"]);
   Object.assign(slide.sheet, {width:1000, height:500});
   for (const item of slide.sheet.items) item.content = {kind:"text",text:"ABC"};
   const motion = node("cTn",{id:"1",nodeType:"clickEffect",presetClass:"path",accel:"20000",decel:"30000"},
     node("animMotion",{path:"M 0 0 C .1 -.2 .4 .7 .5 .5 E"},node("cBhvr",{},
       node("cTn",{dur:"1000"}),node("spTgt",{spid:"a"}))));
+  if (direction === "return") {
+    motion.setAttribute("autoRev","1");
+    motion.getElementsByTagNameNS("*","cTn")[0].setAttribute("dur","500");
+  }
   const source = structuredClone(emptyAnimation);
   builds(source,slide,node("timing",{},motion));
   const objects = Object.fromEntries(slide.sheet.items.map(item => [item.id,
@@ -5100,4 +5104,19 @@ test("a departure switch owns the original click and the path starts automatical
   expect(data.transitions[frame.id].changes.a).toMatchObject({x:50,y:20});
   expect(clock.styleKey(next, ["a"], moving)).toBe(frame.id);
   expect(playbackDuration(data.transitions[next.id])).toBeCloseTo(.5);
+});
+
+test("a slide hold spans text switches without postponing the switch or shortening the click", () => {
+  const data = structuredClone(emptyAnimation);
+  const clock = new BuildClock(data, "s");
+  const start = clock.advance(100, false);
+  data.transitions[start.id].changes.s = {timing:{ease:"linear",duration:2}};
+  data.transitions[start.id].changes.a = {x:100, motion:{x:0,y:0},timing:{ease:"linear",duration:1}};
+  clock.departures.set("a", {x:0,y:0});
+  const middle = clock.advance(350, true, start);
+  const last = clock.advance(1600, true, middle);
+  expect([start,middle,last].map(f => Math.round(1000 * playbackDuration(data.transitions[f.id])))).toEqual([250,1250,500]);
+  expect(data.transitions[start.id].changes.a.x).toBeCloseTo(25);
+  expect(data.transitions[middle.id].changes.a.x).toBe(100);
+  expect(data.transitions[last.id].changes.a).toBeUndefined();
 });
