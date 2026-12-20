@@ -91,9 +91,11 @@ export function ObjectMorph({ from, to, morph, progress, source, target }: Props
     const w = mix(first.width, last.width, t), h = mix(first.height, last.height, t);
     const place = (box: Box, origin: typeof start) => mode === "move" ?
       `translate(${dx} ${dy}) scale(${w/box.width} ${h/box.height}) translate(${-origin.x} ${-origin.y})` : undefined;
-    body = <g style={moveArtwork ? {isolation:"isolate"} : undefined}>
+    // Blend the two weighted layers together before compositing onto the slide.
+    // Source-over would let 25% of the backdrop through opaque ink at halfway.
+    body = <g style={{ isolation: "isolate" }}>
       <g opacity={1 - t} transform={place(first, p)}>{source}</g>
-      <g opacity={t} transform={place(last, q)} style={moveArtwork ? {mixBlendMode:"plus-lighter"} : undefined}>{target}</g>
+      <g opacity={t} transform={place(last, q)} style={{ mixBlendMode: "plus-lighter" }}>{target}</g>
     </g>;
   } else if (a && b) body = <TextMorph leftText={left} rightText={right} from={from} to={to} morph={morph} progress={t} />;
   else body = <OutlineMorph morph={morph} progress={t}

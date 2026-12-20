@@ -43,6 +43,25 @@ test("a delayed cut holds the outgoing final build even without a transition rec
   }
 });
 
+test("overlapping Move and Crossfade layers blend inside their own pair", async () => {
+  const animation = structuredClone(emptyAnimation);
+  const box = { x:0, y:0, width:400, height:200 };
+  const deck: Scene = { ...emptyScene, animation, order:["s"], objectOrder:["shape"],
+    slides:{ s:{ ...box, name:null, background:"#00FF00", children:["shape"] } },
+    objects:{ shape:{ ...box, parent:"s", content:{kind:"rectangle"}, style:{fill:"#FF0000"} } } };
+  animation.sequences.s = [{id:"k",name:"",automatic:false,delay:0}];
+  const step = entrance(animation,"k");
+  step.changes.shape = { style:{fill:"#0000FF"}, timing:{ease:"linear",duration:1} };
+  for (const mode of ["move","crossfade"] as const) {
+    step.morphs = [{from:"shape",to:"shape",mode,matching:"position",unit:"textbox"}];
+    const [cue] = successors(deck,{owner:"s",index:0});
+    const middle = await renderStage(deck,cue,.5);
+    expect(middle).toMatch(/#00FF00.*isolation:isolate.*#FF0000.*mix-blend-mode:plus-lighter.*#0000FF/);
+    expect(middle.split('opacity="0.5"')).toHaveLength(3);
+    expect(await renderStage(deck,cue,1)).not.toContain("plus-lighter");
+  }
+});
+
 test("a moving child finishes independently inside one fading frame", async () => {
   const animation = structuredClone(emptyAnimation);
   const box = { x:0, y:0, width:400, height:200, parent:"s" };
