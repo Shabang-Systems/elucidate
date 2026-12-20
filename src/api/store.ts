@@ -9,9 +9,11 @@ import { history, navigate } from "./history";
 import { treeReducer } from "./tree";
 import { slidesReducer } from "./slides";
 
+export const reducers = { workspace: workspaceReducer, studio: studioReducer, slides: slidesReducer, tree: treeReducer, focus: focusReducer };
+
 export const store = configureStore({
   middleware: defaults => defaults().concat(history),
-  reducer: { workspace: workspaceReducer, studio: studioReducer, slides: slidesReducer, tree: treeReducer, focus: focusReducer },
+  reducer: reducers,
 });
 
 if (isTauri()) {

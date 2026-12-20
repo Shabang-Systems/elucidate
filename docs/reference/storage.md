@@ -1,6 +1,6 @@
 # Deck format
 
-A `.elucidation` package is a directory. The files below are UTF-8 unless binary. The first two files are sufficient to start. See [Edit a deck by hand](../tutorials/programming.md) for a complete example.
+A `.elucidation` package is a directory. The files below are UTF-8 unless binary. The first two files are sufficient to start. See [Edit a deck programmatically](../tutorials/programming.md) for a complete example.
 
 | Path | Contents |
 | --- | --- |

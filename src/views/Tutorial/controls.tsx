@@ -1,80 +1,53 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
-import { Pause, Play, Plus, Share, X } from "lucide-react";
+import { Pause, Play, Plus, Square } from "lucide-react";
 import { designTools } from "../Editor";
 import { animationTools } from "../../components/cels/desk";
 import { SHORTCUTS } from "../../shotcuts.js";
-import type { Point } from "../../api/scene";
-import { ToolStrip } from "../../components/bottom";
+import { modeIcons, ToolStrip } from "../../components/bottom";
 import { FrameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
-import { control, Transport } from "../../player/transport";
-import { TransitionStatus } from "../../player/transition-status";
-import { ExportChoices } from "../../player/preview";
 import { STRINGS } from "../../assets/strings.js";
-import { NumericProperty, PropertyLock } from "../../components/cels/property";
-import type { Step } from "./steps";
+import { addSteps, type Step } from "./steps";
+
+const plus = <Plus size={16} />;
+export const promptIcons: Partial<Record<Step, ReactNode>> = {
+  ...modeIcons,
+  frame: plus, hideFrame: plus, showFrame: plus,
+  play: <Play size={15} />,
+  startHere: <Play size={13} fill="currentColor" className="text-slide-focus" />,
+  stopHere: <Square size={13} fill="currentColor" className="text-slide-focus" />,
+};
+for (const tool of [...designTools, ...animationTools]) {
+  for (const choice of "options" in tool ? tool.options : [tool]) {
+    if (choice.id === "slide" || choice.id === "circle" || choice.id === "visibility")
+      promptIcons[choice.id] = choice.icon;
+  }
+}
 
 export function Controls({
   step,
   animation,
   playing,
   seek,
+  last,
+  inspected,
   shadows,
+  toggleShadows,
   next,
-  back,
-  visit,
-  distance,
-  angle,
-  hub,
   progress,
-  resize,
 }: {
-  distance: number;
-  angle: number;
-  hub: Point;
   progress: number;
-  resize: (value: number) => void;
   step: Step;
   animation: boolean;
   playing: boolean;
   seek: (frame: number) => void;
+  last: number;
+  inspected?: number;
   shadows: boolean;
+  toggleShadows: () => void;
   next: () => void;
-  back: () => void;
-  visit: (step: "present" | "advance") => void;
 }) {
   const tip = useId();
-  if (step === "html" || step === "share" || step === "advance") {
-    const s = STRINGS.player;
-    const advance = step === "advance";
-    return (
-      <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
-        <TransitionStatus running={playing} />
-        <Transport slide={1} count={1} running={playing} canBack={!advance || playing} canAdvance={advance && !playing}
-          send={action => action === "next" ? next() : visit("advance")} />
-        <div className="relative flex justify-end gap-1">
-          {step === "html" && (
-            <div className="absolute bottom-full right-9 mb-1 w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-              <ExportChoices onSelect={(format) => (format === "html" ? next() : back())} />
-            </div>
-          )}
-          <button
-            data-guide={step === "share" ? "action" : undefined}
-            title={s.export}
-            className={control}
-            aria-label={s.export}
-            disabled={advance}
-            onClick={step === "share" ? next : back}
-          >
-            <Share />
-          </button>
-          <button className={control} title={s.exit} onClick={() => visit("present")}>
-            <X />
-          </button>
-        </div>
-      </div>
-    );
-  }
   const label = animation ? STRINGS.animation.tools : STRINGS.editor.tools;
   const toggle = () => {
     if (step === "animation" || step === "design") next();
@@ -90,9 +63,9 @@ export function Controls({
           label={label}
           shortcuts={SHORTCUTS.components.animation}
           recent={["select"]}
-          active={step === "span" ? "measure" : "select"}
+          active={["hide", "showFrame", "show"].includes(step) ? "visibility" : "select"}
           onSelect={(id) => {
-            if (step === "measure" && id === "measure") next();
+            if (id === step) next();
           }}
         />
       ) : (
@@ -119,29 +92,8 @@ export function Controls({
     </div>
   );
   if (!animation) return tools;
-  if (["lockX", "lockY", "lock", "orbit"].includes(step)) {
-    const measure = step === "lock" || step === "orbit";
-    const values = measure ? { distance: 3 * distance, angle } : { x: 3 * hub.x, y: 3 * hub.y };
-    const target = measure ? "distance" : step === "lockX" ? "x" : "y";
-    return <>
-      {tools}
-      <div className="grid w-56 gap-2 rounded-lg border border-tray-edge bg-tray p-2 text-xs shadow-tray">
-        {Object.entries(values).map(([path, value]) => (
-          <div key={path} className="flex min-w-0 items-center gap-1">
-            <div inert={target !== path} className="rounded" data-guide={target === path && step !== "orbit" ? "action" : undefined}>
-              <PropertyLock path={path} locked={(path === "x" && step === "lockY") || (path === "distance" && step === "orbit")}
-                toggle={step === "orbit" ? back : next} />
-            </div>
-            <div inert={path !== "distance"} className="min-w-0 flex-1">
-              <NumericProperty path={path} value={value} update={(n) => resize(n / 3)} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </>;
-  }
-  const first = step === "frame";
-  const selected = first || step === "compare" ? 0 : playing || progress > 0 ? undefined : 1;
+  const adding = step !== "compare" && addSteps.includes(step);
+  const selected = playing || progress > 0 ? undefined : inspected ?? last;
   const play = step === "play";
   return <>
     {tools}
@@ -155,12 +107,12 @@ export function Controls({
         aria-label={playing ? STRINGS.animation.pause : STRINGS.animation.play}
         onClick={next}
       >
-        {playing ? <Pause size={15} /> : <Play size={15} />}
+        {playing ? <Pause size={15} /> : promptIcons.play}
       </button>
       <div className="flex items-center px-1">
-        {(first ? [0] : [0, 1]).map(i => (
+        {Array.from({ length: last + 1 }, (_, i) => (
           <div key={i} className="flex shrink-0 items-center">
-            {i === 1 && (
+            {i > 0 && (
               <span className="relative grid w-8 place-items-center border-t-2 border-tray-edge">
                 {selected === undefined ? (
                   <span className="absolute h-5 w-0.5 bg-tool-active" style={{ left: progress * 100 + "%" }} />
@@ -170,7 +122,7 @@ export function Controls({
               </span>
             )}
             <FrameButton index={i} current={selected === i}
-              data-guide={step === "compare" && i === 1 ? "action" : undefined}
+              data-guide={step === "compare" && i === last ? "action" : undefined}
               onClick={() => { if (selected !== i) seek(i); }} />
           </div>
         ))}
@@ -179,21 +131,20 @@ export function Controls({
         className={timelineButton}
         data-tooltip-id={tip}
         data-tooltip-content={STRINGS.animation.next}
-        data-guide={first ? "action" : undefined}
-        disabled={!first}
+        data-guide={adding ? "action" : undefined}
+        disabled={!adding}
         onClick={next}
         aria-label={STRINGS.animation.next}
       >
-        <Plus size={16} />
+        {plus}
       </button>
       <button
         className={timelineButton}
         data-tooltip-id={tip}
         data-tooltip-content={STRINGS.animation.ghosts}
-        data-guide={step === "shadows" ? "action" : undefined}
-        disabled={step !== "shadows" && !play}
+        disabled={!last || playing || step === "motion" || step === "duration"}
         aria-pressed={shadows}
-        onClick={shadows ? next : back}
+        onClick={toggleShadows}
         aria-label={STRINGS.animation.ghosts}
       >
         <ShadowsIcon />

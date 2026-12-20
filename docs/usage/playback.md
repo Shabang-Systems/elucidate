@@ -4,11 +4,17 @@
 
 ### Keyframe
 
-A numbered circle is a pose. **0** is the initial state. Click a number to show it. Click **+** to insert a keyframe after the current pose. With nothing selected, **Shift+Right** also inserts a keyframe. **Right** moves to the next pose or adds one if you’re already at the end. With artwork selected, arrows nudge it instead.
+A **keyframe** saves how the slide looks at one moment. Each numbered circle shows one keyframe. **0** is the initial state. Click a number to show it. Click **+** to insert a keyframe after the current pose. With nothing selected, **Shift+Right** also inserts a keyframe. **Right** moves to the next pose or adds one if you’re already at the end. With artwork selected, arrows nudge it instead.
 
 Blank keyframes stay in the deck. To remove one, click its number and press Delete. Select **0** and press Delete to make keyframe 1 the opening pose. Its incoming transition disappears. Later keyframes keep their order. A slide with no later keyframe keeps its opening pose.
 
+![Timeline with keyframe 1 selected](../assets/controls/timeline.png){ width="214" }
+
 ### Interval
+
+An **interval** is the short line between two numbered circles.
+
+![Name, On click and Delay in the interval controls](../assets/controls/interval.png){ width="238" }
 
 Click the interval before a keyframe to edit its **Name**. Press **Enter** to save it or **Escape** to restore the previous name. Hover over the keyframe number to see the name.
 
@@ -57,6 +63,8 @@ The line from an earlier position to the destination opens the movement settings
 
 ### Easing and duration
 
+![The motion path panel shows Duration in seconds](../assets/controls/motion-timing.png){ width="254" }
+
 A link’s **Duration** sets its running time in seconds. **Cut** is instantaneous. **Linear** advances uniformly. **Ease**, **Ease in** and **Ease out** change speed. **Smooth** controls acceleration and deceleration, **Bézier** exposes the timing curve and **Spring** provides spring motion. **Glide** accelerates early and settles gradually. **Quadratic** accelerates and decelerates symmetrically. The longest participating track determines when the next automatic interval can begin.
 
 Additional controls depend on what changes in the link.
@@ -102,6 +110,8 @@ The triangle selects the first slide and the square selects the end. With no pin
 
 ### Connector
 
+![Slide transition controls](../assets/controls/connector.png){ width="238" }
+
 In Design, hover over a slide to see its incoming and outgoing arrows. Both stay visible across empty canvas until you hover over another slide. Move along an arrow and click it for its trigger, delay, transition, easing, duration and **Disconnect slides**. Use **View → Slide Connections** to show all arrows. The sparkles button opens an A/B timeline for matching artwork across slides. A is the outgoing state and B the incoming one. Additional keyframes belong on the individual slides.
 
 Choose **Transition → Push** and a direction to move both slides together. **Left** moves the outgoing slide left and brings the next slide in from the right. Choose **Easing → Linear** for constant speed. **Cut** switches slides instantly unless **Through black** is enabled.
@@ -136,15 +146,17 @@ The dot beside the slide name is red during a delay or transition and green when
 
 Practice preloads upcoming images. The HTML player prepares the whole show before the launch screen appears, including images used only during transitions or on alternate routes. Large shows can take longer to open and use more memory.
 
-If you open Preview on the last slide, press Left to see the preceding slide’s final build. Preview uses the shortest route from Start to the opening slide, breaking ties in deck order. If the opening slide is outside the route, Practice opens at Start.
+If you open Practice on the last slide, press Left to see the preceding slide’s final build. Practice uses the shortest route from Start to the opening slide, breaking ties in deck order. If the opening slide is outside the route, Practice opens at Start.
 
-Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it, including on the last build. Route selection becomes available once the transition finishes. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in preview to return to editing.
+Use the controls below the slide to restart, step through cues, choose an exit, export or enter full screen. Advance with a click, Space or Right. Advancing while a transition runs finishes it, including on the last build. Route selection becomes available once the transition finishes. Previous returns to the preceding cue and pauses automatic advance for review. **B** toggles blackout. **Home** restarts the deck. Escape leaves full screen. Press Escape in Practice to return to editing.
 
 ### Presenter notes
 
 Type in the **Presenter notes** box below the controls to save [notes for this slide](../reference/notes.org/index.md). Automatic advance pauses while you type. Escape leaves the notes field. Full screen hides the notes.
 
 ### Presenter window
+
+![HTML player with Presenter view turned off](../assets/controls/launch.png){ width="320" }
 
 The HTML launch screen shows the title and the path of the open HTML file. Hover over a shortened path to see it in full. The slide grid scrolls. Each thumbnail shows the first build. **Presenter view** defaults to **Off**, so **Present** opens only the audience view. Choose a layout to open a second window. When the show contains notes, select **Presenter notes** to display the current slide’s notes in the presenter window or recording preview. The setting starts off. Notes stay out of the audience view and MP4. The exported HTML still contains the notes.
 

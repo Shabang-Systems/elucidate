@@ -1,70 +1,95 @@
-# Animate a signal
+# Your first presentation
 
-Make a blue dot cross a slide when you advance, then take the audience to a second slide. You’ll leave with an editable deck and an HTML player. Start in the Elucidate desktop app.
+Move a circle on your first click. Show **Thank you** on your next click.
 
-## 1. Draw the first scene
+## Start a presentation
 
-Choose **New** on the home screen. Pick a location and name the deck **Signal**. Elucidate saves your edits there as you work.
+![New on the home screen](../assets/controls/welcome.png){ width="494" }
 
-![Design and Select active. Slide is the square with a plus after the hand.](../assets/controls/design.png){ width="532" }
+1. Click **New** on the home screen.
+2. Type a name for your presentation.
+3. Choose a folder and click **Save**.
 
-1. Press <kbd>S</kbd>. Move the slide preview fully into view and click to place it. Click **Slide** above its upper-left corner, type **Send** and press <kbd>Enter</kbd>. This name helps you find the slide in the editor.
-2. Press <kbd>T</kbd> and click **inside** the slide near the upper left. Type **Signal sent** and press <kbd>Esc</kbd> to finish typing. This heading is what the audience reads.
-3. Press <kbd>C</kbd> and click in the lower left, leaving room on the right for the dot to move. Click the circle if it has no selection outline. Set **Fill** to `3E7CB1` in the upper-right tray.
+Elucidate saves changes as you work.
 
-**Check the result.** You should see one white slide, one heading and one circle. If the circle is on the surrounding canvas, press <kbd>V</kbd> and drag it inside the slide.
+## Draw a circle on a slide
 
-## 2. Make the second pose
+![Slide is the square with a plus sign](../assets/controls/design.png){ width="532" }
 
-Hold the pointer over **Send** and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The editor fits this slide in the window. The active controls change from blue to crimson.
+1. Click **Slide**, the square with a plus sign.
+2. Move the dashed rectangle fully into view.
+3. Click to place the slide.
+4. Press <kbd>C</kbd> for **Circle**.
+5. Click inside the slide, near the left edge.
 
-![Sparkles marks Animate. The selection arrow stays active.](../assets/controls/animate.png){ width="472" }
+## Move the circle
 
-1. Click **0** on the timeline. This is the scene you drew.
-2. Press <kbd>→</kbd> once. While **1** is current, hold <kbd>Shift</kbd> and drag the circle horizontally to the right. Release the pointer, then release Shift. The move belongs to keyframe **1**.
-3. Turn on **Show shadows** using the two overlapping dots at the end of the timeline. A pale dot marks the earlier position. There is still only one circle.
+1. Point at the slide.
+2. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to enter **Animate**.
 
-![Keyframe 1 selected, with Show shadows enabled on the right](../assets/controls/timeline.png){ width="214" }
+Look at the numbered circles on the bottom right. Each number shows one moment, called a **keyframe**. **0** is the start.
 
-![Motion path from the earlier position on the left to the solid blue circle on the right](../assets/controls/motion.png){ width="800" }
+![The plus sign adds keyframe 1. The overlapping dots show earlier positions.](../assets/controls/timeline.png){ width="214" }
 
-Click **0** and **1** in turn. The heading stays put while the dot changes position. Even a keyframe you leave blank stays in the timeline.
+1. Click **+** to add keyframe **1**.
+2. Drag the circle across the slide to the right.
 
-## 3. Give the movement a speed
+The pale circle marks the starting position. If it’s missing, click the overlapping dots.
 
-Choose **1**. Click the line between the pale and solid circles **on the slide**. Set **Easing** to **Ease** and **Duration** to **0.8** seconds. Click outside to close the controls.
+![The arrow traces the circle’s movement](../assets/controls/motion.png){ width="800" }
 
-![Motion path using Ease over 0.8 seconds](../assets/controls/motion-timing.png){ width="254" }
+## Set the speed
 
-Click the short line **on the timeline** between 0 and 1. Choose **On click** and set **Delay** to **0**. This gives you time to talk before the dot moves.
+1. Click the dashed line between the circles.
+2. Click **Duration** and type `0.8`.
+3. Press <kbd>Enter</kbd> to set the time in seconds.
 
-![On click selected, with a delay of zero seconds](../assets/controls/interval.png){ width="222" }
+![Duration set to 0.8 seconds](../assets/controls/motion-timing.png){ width="254" }
 
-Click **0** and press <kbd>Space</kbd>. Watch the circle accelerate and settle. Drag along the short timeline line to inspect the motion partway through. Click **1** to return to the final pose.
+1. Click outside the panel.
+2. Click **0** to return to the start.
+3. Click the play triangle to watch the circle move.
 
-## 4. Give the signal a destination
+![Play is the triangle beside 0](../assets/controls/signal-timeline.png){ width="212" }
 
-1. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to return to Design. Zoom out with <kbd>⌘</kbd>+<kbd>−</kbd> on Mac or <kbd>Ctrl</kbd>+<kbd>−</kbd> on Windows until another slide fits.
-2. Press <kbd>S</kbd> and place a second slide to the right. Name it **Receive**. Press <kbd>T</kbd>, click near its center and type **Signal received**. Press <kbd>Esc</kbd>.
-3. Hover over the right edge of **Send**. Drag from the small connection point to the left edge of **Receive**. Check that the arrow points right.
-4. Click the arrow. In the panel beneath it, choose **On click**, **Delay 0** and **Cut** for easing. Click outside the panel.
+## Add a second slide
 
-![Slide connector with its initial settings before you choose Cut](../assets/controls/connector.png){ width="240" }
+1. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to return to **Design**.
+2. Choose **View → Zoom Out** until another slide fits.
+3. Press <kbd>S</kbd> for **Slide**.
+4. Click to the right of the first slide.
+5. Press <kbd>T</kbd> for **Text**.
+6. Click inside the second slide.
+7. Type **Thank you**.
+8. Press <kbd>Esc</kbd> to finish typing.
 
-The triangle by **Send** marks the start. The square by **Receive** marks the end. If they point to other slides, hover near the names and select the correct markers.
+## Connect the slides
 
-## 5. Rehearse and share
+![The connection dot appears on the right edge](../assets/controls/slide-dot.png){ width="195" }
 
-Zoom in until **Send** fills most of the viewport and press <kbd>F5</kbd> to preview from that slide. Even if the editor showed the circle on the right, the audience starts with it on the left.
+1. Point halfway down the first slide’s right edge.
+2. Drag the dot to the second slide’s left edge.
+3. Click the arrow between the slides.
+4. Choose **On click** to advance when you’re ready.
+5. Click outside the panel.
 
-| When | Audience sees |
-| --- | --- |
-| Start | Signal sent, dot on the left |
-| First advance | Dot crosses the slide in 0.8 seconds |
-| Second advance | Signal received |
+![Arrow between slides with On click selected](../assets/controls/connector.png){ width="238" }
 
-Use <kbd>→</kbd> to advance and <kbd>Esc</kbd> to exit. If the second slide appears too early, check its connector’s **On click** setting.
+![Two slides joined by an arrow](../assets/controls/slide-route.png){ width="825" }
 
-Choose **File → Export → HTML…** and save **Signal.html**. Open it in a browser. Choose **Current and next**, start the player and repeat the two advances. Allow the presenter window if your browser asks. Keep **Signal.elucidation** for editing.
+The triangle above slide one marks the start. The square above slide two marks the end.
 
-Next, [turn one object into another](../how-to/animation.md) or [edit a deck by hand](programming.md).
+## Try it
+
+![Practice is the screen icon on the right](../assets/controls/design.png){ width="532" }
+
+1. Click **Practice**, the screen icon on the right.
+2. Choose the first slide in the left sidebar.
+
+![The first slide in Practice](../assets/controls/practice.png){ width="175" }
+
+1. Press <kbd>→</kbd> once. The circle moves.
+2. Press <kbd>→</kbd> again. You should see **Thank you**.
+3. Press <kbd>Esc</kbd> to return to editing.
+
+Ready to share? [Export an HTML file](../how-to/import-export.md#export-an-html-file).

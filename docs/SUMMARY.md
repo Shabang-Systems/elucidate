@@ -1,7 +1,7 @@
 - [Home](index.md)
 - Tutorials
-    - [Animate a signal](tutorials/editor.md)
-    - [Edit a deck by hand](tutorials/programming.md)
+    - [Your first presentation](tutorials/editor.md)
+    - [Edit a deck programmatically](tutorials/programming.md)
 - How-to guides
     - [Basic interactions](how-to/editing.md)
     - [Animation](how-to/animation.md)
@@ -11,6 +11,7 @@
     - Using Elucidate
         - [Editor](usage/editor.md)
         - [Playback](usage/playback.md)
+        - [File formats](usage/formats.md)
         - [Keyboard shortcuts](usage/shortcuts.md)
         - [Tools](usage/tools/)
     - Programming

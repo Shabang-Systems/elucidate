@@ -1,65 +1,130 @@
-# Animate a change
+# Animate a slide
 
-![Animate and Select active](../assets/controls/animate.png){ width="472" }
+Use **Design** to draw. Use **Animate** to change what happens over time. Each numbered moment at the bottom right is a **keyframe**.
 
-## Move once, then reveal a label
+![Animate toolbar with Select active](../assets/controls/animate.png){ width="472" }
 
-1. In Design, draw a circle and a text label. Hover over the slide and press <kbd>Shift</kbd>+<kbd>Tab</kbd>. The timeline starts at **0** on a new slide. On a slide you have animated before, click **0** to return to its initial state.
-2. Press <kbd>I</kbd> for [Visibility](../usage/tools/visibility.md), click the label to hide it and press <kbd>V</kbd> for Select. The faint outline lets you find the label while editing.
-3. Click empty space to clear any selection. Press <kbd>→</kbd> at the end of the timeline to add a keyframe. Drag the circle to its destination. Turn on **Show shadows** to compare with the previous pose.
-4. Click the movement line on the canvas. Set **Duration** to 0.6 seconds and **Easing** to **Ease**. The duration belongs to this movement.
-5. Press <kbd>→</kbd> again, press <kbd>I</kbd> and click the outline to show the label. Press <kbd>V</kbd>. Click the short line between **1** and **2** on the timeline. Choose **Automatic** and a delay of 0 for a reveal after the move, or **On click** to wait for the presenter.
-6. Return to **0** and press <kbd>Space</kbd> to preview. Drag along a timeline interval to inspect intermediate positions. Double-click an interval to split it at the position you clicked.
+## Move a circle, then reveal a label
 
-To soften an instant reveal, click the object’s transition line on the canvas and choose **Fade** under **Appear**. A cut with no visible duration starts at 0.6 seconds with **Linear** easing. Use **Disappear** for an exit. Group members with identical changes follow the same choice. Choose **Wipe from left** to reveal the group in one sweep. Click a member directly to edit it.
+Start with [a circle and some text](../tutorials/editor.md) on one slide. Leave space between them.
 
-To adjust a whole object partway through a linear fade, double-click the interval where you want the change. Edit **Opacity** on the new keyframe. The second part continues automatically. For a fade out, the object stays visible until the end and keeps its original opacity for the next reveal.
+1. Point at the slide.
+2. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> for **Animate**.
+3. Choose **0**, the start of the slide.
+4. Press <kbd>I</kbd> for **Visibility**.
+5. Click the text to hide it.
 
-Edits carry forward until another keyframe changes the same property. A blank keyframe keeps the previous pose until the next advance. To stagger two changes, put the second on a later keyframe. To change how long each takes, edit its own link.
+![The eye is Visibility](../assets/controls/visibility.png){ width="472" }
 
-## Spread out one word
+A faint outline shows where the text was. Only you see it.
 
-1. In Animate, advance to a new keyframe and double-click a text box.
-2. Select one word. Set **Letter spacing** to 6 and press Enter. Press Escape to leave text editing.
-3. Scrub the interval. The selected letters spread apart while the following words shift to make room. Leave enough space at the end of the line to avoid wrapping.
-4. To bring the letters back together, add another keyframe and set the selected word’s spacing back to its starting value.
+![Text hidden with Visibility](../assets/controls/hidden-label.png){ width="252" }
+
+1. Press <kbd>V</kbd> for **Select**.
+2. Click **+** to add keyframe **1**.
+3. Drag the circle to its destination.
+4. Click **+** again to add keyframe **2**.
+5. Press <kbd>I</kbd> for **Visibility**.
+6. Click the text outline to reveal it.
+7. Press <kbd>V</kbd> for **Select**.
+
+## Start the reveal automatically
+
+![Timeline with the short line between keyframes and the plus button](../assets/controls/timeline.png){ width="214" }
+
+1. Click the short line between **1** and **2**.
+2. Choose **Automatic**.
+3. Leave **Delay** at zero.
+4. Click outside the panel.
+5. Choose **0** and press <kbd>Space</kbd>.
+
+![The timing panel opens with On click selected](../assets/controls/interval.png){ width="238" }
+
+The circle moves, then the text appears. Choose **On click** instead to wait for another click.
+
+## Change how fast something moves
+
+The dashed line **on the slide** controls one object. The short line **between keyframes** controls when the whole step begins.
+
+![Movement from an earlier position to the current circle](../assets/controls/motion.png){ width="800" }
+
+1. Choose the keyframe where the movement ends.
+2. Click the dashed line on the slide.
+3. Set **Duration** in seconds.
+4. Choose **Ease** for a gradual start and stop.
+5. Click outside the panel.
+6. Drag along the line between keyframes to preview.
+
+![Duration and other motion settings](../assets/controls/motion-timing.png){ width="254" }
+
+If the dashed line is missing, turn on **Show shadows**, the overlapping dots beside **+**.
+
+## Fade text in
+
+![Chain above the text](../assets/controls/label-link.png){ width="252" }
+
+1. Choose the keyframe where the text appears.
+2. Press <kbd>V</kbd> for **Select**.
+3. Click the chain above the text.
+4. Change **Appear** from **Instant** to **Fade**.
+
+![Appear menu in the text transition panel](../assets/controls/appear.png){ width="254" }
+
+For a fade out, choose **Fade** under **Disappear**. See [entrances and exits](../usage/playback.md#appear-and-disappear) for more effects.
+
+## Restore hidden objects
+
+1. Press <kbd>I</kbd> for **Visibility**.
+2. Click the faint outline to restore the object.
+
+If a whole frame is hidden, restore the frame first. Point at a nested object to see its containing groups. Choose the group’s name to change the whole group.
 
 ## Turn one object into another
 
-Create the source on the earlier keyframe. Advance, switch to Design with Shift+Tab and draw the destination. Switch back to Animate, enable **Show shadows** and choose **Connect** (<kbd>C</kbd>). Drag from the previous object’s shadow to the current object. Release when the destination snaps into focus.
+Start with the first object on a slide in **Animate**.
 
-Click the link symbol midway along the line to edit the transition. For text, try **Move** with **Word** and **Content** to keep repeated words recognizable. **Morph** interpolates shapes. **Crossfade** dissolves between appearances. To break a link, select it and press Delete.
+1. Click **+** to add a keyframe.
+2. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to return to **Design**.
+3. Draw the second object.
+4. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to return to **Animate**.
+5. Turn on **Show shadows**.
+6. Press <kbd>C</kbd> for **Connect**.
+7. Drag from the first object’s shadow to the second.
+8. Click the chain halfway along the line.
 
-To apply an underline one word at a time, start with a label containing several words. On the next keyframe in Animate, select those words and underline them. Click the text transition link and set **Format** to **Word**. Choose **Linear** for equal spacing. With three words, **Duration** of 1 second and **Interval** of 25%, the words change at 0, 0.25 and 0.5 seconds. Check **Reverse order** to begin at the end. Choose **Together** to remove the stagger.
+![Connect is the chain icon](../assets/controls/connect.png){ width="472" }
 
-To call attention to an existing object, advance past frame 0, choose **Emphasis** (<kbd>E</kbd>) and click the object. Click its marker to configure the effect. It plays at the start of that keyframe without adding a timeline step.
+**Morph** changes the shape. **Crossfade** fades one object into the other. For text, choose **Move**, **Word** and **Content** to move matching words.
+
+## Emphasize an object
+
+An **emphasis** is a temporary effect on an existing object.
+
+![Emphasis is the asterisk](../assets/controls/emphasis.png){ width="472" }
+
+1. Choose a keyframe after **0**.
+2. Press <kbd>E</kbd> for **Emphasis**.
+3. Click the object.
+4. Click its marker to choose an effect.
+
+The effect starts with that keyframe.
 
 ## Connect two slides
 
-In Design, hover over the first slide’s edge. Drag from its left or right connection point to the next slide. Click the resulting arrow to edit timing and easing in place. The sparkle button opens the two endpoint poses for object-level transitions. **Disconnect slides** removes the route.
+In **Design**, an arrow tells the player which slide comes next.
 
-![Arrow between slides with timing, easing and disconnect controls](../assets/controls/connector.png){ width="240" }
+![Connection point beside a slide](../assets/controls/slide-dot.png){ width="195" }
 
-The triangle marks the start and the square marks the end. By default, the first slide starts the presentation and the longest route determines the end. Click a marker to pin that endpoint, then click it again to release it. A slide’s page number counts the shortest route from the start, with the start numbered 1. Slides without a route from the start have a blank number.
+1. Point halfway down the first slide’s right edge.
+2. Drag the dot to the next slide.
+3. Click the arrow to choose a transition.
 
-## Find hidden objects
+![Connector with On click and Cut selected](../assets/controls/connector.png){ width="238" }
 
-Turning off an object leaves a faint outline on that keyframe and later ones until you show it again. A hidden paragraph keeps its outline too. A morph that consumes its source removes the outline. The audience never sees these editing guides.
+**Cut** switches immediately. **Push** moves both slides together. **Disconnect slides** removes the arrow.
 
-If part of a group is missing, press <kbd>I</kbd> and click its outline. If a containing frame is hidden, show that frame first. Use the breadcrumb to target a specific level.
+![The triangle starts playback and the square stops it](../assets/controls/slide-route.png){ width="825" }
 
-## Time an individual change
+To change where playback starts or ends, hover above a slide’s upper-left corner. Choose the triangle for **Start** or the square for **End**.
 
-Click a movement or visibility link. **Offset** delays its start in seconds. **Cycles** divides the same duration into repeats. **Auto-reverse** returns to the starting value within each repeat. For a rotating object, turn on **Separate rotation timing** and select **Rotation** to adjust its clock. On an exit, **Flash** briefly shows the object during the transition.
-
-To name a keyframe, click the timeline interval leading to it and enter a name. Hover over the keyframe to read it. To dim one paragraph, select its text box and drag the percentage beside that paragraph in Animate.
-
-In Animate, adjust X and Y under **Content scale** to stretch the artwork horizontally or vertically inside its current box. Set both values to 100% to restore the original proportions.
-
-For a rotation from 0° to 360°, open the movement link and enable **Preserve full turns**. Otherwise the shortest path between those angles is zero. Separate rotation timing already preserves turns.
-
-## Finish a presentation
-
-Click a slide connector to choose **Through black** for Fade or Cut, **Stagger fades** for unmatched objects in Morph, or a saved **Variant** for Random. Choose a variant to see its own controls, such as direction and orientation for Split. For Wheel, enter a spoke count from 1 to 64.
-
-To exit playback automatically, select the final slide by its border in Design and enable **End after**. Enter the seconds to wait after the last build.
+See [Playback](../usage/playback.md) for timing, text effects and slide order.

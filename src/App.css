@@ -36,9 +36,46 @@ svg:has([data-film]) [data-cel-control] {
   to { opacity: 1; transform: none; }
 }
 
+@keyframes controls-in {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+
+@keyframes start-pulse {
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-ocean) 12%, transparent); }
+}
+
+.lesson-canvas {
+  container-type: size;
+  --paper: min(45cqw, 116cqh);
+  height: clamp(180px, 100dvh - 332px, 620px);
+}
+
+@media (max-width: 909px) {
+  .lesson-canvas { height: clamp(160px, 100dvh - 392px, 560px); }
+}
+
+.lesson-slide {
+  --placed-x: clamp(0px, var(--drop-x), 100% - var(--paper));
+  --placed-y: clamp(0px, var(--drop-y), 100% - var(--paper) * 9 / 16);
+  width: var(--paper);
+  left: var(--placed-x);
+  top: var(--placed-y);
+}
+
+.lesson-slide[data-fit] {
+  --fit: min(95cqw, 172cqh);
+  width: var(--fit);
+  left: calc((100% - var(--fit)) / 2);
+  top: calc((100% - var(--fit) * 9 / 16) / 2);
+}
+
 @keyframes fit-slide {
-  from { transform: translate(var(--drop-x), var(--drop-y)) scale(.5); }
-  to { transform: none; }
+  from { left: var(--placed-x); top: var(--placed-y); width: var(--paper); }
+}
+
+@keyframes reveal-slide {
+  from { left: var(--drop-x); top: var(--drop-y); }
 }
 
 :where([data-tutorial]) [data-tool] {
@@ -56,4 +93,13 @@ svg:has([data-film]) [data-cel-control] {
   opacity: 1;
   outline: 2px solid var(--color-tool-active);
   outline-offset: 2px;
+}
+
+[data-tutorial] [data-properties] [inert]:not(span) {
+  opacity: .48;
+}
+
+[data-tutorial] [data-duration] .control {
+  outline: 2px solid var(--color-tool-active);
+  outline-offset: 1px;
 }

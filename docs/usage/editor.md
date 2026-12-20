@@ -1,20 +1,28 @@
 # Editor reference
 
-Choose an entry from the page contents or search for the tool name. For a guided exercise, start with [Animate a signal](../tutorials/editor.md).
+Choose an entry from the page contents or search for the tool name. For a guided exercise, start with [Your first presentation](../tutorials/editor.md).
 
 ## Workspace
 
 ### Tutorial
 
-The interactive tutorial opens on first launch. Restart it with **View → Tutorial**. Choose **Start**, then use the outlined tool. Hover over any tool to see its name. “Or press C” means the C key also selects Circle. Use the back arrow to revisit a step or **Next** to continue. **Skip** returns to your workspace.
+The tutorial opens on first launch. **View → Tutorial** reopens it. The example runs separately from your presentation. Its templates, notes and slides disappear when you leave.
 
-The tour uses a temporary slide. With the pointer over the canvas, press **S** to see the dashed slide preview. Its top left corner follows the pointer. Click to place it. The slide zooms to fit inside the practice area. Press **C** for Circle, even while the slide is zooming. Its center follows the pointer. Click to place the default circle or drag out its radius. Watch the guides as the circle snaps to the slide’s center or edges. Hold **Option** or **Alt** while placing it to bypass snapping.
+| Control | What it does |
+| --- | --- |
+| **Start** | Begins the exercise. |
+| Outlined button | Shows the next action. Hover for its name and shortcut. |
+| Moving pointer | Demonstrates a click or drag. It pauses when you take over. |
+| Back arrow · **Next** | Repeats or skips one step. |
+| **Skip** | Returns to the workspace. |
+| **Practice** | Plays the two slides you made. Click the slide to advance. |
+| **Export** in the tutorial | Shows the available formats without writing a file. |
+| **Done** | Ends Practice at any time. |
+| **Get Started** | Returns to the workspace. |
 
-In Animate, look for the timeline beside the toolbar or below it in a narrow window. Add a keyframe and move the circle. Hold **Shift** to move horizontally or vertically. The gray shadow shows where it started. A dashed arrow points to the new position. Click **Show shadows** to hide both. To compare poses, click **0** on the timeline, then **1** to return to the same exercise. Choosing a keyframe stops playback.
+In Practice you can replay the movement, show or hide the circle, switch slides and try the notes field. Close Practice to return to the exercise.
 
-In the distance exercise, drag from the mark to the center of the circle. Watch the distance and angle change. Release when the ring thickens to create two handles. Click the highlighted ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one.
-
-In Practice, click the slide or press **→** to replay the move to the circle’s new position. The dot turns red during the move and green when it finishes. Use **Restart** to replay from the beginning or the **×** to return to Design. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
+See [Your first presentation](../tutorials/editor.md) to make a presentation you can keep.
 
 ### New, Open and Recent
 
@@ -22,7 +30,7 @@ In Practice, click the slide or press **→** to replay the move to the circle�
 
 ### Import and export
 
-**File → Import…** reads a PDF or PPTX as slides. Choose **File → Export → HTML…** for the standalone player. PDF makes a handout. PPTX creates a best-effort copy for PowerPoint. The [format guide](../how-to/import-export.md) describes which results can be edited or played back.
+**File → Import…** reads a PDF or PPTX as slides. Choose **File → Export → HTML…** for the standalone player. PDF makes a handout. PPTX creates a best-effort copy for PowerPoint. See [Import and export](../how-to/import-export.md) for instructions and [File formats](formats.md) for compatibility.
 
 ### Design and Animate
 
@@ -137,4 +145,4 @@ Choose **Shadow** and read each pair of fields as X on the left and Y on the rig
 
 ### Templates
 
-Press **Tab** to open templates for the selected item. With nothing selected, point anywhere inside a slide and press **Tab** to open its slide templates. Tab leaves focus in place if several items are selected or if nothing is selected and the pointer is outside every slide. Holding Tab opens Templates once and keeps the cursor in its search field. Release Tab and press it again to navigate the dialog. In Templates, type to filter, hover to preview and press Enter to apply. Entering an unused name creates a template. Slide templates carry their children and animations. For individual objects, [applying a template](../reference/template.lisp/Templates.md#applying-a-template-in-design) in Design adjusts the whole track. In Animate it changes the current keyframe and carries forward until overridden. Escape dismisses the menu and returns to the editor.
+Press **Tab** to open templates for the selected item. With nothing selected, point anywhere inside a slide and press **Tab** to open its slide templates. Tab leaves focus in place if several items are selected or if nothing is selected and the pointer is outside every slide. Holding Tab opens Templates once and keeps the cursor in its search field. Release Tab and press it again to navigate the dialog. In Templates, type to filter, hover to preview and press Enter to apply. To save a new template, type a name and choose the row marked **+**. Slide templates carry their children and animations. For individual objects, [applying a template](../reference/template.lisp/Templates.md#applying-a-template-in-design) in Design adjusts the whole track. In Animate it changes the current keyframe and carries forward until overridden. Escape dismisses the menu and returns to the editor.

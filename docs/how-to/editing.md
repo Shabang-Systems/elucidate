@@ -1,68 +1,112 @@
-# Edit a slide on the canvas
+# Edit a slide
 
-![Design and Select active](../assets/controls/design.png){ width="532" }
+**Design** is where you draw and arrange things. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch between **Design** and **Animate**.
 
-## Place and select
+![Design toolbar](../assets/controls/design.png){ width="532" }
 
-1. Press <kbd>S</kbd> to pick up a slide. Move its footprint into place and click to drop it. Click the name above the slide to rename it.
-2. Press <kbd>T</kbd>, click inside the slide and type a title. Press <kbd>Esc</kbd> once to finish typing and keep the box selected. The box grows as you type until you resize it.
-3. Press <kbd>R</kbd> and drag out a rectangle. Return to **Select** with <kbd>V</kbd>. Hold <kbd>Shift</kbd> and click to add to the selection, or drag a marquee across the objects.
-4. Click a slide **border** to select the slide itself. Change its background, gradient or opacity in the upper right. Enable **Page number** to place an editable number near the lower right.
+## Place a slide
 
-An object dragged onto a slide travels with that slide. Deleting a slide also deletes its contents. To keep an object, move it outside the slide first.
+1. Press <kbd>S</kbd> for **Slide**.
+2. Move the dashed outline into place.
+3. Click to place the slide.
 
-## Continue a list item
+Select its border to change the background or enable **Page number**. The name above the slide is for you. To show a title to the audience, add text inside the slide.
 
-Press <kbd>Shift</kbd>+<kbd>Enter</kbd> inside a bullet or numbered item to start another line under the same marker. Press <kbd>Enter</kbd> for the next item. In Animate, the visibility control beside the marker reveals all its lines together.
+## Add text
 
-## Adjust a layout
+1. Press <kbd>T</kbd> for **Text**.
+2. Click inside the slide.
+3. Type your title.
+4. Press <kbd>Esc</kbd> to finish typing.
 
-| To do this | Use |
+The box grows with your text until you resize it. Enable **Auto-size text** to restore that behavior.
+
+In a list, <kbd>Enter</kbd> starts another item. <kbd>Shift</kbd>+<kbd>Enter</kbd> continues under the same bullet.
+
+## Arrange objects
+
+An **object** is anything you put on a slide, including text, shapes and pictures. Press <kbd>V</kbd> for **Select**.
+
+| To | Do this |
 | --- | --- |
-| Pan without changing tools | Hold <kbd>Space</kbd> and drag in Design. |
-| Nudge a selection | Press an arrow key for one slide unit. Hold Shift for ten. |
-| Duplicate in place and move the copy | Hold Option on Mac or Alt on Windows while dragging. Add Shift to constrain the direction. |
-| Edit a number | Drag horizontally over the field. Hold Shift for finer steps, or click to type. For example, drag Duration from 0.6 to 0.7 seconds, then Shift-drag to 0.75. |
-| Resize a group without scaling text and strokes | Drag a selection handle with **Select**. Hold Shift to keep the aspect ratio. |
-| Scale a group including text and strokes | Press <kbd>K</kbd> and drag a handle. |
-| Reopen a tool family | Right-click the tool with the small corner triangle, or drag from it and release over a choice. |
+| Select several objects | Hold Shift and click each one. |
+| Nudge a selection | Press an arrow key. Shift moves ten times farther. |
+| Move in a straight line | Hold Shift while dragging. |
+| Duplicate an object | Hold Option (Mac) or Alt (Windows) while dragging. |
+| Pan the canvas | Hold Space and drag. |
+| Change a number | Drag sideways over it. Hold Shift for smaller changes. |
+| See related tools | Right-click a tool with a corner triangle. |
 
-**Group** objects when their relative positions should stay together. Select them and press <kbd>⌘</kbd>+<kbd>G</kbd> or <kbd>Ctrl</kbd>+<kbd>G</kbd>. Double-click to work inside the group. Press <kbd>Esc</kbd> to step out. Add Shift to the group shortcut to ungroup.
+Dragging a slide’s border moves everything inside. To keep an object when deleting a slide, drag it outside first.
 
-**Frame** objects when the container should arrange them. Press <kbd>F</kbd>, draw a frame and drop items inside. Choose a row or column in its properties. Use **Fill** to share available space, **Hug** to follow the contents, or **Fixed** for a specific dimension. Watch the footprint before releasing a drop to check which container will receive it.
+## Keep objects together
 
-## Edit an animated object
+1. Select several objects.
+2. Press <kbd>⌘</kbd>+<kbd>G</kbd> on Mac or <kbd>Ctrl</kbd>+<kbd>G</kbd> on Windows.
 
-In **Design**, drag the object within its slide or change **X** or **Y**. The whole motion path moves with it. For example, dragging a circle 50 units right shifts both its starting and ending positions 50 units right. Its timing and the distance it travels stay the same. This also works when a later keyframe is visible.
+The selection is now a **group**. Drag its edge to move everything. Select a child directly to edit it. Add Shift to the same shortcut to ungroup.
 
-The same rule applies to every Design property. Increasing a title’s size by 4 adds 4 to its keyed sizes, within the allowed range. Correcting a word updates every pose that uses the same text. A pose with its own wording keeps it. Changing a slide background works the same way.
+**Select** resizes the boxes while keeping text and stroke sizes. Press <kbd>K</kbd> for **Resize** to scale everything. Hold Shift while resizing to keep proportions.
 
-An object added while keyframe 3 is visible first appears at 3. Editing it later in Design updates it back to 3. It stays absent from 0 through 2.
+## Arrange objects in a row or column
 
-To animate a change, switch to **Animate**, select the keyframe and edit the property there. Later poses inherit that value until the next change to that property.
+A **frame** arranges its contents for you.
 
-## Reuse a design
+1. Press <kbd>F</kbd> for **Frame**.
+2. Drag to draw the frame.
+3. Drop objects inside its border.
+4. Select the border.
+5. Choose a row or column in the properties panel.
 
-For a slide, clear the selection, point inside the slide and press <kbd>Tab</kbd>. For an object, select it and press <kbd>Tab</kbd>. Type a new name and choose the row marked **+** to save a template in this deck. If the name also matches part of an existing template’s name, use the arrow keys to highlight the **+** row before pressing <kbd>Enter</kbd>.
+**Fixed** sets a size. **Hug** fits the contents. **Fill** shares the available space.
 
-Select another item of the same kind, press Tab, hover over a match to preview it and press Enter to apply it. Escape dismisses the preview. A slide template includes its children and animation.
+## Save a template
 
-To reuse a frame, select the destination frame and press Tab. Hover over a template to check how its children fit at the destination. In Design, applying it replaces the frame’s children. In Animate, the preview uses the children already in the frame. Press Escape to leave the frame unchanged.
+A **template** saves a design you can reuse in this presentation.
 
-To change the look of an object starting at keyframe 3, switch to **Animate**, select 3 and apply the template there. Keyframes 0 through 2 keep their appearance. A frame keeps its children and takes the new layout and style. Applying a slide template hides the old artwork at 3, introduces the new artwork there and inserts any template builds before the next existing keyframe. Use **Design** to replace the entire slide or the contents of a frame.
+1. Select an object.
+2. Press <kbd>Tab</kbd>.
+3. Type a name.
+4. Choose the row marked **+**.
 
-To use a template automatically, open **Edit → Templates** (<kbd>Tab</kbd>), highlight the saved template and click the star at the lower left (**Make Default**). Press <kbd>Escape</kbd> to leave the current object alone. Draw a new object of the same kind to try it. Click the filled star to clear the [default for this deck](../reference/template.lisp/Defaults.md).
+![Saving a circle as a template](../assets/controls/template-add.png){ width="526" }
 
-For a second version of a layout, undo to the branching point and make the new edit. Open **Undo Tree** to switch between versions. See the [shortcut reference](../usage/shortcuts.md) for keyboard navigation.
+For a slide template, clear the selection and point inside the slide before pressing <kbd>Tab</kbd>. A slide template includes the objects and their animations.
+
+## Apply a template
+
+1. Select another object of the same kind.
+2. Press <kbd>Tab</kbd>.
+3. Hover over a name to preview it.
+4. Press <kbd>Enter</kbd> to apply it or <kbd>Esc</kbd> to cancel.
+
+![A saved template with the default star at bottom left](../assets/controls/template-use.png){ width="526" }
+
+To use this look for new objects, click the star before applying. Click the filled star to [clear the default](../reference/template.lisp/Defaults.md).
+
+## Edit an animated slide
+
+A **keyframe** captures one moment of an animation.
+
+- Use **Design** to move an entire path or correct repeated text. A new object first appears on the keyframe you’re viewing.
+- Use **Animate** to change a property from one keyframe onward. The change lasts until the next edit to that property.
+
+Applying a template in Design replaces a frame’s contents. In Animate, the frame keeps its contents. A slide template applied in Animate replaces the artwork starting at the current keyframe. Earlier keyframes stay intact.
 
 ## Crop a picture
 
-Select one or more images. Under **Crop**, drag an edge value or type a percentage of the original image size. Positive values trim pixels and negative values add space. The box stays in place. Left and right together must leave some width, and top and bottom must leave some height. Use the reset arrow to restore the entire image. The source asset stays intact.
+1. Select the picture.
+2. Find **Crop** in the properties panel.
+3. Increase an edge percentage to trim that side.
 
-## Adjust lettering and gradients
+Negative values add space. The reset arrow restores the full picture. The original image stays in the file.
 
-After resizing a free-standing text box, select it in Design and turn on **Auto-size text** to fit its contents again. Turn it off to keep the current dimensions as you type.
+## Repeat a picture
 
-In **Typography**, the horizontal arrow beside line height adjusts letter spacing in pixels. Negative values bring letters closer. Hold Shift while dragging for tenths of a pixel.
+![Tile settings with both flip buttons on](../assets/controls/tile.png){ width="230" }
 
-Choose **Gradient → Custom** to enter an angle. Turn on **Scale with box** to stretch the gradient as the box changes shape. Turn it off to keep the angle fixed on the canvas.
+1. Enable **Tile** below **Crop**.
+2. Set **Width** and **Height** for one copy.
+3. Adjust **Offset X** and **Offset Y** to move the pattern.
+
+The flip buttons mirror alternating columns or rows. Turn **Tile** off to stretch the picture again.

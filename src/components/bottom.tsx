@@ -12,6 +12,11 @@ import { Tooltip } from "react-tooltip";
 
 const buttonClass = "relative grid size-10 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
 const trayClass = "flex gap-1 rounded-xl border border-tray-edge bg-tray p-1 shadow-tray transition-colors duration-100";
+export const modeIcons = {
+  design: <DraftingCompass size={20} aria-hidden />,
+  animation: <Sparkles size={20} aria-hidden />,
+  present: <Presentation size={20} aria-hidden />,
+};
 const modeKey = SHORTCUTS.views.editor.animation.replace(/(^|\+)[a-z]/g, part => part.toUpperCase());
 
 type BottomProps<T extends string> = {
@@ -68,7 +73,7 @@ export function ToolStrip<T extends string>({ animation, toggle, tools, active, 
           data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", modeKey)}
           onClick={() => { if (!!animation !== !!i) toggle(); }}
           className={buttonClass}>
-          {i ? <Sparkles size={20} aria-hidden /> : <DraftingCompass size={20} aria-hidden />}
+          {i ? modeIcons.animation : modeIcons.design}
         </button>)}
       </div>
       <div className={trayClass} data-tools="">
@@ -96,7 +101,7 @@ export function ToolStrip<T extends string>({ animation, toggle, tools, active, 
       {!animation && <div className={trayClass}><button disabled={!practice} data-tool="present" data-guide={guide==="present"?"action":undefined}
         className={buttonClass + " disabled:opacity-30"} aria-label={STRINGS.player.practice} data-tooltip-id={tooltipId}
         data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", STRINGS.player.practice).replace("{key}", SHORTCUTS.views.editor.present[0].replace("mod+", navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+").replace("enter", "Enter"))}
-        onClick={practice}><Presentation size={20}/></button></div>}
+        onClick={practice}>{modeIcons.present}</button></div>}
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}
   </>;
 }

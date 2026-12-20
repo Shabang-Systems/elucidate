@@ -5,10 +5,11 @@ import { useAppSelector } from "../api/store";
 import ResizeHandle from "./resize-handle";
 import type { Item } from "./scene";
 
-type BoxProps = { item: Item; selected?: boolean; moving?: boolean; multiple?: boolean };
+type BoxProps = { item: Item; zoom?: number; selected?: boolean; moving?: boolean; multiple?: boolean };
 
-export default function SelectionBox({ item, selected, moving, multiple }: BoxProps) {
-  const { zoom, resize } = useAppSelector(state => state.slides.viewport);
+export default function SelectionBox({ item, selected, moving, multiple, zoom: scale }: BoxProps) {
+  const { zoom: cameraZoom, resize } = useAppSelector(state => state.slides.viewport);
+  const zoom = scale ?? cameraZoom;
   const { id } = item;
   const preview = resize?.id === id ? resize : null;
   const content = preview?.content ?? item.content;

@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { alignmentFeedback } from "../../api/haptics";
+import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { buildIndex, snapBox, type Snap } from "../../api/alignment";
 import { slideSize, type Point } from "../../api/scene";
 import { PlacementPreview } from "../../components/footprint";
@@ -25,34 +26,50 @@ export function Placement({
   place,
 }: {
   step: "place" | "draw";
-  cursor?: Point & { zoom: number; bypass: boolean };
+  cursor?: Point & { bypass: boolean };
   place: (point: Point, diameter: number) => void;
 }) {
   const circle = step === "draw";
-  const width = slideSize.width * (circle ? 1 : 2);
-  const height = slideSize.height * (circle ? 1 : 2);
-  const initial = cursor
-    ? { x: cursor.x * width / 640, y: cursor.y * height / 360 }
-    : { x: width / 4, y: height / (circle ? 2 : 4) };
+  const surface = useRef<HTMLButtonElement>(null);
   const start = useRef<Point | undefined>(undefined);
   const [preview, setPreview] = useState(() => circle
-    ? snapCircle(initial, footprints.circle.width, cursor?.zoom ?? 1, cursor?.bypass ?? true)
-    : { box: { ...footprints.slide, ...initial }, point: initial, zoom: 1, snap: undefined });
-  const track = (e: PointerEvent, down = false) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const zoom = rect.width / width;
-    const p = { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) * height / rect.height };
+    ? snapCircle({ x: slideSize.width / 4, y: slideSize.height / 2 }, footprints.circle.width, 1, true)
+    : { box: footprints.slide, point: { x: 25, y: 25 }, zoom: 1, snap: undefined });
+  const locate = (clientX: number, clientY: number, bypass: boolean, down = false) => {
+    const rect = surface.current!.getBoundingClientRect();
+    const x = clientX - rect.left, y = clientY - rect.top;
+    if (!circle) {
+      const point = { x: x * 100 / rect.width, y: y * 100 / rect.height };
+      if (down) start.current = point;
+      return { box: footprints.slide, point, zoom: 1, snap: undefined };
+    }
+    const zoom = rect.width / slideSize.width;
+    const p = { x: x / zoom, y: y / zoom };
     if (down) start.current = p;
-    if (!circle) return { box: { ...footprints.slide, ...p }, point: p, zoom, snap: undefined };
     const center = start.current ?? p;
     const radius = Math.hypot(p.x - center.x, p.y - center.y);
     const diameter = radius * zoom < 3 ? footprints.circle.width : 2 * radius;
-    return snapCircle(center, diameter, zoom, e[SHORTCUTS.components.canvas.bypassSnap],
-      preview.box.width === diameter ? preview.snap : undefined);
+    return snapCircle(center, diameter, zoom, bypass, preview.box.width === diameter ? preview.snap : undefined);
   };
+  const track = (e: PointerEvent, down = false) =>
+    locate(e.clientX, e.clientY, e[SHORTCUTS.components.canvas.bypassSnap], down);
+  // A shortcut can activate placement without a new pointer event. Rebase the
+  // last window coordinate onto the slide in its actual dropped position.
+  useLayoutEffect(() => {
+    if (!cursor) return;
+    const rect = surface.current!.getBoundingClientRect();
+    if (cursor.x < rect.left || cursor.x > rect.right || cursor.y < rect.top || cursor.y > rect.bottom) return;
+    setPreview(locate(cursor.x, cursor.y, cursor.bypass));
+  }, []);
+  const last = useRef<Snap | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (preview.snap) alignmentFeedback(preview.snap, last.current);
+    last.current = preview.snap;
+  }, [preview.snap]);
   const origin = preview.snap?.origin ?? preview.box;
   return (
     <button
+      ref={surface}
       aria-label={STRINGS.tutorial[step]}
       className="absolute inset-0 w-full touch-none cursor-crosshair overflow-hidden"
       onPointerDown={(e) => {
@@ -77,7 +94,9 @@ export function Placement({
         if (!e.detail) place(preview.point, preview.box.width);
       }}
     >
-      <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${width} ${height}`}>
+      <svg viewBox="0 0 1920 1080"
+        className={circle ? "pointer-events-none absolute inset-0 size-full" : "pointer-events-none absolute aspect-video w-[var(--paper)] overflow-visible"}
+        style={circle ? undefined : { left: preview.point.x + "%", top: preview.point.y + "%" }}>
         <PlacementPreview x={origin.x} y={origin.y} width={preview.box.width} height={preview.box.height} circle={circle} />
         {preview.snap && <AlignmentGuides snap={preview.snap} box={preview.box} zoom={preview.zoom} />}
       </svg>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type ComponentPropsWithRef } from "react";
 import { createPortal } from "react-dom";
 import { Link2, Trash2, Unlink } from "lucide-react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -94,16 +94,24 @@ export function SelectableEdge({ attachment, label, remove, removeLabel, path, t
       {open && controls ? null : children}
     </EdgeStroke>
     {open && controls && <g ref={handles}>{controls}</g>}
-    {createPortal(<div ref={panel} popover="auto" data-animation="true" data-properties="" data-cel-control=""
-      onToggle={e => setOpen(e.newState === "open")} onClick={e => e.stopPropagation()}
-      className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-60 overflow-auto rounded-lg border border-tray-edge bg-tray p-2 text-xs text-ink shadow-tray">
-      <div className="grid grid-cols-1 gap-2">
-        <span className="font-medium">{label}</span>
-        {open && fields}
-        <button className="control flex cursor-pointer items-center justify-center gap-1" onClick={unlink}>
-          {removeLabel ? <Trash2 size={12} /> : <Unlink size={12} />}{removeLabel ?? STRINGS.animation.unlink}
-        </button>
-      </div>
-    </div>, document.body)}
+    {createPortal(<EdgePanel ref={panel} popover="auto" label={label} removeLabel={removeLabel} unlink={unlink}
+      onToggle={e => setOpen(e.newState === "open")}>
+      {open && fields}
+    </EdgePanel>, document.body)}
   </g>;
+}
+
+export function EdgePanel({ label, removeLabel, unlink, children, ...props }: ComponentPropsWithRef<"div"> & {
+  label: string; removeLabel?: string; unlink?: () => void;
+}) {
+  return <div {...props} data-animation="true" data-properties="" data-cel-control="" onClick={e => e.stopPropagation()}
+    className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-60 overflow-auto rounded-lg border border-tray-edge bg-tray p-2 text-xs text-ink shadow-tray">
+    <div className="grid grid-cols-1 gap-2">
+      <span className="font-medium">{label}</span>
+      {children}
+      <button className="control flex cursor-pointer items-center justify-center gap-1" disabled={!unlink} onClick={unlink}>
+        {removeLabel ? <Trash2 size={12} /> : <Unlink size={12} />}{removeLabel ?? STRINGS.animation.unlink}
+      </button>
+    </div>
+  </div>;
 }

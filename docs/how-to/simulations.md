@@ -1,50 +1,102 @@
-# Build a pulley with constraints
+# Build a pulley
 
-Make two weights travel in opposite directions. The straight sections of rope share a fixed length. Pull one weight down 50 units and the other rises 50.
+Pull one weight down. The other rises the same distance.
 
-![Connect selected in Animate](../assets/controls/connect.png){ width="472" }
+A **constraint** is a rule that keeps two objects moving together. Here the two hanging lengths of rope must always add up to 660.
 
-## Give each weight a vertical track
+![Two weights with a link between their hanging lengths](../assets/controls/pulley.png){ width="515" }
 
-1. In Design, draw two rectangles on a slide. Leave room above both. Make one red and one blue so you can distinguish their measurements.
-2. Switch to Animate with <kbd>Shift</kbd>+<kbd>Tab</kbd>. Start on keyframe **0** to keep the mechanism available from the beginning.
-3. Choose **Measure** (<kbd>M</kbd>). Start in empty space directly above the red weight. Drag **down** to the midpoint of its top edge. Release when the endpoint snaps to the rectangle.
-4. Click the upper ring and lock **X** and **Y**. This is a fixed support. Leave both coordinates of the lower ring free.
-5. Click the small rectangular marker halfway along the measurement. Set **Angle** to 90° and lock it. Set **Distance** to 170 and lock it as the driving value.
-6. Repeat for blue, with a distance of 490. Lock its angle and upper support. Leave the blue distance unlocked so the relationship can drive it.
+## Draw the weights
 
-The rings and measurement lines are editing controls. If you want a visible rope during playback, draw a line in Design. Use **Handle** (<kbd>A</kbd>) to join its endpoints to the corresponding rings. Joining two points locks the distance between them at zero.
+Start with [a blank slide](../tutorials/editor.md#draw-a-circle-on-a-slide) in **Design**.
 
-## Couple the distances
+1. Press <kbd>R</kbd> for **Rectangle**.
+2. Draw a small rectangle halfway down the slide.
+3. Press <kbd>R</kbd> again.
+4. Draw another rectangle beside the first.
+5. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to enter **Animate**.
 
-1. Choose **Connect** (<kbd>C</kbd>). Drag from the **middle marker** of the red measure to the middle marker of the blue one.
-2. Click the new connection. Choose **Distance** for both **From** and **To**. Set **Relationship** to **Constant sum**. Check that **Factor** is −1 and **Offset** is 660.
-3. Set the red distance to 220. The blue distance should now read 440. Try dragging the lower blue ring instead. The relationship works in either direction.
+## Hang the left weight
 
-| Red distance | Blue distance | Total |
-| ---: | ---: | ---: |
-| 170 | 490 | 660 |
-| 220 | 440 | 660 |
-| 300 | 360 | 660 |
+![The ruler is Measure](../assets/controls/measure.png){ width="472" }
 
-To animate the pull, advance one keyframe and change the red distance. The connected measure follows the same rule. The solver maintains the geometry as you edit. It does not simulate gravity, inertia or the length of a freehand curve.
+1. Press <kbd>M</kbd> for **Measure**.
+2. Start well above the left rectangle.
+3. Drag straight down to the rectangle’s top edge.
+4. Release when the line snaps to the middle.
 
-## Turn a wheel with the rope
+The rings mark the ends of the rope. Fix the top ring so only the weight moves.
 
-Measure from a fixed hub to a rim mark. Lock the hub coordinates and the radius, leaving the angle free. Connect the blue measure to this new measure. Set **From** to Distance and **To** to Angle. Enter a factor of −0.5 and an offset of 245. At a blue distance of 490 the angle is 0°. At 440 the angle is 25°.
+![Handle with both locks closed](../assets/controls/locks.png){ width="238" }
 
-For two meshing gears, use **Angle** for both ends. A factor of −2 makes the second gear turn twice as far in the opposite direction. Set the offset to align their teeth.
+1. Click the upper ring.
+2. Close the lock beside **X**.
+3. Close the lock beside **Y**.
 
-!!! tip "If nothing moves"
-    Check the upper rings first. Only the supports need both coordinates locked. A second position lock on the weight can remove the motion you intended. Select a connection and press Delete to test each side independently.
+Leave the lower ring free. The little rectangle halfway along the line controls its length and direction.
 
-## Link properties directly
+![Distance and Angle after editing](../assets/controls/measure-values.png){ width="238" }
 
-1. In Animate, select one object. Choose **Pin property → X**. Repeat on another object.
-2. Drag the chain icon on one pin onto the other pin. Move either object on the next keyframe. The horizontal gap stays constant.
-3. Click the line between the pins. **Offset** sets the difference. Turn off **Two-way** to set a **Factor** and drive the second value from the first.
-4. Use **Unlink** on the line to release the constraint. The × on a pin only hides its control.
+1. Click the little rectangle.
+2. Set **Angle** to `90` and press <kbd>Enter</kbd>.
+3. Set **Distance** to `170` and press <kbd>Enter</kbd>.
 
-To match the rounded corners of a picture and a rectangle, pin **Radius** on each and set the link offset to zero. For **Blur**, enable a visual effect first. **Refraction** appears for Glass. Text boxes also offer **Letter spacing**. Inside a frame, pin the width or height sizing mode to share Fill, Hug or Fixed between children.
+Entering a value locks it. An angle of 90° points straight down.
 
-You can also link a fill to a stroke, connect two text values or pin individual curve coordinates. Each destination can have one driver. A link that would create a cycle or conflict with a later build is skipped.
+## Hang the right weight
+
+1. Repeat the same steps for the right rectangle.
+2. Use `490` for its **Distance**.
+
+## Connect the weights
+
+![Connect is the chain icon](../assets/controls/connect.png){ width="472" }
+
+1. Press <kbd>C</kbd> for **Connect**.
+2. Drag between the little rectangles, from left to right.
+3. Click the chain on the new dotted line.
+4. Choose **Constant sum** below the two **Distance** menus.
+
+![Constant sum with an offset of 660](../assets/controls/constant.png){ width="254" }
+
+**Offset** should read **660**, the total rope length.
+
+## Test the pulley
+
+1. Click outside the panel.
+2. Press <kbd>V</kbd> for **Select**.
+3. Drag either weight down.
+
+The other weight should rise. If both stay still, check that the bottom rings have both locks open.
+
+To animate a pull, click **+** and drag a weight. The lines and rings are editing guides. Only the weights appear in playback.
+
+## Turn a wheel
+
+Use the right rope’s length to turn a mark on a wheel.
+
+1. Measure from the wheel’s center to the mark.
+2. Lock **X** and **Y** at the center.
+3. Lock the wheel’s **Distance** and leave **Angle** unlocked.
+4. Connect the right rope’s measurement to the wheel’s measurement.
+5. Choose **Distance** under **From** and **Angle** under **To**.
+6. Enter `−0.5` for **Factor** and `245` for **Offset**.
+
+Shortening the rope by 50 turns the wheel 25°. For gears, link two angles with a negative factor to reverse the direction.
+
+## Keep two objects the same distance apart
+
+For a horizontal gap, link the objects’ **X** positions directly. A **pin** puts a property beside its object.
+
+![Pin property menu](../assets/controls/pin-menu.png){ width="244" }
+
+1. Select an object in **Animate**.
+2. Choose **Pin property → X**.
+3. Repeat for the other object.
+4. Drag the first pin’s chain onto the second pin.
+
+![X pin with chain and close buttons](../assets/controls/pin.png){ width="188" }
+
+Drag either object to test the gap. The **×** hides a pin. To remove the link, click its line and choose **Unlink**.
+
+See [Measure](../usage/tools/measure.md) for other relationships.

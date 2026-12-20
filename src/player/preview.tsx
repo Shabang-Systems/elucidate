@@ -24,7 +24,12 @@ import { useShow } from "./use-show";
 
 const s = STRINGS.player;
 
-export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void}) {
+type PracticeGuide = {
+  step: "advance" | "export" | "done";
+  setStep: (step: "export" | "done") => void;
+};
+
+export function Preview({deck: source, onExit, guide}: {deck: Scene; onExit: () => void; guide?: PracticeGuide}) {
   const deck = useMemo(() => showDeck(source), [source]);
   useDeckFonts();
   const dispatch = useAppDispatch();
@@ -66,7 +71,7 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
       window.removeEventListener(beforeHistory, save);
     };
   }, [save, close]);
-  usePlayerKeys(send);
+  usePlayerKeys(send, window, !!guide);
   useHotkeys(SHORTCUTS.views.editor.present, close, {
     useKey: true, preventDefault: true, enableOnFormTags: ["textarea"],
     ignoreEventWhen: event => event.repeat || event.isComposing || event.defaultPrevented ||
@@ -91,11 +96,16 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
       void initial.then(already => { if (!already) void view.setFullscreen(false); });
     };
   }, [full]);
-  const stage = <div className={black ? "size-full bg-black" : "size-full"}
-    onClick={() => send("next")} onContextMenu={e => { e.preventDefault(); send("previous"); }}>
+  useEffect(() => {
+    if (guide?.step === "advance" && (current.index || current.owner !== deck.order[0]) && !monitor.running) guide.setStep("export");
+  }, [guide, current.index, current.owner, deck.order, monitor.running]);
+  const advance = guide?.step === "advance" && !current.index;
+  const stage = <div data-gesture={advance ? "click" : undefined} className={black ? "size-full bg-black" : "size-full"}
+    onClick={() => send("next")}
+    onContextMenu={e => { e.preventDefault(); send("previous"); }}>
     {!black && <Stage deck={deck} cue={current} progress={progress}/>}
   </div>;
-  return <main aria-label={s.preview} className="h-dvh bg-canvas text-tray-icon">
+  return <main aria-label={s.preview} className={`${guide ? "h-full" : "h-dvh"} bg-canvas text-tray-icon`}>
     <Preload deck={deck} owner={id} next={next?.owner}/>
     {full ? <div className="fixed inset-0 z-50 bg-black">{stage}</div> :
       <div className="flex h-full">
@@ -118,15 +128,17 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
                 setFull(true);
               }} />
             <div className="relative flex justify-end gap-1">
-              <button className={control} title={s.export} onClick={e => {
+              <button className={control} title={s.export}
+                data-guide={guide?.step === "export" ? "action" : undefined} onClick={e => {
                 const box = e.currentTarget.getBoundingClientRect();
                 if (!menu.current) return;
                 menu.current.style.bottom = innerHeight - box.top + 4 + "px";
                 menu.current.style.right = innerWidth - box.right + "px";
                 menu.current.togglePopover();
+                guide?.setStep("done");
               }}><Share/></button>
               <div popover="auto" ref={menu} className="m-0 left-auto top-auto w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-                <ExportChoices onSelect={format => { menu.current?.hidePopover(); chooseExport(format); }}/>
+                <ExportChoices disabled={!!guide} onSelect={format => { menu.current?.hidePopover(); chooseExport(format); }}/>
               </div>
               <button className={control} title={s.exit} onClick={close}><X/></button>
             </div>
@@ -141,9 +153,9 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
   </main>;
 }
 
-export function ExportChoices({ onSelect }: { onSelect: (format: "html" | "pdf" | "pptx") => void }) {
+export function ExportChoices({ onSelect, disabled }: { disabled?: boolean; onSelect: (format: "html" | "pdf" | "pptx") => void }) {
   return <>
-    {(["html","pdf","pptx"] as const).map(format => <button key={format} className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-tool-hover focus-visible:bg-tool-hover"
+    {(["html","pdf","pptx"] as const).map(format => <button key={format} disabled={disabled} className="flex w-full cursor-pointer disabled:cursor-default items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-tool-hover focus-visible:bg-tool-hover"
       onClick={() => { onSelect(format); }}>
       {STRINGS.media[format]}
       {format === "html" && <span className="text-[11px] font-normal text-neutral-500">{s.best}</span>}

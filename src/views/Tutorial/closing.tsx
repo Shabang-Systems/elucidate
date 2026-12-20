@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { eased } from "../../api/cels/timing";
+import { objectLink } from "../../api/cels/links";
+import { defaultText, defaultType } from "../../api/style";
+import { STRINGS } from "../../assets/strings.js";
+import { TextMorph } from "../../components/animation/text-morph";
+import type { Item } from "../../components/scene";
+
+const s = STRINGS.tutorial;
+const greetingDelay = 950;
+const greetingFade = 300;
+const hold = 2500;
+const line = (text: string): Item => ({
+  id: text, kind: "object", content: { kind: "text", text },
+  x: 0, y: 0, width: 640, height: 56,
+  style: { ...defaultText, fill: "#495972", typography: {
+    ...defaultType, font: "Switzer", size: 24, align: "center",
+  } },
+});
+const from = line(s.glad), to = line(s.enjoy);
+const morph = { ...objectLink(from, to), mode: "morph", unit: "character", matching: "position" } as const;
+
+export function Closing({ dismiss }: { dismiss: () => void }) {
+  const [progress, setProgress] = useState<number>();
+  useEffect(() => {
+    let frame: number;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const delay = window.setTimeout(() => {
+      if (reduced) return setProgress(1);
+      const begin = performance.now();
+      const tick = (now: number) => {
+        const t = Math.max(0, Math.min(1, (now - begin) / 750));
+        setProgress(eased({ ease: "ease" }, t));
+        if (t < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }, hold + (reduced ? 0 : greetingDelay + greetingFade));
+    return () => { clearTimeout(delay); cancelAnimationFrame(frame); };
+  }, []);
+  return <section className="absolute inset-0 grid place-items-center px-6 text-center">
+    <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
+    <div className="w-full max-w-[640px] [container-type:inline-size]">
+      <h1 className="flex flex-wrap items-center justify-center gap-x-3 text-[min(3.75cqw,24px)] font-medium tracking-tight motion-safe:animate-[controls-in_320ms_60ms_ease-out_both]">
+        {s.welcome}
+        <span className="inline-flex items-center gap-2.5 font-semibold"><span className="size-4 bg-ocean"/>{STRINGS.files.name}</span>
+      </h1>
+      <svg viewBox="0 0 640 56" role="img" aria-label={(progress ?? 0) < .5 ? s.glad : s.enjoy}
+        className="-mt-1 w-full motion-safe:animate-[controls-in_ease-out_both]"
+        style={{ animationDelay: greetingDelay + "ms", animationDuration: greetingFade + "ms" }}>
+        <TextMorph from={from} to={to} leftText={s.glad} rightText={s.enjoy} morph={morph} progress={progress ?? 0} />
+      </svg>
+      <div className={progress === undefined ? "invisible" : "motion-safe:animate-[controls-in_350ms_ease-out_both]"}>
+        <button onClick={dismiss} className="mt-6 inline-flex h-12 cursor-pointer items-center gap-3 rounded-xl bg-ocean px-6 text-lg font-medium text-white hover:brightness-95 motion-safe:animate-[start-pulse_2200ms_ease-in-out_infinite]">
+          {s.finish}<ArrowRight size={19}/>
+        </button>
+      </div>
+    </div>
+    {progress !== undefined && <footer className="motion-safe:animate-[controls-in_350ms_ease-out_both] absolute inset-x-0 bottom-7 flex flex-wrap items-center justify-center gap-x-3 text-xs text-control-muted">
+      <span>{s.copyright}</span><span>{s.license}</span>
+    </footer>}
+  </section>;
+}

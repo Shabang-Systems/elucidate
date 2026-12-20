@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { selectGroups } from "../../api/groups";
-import { hapticTick } from "../../api/haptics";
+import { alignmentFeedback } from "../../api/haptics";
 import { snapBox, snapEdges, type Snap } from "../../api/alignment";
 import { slideAt, type Point } from "../../api/scene";
 import { store } from "../../api/store";
@@ -65,11 +65,7 @@ export function useAlignment() {
       clear();
       return result;
     }
-    if ((["x", "y"] as const).some(axis => {
-      const match = snap[axis];
-      const old = previous?.[axis];
-      return match && (old?.anchor !== match.anchor || (!edges && old.offset !== match.offset));
-    })) hapticTick();
+    alignmentFeedback(snap, previous, !!edges);
     last.current = result;
     setPreview(last.current);
     return result;

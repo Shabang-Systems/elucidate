@@ -198,7 +198,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
       <NumberField label={s.offset} step={0.1} unit={s.seconds} min={0} max={86400} value={timing.offset ?? 0}
         onChange={(offset, preview) => { if (!preview) update({ ...timing, offset }); }} />
     </div>
-    {timing.ease !== "cut" && <div className="timing-fields">
+    {timing.ease !== "cut" && <div data-duration="" className="timing-fields">
       <span className="text-control-muted">{s.duration}</span>
       <NumberField label={s.duration} step={0.1} unit={s.seconds} min={routeId ? 0.01 : 0} max={86400} value={draft ?? timing.duration ?? 0.6}
         onChange={(value, preview) => {

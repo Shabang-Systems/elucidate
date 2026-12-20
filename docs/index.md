@@ -4,9 +4,9 @@ Give a talk from a canvas of connected slides. Draw the starting scene, change i
 
 <div class="guide-grid" markdown="1">
 
-[**Animate a signal** Build two slides, rehearse the motion and export a player.](tutorials/editor.md){ .entry }
+[**Your first presentation** Animate a circle and connect two slides.](tutorials/editor.md){ .entry }
 
-[**Edit a deck by hand** Author the same kinds of objects and transitions in Org and Lisp.](tutorials/programming.md){ .entry }
+[**Edit a deck programmatically** Use Org and Lisp files to write and animate a slide.](tutorials/programming.md){ .entry }
 
 </div>
 
@@ -21,7 +21,7 @@ Give a talk from a canvas of connected slides. Draw the starting scene, change i
 
 | For | Look up |
 | --- | --- |
-| Editing a deck | [Editor controls](usage/editor.md) · [Playback](usage/playback.md) · [Keyboard shortcuts](usage/shortcuts.md) |
+| Editing a deck | [Editor controls](usage/editor.md) · [Playback](usage/playback.md) · [File formats](usage/formats.md) · [Keyboard shortcuts](usage/shortcuts.md) |
 | Writing a deck | [Storage](reference/storage.md) · [Animation](reference/animation.md) · [Data types](reference/types.md) · [Data exchange](reference/api.md) |
 
 ## Explanation

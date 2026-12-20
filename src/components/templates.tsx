@@ -1,6 +1,7 @@
 import { createNextState } from "@reduxjs/toolkit";
 import { Plus, Star, Trash2, X } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Tooltip } from "react-tooltip";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { inheritVisibility } from "../api/cels/pose-tracks";
 import { previewScene } from "../api/cels/preview";
 import { selectIndex, selectOwner } from "../api/cels/studio";
@@ -23,7 +24,8 @@ import { readSelection, writeSelection } from "./inline-editor";
 
 const s = STRINGS.templates;
 
-export function Templates({ id }: { id: string }) {
+export function Templates({ id, onDismiss }: { id: string; onDismiss?: (accepted: boolean) => void }) {
+  const tip = useId();
   const dispatch = useAppDispatch();
   const scene = useAppSelector(state => state.slides);
   const keyed = useAppSelector(state => state.studio.enabled);
@@ -77,9 +79,10 @@ export function Templates({ id }: { id: string }) {
       objectOrder: pose.objectOrder.filter(key => ids.has(key)) }, scene);
   }, [scene, active, id, keyed, layout]);
   const root = preview.find(item => item.id === id);
-  const close = () => {
+  const close = (accepted = false) => {
     dialog.current?.close();
     dispatch(showTemplates(null));
+    onDismiss?.(accepted);
     const saved = origin.current;
     if (saved?.field.isConnected) {
       saved.field.focus({ preventScroll: true });
@@ -92,7 +95,7 @@ export function Templates({ id }: { id: string }) {
     dispatch(editScene(template ? { type: "applyTemplate", name: template.name, id, pdfFont: face,
       size: sizeFor(withTemplateFont(template, face)) }
       : { type: "saveTemplate", name, id, pdfFont: face }));
-    close();
+    close(true);
   };
   useLayoutEffect(() => {
     // The draft may repaint its spans on blur. Save text offsets before the
@@ -107,7 +110,7 @@ export function Templates({ id }: { id: string }) {
   useLayoutEffect(() => {
     dialog.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [index]);
-  return <dialog data-templates="" ref={dialog} aria-label={s.title} onCancel={close} onClick={e => { if (e.target === dialog.current) close(); }}
+  return <dialog data-templates="" ref={dialog} aria-label={s.title} onCancel={() => close()} onClick={e => { if (e.target === dialog.current) close(); }}
     className="m-auto w-[32rem] max-w-[92vw] rounded-xl border border-tray-edge bg-tray text-sm text-tray-icon shadow-tray backdrop:bg-black/10">
     <div className="flex items-center gap-2 border-b border-control-edge px-3 py-2">
       <input autoFocus role="combobox" aria-controls="templates" aria-expanded aria-label={s.title} placeholder={s.search}
@@ -120,7 +123,7 @@ export function Templates({ id }: { id: string }) {
           else return;
           e.preventDefault();
         }}/>
-      <button aria-label={STRINGS.sourceDialog.close} onClick={close}><X size={16}/></button>
+      <button aria-label={STRINGS.sourceDialog.close} onClick={() => close()}><X size={16}/></button>
     </div>
     <div className="grid h-48 grid-cols-2">
       <div className="flex min-h-0 flex-col">
@@ -128,7 +131,8 @@ export function Templates({ id }: { id: string }) {
           {matches.map((t, i) => <div key={t.name} role="option" aria-selected={index === i} onPointerEnter={() => select(i)}
             className="group flex items-center rounded-md px-2 aria-selected:bg-control">
             <button className="flex-1 truncate py-1.5 text-left" onClick={() => accept(t)}>{t.name}</button>
-            <button aria-label={t.name === defaultName ? s.clearDefault : s.makeDefault} aria-pressed={t.name === defaultName}
+            <button data-tooltip-id={tip} data-tooltip-content={t.name === defaultName ? s.clearDefault : s.makeDefault}
+              aria-label={t.name === defaultName ? s.clearDefault : s.makeDefault} aria-pressed={t.name === defaultName}
               className="invisible grid size-7 place-items-center text-control-muted group-hover:visible group-focus-within:visible hover:text-tool-active aria-pressed:visible aria-pressed:text-tool-active"
               onClick={() => toggleDefault(t)}>
               <Star size={14} fill={t.name === defaultName ? "currentColor" : "none"}/>
@@ -139,8 +143,8 @@ export function Templates({ id }: { id: string }) {
           {create && <button role="option" aria-selected={!active} onPointerEnter={() => select(matches.length)} onClick={() => accept()}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 aria-selected:bg-control"><Plus size={15}/><span className="truncate">{name}</span></button>}
         </div>
-        <button type="button" aria-label={hint} title={hint} aria-pressed={starred} disabled={!active}
-          className="m-1.5 mt-0 grid size-7 cursor-pointer place-items-center rounded-md text-control-muted enabled:hover:bg-control disabled:cursor-default disabled:opacity-30 aria-pressed:text-tool-active"
+        <button type="button" aria-label={hint} data-tooltip-id={tip} data-tooltip-content={hint} aria-pressed={starred} disabled={!active}
+          className="m-1.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-control-muted enabled:hover:bg-control disabled:cursor-default disabled:opacity-30 aria-pressed:text-tool-active"
           onClick={() => toggleDefault(selected)}>
           <Star size={16} fill={starred ? "currentColor" : "none"}/>
         </button>
@@ -149,5 +153,6 @@ export function Templates({ id }: { id: string }) {
         {root && <svg className="size-full" viewBox={`${root.x} ${root.y} ${root.width} ${root.height}`}><Scene items={preview} zoom={1} ghost /></svg>}
       </div>
     </div>
+    <Tooltip id={tip} place="top-start" positionStrategy="fixed" delayShow={300} />
   </dialog>;
 }

@@ -1,3 +1,4 @@
+import type { Snap } from "./alignment";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 const enabled = navigator.platform.startsWith("Mac") && isTauri();
@@ -10,4 +11,12 @@ export function hapticTick() {
   if (now - lastTick < 75) return;
   lastTick = now;
   void invoke("alignment_feedback").catch(console.error);
+}
+
+export function alignmentFeedback(snap: Snap, previous?: Snap, edges = false) {
+  if ((["x", "y"] as const).some(axis => {
+    const match = snap[axis];
+    const old = previous?.[axis];
+    return match && (old?.anchor !== match.anchor || (!edges && old.offset !== match.offset));
+  })) hapticTick();
 }
