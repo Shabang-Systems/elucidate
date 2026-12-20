@@ -8,9 +8,11 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 The interactive tutorial opens on first launch. Restart it with **View → Tutorial**. Choose **Start**, then use the outlined tool. Hover over any tool to see its name. “Or press C” means the C key also selects Circle. Use the back arrow to revisit a step or **Next** to continue. **Skip** returns to your workspace.
 
-The tour uses a temporary slide. Its dashed preview follows the pointer from the top left. Click to place it. The Circle preview follows from the center. Click to place the default circle or drag out its radius. In Animate, look for the timeline beside the toolbar or below it in a narrow window. Add a keyframe and move the circle. The gray shadow shows where it started. Click **Show shadows** to hide it.
+The tour uses a temporary slide. Its dashed preview follows the pointer from the top left. Click to place it. The Circle preview follows from the center. Click to place the default circle or drag out its radius. Watch the guides as the circle snaps to the slide’s center or edges. Hold **Option** or **Alt** while placing it to bypass snapping.
 
-In the distance exercise, drag from the mark to the circle to create two handles. Click the highlighted ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. In Practice, click the slide or press **→** to replay the move to the circle’s new position. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
+In Animate, look for the timeline beside the toolbar or below it in a narrow window. Add a keyframe and move the circle. Hold **Shift** to move horizontally or vertically. The gray shadow shows where it started. Click **Show shadows** to hide it.
+
+In the distance exercise, drag from the mark to the center of the circle. Watch the distance and angle change. Release when the ring thickens to create two handles. Click the highlighted ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. In Practice, click the slide or press **→** to replay the move to the circle’s new position. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
 
 ### New, Open and Recent
 

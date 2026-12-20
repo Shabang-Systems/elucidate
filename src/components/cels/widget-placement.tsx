@@ -1,3 +1,4 @@
+import type { Point } from "../../api/scene";
 import { nearestBorder, nearestSegment } from "../../api/bend";
 import { worldKnots } from "../../api/path";
 import { STRINGS } from "../../assets/strings.js";
@@ -110,7 +111,6 @@ export function WidgetPlacement({
     }
     return { point, id };
   };
-  const preview = start && hover && polar(start.point, hover.point);
   return (
     <>
       {candidates.map((p, i) => (
@@ -125,26 +125,8 @@ export function WidgetPlacement({
           className="fill-tray"
         />
       ))}
-      {start && hover && (
-        <line x1={start.point.x} y1={start.point.y} x2={hover.point.x} y2={hover.point.y} strokeWidth={1 / zoom} />
-      )}
-      {tool === "measure" && preview && preview.distance * zoom > 4 && (
-        <g transform={`translate(${preview.x} ${preview.y}) scale(${1 / zoom})`}>
-          <text y={-9} textAnchor="middle" stroke="none" className="fill-tool-active text-xs font-medium">
-            {STRINGS.animation.measurePreview
-              .replace("{distance}", String(+preview.distance.toFixed(2)))
-              .replace("{angle}", String(+preview.angle.toFixed(1)))}
-          </text>
-        </g>
-      )}
-      {hover && (
-        <circle
-          cx={hover.point.x}
-          cy={hover.point.y}
-          r={6 / zoom}
-          strokeWidth={(hover.point.object || hover.id ? 2 : 1) / zoom}
-        />
-      )}
+      {hover && <WidgetPreview start={start?.point} hover={hover.point} zoom={zoom}
+        snapped={!!(hover.point.object || hover.id)} measure={tool === "measure"} />}
       <rect
         data-place={tool}
         width={surface.width}
@@ -220,6 +202,29 @@ export function WidgetPlacement({
           dispatch(setDesk({ tool: undefined }));
         }}
       />
+    </>
+  );
+}
+
+export function WidgetPreview({ start, hover, zoom, snapped, measure }: {
+  start?: Point; hover: Point; zoom: number; snapped: boolean; measure: boolean;
+}) {
+  const preview = start && polar(start, hover);
+  return (
+    <>
+      {start && (
+        <line x1={start.x} y1={start.y} x2={hover.x} y2={hover.y} strokeWidth={1 / zoom} />
+      )}
+      {measure && preview && preview.distance * zoom > 4 && (
+        <g transform={`translate(${preview.x} ${preview.y}) scale(${1 / zoom})`}>
+          <text y={-9} textAnchor="middle" stroke="none" className="fill-tool-active text-xs font-medium">
+            {STRINGS.animation.measurePreview
+              .replace("{distance}", String(+preview.distance.toFixed(2)))
+              .replace("{angle}", String(+preview.angle.toFixed(1)))}
+          </text>
+        </g>
+      )}
+      <circle cx={hover.x} cy={hover.y} r={6 / zoom} strokeWidth={(snapped ? 2 : 1) / zoom} />
     </>
   );
 }

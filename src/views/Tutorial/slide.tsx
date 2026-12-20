@@ -5,7 +5,11 @@ import type { Point } from "../../api/scene";
 import { WidgetGlyph } from "../../components/cels/widget-point";
 import { STRINGS } from "../../assets/strings.js";
 import { measuredSteps, type Step } from "./steps";
-import { Placement } from "./placement";
+import { dragPoint } from "../../api/selection";
+import { SHORTCUTS } from "../../shotcuts.js";
+import AlignmentGuides from "../../components/alignment-guides";
+import { WidgetPreview } from "../../components/cels/widget-placement";
+import { Placement, snapCircle } from "./placement";
 
 export const origin = { x: 160, y: 180 };
 export const destination = { x: 480, y: 180 };
@@ -45,7 +49,8 @@ export function Slide({
   playing: boolean;
 }) {
   const drag = useRef<(Point & { point: Point }) | null>(null);
-  const [line, setLine] = useState<{ from: Point; to: Point }>();
+  const [guides, setGuides] = useState<ReturnType<typeof snapCircle>>();
+  const [line, setLine] = useState<{ from: Point; to: Point; zoom: number }>();
   const placing = step === "place" || step === "draw";
   const moving = step === "move" || step === "orbit";
   const measured = measuredSteps.includes(step);
@@ -95,20 +100,31 @@ export function Slide({
             if (!from || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
             const rect = e.currentTarget.parentElement!.getBoundingClientRect();
             const scale = 640 / rect.width;
-            const x = from.point.x + (e.clientX - from.x) * scale;
-            const y = from.point.y + (e.clientY - from.y) * scale;
+            const delta = { x: (e.clientX - from.x) * scale, y: (e.clientY - from.y) * scale };
+            const p = dragPoint(from.point, delta, e[SHORTCUTS.components.canvas.constrainMove]);
             if (step === "orbit") {
-              update(constrainArm(hub, { x, y }, distance));
-            } else update({ x: Math.min(640, Math.max(0, x)), y: Math.min(360, Math.max(0, y)) });
+              update(constrainArm(hub, p, distance));
+              return;
+            }
+            const preview = snapCircle({ x: p.x * 3, y: p.y * 3 }, diameter * 3, 1 / (3 * scale),
+              e[SHORTCUTS.components.canvas.bypassDragSnap], guides?.snap);
+            setGuides(preview);
+            update({ x: Math.min(640, Math.max(0, preview.point.x / 3)), y: Math.min(360, Math.max(0, preview.point.y / 3)) });
           }}
           onLostPointerCapture={() => {
             drag.current = null;
+            setGuides(undefined);
           }}
           onPointerUp={(e) => {
             const from = drag.current;
             if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4) next();
           }}
         />
+      )}
+      {step === "move" && guides?.snap && (
+        <svg className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 1920 1080">
+          <AlignmentGuides snap={guides.snap} box={guides.box} zoom={guides.zoom} />
+        </svg>
       )}
       {step === "span" && (
         <span
@@ -119,39 +135,35 @@ export function Slide({
       )}
       {step === "span" && (
         <svg
-          viewBox="0 0 640 360"
-          className="absolute inset-0 w-full cursor-crosshair"
+          viewBox="0 0 1920 1080"
+          fill="none"
+          className="absolute inset-0 w-full cursor-crosshair stroke-tool-active"
           onPointerDown={(e) => {
             if (e.button || !e.isPrimary) return;
             const { x, y } = slidePoint(e);
             const from = Math.hypot(x - hub.x, y - hub.y) < 32 ? hub : undefined;
             if (!from) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            setLine({ from, to: from });
+            setLine({ from, to: from, zoom: e.currentTarget.getBoundingClientRect().width / 640 });
           }}
           onPointerMove={(e) => {
             if (!line || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
             const p = slidePoint(e);
-            setLine({ from: line.from, to: Math.hypot(end.x - p.x, end.y - p.y) < 32 ? end : p });
+            setLine({ ...line, to: Math.hypot(end.x - p.x, end.y - p.y) * line.zoom < 12 ? end : p });
           }}
           onLostPointerCapture={() => setLine(undefined)}
           onPointerUp={(e) => {
             if (!line) return;
             const target = end;
             const { x, y } = slidePoint(e);
-            if (Math.hypot(target.x - x, target.y - y) < 32) next();
+            if (Math.hypot(target.x - x, target.y - y) * line.zoom < 12) next();
             setLine(undefined);
           }}
         >
           {line && (
-            <line
-              x1={line.from.x}
-              y1={line.from.y}
-              x2={line.to.x}
-              y2={line.to.y}
-              className="stroke-tool-active"
-              vectorEffect="non-scaling-stroke"
-            />
+            <WidgetPreview measure zoom={line.zoom / 3} snapped={line.to === end || line.to === hub}
+              start={{ x: line.from.x * 3, y: line.from.y * 3 }}
+              hover={{ x: line.to.x * 3, y: line.to.y * 3 }} />
           )}
         </svg>
       )}

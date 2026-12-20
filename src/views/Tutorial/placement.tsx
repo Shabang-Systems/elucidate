@@ -1,8 +1,23 @@
-import { useState, type PointerEvent } from "react";
-import type { Point } from "../../api/scene";
+import { useRef, useState, type PointerEvent } from "react";
+import { buildIndex, snapBox, type Snap } from "../../api/alignment";
+import { slideSize, type Point } from "../../api/scene";
 import { PlacementPreview } from "../../components/footprint";
+import AlignmentGuides from "../../components/alignment-guides";
 import { footprints, placementOrigin } from "../Editor/usePlacement";
 import { STRINGS } from "../../assets/strings.js";
+import { SHORTCUTS } from "../../shotcuts.js";
+
+const base = { x: 0, y: 0 };
+const slide = buildIndex([["slide", { ...base, ...slideSize }]]);
+
+// Work in slide units so both placement and movement use the editor's pixel thresholds.
+export function snapCircle(center: Point, diameter: number, zoom: number, bypass: boolean, prior?: Snap) {
+  const item = { ...footprints.circle, width: diameter, height: diameter };
+  const box = { ...item, ...placementOrigin(item, center) };
+  const snap = bypass ? undefined : snapBox(box, slide, base, zoom, -1, prior, true);
+  const point = snap ? { x: snap.origin.x + diameter / 2, y: snap.origin.y + diameter / 2 } : center;
+  return { box, snap, point, zoom };
+}
 
 export function Placement({
   step,
@@ -12,23 +27,26 @@ export function Placement({
   place: (point: Point, diameter: number) => void;
 }) {
   const circle = step === "draw";
-  const item = circle ? footprints.circle : footprints.slide;
-  const scale = circle ? 1 : 2;
-  const width = footprints.slide.width * scale,
-    height = footprints.slide.height * scale;
-  const [cursor, setCursor] = useState({ x: width / 4, y: height / (circle ? 2 : 4) });
-  const [start, setStart] = useState<Point>();
-  const point = (e: PointerEvent) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - box.left) * width) / box.width, y: ((e.clientY - box.top) * height) / box.height };
+  const width = slideSize.width * (circle ? 1 : 2);
+  const height = slideSize.height * (circle ? 1 : 2);
+  const initial = { x: width / 4, y: height / (circle ? 2 : 4) };
+  const start = useRef<Point | undefined>(undefined);
+  const [preview, setPreview] = useState(() => circle
+    ? snapCircle(initial, footprints.circle.width, 1, true)
+    : { box: { ...footprints.slide, ...initial }, point: initial, zoom: 1, snap: undefined });
+  const track = (e: PointerEvent, down = false) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const zoom = rect.width / width;
+    const p = { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) * height / rect.height };
+    if (down) start.current = p;
+    if (!circle) return { box: { ...footprints.slide, ...p }, point: p, zoom, snap: undefined };
+    const center = start.current ?? p;
+    const radius = Math.hypot(p.x - center.x, p.y - center.y);
+    const diameter = radius * zoom < 3 ? footprints.circle.width : 2 * radius;
+    return snapCircle(center, diameter, zoom, e[SHORTCUTS.components.canvas.bypassSnap],
+      preview.box.width === diameter ? preview.snap : undefined);
   };
-  const size = (p: Point, pixels: number) => {
-    if (!circle || !start) return item.width;
-    const radius = Math.hypot(p.x - start.x, p.y - start.y);
-    return (radius * pixels) / width < 3 ? item.width : 2 * radius;
-  };
-  const [diameter, setDiameter] = useState(item.width);
-  const preview = circle ? { ...item, width: diameter, height: diameter } : item;
+  const origin = preview.snap?.origin ?? preview.box;
   return (
     <button
       aria-label={STRINGS.tutorial[step]}
@@ -36,33 +54,28 @@ export function Placement({
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        setStart(point(e));
-        setCursor(point(e));
+        setPreview(track(e, true));
       }}
       onPointerMove={(e) => {
-        if (!e.isPrimary) return;
-        setCursor(point(e));
-        setDiameter(size(point(e), e.currentTarget.clientWidth));
+        if (e.isPrimary) setPreview(track(e));
       }}
-      onPointerCancel={() => {
-        setStart(undefined);
-        setDiameter(item.width);
+      onPointerCancel={(e) => {
+        start.current = undefined;
+        setPreview(track(e));
       }}
       onPointerUp={(e) => {
-        if (!start || !e.isPrimary) return;
-        place(circle ? start : point(e), size(point(e), e.currentTarget.clientWidth));
+        if (!start.current || !e.isPrimary) return;
+        const landing = track(e);
+        start.current = undefined;
+        place(landing.point, landing.box.width);
       }}
       onClick={(e) => {
-        if (!e.detail) place(cursor, item.width);
+        if (!e.detail) place(preview.point, preview.box.width);
       }}
     >
       <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${width} ${height}`}>
-        <PlacementPreview
-          {...placementOrigin(preview, circle && start ? start : cursor)}
-          width={preview.width}
-          height={preview.height}
-          circle={circle}
-        />
+        <PlacementPreview x={origin.x} y={origin.y} width={preview.box.width} height={preview.box.height} circle={circle} />
+        {preview.snap && <AlignmentGuides snap={preview.snap} box={preview.box} zoom={preview.zoom} />}
       </svg>
     </button>
   );

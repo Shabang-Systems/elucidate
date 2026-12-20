@@ -6,7 +6,7 @@ export const STRINGS = {
     circle: "Click Circle", draw: "Click inside your slide",
     animation: "Click Animate", frame: "Add a keyframe", move: "Drag the circle somewhere new",
     shadows: "Hide the starting pose", play: "Play motion",
-    measure: "Click Measure", span: "Drag the mark to the circle",
+    measure: "Click Measure", span: "Drag ring to circle’s center",
     anchor: "Click the highlighted ring", lockX: "Lock horizontal movement", lockY: "Lock vertical movement",
     midpoint: "Click the middle rectangle", lock: "Lock the distance",
     orbit: "Drag around the anchor",
