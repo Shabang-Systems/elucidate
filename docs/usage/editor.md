@@ -153,7 +153,7 @@ Choose **Shadow** and read each pair of fields as X on the left and Y on the rig
 
 Press **Tab** to open templates for the selected item. With nothing selected, point anywhere inside a slide and press **Tab** to open its slide templates. Tab leaves focus in place if several items are selected or if nothing is selected and the pointer is outside every slide. Holding Tab opens Templates once and keeps the cursor in its search field. Release Tab and press it again to navigate the dialog.
 
-Each saved template shows its name above a full-width preview. Type to filter the list. Click a preview to apply it. You can also highlight one with the pointer or arrow keys and press Enter.
+Each saved template shows its name above a full-width preview. Each preview fits its contents. Type to filter the list. Click a preview to apply it. You can also highlight one with the pointer or arrow keys and press Enter.
 
 If there are no saved templates, the **+** row invites you to type a name. As you type, the row shows that name. Choose it to save the template.
 

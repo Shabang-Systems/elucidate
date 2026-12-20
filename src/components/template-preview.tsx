@@ -13,7 +13,7 @@ import { applyTemplate, type Library, withTemplateFont } from "../api/templates"
 import { sceneItems } from "../views/Editor/layout";
 import { useLayoutPreview } from "../views/Editor/useForecast";
 import Artwork from "./scene";
-import { measureAutoText } from "./text-metrics";
+import { measureAutoText, measureTextHeight } from "./text-metrics";
 
 type Template = Library["templates"][number];
 
@@ -58,8 +58,16 @@ export function TemplatePreview({ id, template }: { id: string; template: Templa
     const size = templateSize(scene.objects[id], active);
     const pose = createNextState(scene, draft => applyTemplate(draft, id, active, keyed, size));
     const ids = subtree(pose, [id]);
-    return sceneItems({ ...pose, order: pose.slides[id] ? [id] : [],
+    const preview = sceneItems({ ...pose, order: pose.slides[id] ? [id] : [],
       objectOrder: pose.objectOrder.filter(key => ids.has(key)) }, scene);
+    // An oversized text box can have several empty lines worth of space.
+    // Preserve its wrapping width, but only preview the occupied lines.
+    const item = preview[0];
+    if (preview.length === 1 && item.content?.kind === "text" && item.style?.typography && !item.style.background) {
+      const height = measureTextHeight(item.content.text, item.width, item.style.typography);
+      return [{ ...item, height }];
+    }
+    return preview;
   }, [nearby, scene, template, fonts, id, keyed, layout]);
 
   const page = items?.find(item => item.kind === "slide");
@@ -89,7 +97,7 @@ export function TemplatePreview({ id, template }: { id: string; template: Templa
   }, [items, page]);
   const bounds = page && `${page.x} ${page.y} ${page.width} ${page.height}`;
   const artwork = items && <Artwork items={items} zoom={1} ghost />;
-  return <svg ref={surface} aria-hidden className="pointer-events-none size-full" preserveAspectRatio="xMidYMid meet" viewBox={bounds}>
+  return <svg ref={surface} aria-hidden className={`pointer-events-none h-auto w-full min-h-5 ${template.slide ? "max-h-[42dvh]" : "max-h-[min(10rem,40dvh)]"}`} preserveAspectRatio="xMidYMid meet" viewBox={bounds}>
     {page ? <svg x={page.x} y={page.y} width={page.width} height={page.height} overflow="hidden" viewBox={bounds}>
       {artwork}
     </svg> : <g>{artwork}</g>}

@@ -96,7 +96,7 @@ export function Templates({ id, onDismiss }: { id: string; onDismiss?: (accepted
           <span className="flex h-8 items-center gap-2 px-2 pr-16 font-medium">
             <span className="truncate" title={t.name}>{t.name}</span>
           </span>
-          <span className={`block w-full max-h-[45dvh] rounded-md bg-control p-3 ${scene.slides[id] ? "aspect-video" : "h-40"}`}>
+          <span className="block w-full rounded-md bg-control p-2">
             <TemplatePreview id={id} template={t} />
           </span>
         </button>
