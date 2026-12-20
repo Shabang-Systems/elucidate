@@ -2,9 +2,9 @@
 
 An offline presentation editor for arranging slides on a canvas, animating objects and presenting connected slides.
 
-![Stunning visualizations in Elucidate’s interactive landing page demo](design/elucidate.png)
+![Elucidate’s editor with a blue star selected beside “Stunning visualizations” and an illustrated pulley](design/elucidate.png)
 
-[Explore Motion Studies](examples/Motion%20Studies.elucidation), an editable four-slide example.
+[Edit the slide above](examples/Stunning%20visualizations.elucidation) or explore [Motion Studies](examples/Motion%20Studies.elucidation), a four-slide example.
 
 - [Your first presentation](docs/tutorials/editor.md) moves a circle and connects two slides.
 - [Edit a deck programmatically](docs/tutorials/programming.md) introduces Org, layout and transitions.

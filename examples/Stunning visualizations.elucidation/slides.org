@@ -1,0 +1,96 @@
+# slides.org --- Elucidate outline  -*- mode: org; coding: utf-8 -*-
+# Commentary:
+# * Title starts a slide. Each plain paragraph becomes a text box.
+# A list becomes one text box. Indent nested items. Escape a literal marker with a comma.
+# ** Frame creates a flex container. Use *** Text or *** Frame to nest children.
+# ** Text, Circle, Rectangle, Line, Sketch or Path adds an object.
+# ** Image takes a [[file:assets/name.png]] link. :PDF: links extracted objects to the original.
+# ** HTML takes a #+begin_src html block. ** Math takes a \begin{equation*} environment.
+# ** Keyframe: Name :click: introduces *** objects. Use :auto: for automatic playback.
+# :DELAY: is in seconds. Follow the warp link to edit the incoming transition.
+# :GROUPS: lists shared group UUIDs, outermost first. Grouping leaves layout unchanged.
+# Every heading gets a UUID in :ID: automatically. Keep it when moving a subtree.
+# Duplicate a subtree to copy it. Later occurrences receive fresh IDs.
+# Objects stack back to front in outline order. The canvas has :ELUCIDATE: canvas.
+# [[id:field]] mirrors a field. [[id:field][label]] displays a fixed label.
+# Escape literal headings with a comma. Save to update the canvas.
+#+STARTUP: showall
+* Elucidate [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000001][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000001
+:END:
+** Text [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000002][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000002
+:END:
+Stunning
+visualizations
+** Rectangle [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000003][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000003
+:END:
+** Text [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000004][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000004
+:END:
+Elucidate
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000005][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000005
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000006][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000006
+:END:
+** Circle [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000007][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000007
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000008][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000008
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000009][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000009
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000010][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000010
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000011][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000011
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000012][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000012
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000013][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000013
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000014][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000014
+:END:
+** Path [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000015][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000015
+:END:
+** Circle [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000016][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000016
+:END:
+** Circle [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000017][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000017
+:END:
+** Rectangle [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000018][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000018
+:END:
+** Circle [[file:layout.lisp::9c4b39e5-8f80-47b3-9692-000000000019][layout]]
+:PROPERTIES:
+:ID: 9c4b39e5-8f80-47b3-9692-000000000019
+:END:
