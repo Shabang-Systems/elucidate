@@ -6,9 +6,9 @@ An offline presentation editor for arranging slides on a canvas, animating objec
 
 [Edit the slide above](examples/Stunning%20visualizations.elucidation) or explore [Motion Studies](examples/Motion%20Studies.elucidation), a four-slide example.
 
-- [Your first presentation](docs/tutorials/editor.md) moves a circle and connects two slides.
-- [Edit a deck programmatically](docs/tutorials/programming.md) introduces Org, layout and transitions.
-- [Browse the manual](docs/manual.md) or jump to the [deck format](docs/reference/storage.md).
+- [Your first presentation](https://elucidate.shabang.io/tutorials/editor.html) moves a circle and connects two slides.
+- [Edit a deck programmatically](https://elucidate.shabang.io/tutorials/programming.html) introduces Org, layout and transitions.
+- [Browse the manual](https://elucidate.shabang.io/manual.html) or jump to the [deck format](https://elucidate.shabang.io/reference/storage.html).
 
 ## Run the desktop app
 
