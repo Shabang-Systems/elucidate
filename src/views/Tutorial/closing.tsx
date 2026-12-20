@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { eased } from "../../api/cels/timing";
 import { objectLink } from "../../api/cels/links";
@@ -8,8 +8,6 @@ import { TextMorph } from "../../components/animation/text-morph";
 import type { Item } from "../../components/scene";
 
 const s = STRINGS.tutorial;
-const greetingDelay = 950;
-const greetingFade = 300;
 const hold = 2500;
 const line = (text: string): Item => ({
   id: text, kind: "object", content: { kind: "text", text },
@@ -22,21 +20,28 @@ const from = line(s.glad), to = line(s.enjoy);
 const morph = { ...objectLink(from, to), mode: "morph", unit: "character", matching: "position" } as const;
 
 export function Closing({ dismiss }: { dismiss: () => void }) {
+  const greeting = useRef<SVGSVGElement>(null);
   const [progress, setProgress] = useState<number>();
   useEffect(() => {
-    let frame: number;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const delay = window.setTimeout(() => {
-      if (reduced) return setProgress(1);
-      const begin = performance.now();
-      const tick = (now: number) => {
-        const t = Math.max(0, Math.min(1, (now - begin) / 750));
-        setProgress(eased({ ease: "ease" }, t));
-        if (t < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    }, hold + (reduced ? 0 : greetingDelay + greetingFade));
-    return () => { clearTimeout(delay); cancelAnimationFrame(frame); };
+    let delay: number, frame: number, disposed = false;
+    // Give the greeting the full reading time even if its first paint is late.
+    const fade = greeting.current?.getAnimations()[0];
+    const pause = () => {
+      if (disposed) return;
+      delay = window.setTimeout(() => {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setProgress(1);
+        const begin = performance.now();
+        const tick = (now: number) => {
+          const t = Math.max(0, Math.min(1, (now - begin) / 750));
+          setProgress(eased({ ease: "ease" }, t));
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        tick(begin);
+      }, hold);
+    };
+    if (fade) fade.finished.then(pause, pause);
+    else pause();
+    return () => { disposed = true; clearTimeout(delay); cancelAnimationFrame(frame); };
   }, []);
   return <section className="absolute inset-0 grid place-items-center px-6 text-center">
     <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
@@ -45,9 +50,8 @@ export function Closing({ dismiss }: { dismiss: () => void }) {
         {s.welcome}
         <span className="inline-flex items-center gap-2.5 font-semibold"><span className="size-4 bg-ocean"/>{STRINGS.files.name}</span>
       </h1>
-      <svg viewBox="0 0 640 56" role="img" aria-label={(progress ?? 0) < .5 ? s.glad : s.enjoy}
-        className="-mt-1 w-full motion-safe:animate-[controls-in_ease-out_both]"
-        style={{ animationDelay: greetingDelay + "ms", animationDuration: greetingFade + "ms" }}>
+      <svg ref={greeting} viewBox="0 0 640 56" role="img" aria-label={(progress ?? 0) < .5 ? s.glad : s.enjoy}
+        className="-mt-1 w-full motion-safe:animate-[controls-in_300ms_950ms_ease-out_both]">
         <TextMorph from={from} to={to} leftText={s.glad} rightText={s.enjoy} morph={morph} progress={progress ?? 0} />
       </svg>
       <div className={progress === undefined ? "invisible" : "motion-safe:animate-[controls-in_350ms_ease-out_both]"}>
