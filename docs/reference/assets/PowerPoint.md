@@ -38,11 +38,13 @@ Opacity belongs to each picture placement. Successive adjustments of 50% and 80%
 
 ## SVG pictures
 
-A rectangular SVG picture with a matching view box and supported fills can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
+A rectangular SVG picture can become editable Bézier paths. Supported shapes include paths, rectangles with square or rounded corners, circles, ellipses, polygons and filled polylines. Multiple paths stay grouped. An animation aimed at the picture targets the group’s artwork. The same conversion applies to slide backgrounds.
+
+The picture can have a different shape from its original drawing. With `preserveAspectRatio="xMidYMid meet"`, a wide drawing in a square picture keeps equal margins above and below it. With `xMaxYMin slice`, the right edge stays visible and the left side is cropped. Elucidate applies these settings before the slide’s crop and resize. A picture without a `viewBox` needs a fixed width and height.
 
 Percentage positions and sizes use the original SVG viewBox. Horizontal values use its width and vertical values use its height. A circle’s radius, stroke widths, dash lengths and dash offsets use the diagonal divided by √2. Inside an object-relative clip, percentages refer to the object’s bounds.
 
-When you import a cropped SVG, the visible portions of supported shapes become editable paths. A clipped stroke becomes an outline, and a gradient keeps its original position. You can move the remaining anchors, but expanding the imported shape won’t reveal the discarded artwork.
+If a shape crosses the picture edge or a crop cuts through it, the visible portion becomes an editable path. A clipped stroke becomes an outline, and a gradient keeps its original position. You can move the remaining anchors, but expanding the imported shape won’t reveal the discarded artwork.
 
 Shapes inside one `clipPath` combine into a single visible region, including where they overlap. Nested clips keep only the parts visible through every clip. A clip can use local copies of shapes, fixed coordinates or coordinates relative to the original bounds of a shape or group (`objectBoundingBox`).
 

@@ -10,6 +10,7 @@ import { svgText, readSvgRuns } from "../src/api/import/svg-text";
 import { revealRuns, stepProgress, steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults, svgViewport } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
+import { svgWindow } from "../src/api/import/svg-geometry";
 import type { Artwork } from "../src/api/media/pdf";
 import { groupCenters } from "../src/api/cels/group-motion";
 import { readFontParts } from "../src/api/import/font-parts";
@@ -4611,6 +4612,44 @@ test("iterated text formatting preserves mixed runs and uses the entire link clo
   }
   expect(textOffsets("!á🌳B", "character",1,6)).toEqual([1,3,5,6]);
   expect(textOffsets("AB\nCD\r\nEF", "character")).toEqual([0,1,3,4,7,8,9]);
+});
+
+test("SVG pictures fit the source viewport before cropping and stretching on the slide", () => {
+  const box = { width:"240", height:"180pt", viewBox:"10 15 200 100" };
+  const viewport = svgViewport(200, 100);
+  expect(svgWindow(node("svg", box))).toEqual({ x:10, y:-35, width:200, height:200, viewport, slice:false });
+  expect(svgWindow(node("svg", { ...box, preserveAspectRatio:"xMidYMax meet" }))).toEqual({
+    x:10, y:-85, width:200, height:200, viewport, slice:false,
+  });
+  expect(svgWindow(node("svg", { ...box, preserveAspectRatio:"xMaxYMin slice" }))).toEqual({
+    x:110, y:15, width:100, height:100, viewport, slice:true,
+  });
+  expect(svgWindow(node("svg", { ...box, preserveAspectRatio:"none" }))).toEqual({
+    x:10, y:15, width:200, height:100, viewport, slice:false,
+  });
+  expect(svgWindow(node("svg", { width:"2in", height:"96px" }))).toEqual({
+    x:0, y:0, width:192, height:96, viewport:svgViewport(192,96), slice:false,
+  });
+  expect(svgWindow(node("svg", { width:"50%", height:"96px" }))).toBeUndefined();
+  expect(svgWindow(node("svg", { ...box, viewBox:"0 0 100 0" }))).toBeUndefined();
+});
+
+test("an overhanging curve clips at the picture edge without flattening its neighbors", async () => {
+  const layers: Artwork[] = [];
+  const paint = { ...svgDefaults, viewport:svgViewport(250,125) };
+  const box = { x:0, y:0, width:300, height:300 };
+  const matrix = { transformPoint: ({x,y}: DOMPoint) => ({x:x/250,y:y/125}) } as DOMMatrix;
+  const picture = node("svg", {},
+    node("circle", { cx:"84%", cy:"85%", r:"10%" }),
+    node("rect", { x:"270", width:"10", height:"30" }),
+    node("rect", { x:"25", width:"25", height:"25", fill:"#336699" }));
+  expect(await svgPaths(picture, box, matrix, layers, [], paint)).toBe(true);
+  expect(layers).toHaveLength(2);
+  const circle = layers[0].content;
+  if (circle.kind !== "path") throw new Error("Expected the clipped circle");
+  expect(Math.max(...circle.nodes.map(p => p.y))).toBeCloseTo(1);
+  expect(circle.nodes.some(p => p.handle)).toBe(true);
+  expect(layers[1].style?.fill).toBe("#336699");
 });
 
 test("SVG labels keep their baseline, anchor and local rotation as editable text", () => {

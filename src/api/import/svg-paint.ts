@@ -7,8 +7,30 @@ import type { PdfClip } from "../media/pdf-clip";
 import { contours, incoming, transformKnot, type Knot } from "../path";
 import { defaultPath, strokeJoins, type ObjectStyle } from "../style";
 
-// Applying group opacity separately would darken overlapping ink. The
-// control hull bounds each curve even when its tangents overshoot the knots.
+export const pictureClip: PdfClip = {
+  contours: [[{x:0,y:0}, {x:1,y:0}, {x:1,y:1}, {x:0,y:1}]], evenOdd: false,
+};
+
+// Include control points because a curve can cross the edge even when
+// every anchor is inside it. Stroke radii follow each transformed axis.
+function inkBounds(nodes: Knot[], space: DOMMatrix | Pick<Box, "width" | "height">, radius: number) {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const knot of nodes) {
+    for (const tangent of [undefined, knot.handle, incoming(knot)]) {
+      const x = knot.x + (tangent?.x ?? 0), y = knot.y + (tangent?.y ?? 0);
+      const point = "transformPoint" in space ? space.transformPoint({x,y}) : { x:x*space.width, y:y*space.height };
+      left = Math.min(left, point.x);
+      right = Math.max(right, point.x);
+      top = Math.min(top, point.y);
+      bottom = Math.max(bottom, point.y);
+    }
+  }
+  const dx = "transformPoint" in space && radius ? radius * Math.hypot(space.a, space.c) : radius;
+  const dy = "transformPoint" in space && radius ? radius * Math.hypot(space.b, space.d) : radius;
+  return { left:left-dx, top:top-dy, right:right+dx, bottom:bottom+dy };
+}
+
+// Applying group opacity separately would darken overlapping ink.
 export function applySvgOpacity(layers: Artwork[], start: number, opacity: number) {
   if (opacity === 1 || layers.length === start) return true;
   if (!Number.isFinite(opacity)) return false;
@@ -19,18 +41,7 @@ export function applySvgOpacity(layers: Artwork[], start: number, opacity: numbe
       if (content.kind !== "path") return false;
       const reach = style?.strokeJoin === "miter" && content.nodes.length > 2 ? style.miterLimit ?? 10 : 1;
       const radius = (style?.strokeWidth ?? 0) * reach / 2;
-      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-      for (const knot of content.nodes) {
-        for (const tangent of [undefined, knot.handle, incoming(knot)]) {
-          const x = (knot.x + (tangent?.x ?? 0)) * width;
-          const y = (knot.y + (tangent?.y ?? 0)) * height;
-          left = Math.min(left, x - radius);
-          right = Math.max(right, x + radius);
-          top = Math.min(top, y - radius);
-          bottom = Math.max(bottom, y + radius);
-        }
-      }
-      bounds.push({ left, right, top, bottom });
+      bounds.push(inkBounds(content.nodes, {width, height}, radius));
     }
     bounds.sort((a,b) => a.left - b.left);
     for (const [i, a] of bounds.entries()) {
@@ -69,7 +80,7 @@ function appendArtwork({ layers, box, matrix, clips, definition, paint }: Source
 type Source = { clips: PdfClip[]; box: Box; matrix: DOMMatrix; paint: typeof defaults; layers: Artwork[]; definition?: Element | null };
 
 export async function paintPath(source: Source, d?: string | null) {
-  const { box, matrix, paint, definition, clips } = source;
+  const { box, matrix, paint, definition } = source;
   const fill = definition ? "#00000000" : svgColor(paint.fill, paint.fillAlpha, paint.color);
   const stroke = svgColor(paint.stroke, paint.strokeAlpha, paint.color);
   if (!fill || !stroke || !Number.isFinite(paint.width) || paint.width < 0) return false;
@@ -79,6 +90,15 @@ export async function paintPath(source: Source, d?: string | null) {
   if (!d) return false;
   const closed = !outlined || /z\s*$/i.test(d);
   const nodes = intersectFill(d, !outlined && paint.evenOdd, [], closed);
+  // Only the picture viewport clips ink. Keep interior strokes editable
+  // as centerlines and expand boundary strokes before cutting them.
+  if (Number.isFinite(paint.viewport.x) && !source.clips.includes(pictureClip)) {
+    const reach = paint.join === "miter" && nodes.length > 2 ? paint.miter : 1;
+    const bounds = inkBounds(nodes, matrix, outlined ? paint.width * reach / 2 : 0);
+    if (bounds.left < -1e-7 || bounds.top < -1e-7 || bounds.right > 1.0000001 || bounds.bottom > 1.0000001) {
+      source = { ...source, clips: [...source.clips, pictureClip] };
+    }
+  }
   const style: ObjectStyle = { ...defaultPath, fill, strokeWidth: 0 };
   if (!outlined) return appendArtwork(source, nodes, true, style, d);
   const cap = ["butt","round","square"].indexOf(paint.cap);
@@ -99,7 +119,7 @@ export async function paintPath(source: Source, d?: string | null) {
     if (!straight && !appendArtwork(source, intersectFill(d, paint.evenOdd, []), true, { ...style }, d)) return false;
     style.fill = "#00000000";
   }
-  if (!clips.length && !paint.pattern.length && uniform && (closed || cap !== 2) &&
+  if (!source.clips.length && !paint.pattern.length && uniform && (closed || cap !== 2) &&
       !nodes.some(k => k.move) && !/z\s*[^\s]/i.test(d)) {
     const tip = cap === 1 ? "round" : "flat";
     return appendArtwork(source, nodes, closed, {

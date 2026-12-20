@@ -1,8 +1,45 @@
 import { contours, transformKnot } from "../path";
 import { intersectFill } from "../media/pdf-intersection";
-import { lengthValue, type defaults } from "./svg-style";
+import { lengthValue, svgViewport, type defaults } from "./svg-style";
 
 type Viewport = typeof defaults.viewport;
+
+// Outer dimensions describe the picture before it is cropped and placed.
+// A relative length has no intrinsic size in a standalone image.
+const pixels = { px: 1, pt: 96/72, pc: 16, in: 96, cm: 96/2.54, mm: 96/25.4, q: 96/101.6 };
+function intrinsicLength(value: string | null) {
+  const length = value?.trim().toLowerCase();
+  if (!length || length === "auto" || length.endsWith("%")) return;
+  const unit = length.match(/(px|pt|pc|in|cm|mm|q)$/)?.[1] as keyof typeof pixels | undefined;
+  return unit ? Number(length.slice(0, -unit.length)) * pixels[unit] : Number(length);
+}
+
+// Express the visible viewport in drawing units. Meet adds margins, while
+// slice cuts the drawing at these bounds before the picture is resized.
+export function svgWindow(root: Element) {
+  const width = intrinsicLength(root.getAttribute("width"));
+  const height = intrinsicLength(root.getAttribute("height"));
+  if ([width, height].some(n => n !== undefined && (!Number.isFinite(n) || n <= 0))) return;
+  const view = root.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
+  if (!view) return width && height
+    ? { x:0, y:0, width, height, viewport:svgViewport(width, height), slice:false } : undefined;
+  const [x, y, w, h] = view;
+  if (view.length !== 4 || !view.every(Number.isFinite) || w <= 0 || h <= 0) return;
+  // Percentage lengths use the viewBox even if some of it is clipped.
+  const viewport = svgViewport(w, h);
+  const aspect = root.getAttribute("preserveAspectRatio")?.trim() ?? "xMidYMid";
+  if (!width || !height || aspect === "none") return { x, y, width:w, height:h, viewport, slice:false };
+  const match = /^x(Min|Mid|Max)Y(Min|Mid|Max)(?:\s+(meet|slice))?$/.exec(aspect);
+  if (!match) return;
+  const slice = match[3] === "slice";
+  const scale = (slice ? Math.max : Math.min)(width/w, height/h);
+  const dx = width/scale - w, dy = height/scale - h;
+  const align = ["Min", "Mid", "Max"];
+  return {
+    x: x - dx * align.indexOf(match[1])/2, y: y - dy * align.indexOf(match[2])/2,
+    width: width/scale, height: height/scale, viewport, slice: slice && (dx < -1e-9 || dy < -1e-9),
+  };
+}
 
 export function svgTransform(node: Element, parent: DOMMatrix, viewport: Viewport) {
   if (node.hasAttribute("transform")) {

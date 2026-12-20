@@ -5,9 +5,9 @@ import { labelBoundary, type MathPreview } from "./math-label";
 import type { Box, ImageCrop, ImageTile } from "../scene";
 import { defaultCircle, transparent } from "../style";
 import type { Artwork } from "../media/pdf";
-import { applySvgOpacity } from "./svg-paint";
-import { svgMask } from "./svg-geometry";
-import { defaults as svgDefaults, svgViewport } from "./svg-style";
+import { applySvgOpacity, pictureClip } from "./svg-paint";
+import { svgMask, svgWindow } from "./svg-geometry";
+import { defaults as svgDefaults } from "./svg-style";
 import { svgPaths } from "./svg";
 import { saveAsset } from "../media/assets";
 import { child, first, num, percentage, relationship, type Parts } from "./xml";
@@ -116,23 +116,18 @@ export class Pictures {
         first(fill, "fillRect")?.attributes.length || Array.from(blip!.children).some(n => n.localName !== "extLst" && n.localName !== "alphaModFix")) return;
     try {
       const root = await this.parts.xml(path);
-      const view = root.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
-      if (root.localName !== "svg" || view?.length !== 4 || !view.every(Number.isFinite)) return;
-      const [x, y, w, h] = view;
-      if (w <= 0 || h <= 0) return;
+      const view = root.localName === "svg" && svgWindow(root);
+      if (!view) return;
+      const { x, y, width:w, height:h, viewport } = view;
       const crop = pictureCrop(fill);
       const [l,t,r,b] = crop ?? [0,0,0,0];
       const width = w*(1-l-r), height = h*(1-t-b);
-      const aspect = root.getAttribute("preserveAspectRatio") ?? "xMidYMid";
-      if (aspect !== "none" && (Math.abs(box.width * height / (box.height * width) - 1) > .001)) return;
       const matrix = new DOMMatrix().scale(1 / width, 1 / height).translate(-x-l*w, -y-t*h);
       // Negative crop insets add empty margins. Do not expose artwork
       // outside the original SVG viewport in those margins.
-      const clips = crop ? [svgMask("M0 0H1V1H0Z", new DOMMatrix())] : [];
+      const clips = crop || view.slice ? [pictureClip] : [];
       if (crop?.some(edge => edge < 0)) clips.push(svgMask(`M${x} ${y}h${w}v${h}h${-w}Z`, matrix));
       const layers: Artwork[] = [];
-      // Percentage lengths use the original viewBox, even after a picture crop.
-      const viewport = svgViewport(w, h);
       if (await svgPaths(root, box, matrix, layers, clips, { ...svgDefaults, viewport, fonts: this.fonts }) && layers.length &&
           applySvgOpacity(layers, 0, pictureOpacity(blip))) return layers;
     } catch {
