@@ -194,6 +194,11 @@ try {
   assert.equal(await notes.inputValue(), "Rehearsal");
   await lesson.evaluate(el => {
     window.fadedThrough = false;
+    // Start the reading clock on the actual paint, before Playwright polls.
+    el.addEventListener("animationend", event => {
+      if (event.target.matches('svg[aria-label="We are glad you are here."]'))
+        window.greetingReady = performance.now();
+    });
     const check = () => {
       if (!el.querySelector("[data-practice]")) return;
       if (getComputedStyle(el).opacity !== "1") window.fadedThrough = true;
@@ -211,9 +216,10 @@ try {
     delay: parseFloat(getComputedStyle(el).animationDelay),
   }));
   assert(greeting.delay >= .8 && greeting.delay <= 1.2 && greeting.duration <= .4);
-  const since = Date.now();
-  await button("Get Started").waitFor({ timeout: 11500 });
-  assert(Date.now() - since >= 2400 && Date.now() - since < 4900);
+  const finish = await lesson.getByRole("button", { name: "Get Started", includeHidden: true }).elementHandle();
+  await page.waitForFunction(el => getComputedStyle(el).visibility === "visible", finish);
+  const pause = await page.evaluate(() => performance.now() - window.greetingReady);
+  assert(pause >= 2490 && pause < 2800, `Greeting held for ${pause} ms`);
   await lesson.getByRole("img", { name: "We hope you enjoy making stunning elucidations." }).waitFor();
   assert.equal(await lesson.locator("h1").evaluate(el => getComputedStyle(el).fontSize), "24px");
   await click(button("Get Started"));
