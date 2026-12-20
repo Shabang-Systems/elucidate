@@ -27,6 +27,8 @@ Install [uv](https://docs.astral.sh/uv/) for the offline manual. Run `bun run ta
 
 The desktop build generates the manual before packaging it. For **Help** in development, build the manual before starting the app.
 
+See [Release Elucidate for macOS](.github/RELEASING.md) for signing and notarization.
+
 ## Build the website and manual
 
 Vite builds the interactive examples into `docs/assets/landing/`. Zensical includes them alongside the manual. With [uv](https://docs.astral.sh/uv/) installed, run the following commands from the repository root.
