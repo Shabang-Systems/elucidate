@@ -34,14 +34,28 @@ function splitRamp(timing: Timing, elapsed: number) {
 export function splitFade(start: Pose, change: Change, timing: Timing, seconds: number):
   { first: Change; second: Change } | undefined {
   if (Object.keys(change).some(k => !["show","opacity","appear","disappear","timing"].includes(k)) ||
-      Object.keys(timing).some(k => !["ease","duration","offset","ramp","rampRange"].includes(k))) return;
+      Object.keys(timing).some(k => !["ease","duration","offset","ramp","rampRange","textSteps"].includes(k))) return;
+  const parts = splitRamp(timing, seconds - (timing.offset ?? 0));
+  if (!parts) return;
+  const steps = timing.textSteps;
+  if (steps) {
+    // Keep one clock for every word or letter. A whole-box opacity cannot
+    // represent the different amounts of ink visible at the cut.
+    if (change.show === undefined || change.opacity !== undefined ||
+        (change[change.show ? "appear" : "disappear"] ?? "fade") !== "fade" ||
+        (!steps.fadeRange && (start.show !== false) === change.show)) return;
+    const [lo, hi] = steps.fadeRange ?? [0, 1];
+    const at = lo + (hi-lo) * parts.progress;
+    if (!(lo < at && at < hi)) return;
+    parts.before.textSteps = { ...steps, fadeRange:[lo,at] };
+    parts.after.textSteps = { ...steps, fadeRange:[at,hi] };
+    return { first:{ ...change, timing:parts.before }, second:{ ...change, timing:parts.after } };
+  }
   const enter = start.show === false && change.show === true;
   const exit = start.show !== false && change.show === false;
   if ((!enter && !exit && (start.show === false || change.opacity === undefined)) ||
       (enter && change.appear && change.appear !== "fade") ||
       (exit && change.disappear && change.disappear !== "fade")) return;
-  const parts = splitRamp(timing, seconds - (timing.offset ?? 0));
-  if (!parts) return;
   const opacity = change.opacity ?? start.opacity ?? 1;
   const a = enter ? 0 : start.opacity ?? 1, b = exit ? 0 : opacity;
   return {

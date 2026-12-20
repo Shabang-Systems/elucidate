@@ -3,7 +3,7 @@ import { groupWaypoints } from "./group-motion";
 import { equivalent } from "../equivalent";
 import { entrance, type Timing, type Animation, type Change, type Transition } from "../animation";
 import type { Scene } from "../scene";
-import { linkTiming, playbackDuration } from "./timing";
+import { linkTiming, playbackDuration, textFadeProgress } from "./timing";
 import { slideTracks } from "./pose-tracks";
 import { changedFields, mergeFields, properties } from "./values";
 
@@ -100,6 +100,11 @@ export function splitCel(data: Animation, owner: string, index: number, p: numbe
   end.duration = remaining;
 }
 
+function setVisibility(change: Change, show: boolean) {
+  change.show = show;
+  delete change.timing?.textSteps?.fadeRange;
+}
+
 // Rewrite only the authored visibility values, beginning at the object's
 // introduction. Design edits must never create an earlier entrance.
 export function showThroughout(data: Animation, owner: string, ids: string[], show: boolean) {
@@ -109,12 +114,12 @@ export function showThroughout(data: Animation, owner: string, ids: string[], sh
     const first = keys.indexOf(birth);
     if (first < 0) continue;
     const { changes } = entrance(data, birth);
-    (changes[id] ??= {}).show = show;
+    setVisibility(changes[id] ??= {}, show);
     for (const key of keys.slice(first + 1)) {
       const step = data.transitions[key];
       if (!step) continue;
       const patch = step.changes[id];
-      if (patch?.show !== undefined) patch.show = show;
+      if (patch?.show !== undefined) setVisibility(patch, show);
       else if (!show && step.morphs.some(m => m.to === id && m.from !== id)) (step.changes[id] ??= {}).show = false;
     }
   }
@@ -128,7 +133,7 @@ export function showAt(data: Animation, owner: string, index: number, ids: strin
     if (first < 0) continue;
     for (const key of introduce ? keys.slice(first) : [keys[index]]) {
       const { changes } = entrance(data, key);
-      (changes[id] ??= {}).show = key === keys[index] && (introduce || show);
+      setVisibility(changes[id] ??= {}, key === keys[index] && (introduce || show));
     }
   }
 }
@@ -161,8 +166,10 @@ export function hiddenObjects(data: Animation, owner: string, index: number) {
     const step = data.transitions[key];
     if (!step) continue;
     for (const [id, change] of Object.entries(step.changes)) {
-      if (change.show === false) hidden.add(id);
-      if (change.show === true) hidden.delete(id);
+      if (change.show === undefined) continue;
+      const fade = textFadeProgress(change, 1);
+      if (fade !== undefined ? fade === 0 : !change.show) hidden.add(id);
+      else hidden.delete(id);
     }
     for (const morph of step.morphs) {
       if (morph.from === morph.to) continue;
@@ -191,6 +198,7 @@ export function setAppearance(step: Transition, id: string, side: "appear" | "di
   for (const key of keys) {
     const change = step.changes[key];
     change[side] = effect;
+    if (active && effect !== "fade") delete change.timing?.textSteps?.fadeRange;
     if (!active || timing.ease !== "cut" || effect === "instant") continue;
     const duration = timing.duration && timing.duration > .001 ? timing.duration : .6;
     change.timing = { ...timing, ease: "linear", duration };

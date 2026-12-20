@@ -162,7 +162,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       for (let i=index; i === index || tracks[i]?.type === "withEffect"; i++) {
         earliest = Math.min(earliest, tracks[i].wait);
         const sibling = tracks[i];
-        if (sibling.kind === "path" || sibling.pass ||
+        if (sibling.kind === "path" || sibling.pass || sibling.staggeredFade ||
             ((sibling.targets?.length ?? 0) > 1 && effectCommand(sibling.action, "animRot"))) {
           for (const layer of sibling.targets ?? []) movingHere.add(layer.id);
         }

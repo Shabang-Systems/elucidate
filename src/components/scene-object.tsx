@@ -114,7 +114,8 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
     const matrix = transpose ? `0 ${sy} ${sx} 0` : `${sx} 0 0 ${sy}`;
     return <g transform={`matrix(${matrix} ${sx < 0 ? x + width : x} ${sy < 0 ? y + height : y})`}>
       <rect {...box} rx={style?.radius} fill={style?.background ?? transparent} pointerEvents="none" />
-      {zoom ? <TextBox ghost={ghost} pdf={item.pdf} pdfPage={item.pdfPage} pdfIndex={item.pdfIndex} paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
+      {zoom ? <TextBox ghost={ghost} pdf={item.pdf} pdfPage={item.pdfPage} pdfIndex={item.pdfIndex} reveal={item.reveal}
+          paragraphs={item.paragraphs} appearance={style ?? defaultText} id={id} text={content.text} box={box} interactive={interactive} />
         : <text x={0} y={0} dominantBaseline="hanging" fontSize={style?.typography?.size ?? defaultText.typography?.size}
             fontFamily={fontStack(resolvedFont(item, style?.typography?.font ?? defaultText.typography!.font))} fill={style?.fill ?? defaultText.fill}>{content.text}</text>}
     </g>;

@@ -74,6 +74,7 @@ Additional controls depend on what changes in the link.
 | Transition · Rotation | Switch between independently timed tracks when the object has both |
 | Color space | RGB or Oklab for a changing fill, background or stroke. Choose RGB to blend between inline text colors. |
 | Format | Apply a text entrance, exit or inline formatting change together, by word or by character. For a staggered change, **Interval** sets the gap between starts as a percentage of the link duration. **Reverse order** starts with the last unit. |
+| Fade from, Fade to | Choose which part of a word or character fade plays on this link. Both percentages measure progress through the entire fade. |
 | Offset | Start time within the interval when it contains offset tracks |
 | Cycles | Total passes within the track’s duration, including the first. Enter **1.5** to play once and stop halfway through the next pass. A linear fade from hidden to fully visible then stays at 50% opacity through the next move. A wipe stops with half the object revealed. |
 | Auto-reverse | Return to the initial value in each complete cycle. A reversing entrance ends hidden and a reversing exit ends visible. |
@@ -85,6 +86,8 @@ For example, set **Smooth start** and **Smooth end** to 50% each. Set **Curve fr
 ### Text transition
 
 To reveal a line one word at a time, turn on its visibility in the destination keyframe. Open the text link, set **Appear** to **Fade**, then choose **Format → Word**. With a two-second linear link and **Interval** at 25%, the three words in “Go by train” start at 0, 0.5 and 1 second. The line keeps its layout. Choose **Together** to return to a single fade.
+
+Inserting a keyframe during a **Linear** or **Smooth** word or character fade splits the fade across two links. The first link’s **Fade to** matches the second link’s **Fade from**. For example, at 40% the next link resumes with the same words partly visible. Changing visibility at a keyframe clears its partial fade.
 
 For a change to part of a text box, **Format** counts the affected words or characters. Unchanged words between two edited spans take no time. Changing from **Together** to **Character** on a two-letter reveal gives you two starts, even in a long sentence. **Word** is unavailable when only one word changes.
 

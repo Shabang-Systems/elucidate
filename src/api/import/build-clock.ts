@@ -88,7 +88,7 @@ export class BuildClock {
     if (targets.length && targets.every(id => this.arrivals.has(id))) return this.arrivals.get(targets[0])!;
     const { changes } = this.data.transitions[frame.id];
     if (!targets.some(id => moving.has(id) || changes[id]?.motion || changes[id]?.opacity !== undefined ||
-        (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
+        changes[id]?.timing?.textSteps?.fadeRange || (changes[id]?.timing?.spin && changes[id].x !== undefined))) return frame.id;
     return this.cutKey(frame);
   }
 

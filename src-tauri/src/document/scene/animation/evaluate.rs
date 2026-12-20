@@ -257,10 +257,11 @@ impl Animation {
                     step.changes.iter().any(|(id, patch)| {
                         ["timing", "rotationTiming", "emphasisTiming"].iter().any(|field| {
                             patch[*field]["cycles"].as_f64().is_some_and(|n| n.fract() != 0.)
-                        }) || patch.get("rotationTiming").is_some()
-                            && (patch["rotationTiming"]["autoReverse"] == true
-                                || patch["timing"]["autoReverse"] == true)
-                            && values.get(id).is_some_and(|v| v["groups"].get(0).is_some())
+                        }) || patch["timing"]["textSteps"]["fadeRange"].is_array()
+                            || (patch.get("rotationTiming").is_some()
+                                && (patch["rotationTiming"]["autoReverse"] == true
+                                    || patch["timing"]["autoReverse"] == true)
+                                && values.get(id).is_some_and(|v| v["groups"].get(0).is_some()))
                     })
                 });
             let prev = (n > 0 && (t != 1. || sample_end)).then(|| values.clone());
@@ -396,6 +397,27 @@ impl Animation {
                                     old["opacity"].as_f64().unwrap_or(1.)
                                 };
                                 sample["opacity"] = json!(base * alpha);
+                            }
+                        }
+                        // A split text fade holds the original word or letter clock
+                        // through the following keyframe, including a style cut.
+                        let steps = &patch["timing"]["textSteps"];
+                        if let Some(show) = patch["show"].as_bool()
+                            && let Some(lo) = steps["fadeRange"][0].as_f64()
+                            && let Some(hi) = steps["fadeRange"][1].as_f64()
+                            && patch["unlinked"] != true
+                            && patch[if show { "appear" } else { "disappear" }].as_str().unwrap_or("fade") == "fade"
+                            && old["content"]["kind"] == "text"
+                        {
+                            let local = t.clamp(0., 1.);
+                            let phase = lo * (1. - local) + hi * local;
+                            let visible = if show { phase } else { 1. - phase };
+                            sample["show"] = json!(visible > 0.);
+                            if visible > 0. && visible < 1. {
+                                sample["reveal"] = json!({"effect":"fade","progress":visible,
+                                    "exiting":!show,"textSteps":steps});
+                            } else {
+                                sample.as_object_mut().unwrap().remove("reveal");
                             }
                         }
                         // Carry the sampled appearance through subsequent edits to geometry.

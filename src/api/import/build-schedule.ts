@@ -5,7 +5,7 @@ import { child, first, num, percentage } from "./xml";
 type Command = { node: Element; action: Element; clock?: Element };
 type Track = Command & { kind: string | null; type: string | null; wait: number; range?: Element; targets?: readonly unknown[] };
 type Pass = ReturnType<typeof effectSpan> & { restart: boolean; returning: boolean; fraction: number };
-type Scheduled<T> = T & { continuation?: boolean; pass?: Pass };
+type Scheduled<T> = T & { continuation?: boolean; pass?: Pass; staggeredFade?: boolean };
 
 // A track can point at a single command or its enclosing effect.
 export function effectCommand(action: Element, name: string) {
@@ -46,12 +46,18 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
       first(node, "animEffect")?.getAttribute("filter") === "fade";
     const spin = kind === "emph" && effectCommand(track.action, "animRot");
     const grouped = spin && (track.targets?.length ?? 0) > 1;
-    if ((!fade && !(spin && (grouped || splitSpins))) || track.range || child(node, "iterate") || child(clock, "iterate")) {
+    if ((!fade && !(spin && (grouped || splitSpins))) || track.range) {
       tracks.push(track);
       continue;
     }
     // A fade or group turn needs a separate keyframe for a simultaneous style.
     if (fade || grouped) boundaries.add(wait);
+    // A stagger includes the delay before the last word or letter. Split the
+    // full text clock after layout has supplied the unit boundaries.
+    if (child(node, "iterate") || child(clock, "iterate")) {
+      tracks.push({ ...track, staggeredFade: fade });
+      continue;
+    }
     const { duration, reverse, repeat, a, b, instant } = effectSpan(track, true);
     const passes = repeat * (reverse ? 2 : 1);
     const period = duration / passes;
@@ -72,7 +78,7 @@ export function scheduleTrigger<T extends Track>(group: T[]): Scheduled<T>[] {
       boundaries.add(at);
     }
   }
-  if (boundaries.size < 2 && !tracks.some(t => t.kind === "path" || t.pass)) return group;
+  if (boundaries.size < 2 && !tracks.some(t => t.kind === "path" || t.pass)) return tracks;
   // A switch and a turnaround can coincide even if nested XML clocks
   // introduce a few ulps of error. Keep the original trigger on the first pose.
   const trigger = group[0].type;

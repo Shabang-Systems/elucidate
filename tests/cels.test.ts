@@ -1115,6 +1115,38 @@ test("a split keeps the path and signed spin on their own clocks before, during 
   }
 });
 
+test("a word fade keeps its clock across an inserted pose until visibility is edited", () => {
+  for (const show of [true, false]) {
+    const animation = structuredClone(emptyAnimation);
+    const end = insertCel(animation, "s", 0);
+    const timing = { ease:"smooth", ramp:[.4,.6] as [number,number], duration:1,
+      textSteps:{ unit:"word" as const, offsets:[0,4,8,13], interval:.25 } };
+    entrance(animation, "s").changes.a = { show:!show };
+    end.changes.a = { show, timing };
+    const scene = { ...document(), animation };
+    scene.objects.a.content = { kind:"text", text:"one two three" };
+    scene.objects.a.style = defaultText;
+    const cut = .32;
+    splitCel(animation, "s", 1, cut, previewScene(scene, {owner:"s",index:0}),
+      previewScene(scene, {owner:"s",index:1}, cut));
+    expect(hiddenObjects(animation, "s", 1).has("a")).toBe(false);
+    expect(hiddenObjects(animation, "s", 2).has("a")).toBe(!show);
+    for (let i = 1; i < 60; i++) {
+      const t = i / 60;
+      const item = previewScene(scene, {owner:"s",index:t <= cut ? 1 : 2},
+        t <= cut ? t/cut : (t-cut)/(1-cut)).objects.a;
+      expect(item.reveal?.progress).toBeCloseTo(show ? eased(timing,t) : 1-eased(timing,t), 6);
+      expect(item.reveal?.textSteps?.offsets).toEqual(timing.textSteps.offsets);
+    }
+    showAt(animation, "s", 1, ["a"], false);
+    expect(hiddenObjects(animation, "s", 1).has("a")).toBe(true);
+    showThroughout(animation, "s", ["a"], true);
+    for (const step of Object.values(animation.transitions)) {
+      expect(step.changes.a.timing?.textSteps?.fadeRange).toBeUndefined();
+    }
+  }
+});
+
 test("inserting a pose during a group turn preserves the shared arc and speed", () => {
   for (const cut of [.15, .72]) {
     const animation = structuredClone(emptyAnimation);

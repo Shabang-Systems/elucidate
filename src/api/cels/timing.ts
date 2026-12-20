@@ -3,6 +3,17 @@ import type { Change, SlideLink, Timing, Transition } from "../animation";
 import type { Scene } from "../scene";
 import type { Cursor } from "./studio";
 
+// Keep the original stagger through a split. The returned value is visible
+// progress, so a fully hidden exit and an unstarted entrance both give zero.
+export function textFadeProgress(change: Change, progress: number) {
+  const range = change.timing?.textSteps?.fadeRange;
+  if (!range || change.show === undefined || change.unlinked ||
+      (change[change.show ? "appear" : "disappear"] ?? "fade") !== "fade") return;
+  const [lo, hi] = range;
+  const phase = progress <= 0 ? lo : progress >= 1 ? hi : lo + (hi-lo) * progress;
+  return change.show ? phase : 1-phase;
+}
+
 // Keep the sampled appearance on the pose so the next click inherits it.
 export function partialAppearance(change: Change | undefined, shown = true) {
   if (change?.show === undefined || change.show === shown || change.unlinked || change.timing?.textSteps ||

@@ -5288,6 +5288,72 @@ test.each([
   expect(final.show !== false).toBe(mode.includes("partial") || (kind === "entr") !== reverse);
 });
 
+test.each(["enter", "exit", "reverse words", "smooth", "other label", "at start", "start only"])(
+  "format changes keep the staggered fade on one click (%s)", mode => {
+    const slide = page("s", ["a","b"]);
+    const words = mode === "reverse words";
+    const text = words ? "one two three" : "A🌙C";
+    for (const item of slide.sheet.items) item.content = {kind:"text", text};
+    const show = mode !== "exit", target = mode === "other label" ? "b" : "a";
+    const smooth = mode === "smooth";
+    const fade = node("cTn", {id:"1", nodeType:"clickEffect", presetClass:show ? "entr" : "exit", presetID:"10",
+      ...(smooth && {accel:"40000",decel:"60000"})},
+      node("iterate",{type:words?"wd":"lt",backwards:words?"1":"0"},node("tmAbs",{val:"250"})),
+      node("animEffect",{filter:"fade",transition:show?"in":"out"},node("cBhvr",{},
+        node("cTn",{dur:"500"}),node("spTgt",{spid:"a"}))));
+    const marks = mode === "start only" ? [0] : mode === "at start" ? [0,625] : mode === "other label" ? [875] : [125,625];
+    const switches = marks.map((ms,i) => node("set",{},node("cBhvr",{},
+      node("cTn",{dur:"1"},node("stCondLst",{},node("cond",{delay:String(ms)}))),
+      node("spTgt",{spid:target}),Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+      node("to",{},node("strVal",{val:i?"normal":"bold"}))));
+    const animation = structuredClone(emptyAnimation);
+    builds(animation,slide,node("timing",{},fade,
+      node("cTn",{id:"2",nodeType:"withEffect",presetClass:"emph"},...switches)));
+    const objects = Object.fromEntries(slide.sheet.items.map(item => [item.id,
+      {...item,parent:"s",opacity:.6,style:{...defaultCircle,typography:defaultType}}]));
+    const scene = {...emptyScene,animation,order:["s"],objectOrder:["a","b"],objects} as Scene;
+    const changes = [];
+    let elapsed = 0;
+    for (const [i,frame] of animation.sequences.s.entries()) {
+      expect(frame.automatic).toBe(i > 0);
+      elapsed += frame.delay;
+      const step = animation.transitions[frame.id];
+      const duration = playbackDuration(step);
+      if (step.changes[target]?.style) changes.push(Math.round(elapsed*1000));
+      const sample = poseTracks(scene,{owner:"s",index:i+1});
+      for (let n=0; n<=60; n++) {
+        const t = elapsed + n/60 * duration;
+        const p = smooth ? eased({ease:"smooth",ramp:[.4,.6]},t) : t;
+        const {objects} = sample(n/60);
+        const {reveal,opacity} = objects.a;
+        expect(opacity).toBe(.6);
+        if (mode !== "start only" && t > 0 && t < 1) {
+          expect(reveal?.progress).toBeCloseTo(show ? p : 1-p, 7);
+          expect(reveal?.textSteps?.offsets).toEqual(words ? [0,4,8,13] : [0,1,3,4]);
+          for (let j=0; j<3; j++) {
+            const unit = stepProgress(reveal!.textSteps!, j, show ? reveal!.progress : 1-reveal!.progress);
+            expect(unit).toBeCloseTo(Math.min(1,Math.max(0,2*p-(words?2-j:j)/2)), 7);
+          }
+        }
+        if (duration && n > 0 && n < 60) {
+          const bold = objects[target].style?.typography?.runs?.[0]?.bold;
+          expect(!!bold).toBe(marks.filter(ms => t*1000 >= ms).length === 1);
+        }
+      }
+      elapsed += duration;
+    }
+    if (mode === "start only") {
+      const step = animation.transitions[animation.sequences.s.at(-1)!.id];
+      expect(step.changes.a.timing?.textSteps?.offsets).toEqual([0,1,3,4]);
+      expect(step.changes.a.style).toBeUndefined();
+    }
+    expect(changes).toEqual(marks);
+    expect(elapsed).toBeCloseTo(1,7);
+    const end = poseTracks(scene,{owner:"s",index:animation.sequences.s.length})().objects.a;
+    expect(end.show).toBe(show);
+    expect(end.reveal).toBeUndefined();
+  });
+
 import { BuildClock } from "../src/api/import/build-clock";
 
 test("a departure switch owns the original click and the path starts automatically without another delay", () => {

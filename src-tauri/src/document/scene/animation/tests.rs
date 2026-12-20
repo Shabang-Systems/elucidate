@@ -1530,6 +1530,44 @@ fn legacy_style_keys_keep_the_trigger_offset_and_saved_pose() {
 }
 
 #[test]
+fn a_text_fade_keeps_its_position_across_a_formatting_cut() {
+    let (mut scene, [first, mark, last]) = demo();
+    apply(&mut scene, json!({"type":"addObject","id":"ink","origin":{"x":100,"y":110},
+        "width":400,"height":100,"content":{"kind":"text","text":"Go now"}}));
+    scene.animation.transitions.entry(mark).or_default().changes.insert("ink".into(),
+        json!({"style":{"typography":{"runs":[{"start":0,"end":6,"bold":true}]}},
+            "timing":{"ease":"cut","duration":0}}));
+    for show in [true, false] {
+        scene.animation.transitions.entry("s".into()).or_default().changes
+            .insert("ink".into(), json!({"show":!show}));
+        for (key, range) in [(&first, [0., 0.4]), (&last, [0.4, 1.])] {
+            scene.animation.transitions.entry(key.clone()).or_default().changes.insert("ink".into(),
+                json!({"show":show,"timing":{"ease":"linear","duration":range[1]-range[0],
+                    "textSteps":{"unit":"word","offsets":[0,3,6],"interval":0.25,"fadeRange":range}}}));
+        }
+        scene.validate_animation().unwrap();
+        for (index, t, p) in [(1, 0.5, 0.2), (1, 1., 0.4), (2, 1., 0.4), (3, 0.5, 0.7)] {
+            let pose = scene.evaluate("s", index, t).unwrap();
+            let item = &pose.objects["ink"];
+            assert!(item.playback.show);
+            let reveal = item.playback.reveal.as_ref().unwrap();
+            assert_eq!(reveal.exiting, !show);
+            assert!((reveal.progress - if show { p } else { 1.-p }).abs() < 1e-9);
+            assert_eq!(reveal.text_steps.as_ref().unwrap()["offsets"], json!([0,3,6]));
+            assert!(item.properties().get("reveal").is_none());
+        }
+        let end = scene.evaluate("s", 3, 1.).unwrap();
+        assert_eq!(end.objects["ink"].playback.show, show);
+        assert!(end.objects["ink"].playback.reveal.is_none());
+    }
+    for invalid in [json!([0.4]), json!([0.6,0.5]), json!([-1,1]), json!([0,1.2])] {
+        scene.animation.transitions.get_mut(&last).unwrap().changes.get_mut("ink").unwrap()
+            ["timing"]["textSteps"]["fadeRange"] = invalid;
+        assert!(scene.validate_animation().is_err());
+    }
+}
+
+#[test]
 fn formatting_steps_clip_runs_in_both_directions() {
     let (mut scene, [one, _, _]) = demo();
     apply(

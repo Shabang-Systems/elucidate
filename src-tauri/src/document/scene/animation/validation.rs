@@ -296,6 +296,10 @@ impl Scene {
                             };
                             !matches!(steps["unit"].as_str(), Some("word" | "character"))
                                 || steps.get("backwards").is_some_and(|v| !v.is_boolean())
+                                || steps.get("fadeRange").is_some_and(|range| {
+                                    !matches!(serde_json::from_value::<[f64; 2]>(range.clone()),
+                                        Ok([lo,hi]) if 0. <= lo && lo < hi && hi <= 1.)
+                                })
                                 || offsets.len() < 3
                                 || offsets.iter().any(|offset| offset.as_u64().is_none())
                                 || offsets

@@ -199,6 +199,8 @@ pub(super) struct Reveal {
     pub effect: String,
     pub progress: f64,
     pub exiting: bool,
+    #[serde(rename = "textSteps", skip_serializing_if = "Option::is_none")]
+    pub text_steps: Option<serde_json::Value>,
 }
 
 impl Default for Playback {

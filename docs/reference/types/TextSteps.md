@@ -1,6 +1,6 @@
 # Text Steps
 
-Switch formatting in word or character order. Offsets are UTF-16 boundaries. Interval is the fraction of link progress between switches.
+Reveal text or switch formatting by word or character. Offsets are UTF-16 boundaries. Interval sets the fraction of progress between starts. Fade range selects a section of a whole text box’s fade.
 
 | Field | Value |
 | --- | --- |
@@ -8,5 +8,6 @@ Switch formatting in word or character order. Offsets are UTF-16 boundaries. Int
 | `:offsets` | List of `number` |
 | `:interval` | `number` |
 | `:backwards` | `t` or `nil` |
+| `:fade-range` | `number`, `number` |
 
 [Formatting steps](../warp.lisp/Timing.md) · [Data types](../types.md)

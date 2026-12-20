@@ -206,7 +206,9 @@ A single formatting change can share a link with a repeating spin. When several 
 
 When a group turns, its members follow arcs around the same center. A text switch adds a keyframe at the point each member reaches. For example, a label can turn bold halfway through a spin without interrupting the turn. If the group moves along a curve, a repeated turn starts around the center the group has reached.
 
-An effect that cannot be split, such as a staggered fade, can still delay a switch until the effect ends. Repeats that would expand to more than 4,096 segments stay on their original clock.
+When a text box fades in or out by word or letter, a formatting change can land partway through the fade. The next keyframe continues from the same point. Letters already fading keep their progress and later letters still start on time. You can edit each section with [Fade from and Fade to](../../usage/playback.md).
+
+A fade limited to one paragraph or a repeating letter fade can still delay a switch until the effect ends. Repeats that would expand to more than 4,096 segments stay on their original clock.
 
 If the switch shares a click with a spin or temporary opacity change, it keeps its own start time and stays applied when the other effect reverses. You can edit the resulting formatting in Animate. A switch with a letter or word interval uses [formatting steps](../warp.lisp/Timing.md#formatting-steps). Elucidate includes the delay before the last switch in the link duration. It preserves reverse order. A word here is a continuous stretch of non-whitespace characters, so word breaks can differ in scripts without spaces.
 

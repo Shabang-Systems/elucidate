@@ -52,7 +52,7 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
     // A reversing entrance or exit settles back at its starting visibility.
     // The authored target is the turning point of each pass.
     const targetShow = timing?.autoReverse ? change?.show ?? to.show : to.show;
-    const visibility = (from.show === false) !== (targetShow === false);
+    const visibility = !item.reveal?.textSteps && (from.show === false) !== (targetShow === false);
     const effect = change?.[from.show === false ? "appear" : "disappear"];
     // A self-link describes how visible content changes. Show and Hide own the fade.
     if (morph && (from.id !== to.id || (from.show !== false && to.show !== false))) {
@@ -88,7 +88,7 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
     }
   }
   if (item.show === false) return null;
-  if (item.reveal && !groupMasked) {
+  if (item.reveal && !item.reveal.textSteps && !groupMasked) {
     return <Appearance item={item} {...item.reveal} page={page} bounds={flightBox}>{object}</Appearance>;
   }
   const rotate = item.rotation ? `rotate(${item.rotation} ${x + width / 2} ${y + height / 2})` : undefined;

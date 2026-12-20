@@ -5,25 +5,26 @@ import { displayGlyphs, pdfBaseline } from "../api/media/pdf-glyphs";
 import { fontStack, resolvedFont, sourceGlyphs, useDocumentFonts } from "../api/media/document-fonts";
 import { useCel } from "./cels/use-cel";
 import { toggleParagraph } from "../api/cels/author";
+import { revealRuns } from "../api/cels/text-steps";
 import { selectGroups } from "../api/groups";
 import { ListMarkers } from "./list-markers";
 import { displayText } from "../api/references";
 import { SHORTCUTS } from "../shotcuts.js";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { Box } from "../api/scene";
+import type { Box, Reveal } from "../api/scene";
 import { layoutRuns, measureTextHeight, naturalTextSize, runFont, textLayout, textPaint, textStyle } from "./text-metrics";
 import { defaultType, type ObjectStyle } from "../api/style";
 import { useTextEdit } from "./use-text-edit";
 import { useAppSelector } from "../api/store";
 import { STRINGS } from "../assets/strings.js";
 
-type TextBoxProps = { pdf?: string; pdfPage?: number; pdfIndex?: number; ghost?: boolean; paragraphs?: number[]; appearance: ObjectStyle; id: string; box: Box; text: string; interactive?: boolean };
+type TextBoxProps = { pdf?: string; pdfPage?: number; pdfIndex?: number; ghost?: boolean; paragraphs?: number[]; reveal?: Reveal; appearance: ObjectStyle; id: string; box: Box; text: string; interactive?: boolean };
 
 // A subset already contains the original weight and slant. Only synthesize
 // the axes that an edit could add to the imported face.
 const synthesis = { regular: "weight style", bold: "style", italic: "weight", boldItalic: "none" } as const;
 
-export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, appearance, id, box, text, interactive }: TextBoxProps) {
+export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, reveal, appearance, id, box, text, interactive }: TextBoxProps) {
   const editing = useAppSelector(state => !ghost && state.slides.viewport.selection.editing === id);
   const fieldSource = useAppSelector(state => {
     const item = editing && state.slides.objects[id];
@@ -33,9 +34,16 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
     text = fieldSource.content.text;
     appearance = fieldSource.style ?? appearance;
   }
-  const type = appearance.typography ?? defaultType;
   const paused = useAppSelector(state => !!state.slides.storageIssue);
   const visible = useAppSelector(state => editing ? text : displayText(text, state.slides));
+  // A keyframe can hold a word or letter halfway through a fade. Keep
+  // sampled ink out of the editable text and its saved formatting.
+  if (!editing && reveal?.textSteps) {
+    const progress = reveal.exiting ? 1 - reveal.progress : reveal.progress;
+    const runs = revealRuns(visible, appearance, paragraphs, {show:!reveal.exiting}, reveal.textSteps, progress);
+    appearance = { ...appearance, typography:{ ...(appearance.typography ?? defaultType), runs } };
+  }
+  const type = appearance.typography ?? defaultType;
   const fonts = useDocumentFonts();
   const source = { pdf, pdfIndex, pdfPage };
   const run = sourceGlyphs(source);

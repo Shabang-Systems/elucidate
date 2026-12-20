@@ -96,8 +96,11 @@ A link can switch the formatting of successive characters or words without addin
 | `:offsets` | Increasing nonnegative UTF-16 indices for the start of each unit and the exclusive end of the last one. Include at least two units and keep each grapheme intact. |
 | `:interval` | Positive fraction of link progress between switches. For N units, the maximum is 1 / (N − 1). |
 | `:backwards` | Optional Boolean. Defaults to `nil`. |
+| `:fade-range` | Optional pair of increasing numbers from 0 to 1. Selects part of a whole text box’s word or character fade. Defaults to `(0 1)`. |
 
 For a reveal, use the same clock with `:show t` and `:appear "fade"`. An exit uses `:show nil` and `:disappear "fade"`. When changing individual paragraphs, supply `:paragraphs` and use offsets relative to the full text, including preceding rows and newlines. Unchanged rows stay in place. A bullet moves with its first unit.
+
+To split a one-second linear fade at 0.4 seconds, use `:fade-range (0 0.4)` on the first link and `:fade-range (0.4 1)` on the next. Set their durations to 0.4 and 0.6 seconds. Keep the same `:show`, offsets, interval and order on both. A formatting change between them preserves the partly visible letters. The range measures progress after easing. For an exit, 0 starts fully visible and 1 finishes hidden.
 
 For a partial line, keep the text in place and change the fill of a span in `:style :typography :runs` between transparent and visible ink. Omit `:show` and `:paragraphs`. Set `:appear` for letters becoming visible or `:disappear` for letters becoming transparent. For example, a span changing from `#3E7CB100` to `#3E7CB1` with `:appear "flyRight"` enters from the right. Adjacent letters travel together across color changes. Use `:text-steps` to separate their start times.
 

@@ -3,7 +3,7 @@ import { applyDefault, editLibrary, libraryEdit, type Library, type LibraryEdit 
 import type { SlideImport } from "./import/deck";
 import type { PdfImport } from "./media/import";
 import { transformSelection, type GroupResize, type SelectionTransform } from "./group-resize";
-import type { Animation, Pose } from "./animation";
+import type { Animation, Pose, TextSteps } from "./animation";
 import type { GroupEdit } from "./groups";
 import { frameChildren, subtree, type Layout, type Sizing, type LayoutEdit } from "./frame";
 import type { CircularArc } from "./arc";
@@ -30,7 +30,7 @@ export type ImageTile = Box & { enabled: boolean; flipX: boolean; flipY: boolean
 export type ImageCrop = [left: number, top: number, right: number, bottom: number];
 export type Content = {kind:"image";src:string;crop?:ImageCrop;pathCrop?:boolean;shear?:number;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 // Evaluated appearance only. Authored effects live on the visibility track.
-export type Reveal = { effect: string; progress: number; exiting: boolean };
+export type Reveal = { effect: string; progress: number; exiting: boolean; textSteps?: TextSteps };
 
 export type Scene = {
   library?: Library;

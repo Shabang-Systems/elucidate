@@ -2,7 +2,7 @@ import { interpolateRunMetrics } from "./run-metrics";
 import { steppedRuns } from "./text-steps";
 import { rotateHue } from "./hue";
 import { solveWidgets } from "./solve";
-import { activeOpacity, intervalSteps, linkProgress, linkTiming, partialAppearance, playbackDuration } from "./timing";
+import { activeOpacity, intervalSteps, linkProgress, linkTiming, partialAppearance, playbackDuration, textFadeProgress } from "./timing";
 import { groupCenters } from "./group-motion";
 import { motionOffset, motionProgress } from "./motion";
 import { interpolateLine } from "./line";
@@ -154,6 +154,13 @@ function sampleTrack(base: Scene, { owner, index }: Cursor, progress: number, po
       }
       if (alpha !== undefined) item.opacity = effect?.absoluteOpacity ? alpha : (start.opacity ?? 1) * alpha;
       if (change.show !== undefined && item.reveal) delete item.reveal;
+      const fade = textFadeProgress(t.changes[id], p);
+      if (fade !== undefined && item.content.kind === "text") {
+        item.show = fade > 0;
+        if (fade > 0 && fade < 1) {
+          item.reveal = { effect:"fade", progress:fade, exiting:!change.show, textSteps:_timing?.textSteps };
+        }
+      }
       const appearance = partialAppearance(t.changes[id], initial.show);
       if (appearance) {
         const visible = Math.max(0, Math.min(1, change.show ? p : 1 - p));

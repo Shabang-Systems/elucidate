@@ -34,14 +34,16 @@ function CurveEditor({ curve, update }: { curve: Curve; update: (curve: Curve) =
   </svg>;
 }
 
-function SmoothFields({ field, timing, update }: {
-  field: "ramp" | "rampRange";
+function TimingPair({ field, timing, update }: {
+  field: "ramp" | "rampRange" | "fadeRange";
   timing: Timing;
   update: (value: Timing) => void;
 }) {
-  const trim = field === "rampRange";
-  const values = timing[field] ?? (trim ? [0, 1] : [.5, .5]);
-  const labels = trim ? [s.curveFrom, s.curveTo] : [s.smoothStart, s.smoothEnd];
+  const trim = field !== "ramp";
+  const saved = field === "fadeRange" ? timing.textSteps?.fadeRange : timing[field];
+  const values = saved ?? (trim ? [0, 1] : [.5, .5]);
+  const labels = field === "fadeRange" ? [s.fadeFrom, s.fadeTo]
+    : trim ? [s.curveFrom, s.curveTo] : [s.smoothStart, s.smoothEnd];
   return labels.map((label, i) => {
     const min = trim && i === 1 ? Math.min(100, 100 * values[0] + .01) : 0;
     const max = trim ? (i ? 100 : Math.max(0, 100 * values[1] - .01)) : 100 * (1 - values[1-i]);
@@ -52,6 +54,13 @@ function SmoothFields({ field, timing, update }: {
           if (preview) return;
           const pair: [number, number] = [values[0], values[1]];
           pair[i] = trim ? value / 100 : Math.min(value / 100, 1 - values[1-i]);
+          if (field === "fadeRange") {
+            if (!timing.textSteps) return;
+            const textSteps: Timing["textSteps"] = { ...timing.textSteps, fadeRange: pair };
+            if (!pair[0] && pair[1] === 1) delete textSteps.fadeRange;
+            update({ ...timing, textSteps });
+            return;
+          }
           const next = { ...timing, [field]: pair };
           if (trim && !pair[0] && pair[1] === 1) delete next.rampRange;
           update(next);
@@ -163,7 +172,7 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
           const offsets = options[unit];
           if (offsets.length < 3) return;
           update({ ...timing, ease: timing.ease === "cut" ? "linear" : timing.ease,
-            textSteps: { unit, offsets, interval: 1 / (offsets.length - 1), backwards: steps?.backwards } });
+            textSteps: { ...steps, unit, offsets, interval: 1 / (offsets.length - 1) } });
         }}>
           <option value="">{s.together}</option>
           <option value="character" disabled={options.character.length < 3}>{s.units.character}</option>
@@ -183,6 +192,8 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
             onChange={e => update({ ...timing, textSteps: { ...steps, backwards: e.target.checked } })} />
           {s.backwards}
         </label>
+        {patch?.show !== undefined && (patch[patch.show ? "appear" : "disappear"] ?? "fade") === "fade" &&
+          <TimingPair field="fadeRange" timing={timing} update={update} />}
       </>}
     </>}
     {!emphasis && !rotation && !!(paint?.fill || paint?.stroke || paint?.background || paint?.typography?.runs?.some(run => run.fill || run.stroke)) && timing.ease !== "cut" && <label className="timing-fields">
@@ -207,8 +218,8 @@ export function LinkTiming({ id, routeId, emphasis, before, after }: { id: strin
         }} />
     </div>}
     {timing.ease === "smooth" && <>
-      <SmoothFields field="ramp" timing={timing} update={update} />
-      <SmoothFields field="rampRange" timing={timing} update={update} />
+      <TimingPair field="ramp" timing={timing} update={update} />
+      <TimingPair field="rampRange" timing={timing} update={update} />
     </>}
     {timing.ease !== "cut" && <>
       <div className="timing-fields">
