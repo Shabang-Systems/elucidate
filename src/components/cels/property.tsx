@@ -27,13 +27,8 @@ export function Property({ id, path, commit }: { id: string; path: string; commi
   const links = widget ? connections(data,owner,index) : [];
   const linked = links.some(l => l.factor !== undefined && l.target === id && (l.targetProperty ?? l.property) === path);
   if (widget) return <div className="flex min-w-0 items-center gap-1">
-    <button type="button" disabled={linked} data-lock={path} aria-pressed={!!widget.locks[path]}
-      title={widget.locks[path]?STRINGS.animation.unlock:STRINGS.animation.lock}
-      aria-label={(widget.locks[path]?STRINGS.animation.unlock:STRINGS.animation.lock)+" "+labelFor(path)}
-      className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-control-muted hover:bg-control aria-pressed:text-tool-active"
-      onClick={()=>change(id,{...widget,locks:{...widget.locks,[path]:!widget.locks[path]}})}>
-      {widget.locks[path]?<Lock size={13}/>:<LockOpen size={13}/>}
-    </button>
+    <PropertyLock path={path} locked={!!widget.locks[path]} linked={linked}
+      toggle={()=>change(id,{...widget,locks:{...widget.locks,[path]:!widget.locks[path]}})} />
     <NumericProperty path={path} value={Number(widget[path])} onCancel={() => dispatch(setDesk({widgetDraft:undefined}))}
       update={(n, live) => {
         const driven = driveField(points,links,id,path,n);
@@ -85,9 +80,19 @@ export function NumericProperty({ path, value, mixed, onCancel, update }: Numeri
   const opacity = path === "opacity";
   const scale = opacity || path.startsWith("content.nodes.") ? 100 : 1;
   const Icon = ({ rotation: RotateCw, opacity: Contrast, width: MoveHorizontal, height: MoveVertical } as Record<string, typeof RotateCw>)[path];
-  const symbol = path.startsWith("content.nodes.") ? path.endsWith("x") ? STRINGS.animation.x : STRINGS.animation.y : <span className="block max-w-10 truncate" title={label}>{label}</span>;
+  const symbol = path.startsWith("content.nodes.") ? path.endsWith("x") ? STRINGS.animation.x : STRINGS.animation.y : <span className={path === "distance" ? "block" : "block max-w-10 truncate"} title={label}>{label}</span>;
   const [min, max] = limits(path);
   return <NumberField min={min * scale} max={max * scale} label={label} value={value * scale} mixed={mixed} onCancel={onCancel} onChange={(n, live) => update(n / scale, live)}
         icon={Icon ? <Icon size={13} /> : symbol}
         unit={scale === 100 ? STRINGS.properties.percent : path === "rotation" || path === "angle" ? STRINGS.properties.degrees : undefined} />;
+}
+
+export function PropertyLock({ path, locked, linked, toggle }: { path: string; locked: boolean; linked?: boolean; toggle: () => void }) {
+  const action = locked ? STRINGS.animation.unlock : STRINGS.animation.lock;
+  return <button type="button" disabled={linked} data-lock={path} aria-pressed={locked}
+    title={action} aria-label={action+" "+labelFor(path)}
+    className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-control-muted hover:bg-control aria-pressed:text-tool-active"
+    onClick={toggle}>
+    {locked ? <Lock size={13}/> : <LockOpen size={13}/>}
+  </button>;
 }

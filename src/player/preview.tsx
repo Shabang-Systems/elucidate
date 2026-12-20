@@ -22,7 +22,7 @@ import { Stage } from "./stage";
 import { useShow } from "./use-show";
 
 const s = STRINGS.player;
-const control = "grid size-8 cursor-pointer place-items-center rounded-md hover:bg-tool-hover disabled:opacity-30 [&>svg]:size-4";
+export const control = "grid size-8 cursor-pointer place-items-center rounded-md hover:bg-tool-hover disabled:opacity-30 [&>svg]:size-4";
 
 export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void}) {
   const deck = useMemo(() => showDeck(source), [source]);
@@ -131,11 +131,7 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
                 menu.current.togglePopover();
               }}><Share/></button>
               <div popover="auto" ref={menu} className="m-0 left-auto top-auto w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
-                {(["html","pdf","pptx"] as const).map(format => <button key={format} className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-tool-hover focus-visible:bg-tool-hover"
-                  onClick={() => { menu.current?.hidePopover(); chooseExport(format); }}>
-                  {STRINGS.media[format]}
-                  {format === "html" && <span className="text-[11px] font-normal text-neutral-500">{s.best}</span>}
-                </button>)}
+                <ExportChoices onSelect={format => { menu.current?.hidePopover(); chooseExport(format); }}/>
               </div>
               <button className={control} title={s.exit} onClick={close}><X/></button>
             </div>
@@ -148,4 +144,14 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
         </div>
       </div>}
   </main>;
+}
+
+export function ExportChoices({ onSelect }: { onSelect: (format: "html" | "pdf" | "pptx") => void }) {
+  return <>
+    {(["html","pdf","pptx"] as const).map(format => <button key={format} className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-tool-hover focus-visible:bg-tool-hover"
+      onClick={() => { onSelect(format); }}>
+      {STRINGS.media[format]}
+      {format === "html" && <span className="text-[11px] font-normal text-neutral-500">{s.best}</span>}
+    </button>)}
+  </>;
 }

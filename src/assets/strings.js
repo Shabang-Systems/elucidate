@@ -1,4 +1,14 @@
 export const STRINGS = {
+  tutorial: {
+    title: "Tutorial", skip: "Skip", finish: "Finish", start: "Start tutorial",
+    slide: "Choose the slide tool", place: "Click to place your slide",
+    circle: "Choose the circle tool", draw: "Click to add a circle",
+    animation: "Switch to Animate", frame: "Add a keyframe", move: "Drag the circle to its destination",
+    shadows: "Reveal the previous pose with shadows", play: "Play the motion",
+    measure: "Choose Measure", span: "Drag between the handles", midpoint: "Click the midpoint", lock: "Lock the distance",
+    orbit: "Drag around the fixed handle",
+    present: "Open Practice", advance: "Play the build", share: "Open Export", html: "Choose HTML",
+  },
   clipboardFailed: "Couldn’t transfer the selection.",
   playerSource: {
     about: "Elucidate is a presentation software. This file contains an offline player of an user-generated presentation built using Elucidate. Open it in a browser to present or record the presentation.",

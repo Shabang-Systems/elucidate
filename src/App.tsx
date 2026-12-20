@@ -1,3 +1,4 @@
+import { Tutorial } from "./views/Tutorial";
 import { StorageAlert } from "./components/storage-alert";
 import { useCallback } from "react";
 import { ExportOptions } from "./components/export-options";
@@ -30,9 +31,10 @@ function App() {
               </span>}
             </header>
           )}
+          <Tutorial />
         </>} />
         <Route path="/presenter" element={<DesktopPresenter />} />
-        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/welcome" element={<><Welcome /><Tutorial /></>} />
       </Routes>
       {format && <ExportOptions format={format}/>}
       {load === "busy" && <div className="fixed inset-0 z-50 grid cursor-progress place-items-center bg-canvas/50"><progress className="w-36 accent-ocean" aria-label={STRINGS.media.loading}/></div>}

@@ -4,6 +4,12 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ## Workspace
 
+### Tutorial
+
+The interactive tutorial opens on first launch. Restart it with **View → Tutorial**. Click the square or wordmark to begin, then use the controls or the shortcut beside each instruction. The arrows below the slide revisit or advance a step. **Skip** returns to your workspace.
+
+The tour uses a temporary slide. Drag the circle to set its second pose. **Show shadows** reveals the previous pose. In the distance exercise, drag between the handles, click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one. Practice replays your original build. Choosing **HTML** finishes the rehearsal without saving a file or changing your deck.
+
 ### New, Open and Recent
 
 **New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** shows the folder below each deck name. Hover over a row to see the full path. **View → New Window** opens a fresh workspace at the file picker. Opening another deck from Finder or **Open…** keeps your current deck open in its own window. If the deck is already open, Elucidate brings its window forward. Each window has its own selection and camera. Changes save to the open deck as you edit.

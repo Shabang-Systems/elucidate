@@ -7,6 +7,7 @@ import { editScene, resetView, setTool, zoomAt } from "./slides";
 import { store } from "./store";
 
 const tools = ["slide", "frame", "rectangle", "circle", "line", "sketch", "pen", "bend", "text"] as const;
+export const tutorialCommand = "elucidate:tutorial";
 export const editorCommand = "elucidate:editor-command";
 
 export async function insertMenu() {
@@ -27,7 +28,9 @@ export async function viewCommands(view: Submenu, minimap: CheckMenuItem, links:
   const keys = SHORTCUTS.views.editor;
   const mac = navigator.platform.startsWith("Mac");
   const command = (detail: "animation" | "present") => {
-    if (!document.querySelector("dialog[open], :popover-open")) {
+    if (document.querySelector("dialog[data-tutorial][open]")) {
+      window.dispatchEvent(new CustomEvent(tutorialCommand, { detail }));
+    } else if (!document.querySelector("dialog[open], :popover-open")) {
       window.dispatchEvent(new CustomEvent(editorCommand, { detail }));
     }
   };
@@ -50,6 +53,8 @@ export async function viewCommands(view: Submenu, minimap: CheckMenuItem, links:
       action: () => command("animation") },
     { text: STRINGS.player.practice, icon: NativeIcon.RightFacingTriangle, accelerator: accelerator(keys.present[0]),
       action: () => command("present") },
+    separator,
+    { text: STRINGS.tutorial.title, action: () => window.dispatchEvent(new Event(tutorialCommand)) },
     ...((await view.items()).length ? [separator] : []),
   ].map(item => mac || !("icon" in item) ? item : { ...item, icon: undefined }), 0);
 }

@@ -58,14 +58,7 @@ export function WidgetPoint({
   };
   return (
     <g transform={`translate(${value.x} ${value.y}) scale(${1 / zoom})`}>
-      {measure ? (
-        <rect width={12} height={8} x={-6} y={-4} rx={2} className={active ? "fill-tool-active" : "fill-tray"} />
-      ) : (
-        <g className="fill-tray">
-          <circle r={7} strokeWidth={1.25} />
-          <circle r={3.25} strokeWidth={1.25} className={active ? "fill-tool-active" : "fill-tray"} />
-        </g>
-      )}
+      <WidgetGlyph measure={!!measure} active={!!active} />
       {connecting && measure && !!value.distance && <MeasureConnector id={id} zoom={zoom} />}
       <circle
         r={9}
@@ -96,4 +89,15 @@ export function WidgetPoint({
       />
     </g>
   );
+}
+
+export function WidgetGlyph({ measure = false, active = false }) {
+  return measure ? (
+        <rect width={12} height={8} x={-6} y={-4} rx={2} className={active ? "fill-tool-active" : "fill-tray"} />
+      ) : (
+        <g className="fill-tray">
+          <circle r={7} strokeWidth={1.25} />
+          <circle r={3.25} strokeWidth={1.25} className={active ? "fill-tool-active" : "fill-tray"} />
+        </g>
+      );
 }

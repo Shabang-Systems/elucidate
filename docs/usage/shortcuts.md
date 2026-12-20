@@ -2,6 +2,10 @@
 
 **Mod** means Command on macOS and Ctrl on Windows. **Alt** means Option on macOS. Letter keys use the character reported by your keyboard layout. While typing, letters insert text. Press Escape to leave text editing before using a tool shortcut.
 
+## Tutorial
+
+In **View → Tutorial**, press **←** to go back, **→** to continue or **Escape** to skip. The shortcut beside a prompt performs that step. **Enter** activates the focused control or advances the tour.
+
 ## Files and view
 
 | Keys | Action |

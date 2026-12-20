@@ -32,6 +32,7 @@ export const SHORTCUTS = /** @type {const} */ ({
     },
   },
   components: {
+    tutorial: { previous: "arrowleft", next: "arrowright", close: "escape", accept: "enter" },
     templates: { previous: "ArrowUp", next: "ArrowDown", accept: "Enter" },
     widget: { close: "escape", remove: ["delete", "backspace"] },
     edge: { close: "escape", unlink: ["delete", "backspace"] },

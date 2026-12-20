@@ -10,8 +10,8 @@ import { useEffect, useRef, useId, useState } from "react";
 import { useShortcutScope } from "../api/useShortcutScope";
 import { Tooltip } from "react-tooltip";
 
-const buttonClass = "relative grid size-10 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
-const trayClass = "flex gap-1 rounded-xl border border-tray-edge bg-tray p-1 shadow-tray transition-colors duration-100";
+export const buttonClass = "relative grid size-10 cursor-pointer place-items-center rounded-lg transition-colors hover:bg-tool-hover focus-visible:outline-tool-focus aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
+export const trayClass = "flex gap-1 rounded-xl border border-tray-edge bg-tray p-1 shadow-tray transition-colors duration-100";
 const modeKey = SHORTCUTS.views.editor.animation.replace(/(^|\+)[a-z]/g, part => part.toUpperCase());
 
 type BottomProps<T extends string> = {
@@ -50,16 +50,7 @@ export default function Bottom<T extends string>({ animation, toggle, label, too
       aria-label={label}
       className={`absolute bottom-6 flex w-max items-center gap-2 text-tray-icon ${animation ? "left-3 max-[909px]:bottom-21 max-[909px]:left-1/2 max-[909px]:-translate-x-1/2" : "left-1/2 -translate-x-1/2"}`}
     >
-      <div className={trayClass} role="group" aria-label={STRINGS.animation.toggle}>
-        {[STRINGS.animation.design, STRINGS.animation.animate].map((label, i) => <button key={label}
-          type="button" aria-pressed={!!animation === !!i} aria-label={label} aria-keyshortcuts={modeKey}
-          data-tooltip-id={tooltipId}
-          data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", modeKey)}
-          onClick={() => { if (!!animation !== !!i) toggle(); }}
-          className={buttonClass}>
-          {i ? <Sparkles size={20} aria-hidden /> : <DraftingCompass size={20} aria-hidden />}
-        </button>)}
-      </div>
+      <ModeButtons animation={animation} toggle={toggle} tooltipId={tooltipId}/>
       <div className={trayClass} data-tools="">
       {tools.map(tool => {
         const group = "options" in tool ? tool : undefined;
@@ -88,5 +79,20 @@ export default function Bottom<T extends string>({ animation, toggle, label, too
         onClick={() => window.dispatchEvent(new CustomEvent(editorCommand, { detail: "present" }))}><Presentation size={20}/></button></div>}
       {!menuOpen && <Tooltip id={tooltipId} delayShow={300} />}
     </div>
+  );
+}
+
+export function ModeButtons({ animation, toggle, tooltipId }: { animation?: boolean; toggle: () => void; tooltipId?: string }) {
+  return (
+      <div className={trayClass} role="group" aria-label={STRINGS.animation.toggle}>
+        {[STRINGS.animation.design, STRINGS.animation.animate].map((label, i) => <button key={label}
+          type="button" aria-pressed={!!animation === !!i} aria-label={label} aria-keyshortcuts={modeKey}
+          data-tooltip-id={tooltipId}
+          data-tooltip-content={STRINGS.editor.toolHint.replace("{label}", label).replace("{key}", modeKey)}
+          onClick={() => { if (!!animation !== !!i) toggle(); }}
+          className={buttonClass}>
+          {i ? <Sparkles size={20} aria-hidden /> : <DraftingCompass size={20} aria-hidden />}
+        </button>)}
+      </div>
   );
 }

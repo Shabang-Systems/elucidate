@@ -16,7 +16,8 @@ import { Interval } from "./interval";
 import { TransitionPanel } from "./transition-panel";
 
 const s = STRINGS.animation, keys = SHORTCUTS.components.animation;
-const button = "grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-control disabled:opacity-30 aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
+export const frameButton = "relative my-2 grid size-6 cursor-pointer place-items-center rounded-full border border-tray-edge font-medium tabular-nums hover:border-tool-active aria-[current=step]:border-tool-active aria-[current=step]:bg-tool-active aria-[current=step]:text-white";
+export const timelineButton = "grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-control disabled:opacity-30 aria-pressed:bg-tool-active aria-pressed:text-tool-selected";
 
 export function Timeline() {
   const dispatch = useAppDispatch();
@@ -65,14 +66,14 @@ export function Timeline() {
   return <div data-timeline="" {...focus} aria-label={s.timeline} role="group"
     className="absolute right-3 bottom-6 flex h-[50px] max-w-[calc(100vw-492px)] items-center gap-0.5 rounded-xl border border-tray-edge bg-tray p-1 text-xs text-ink shadow-tray transition-colors data-[shortcut-active=true]:border-scope-focus max-[909px]:right-auto max-[909px]:left-1/2 max-[909px]:w-max max-[909px]:-translate-x-1/2 max-[909px]:max-w-[calc(100vw-24px)]">
     {scope && <span className="absolute bottom-full left-1 mb-1 text-[11px] font-medium text-control-muted">{s.group}</span>}
-    <button className={button} aria-label={playing ? s.pause : s.play} disabled={!frames.length} onClick={play}>
+    <button className={timelineButton} aria-label={playing ? s.pause : s.play} disabled={!frames.length} onClick={play}>
       {playing ? <Pause size={15} /> : <Play size={15} />}
     </button>
     <div className="flex min-w-0 items-center overflow-x-auto px-1 [scrollbar-width:none]" ref={strip}
       onWheel={e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
       {[undefined, ...frames].map((frame, i) => <div key={frame?.id ?? owner} className="flex shrink-0 items-center">
         {frame && <Interval at={i} progress={index === i ? progress : undefined} />}
-        <button className="relative my-2 grid size-6 cursor-pointer place-items-center rounded-full border border-tray-edge font-medium tabular-nums hover:border-tool-active aria-[current=step]:border-tool-active aria-[current=step]:bg-tool-active aria-[current=step]:text-white"
+        <button className={frameButton}
           aria-current={inspect === undefined && progress === undefined && index === i ? "step" : undefined} aria-label={s.frame + " " + i} data-cel={i}
           title={frame?.name || s.frame + " " + i}
           onClick={() => go(i)}>{link ? STRINGS.routes.endpoints[i] : i}
@@ -80,16 +81,22 @@ export function Timeline() {
         </button>
       </div>)}
     </div>
-    {!link && <button className={button} title={s.next} aria-label={s.next} onClick={() => go(index + 1, true)}><Plus size={16} /></button>}
-    <button className={button} aria-label={s.ghosts} aria-pressed={ghosts}
+    {!link && <button className={timelineButton} title={s.next} aria-label={s.next} onClick={() => go(index + 1, true)}><Plus size={16} /></button>}
+    <button className={timelineButton} aria-label={s.ghosts} aria-pressed={ghosts}
       data-tooltip-id={tooltip} data-tooltip-content={s.ghosts}
       onClick={() => dispatch(setDesk({ ghosts: !ghosts }))}>
-      <svg aria-hidden width="22" height="18" viewBox="0 0 22 18" fill="currentColor">
-        <circle cx="7" cy="10" r="5" opacity="0.32" />
-        <circle cx="15" cy="8" r="5" />
-      </svg>
+      <ShadowsIcon />
     </button>
     <Tooltip id={tooltip} delayShow={300} />
     {inspect && frames[inspect - 1] && <TransitionPanel key={frames[inspect - 1].id} at={inspect} />}
   </div>;
+}
+
+export function ShadowsIcon() {
+  return (
+      <svg aria-hidden width="22" height="18" viewBox="0 0 22 18" fill="currentColor">
+        <circle cx="7" cy="10" r="5" opacity="0.32" />
+        <circle cx="15" cy="8" r="5" />
+      </svg>
+  );
 }
