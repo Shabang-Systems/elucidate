@@ -1,6 +1,8 @@
 import { clipShape, fillShape } from "../media/pdf-intersection";
 import type { PdfClip } from "../media/pdf-clip";
-import { naturalTextSize } from "../../components/text-metrics";
+import { naturalTextSize, type measureRun } from "../../components/text-metrics";
+import { groupBounds } from "../pivot";
+import { runType, textParts } from "../text-runs";
 import { portableFont } from "../media/font-family";
 import type { Artwork } from "../media/pdf";
 import type { Pose } from "../animation";
@@ -65,9 +67,47 @@ function textOutline(paint: typeof defaults, scale: number) {
   if (stroke) return { stroke, strokeWidth };
 }
 
+type Label = Artwork & Pick<Pose, "stretch">;
+// Keep the measured baseline local to the import. Group opacity can be
+// inherited several levels above the label or applied by the picture.
+const baselines = new WeakMap<Label, number>();
+
+export function labelBounds(label: Label, measure?: typeof measureRun) {
+  const { width, height, rotation = 0, style, content } = label;
+  const type = style?.typography;
+  const baseline = baselines.get(label);
+  const [sx, sy] = label.stretch ?? [1, 1];
+  let top = 0, bottom = height, overhang = 0, stroke = style?.strokeWidth ?? 0;
+  for (const run of type?.runs ?? []) stroke = Math.max(stroke, run.strokeWidth ?? 0);
+  // Whitespace above and below the baseline can overlap neighboring rows.
+  // Only tighten plain lettering. Decorations can extend beyond glyph ink.
+  if (measure && baseline !== undefined && type && content.kind === "text" &&
+      !type.underline && !type.strikethrough && !type.runs?.some(r => r.underline || r.strikethrough)) {
+    let ascent = 0, descent = 0;
+    for (const run of textParts(type.runs, 0, content.text.length)) {
+      const face = runType(type, run);
+      const metrics = measure(face, content.text.slice(run.start, run.end));
+      ascent = Math.max(ascent, metrics.actualBoundingBoxAscent);
+      descent = Math.max(descent, metrics.actualBoundingBoxDescent);
+      const trailing = metrics.actualBoundingBoxRight - metrics.width - Math.min(0, face.letterSpacing ?? 0);
+      overhang = Math.max(overhang, metrics.actualBoundingBoxLeft, trailing);
+    }
+    if (Number.isFinite(ascent + descent) && ascent + descent > 0) {
+      top = baseline - ascent - 1;
+      bottom = baseline + descent + 1;
+      if (type.mirror?.[1]) [top, bottom] = [height - bottom, height - top];
+    }
+  }
+  const offset = rotatedOffset({ x: 0, y: (top + bottom - height)/2 }, rotation);
+  const pad = (stroke/2 + overhang)*sx;
+  const inkHeight = bottom - top + stroke*sy;
+  return groupBounds([{ rotation, width: width + 2*pad, height: inkHeight,
+    x: label.x + offset.x - pad, y: label.y + offset.y + (height - inkHeight)/2 }]);
+}
+
 // SVG positions a baseline anchor. The editor rotates a line box about its center.
 export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box, paint: typeof defaults,
-  spans: Span[], clips: PdfClip[] = [], measure = naturalTextSize): (Artwork & Pick<Pose, "stretch">) | undefined {
+  spans: Span[], clips: PdfClip[] = [], measure = naturalTextSize): Label | undefined {
   const a = matrix.a * box.width, b = matrix.b * box.height;
   const c = matrix.c * box.width, d = matrix.d * box.height;
   // Size type along the vertical axis. The horizontal content scale acts
@@ -81,7 +121,6 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const fill = svgColor(paint.fill, paint.fillAlpha, paint.color);
   const outline = textOutline(paint, scale);
   if (!fill || !outline) return;
-  let padding = outline.strokeWidth / 2;
   const typography: Typography = {
     ...defaultType, font: portableFont(paint.family, paint.fonts), size, vertical: "top",
     face: paint.bold ? paint.italic ? "boldItalic" : "bold" : paint.italic ? "italic" : "regular",
@@ -102,7 +141,6 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
     if (!edge) return;
     if (edge.strokeWidth && edge.stroke !== outline.stroke) run.stroke = edge.stroke;
     if (edge.strokeWidth !== outline.strokeWidth) run.strokeWidth = edge.strokeWidth;
-    padding = Math.max(padding, edge.strokeWidth / 2);
     if (span.spacing !== paint.spacing) run.letterSpacing = span.spacing * scale;
     if (em !== size) run.size = em;
     if (span.family !== paint.family) run.font = portableFont(span.family, span.fonts);
@@ -123,18 +161,19 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const offset = rotatedOffset({ x: width * (.5 - anchor), y: (height/2 - baseline) * (reflected ? -1 : 1) }, rotation);
   const origin = matrix.transformPoint(point);
   const x = box.width * origin.x + offset.x, y = box.height * origin.y + offset.y;
-  const halfWidth = width/2 + padding*sx, halfHeight = height/2 + padding;
-  const dx = (halfWidth * Math.abs(a) + halfHeight * Math.abs(b)) / horizontal;
-  const dy = (halfWidth * Math.abs(b) + halfHeight * Math.abs(a)) / horizontal;
-  if (!(x >= dx && y >= dy && x+dx <= box.width && y+dy <= box.height)) return;
-  // Keep complete labels editable. A partially cut glyph needs the source renderer.
-  if (clips.length) {
-    const corners = [[x-dx,y-dy], [x+dx,y-dy], [x+dx,y+dy], [x-dx,y+dy]]
-      .map(([u,v])=>({x:u/box.width, y:v/box.height}));
-    const label = fillShape([corners], false);
-    if (clips.some(clip => !label.subtract(clipShape(clip)).isEmpty())) return;
-  }
-  return { x: box.x + x - width/2, y: box.y + y - height/2, width, height, rotation,
+  const label: Label = { x: box.x + x - width/2, y: box.y + y - height/2, width, height, rotation,
     ...(sx !== 1 && { stretch: [sx, 1] as [number, number] }),
     content: { kind:"text", text }, style: { ...defaultText, fill, ...outline, typography } };
+  baselines.set(label, baseline);
+  // Keep complete labels editable. A partially cut glyph needs the source renderer.
+  const bounds = labelBounds(label);
+  if (!bounds) return;
+  const left = (bounds.x - box.x) / box.width, top = (bounds.y - box.y) / box.height;
+  const right = left + bounds.width / box.width, bottom = top + bounds.height / box.height;
+  if (!(left >= 0 && top >= 0 && right <= 1 && bottom <= 1)) return;
+  if (clips.length) {
+    const area = fillShape([[{x:left,y:top}, {x:right,y:top}, {x:right,y:bottom}, {x:left,y:bottom}]], false);
+    if (clips.some(clip => !area.subtract(clipShape(clip)).isEmpty())) return;
+  }
+  return label;
 }

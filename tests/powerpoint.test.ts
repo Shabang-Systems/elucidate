@@ -6,7 +6,8 @@ import { shadowGeometry } from "../src/api/shadow";
 import { pictureStrip, stripCells } from "../src/api/import/diagram-strip";
 import { diagramCycle, diagramRoots } from "../src/api/import/diagram-layout";
 import { diagramTree, hierarchyDiagram } from "../src/api/import/diagram";
-import { svgText, readSvgRuns } from "../src/api/import/svg-text";
+import { labelBounds, svgText, readSvgRuns } from "../src/api/import/svg-text";
+import { applySvgOpacity } from "../src/api/import/svg-paint";
 import { revealRuns, stepProgress, steppedRuns, textOffsets } from "../src/api/cels/text-steps";
 import { applyPaint, defaults as svgDefaults, svgViewport } from "../src/api/import/svg-style";
 import { svgPaths } from "../src/api/import/svg";
@@ -4074,6 +4075,55 @@ test("SVG opacity composes once across nested groups and preserves independent f
   expect(layers[0].style?.fill).toBe("#00000080");
   group.append(node("rect", {width:"1",height:".5"}));
   expect(await svgPaths(group,box,matrix,[])).toBe(false);
+});
+
+test("an empty SVG border and its label can fade together until their ink overlaps", async () => {
+  const box = { x: 1200, y: 240, width: 500, height: 500 };
+  const matrix = { a: .002, d: .002, b: 0, c: 0, transformPoint: (p: DOMPoint) => ({ x: p.x/500, y: p.y/500 }) } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const border = node("rect", { x: "20", y: "20", width: "460", height: "460",
+    fill: "none", stroke: "#777", "stroke-width": "4" });
+  expect(await svgPaths(border, box, matrix, layers)).toBe(true);
+  const label: Artwork = { x: 1204, y: 440, width: 60, height: 20, rotation: 90,
+    opacity: .5, content: { kind: "text", text: "West" } };
+  layers.push(label);
+  expect(applySvgOpacity(layers, 0, .6)).toBe(true);
+  expect(layers.map(l => l.opacity)).toEqual([.6, .3]);
+  label.x -= 3;
+  expect(applySvgOpacity(layers, 0, .5)).toBe(false);
+  expect(layers.map(l => l.opacity)).toEqual([.6, .3]);
+  label.x = 1300;
+  layers[0].style!.fill = "#FFFFFF";
+  expect(applySvgOpacity(layers, 0, .5)).toBe(false);
+  layers[0].opacity = 0;
+  expect(applySvgOpacity(layers, 0, .5)).toBe(true);
+  expect(layers.map(l => l.opacity)).toEqual([0, .15]);
+});
+
+test("translucent SVG paths respect holes and enclosed islands", async () => {
+  const box = { x: 20, y: 30, width: 200, height: 100 };
+  const matrix = { transformPoint: (p: DOMPoint) => p } as DOMMatrix;
+  const layers: Artwork[] = [];
+  const label: Artwork = { x: 70, y: 60, width: 95, height: 32, content: { kind: "text", text: "Center" } };
+  const ring = "M0 0H1V1H0Z M.2 .2V.8H.8V.2Z";
+  for (const island of ["", " M.4 .4h.1v.1h-.1Z"]) {
+    layers.length = 0;
+    expect(await svgPaths(node("path", { d: ring + island }), box, matrix, layers)).toBe(true);
+    expect(applySvgOpacity([...layers, { ...label }], 0, .75)).toBe(!island);
+  }
+});
+
+test("SVG line spacing stays out of opacity checks while scaled span strokes count", () => {
+  const matrix = { a: .01, d: .005, b: 0, c: 0, transformPoint: () => ({ x: .2, y: .5 }) } as unknown as DOMMatrix;
+  const span = { start: 1, end: 2, paint: { ...svgDefaults, stroke: "#369", width: 4, fontSize: 20 } };
+  const label = svgText("AB", { x: 0, y: 0 }, matrix, { x: 100, y: 20, width: 200, height: 200 },
+    svgDefaults, [span], [], () => ({ width: 30, height: 42, baseline: 25 }))!;
+  expect(labelBounds(label)).toEqual({ x: 136, y: 93, width: 72, height: 46 });
+  const ink = labelBounds(label, type => ({
+    width: 12, actualBoundingBoxLeft: 0, actualBoundingBoxRight: 12,
+    actualBoundingBoxAscent: type.size === 20 ? 16 : 12, actualBoundingBoxDescent: 3,
+  } as TextMetrics));
+  expect(ink).toEqual({ x: 136, y: 101, width: 72, height: 25 });
 });
 
 test("SVG currentColor resolves at the painted shape after inline and inherited colors", async () => {

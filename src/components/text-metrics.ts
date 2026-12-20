@@ -22,15 +22,19 @@ export function fontFace(t: Pick<Typography, "font" | "face" | "kerning"> & Part
   };
 }
 
-// Include the inherited tracking, including the space after the final digit.
 let measure: CanvasRenderingContext2D | undefined;
-export function measureMarkerWidth(type: Typography, marker: string) {
+export function measureRun(type: Typography, text: string) {
   measure ??= document.createElement("canvas").getContext("2d")!;
   const { size } = type;
-  const face = fontFace(markerType(type));
+  const face = fontFace(type);
   measure.fontKerning = type.kerning === false ? "none" : "normal";
   measure.font = `${face.fontStyle} ${face.fontWeight} ${size}px ${face.fontFamily}`;
-  return Math.max(0, measure.measureText(marker).width + textTracking(type) * marker.length);
+  return measure.measureText(text);
+}
+
+// Include the inherited tracking, including the space after the final digit.
+export function measureMarkerWidth(type: Typography, marker: string) {
+  return Math.max(0, measureRun(markerType(type), marker).width + textTracking(type) * marker.length);
 }
 
 // WebKit can composite translucent HTML inside an SVG foreignObject outside

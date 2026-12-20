@@ -58,7 +58,9 @@ Solid lines and curves with a uniform width and round joins can retain their str
 
 Dashed and dotted strokes become editable outlines. The gaps and starting offset are part of the geometry. You can edit the anchors and fill, but changing the spacing requires reshaping the outlines. Dash lengths and offsets can use SVG user units, pixels or percentages. Groups pass these settings to their children. A child can reset the pattern with `stroke-dasharray="none"`.
 
-SVG group opacity applies to each editable path when the painted bounds are separate. Overlapping bounds use the picture fallback so the group fades as a whole.
+SVG group opacity applies to separate paths and labels. For example, a label inside an empty border stays editable. A 50% label inside a 60% group has 30% opacity.
+
+The importer checks for space between strokes, inside holes and between rows of text. When it cannot separate the painted areas, it keeps the picture together. Applying opacity twice would darken the overlap.
 
 Solid fills and strokes accept hexadecimal, named, RGB and HSL colors. A shape using `currentColor` takes its own `color` or inherits it from its parent. Repeated symbols can therefore use different colors.
 

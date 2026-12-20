@@ -6,6 +6,8 @@ type Shape = {
   segments: Segment[];
   children?: Shape[];
   isEmpty(): boolean;
+  contains(point: Point): boolean;
+  getIntersections(other: Shape): unknown[];
   subtract(mask: Shape): Shape;
   unite(mask: Shape): Shape;
   intersect(mask: Shape): Shape;
