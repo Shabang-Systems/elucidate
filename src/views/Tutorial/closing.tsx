@@ -8,7 +8,10 @@ import { TextMorph } from "../../components/animation/text-morph";
 import type { Item } from "../../components/scene";
 
 const s = STRINGS.tutorial;
-const hold = 2500;
+const welcomeDelay = 60;
+const lineInterval = 890;
+const greetingFade = 300;
+const hold = lineInterval * 1.25 - greetingFade;
 const line = (text: string): Item => ({
   id: text, kind: "object", content: { kind: "text", text },
   x: 0, y: 0, width: 640, height: 56,
@@ -46,12 +49,14 @@ export function Closing({ dismiss }: { dismiss: () => void }) {
   return <section className="absolute inset-0 grid place-items-center px-6 text-center">
     <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
     <div className="w-full max-w-[640px] [container-type:inline-size]">
-      <h1 className="flex flex-wrap items-center justify-center gap-x-3 text-[min(3.75cqw,24px)] font-medium tracking-tight motion-safe:animate-[controls-in_320ms_60ms_ease-out_both]">
+      <h1 style={{ animationDelay: `${welcomeDelay}ms` }}
+        className="flex flex-wrap items-center justify-center gap-x-3 text-[min(3.75cqw,24px)] font-medium tracking-tight motion-safe:animate-[controls-in_320ms_ease-out_both]">
         {s.welcome}
         <span className="inline-flex items-center gap-2.5 font-semibold"><span className="size-4 bg-ocean"/>{STRINGS.files.name}</span>
       </h1>
       <svg ref={greeting} viewBox="0 0 640 56" role="img" aria-label={(progress ?? 0) < .5 ? s.glad : s.enjoy}
-        className="-mt-1 w-full motion-safe:animate-[controls-in_300ms_950ms_ease-out_both]">
+        style={{ animationDelay: `${welcomeDelay + lineInterval}ms`, animationDuration: `${greetingFade}ms` }}
+        className="-mt-1 w-full motion-safe:animate-[controls-in_ease-out_both]">
         <TextMorph from={from} to={to} leftText={s.glad} rightText={s.enjoy} morph={morph} progress={progress ?? 0} />
       </svg>
       <div className={progress === undefined ? "invisible" : "motion-safe:animate-[controls-in_350ms_ease-out_both]"}>

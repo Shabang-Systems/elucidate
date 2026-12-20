@@ -222,7 +222,10 @@ try {
   const finish = await lesson.getByRole("button", { name: "Get Started", includeHidden: true }).elementHandle();
   await page.waitForFunction(el => getComputedStyle(el).visibility === "visible", finish);
   const pause = await page.evaluate(() => performance.now() - window.greetingReady);
-  assert(pause >= 2490 && pause < 2800, `Greeting held for ${pause} ms`);
+  const welcomeDelay = await lesson.locator("h1").evaluate(el => parseFloat(getComputedStyle(el).animationDelay));
+  const interval = (greeting.delay - welcomeDelay) * 1000;
+  const untilMorph = pause + greeting.duration * 1000;
+  assert(Math.abs(untilMorph - 1.25 * interval) < 100, `Morph started after ${untilMorph} ms`);
   await lesson.getByRole("img", { name: "We hope you enjoy making stunning elucidations." }).waitFor();
   assert.equal(await lesson.locator("h1").evaluate(el => getComputedStyle(el).fontSize), "24px");
   await click(button("Get Started"));
