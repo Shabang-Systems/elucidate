@@ -324,9 +324,10 @@ export function builds(data: Animation, page: Page, root: Element) {
       const items = layers.map(layer => poses.get(layer.id) ?? layer);
       const boxes = composeTransform(items, poses, peaks, rest, (group, phase) => {
         const pivot = scalePivot(group);
-        return group.map(item => {
+        return group.map((item, index) => {
           const [sx, sy] = item.stretch ?? [1,1];
-          return scaledBox(item, pivot, targetSize ? [factor[0]/sx, factor[1]/sy] : factor, phase);
+          const [baseX, baseY] = layers[index].stretch ?? [1,1];
+          return scaledBox(item, pivot, targetSize ? [factor[0]*baseX/sx, factor[1]*baseY/sy] : factor, phase);
         });
       });
       for (const [i, {id}] of layers.entries()) {
@@ -531,6 +532,13 @@ export function builds(data: Animation, page: Page, root: Element) {
     return false;
   });
   for (const [layer, builds] of inline) applyTextVisibility(data, owner, layer, builds);
+  // Content scale belongs to the starting pose. Keep it available while
+  // composing growth above, then hand it to the normal keyframe editor.
+  for (const layer of page.sheet.items) {
+    if (!layer.stretch) continue;
+    (entrance(data, owner).changes[layer.id] ??= {}).stretch = layer.stretch;
+    delete layer.stretch;
+  }
   // A later paragraph entrance must already be hidden on preceding builds.
   for (const id of paragraphs) {
     const initial = data.transitions[owner]?.changes[id]?.paragraphs;

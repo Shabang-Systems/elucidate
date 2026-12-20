@@ -70,7 +70,9 @@ A nested `<tspan>` can change the color, family, size or formatting of individua
 
 Solid text outlines become editable strokes. Nested spans can change the stroke color, opacity or width, or turn the outline off. The imported width includes the picture’s scale.
 
-Stretched lettering, dashed or gradient text outlines, custom stroke joins, outlines wider than 100 slide units, per-character positioning and labels extending outside the picture use the picture fallback. For SVGs with partially clipped letters or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
+Stretched labels stay editable. In **Animate**, select the label at keyframe **0**. **Content scale** shows its horizontal stretch. For example, a label at 175% keeps those proportions when its group grows.
+
+Skewed lettering, dashed or gradient text outlines, custom stroke joins, outlines wider than 100 slide units, per-character positioning and labels extending outside the picture use the picture fallback. For SVGs with partially clipped letters or other unsupported features, Elucidate uses the embedded preview when available. A standalone SVG that needs this fallback becomes a PNG. You can still move, crop and animate the picture as a whole.
 
 ## Charts
 

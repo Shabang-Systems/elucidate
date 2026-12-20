@@ -3,6 +3,7 @@ import type { PdfClip } from "../media/pdf-clip";
 import { naturalTextSize } from "../../components/text-metrics";
 import { portableFont } from "../media/font-family";
 import type { Artwork } from "../media/pdf";
+import type { Pose } from "../animation";
 import type { Box, Point } from "../scene";
 import { defaultText, defaultType, type TextRun, type Typography } from "../style";
 import { rotatedOffset } from "./placement";
@@ -66,12 +67,17 @@ function textOutline(paint: typeof defaults, scale: number) {
 
 // SVG positions a baseline anchor. The editor rotates a line box about its center.
 export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box, paint: typeof defaults,
-  spans: Span[], clips: PdfClip[] = [], measure = naturalTextSize): Artwork | undefined {
+  spans: Span[], clips: PdfClip[] = [], measure = naturalTextSize): (Artwork & Pick<Pose, "stretch">) | undefined {
   const a = matrix.a * box.width, b = matrix.b * box.height;
   const c = matrix.c * box.width, d = matrix.d * box.height;
-  const scale = Math.hypot(a,b), size = paint.fontSize * scale;
+  // Size type along the vertical axis. The horizontal content scale acts
+  // after layout, keeping glyphs, span spacing and strokes in proportion.
+  const horizontal = Math.hypot(a,b), scale = Math.hypot(c,d), size = paint.fontSize * scale;
+  const ratio = horizontal / scale;
   const reflected = a*d < b*c;
-  if (!(size >= 1 && size <= 1024) || Math.hypot(a - (reflected ? -d : d), b + (reflected ? -c : c)) > scale * 1e-5) return;
+  if (!(size >= 1 && size <= 1024 && ratio >= .0001 && ratio <= 100) ||
+      Math.abs(a*c + b*d) > horizontal * scale * 1e-5) return;
+  const sx = Math.abs(ratio - 1) < 1e-9 ? 1 : ratio;
   const fill = svgColor(paint.fill, paint.fillAlpha, paint.color);
   const outline = textOutline(paint, scale);
   if (!fill || !outline) return;
@@ -109,7 +115,7 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   if (runs.length) typography.runs = runs;
   const metrics = measure(text, typography, true);
   if (!metrics.width || metrics.baseline === undefined) return;
-  const width = Math.ceil(metrics.width) + 2, height = Math.ceil(metrics.height);
+  const width = (Math.ceil(metrics.width) + 2) * sx, height = Math.ceil(metrics.height);
   const rotation = Math.atan2(b,a) * 180 / Math.PI;
   const anchor = paint.anchor === "middle" ? .5 : paint.anchor === "end" ? 1 : 0;
   // Unrotated HTML line boxes snap their baseline to a whole pixel.
@@ -117,8 +123,9 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
   const offset = rotatedOffset({ x: width * (.5 - anchor), y: (height/2 - baseline) * (reflected ? -1 : 1) }, rotation);
   const origin = matrix.transformPoint(point);
   const x = box.width * origin.x + offset.x, y = box.height * origin.y + offset.y;
-  const dx = (width * Math.abs(a) + height * Math.abs(b)) / (2 * scale) + padding;
-  const dy = (width * Math.abs(b) + height * Math.abs(a)) / (2 * scale) + padding;
+  const halfWidth = width/2 + padding*sx, halfHeight = height/2 + padding;
+  const dx = (halfWidth * Math.abs(a) + halfHeight * Math.abs(b)) / horizontal;
+  const dy = (halfWidth * Math.abs(b) + halfHeight * Math.abs(a)) / horizontal;
   if (!(x >= dx && y >= dy && x+dx <= box.width && y+dy <= box.height)) return;
   // Keep complete labels editable. A partially cut glyph needs the source renderer.
   if (clips.length) {
@@ -128,5 +135,6 @@ export function svgText(text: string, point: Point, matrix: DOMMatrix, box: Box,
     if (clips.some(clip => !label.subtract(clipShape(clip)).isEmpty())) return;
   }
   return { x: box.x + x - width/2, y: box.y + y - height/2, width, height, rotation,
+    ...(sx !== 1 && { stretch: [sx, 1] as [number, number] }),
     content: { kind:"text", text }, style: { ...defaultText, fill, ...outline, typography } };
 }

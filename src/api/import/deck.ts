@@ -1,9 +1,9 @@
 import type { Addresses } from "./original";
-import { emptyAnimation, type Animation } from "../animation";
+import { emptyAnimation, type Animation, type Pose } from "../animation";
 import type { Artwork } from "../media/pdf";
 import type { Box, Scene } from "../scene";
 
-export type Layer = Artwork & { id: string; groups?: string[] };
+export type Layer = Artwork & Pick<Pose, "stretch"> & { id: string; groups?: string[] };
 export type Sheet = Box & { id: string; name: string | null; notes?: string; pdf?: string; background?: string; gradient?: Scene["slides"][string]["gradient"]; items: Layer[] };
 export type SlideImport = { type: "importSlides"; pages: Sheet[]; animation: Animation };
 

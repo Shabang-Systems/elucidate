@@ -3876,6 +3876,20 @@ test("target-size builds stay visible and keep child timing on the ordinary scal
   for (const [time, progress] of [[.4,0],[.8,.8125],[.9,1],[1.1,0],[1.3,1],[1.5,0]])
     expect(linkProgress(second.changes.a.timing,time/1.5,1.5)).toBeCloseTo(progress);
   expect(third.changes.a.stretch).toEqual([3,1]);
+
+  // An absolute size refers to the original graphic, including any
+  // horizontal scaling already applied to the letters inside it.
+  const stretched = page("s", ["a", "b"]);
+  stretched.sheet.items[0].stretch = [1.75, 1];
+  const scaled = structuredClone(emptyAnimation);
+  builds(scaled, stretched, timing);
+  expect(stretched.sheet.items[0].stretch).toBeUndefined();
+  expect(scaled.transitions.s.changes.a).toEqual({ stretch: [1.75, 1] });
+  const changes = scaled.sequences.s.map(frame => scaled.transitions[frame.id].changes.a);
+  expect(changes[0].stretch).toEqual([2.625, 2]);
+  expect(changes[1].width).toBeCloseTo(80);
+  expect(changes[1].stretch?.[0]).toBeCloseTo(1.4);
+  expect(changes[2].stretch).toEqual([5.25, 1]);
 });
 
 test("local paint, opacity and filter clocks share the click and survive retiming", () => {
@@ -4637,6 +4651,10 @@ test("SVG labels keep their baseline, anchor and local rotation as editable text
   Object.assign(matrix,{c:.01});
   expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toMatchObject({x:82, y:135, rotation:90, style:{typography:{mirror:[false,true]}}});
   Object.assign(matrix,{c:.02});
+  expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toMatchObject({
+    x:97.5, y:135, width:31, rotation:90, stretch:[.5,1], style:{typography:{size:48,mirror:[false,true]}},
+  });
+  Object.assign(matrix,{d:.001});
   expect(svgText("Test",origin,matrix,box,paint,[],[],measure)).toBeUndefined();
   expect(applyPaint(paint, "font-size", "2em")).toBe(true);
   expect(paint.fontSize).toBe(24);
