@@ -2,7 +2,8 @@ import { showDeck } from "./show-deck";
 import { buildsLeft } from "./sequence";
 import { TransitionStatus } from "./transition-status";
 import { SlideList } from "./slide-list";
-import { ArrowLeft, ArrowRight, GitBranch, Maximize, Share, SkipBack, X } from "lucide-react";
+import { control, Transport } from "./transport";
+import { Share, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -22,7 +23,6 @@ import { Stage } from "./stage";
 import { useShow } from "./use-show";
 
 const s = STRINGS.player;
-export const control = "grid size-8 cursor-pointer place-items-center rounded-md hover:bg-tool-hover disabled:opacity-30 [&>svg]:size-4";
 
 export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void}) {
   const deck = useMemo(() => showDeck(source), [source]);
@@ -111,17 +111,12 @@ export function Preview({deck: source, onExit}: {deck: Scene; onExit: () => void
               <TransitionStatus running={monitor.running} remaining={buildsLeft(deck, current)}/>
               <span className="truncate text-control-muted">{slide.name || STRINGS.editor.slide}</span>
             </div>
-            <div className="flex items-center gap-1">
-              <button className={control} title={s.restart} onClick={() => send("restart")}><SkipBack/></button>
-              <button className={control} title={s.previous} disabled={!canBack} onClick={() => send("previous")}><ArrowLeft/></button>
-              <span className="px-2 tabular-nums">{deck.order.indexOf(id)+1} / {deck.order.length}</span>
-              <button className={control} title={s.next} disabled={!next && progress === 1} onClick={() => send("next")}><ArrowRight/></button>
-              {options.length > 1 && <button className={control} title={s.branch} disabled={monitor.running} onClick={() => send("branch")}><GitBranch/></button>}
-              <button className={control} title={s.fullscreen} onClick={() => {
+            <Transport slide={deck.order.indexOf(id)+1} count={deck.order.length} branches={options.length}
+              canBack={canBack} canAdvance={!!next || progress !== 1} running={monitor.running} send={send}
+              fullscreen={() => {
                 if (!isTauri() && document.fullscreenEnabled) void document.documentElement.requestFullscreen().catch(() => {});
                 setFull(true);
-              }}><Maximize/></button>
-            </div>
+              }} />
             <div className="relative flex justify-end gap-1">
               <button className={control} title={s.export} onClick={e => {
                 const box = e.currentTarget.getBoundingClientRect();

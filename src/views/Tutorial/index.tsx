@@ -5,7 +5,7 @@ import { polar } from "../../api/cels/widgets";
 import { tutorialCommand } from "../../api/tool-menu";
 import { STRINGS } from "../../assets/strings.js";
 import { SHORTCUTS, shortcutLabel } from "../../shotcuts.js";
-import { control } from "../../player/preview";
+import { control } from "../../player/transport";
 import { Controls } from "./controls";
 import { Slide, origin, destination } from "./slide";
 import { journey, steps } from "./steps";
@@ -210,6 +210,7 @@ export function Tutorial() {
               <Controls
                 animation={animate}
                 seek={seek}
+                visit={step => go(journey.indexOf(step))}
                 shadows={["frame", "move", "shadows"].includes(journey[index])}
                 progress={progress}
                 angle={angle}

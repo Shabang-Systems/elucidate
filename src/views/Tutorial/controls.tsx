@@ -1,13 +1,15 @@
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";
-import { ArrowLeft, ArrowRight, Maximize, Pause, Play, Plus, Share, SkipBack, X } from "lucide-react";
+import { Pause, Play, Plus, Share, X } from "lucide-react";
 import { designTools } from "../Editor";
 import { animationTools } from "../../components/cels/desk";
 import { SHORTCUTS } from "../../shotcuts.js";
 import type { Point } from "../../api/scene";
 import { ToolStrip } from "../../components/bottom";
 import { FrameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
-import { control, ExportChoices } from "../../player/preview";
+import { control, Transport } from "../../player/transport";
+import { TransitionStatus } from "../../player/transition-status";
+import { ExportChoices } from "../../player/preview";
 import { STRINGS } from "../../assets/strings.js";
 import { NumericProperty, PropertyLock } from "../../components/cels/property";
 import type { Step } from "./steps";
@@ -20,6 +22,7 @@ export function Controls({
   shadows,
   next,
   back,
+  visit,
   distance,
   angle,
   hub,
@@ -38,6 +41,7 @@ export function Controls({
   shadows: boolean;
   next: () => void;
   back: () => void;
+  visit: (step: "present" | "advance") => void;
 }) {
   const tip = useId();
   if (step === "html" || step === "share" || step === "advance") {
@@ -45,21 +49,9 @@ export function Controls({
     const advance = step === "advance";
     return (
       <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center text-xs font-medium">
-        <div className="col-start-2 flex items-center gap-1">
-          <button className={control} title={s.restart} disabled={advance} onClick={back}>
-            <SkipBack />
-          </button>
-          <button className={control} title={s.previous} disabled={advance} onClick={back}>
-            <ArrowLeft />
-          </button>
-          <span className="px-2 tabular-nums">1<span className="mx-[0.25em]">/</span>1</span>
-          <button className={control} title={s.next} disabled={!advance || playing} onClick={next}>
-            <ArrowRight />
-          </button>
-          <button className={control} title={s.fullscreen} disabled>
-            <Maximize />
-          </button>
-        </div>
+        <TransitionStatus running={playing} />
+        <Transport slide={1} count={1} running={playing} canBack={!advance || playing} canAdvance={advance && !playing}
+          send={action => action === "next" ? next() : visit("advance")} />
         <div className="relative flex justify-end gap-1">
           {step === "html" && (
             <div className="absolute bottom-full right-9 mb-1 w-32 rounded-xl border border-tray-edge bg-tray p-1 text-tray-icon shadow-tray">
@@ -76,7 +68,7 @@ export function Controls({
           >
             <Share />
           </button>
-          <button className={control} title={s.exit} disabled>
+          <button className={control} title={s.exit} onClick={() => visit("present")}>
             <X />
           </button>
         </div>

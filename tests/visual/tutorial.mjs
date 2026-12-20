@@ -63,6 +63,54 @@ try {
   assert.deepEqual(await circle.boundingBox(), end);
   await click("Play");
   await lesson.locator('[data-tool="measure"][data-guide="action"]').waitFor();
+
+  await tool("measure").hover();
+  await lesson.getByText("Measure (M)", { exact: true }).waitFor();
+  await tool("measure").click();
+  const ring = await lesson.locator(".aspect-video > span[aria-hidden]").boundingBox();
+  const anchor = { x: ring.x + ring.width/2, y: ring.y + ring.height/2 };
+  const center = box => ({ x: box.x + box.width/2, y: box.y + box.height/2 });
+  const destination = center(end);
+  await page.mouse.move(anchor.x, anchor.y);
+  await page.mouse.down();
+  await page.mouse.move(destination.x, destination.y, { steps: 6 });
+  await page.mouse.up();
+  await click("Click the highlighted ring");
+  for (const axis of ["x","y"]) await lesson.locator(`[data-lock="${axis}"]`).click();
+  await click("Click the middle rectangle");
+  await lesson.locator('[data-lock="distance"]').click();
+
+  // Drag beyond the locked length. The solver keeps the circle on its orbit.
+  const radius = p => Math.hypot(p.x-anchor.x, p.y-anchor.y);
+  await circle.hover();
+  await page.mouse.down();
+  await page.mouse.move(anchor.x, anchor.y + 150, { steps: 6 });
+  const constrained = await circle.boundingBox();
+  assert(Math.abs(radius(center(constrained)) - radius(destination)) < 1);
+  assert(center(constrained).y > anchor.y + 70);
+  await page.mouse.up();
+  await tool("design").click();
+  await tool("present").click();
+  const transport = title => lesson.locator(`button[title="${title}"]`);
+  const playing = lesson.getByRole("img", { name: "Transition playing" });
+  for (const method of ["click", "arrow", "key"]) {
+    assert.deepEqual(await circle.boundingBox(), start);
+    if (method === "click") await click("Click slide to advance");
+    if (method === "arrow") await transport("Next").click();
+    if (method === "key") await page.keyboard.press("ArrowRight");
+    await playing.waitFor();
+    await transport("Export").waitFor({ state: "visible" });
+    await lesson.locator('[data-guide="action"][title="Export"]').waitFor();
+    assert.deepEqual(await circle.boundingBox(), constrained);
+    await transport("Export").click();
+    if (method === "click") await transport("Restart").click();
+    if (method === "arrow") {
+      await transport("Exit presentation").click();
+      await tool("present").click();
+    }
+  }
+  await lesson.getByRole("button", { name: /HTML/ }).click();
+  await lesson.waitFor({ state: "hidden" });
 } finally {
   await browser.close();
 }
