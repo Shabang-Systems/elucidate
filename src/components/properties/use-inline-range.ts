@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector } from "../../api/store";
-import { formatSelection, type PaintRange, type TextPaint } from "../inline-editor";
+import { formatSelection, type PaintRange, type InlineStyle } from "../inline-editor";
 
 // Number fields and color pickers can take focus while the text range stays active.
 export function useInlineRange() {
@@ -18,7 +18,7 @@ export function useInlineRange() {
     };
   }, [editing]);
   const selected = range?.id === editing && range?.parts.length ? range : undefined;
-  const apply = (paint: TextPaint, preview = false) => {
+  const apply = (paint: InlineStyle, preview = false) => {
     if (!selected) return;
     previewing.current = preview;
     formatSelection(selected.id, { range: selected, paint, preview });

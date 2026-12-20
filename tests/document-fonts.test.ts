@@ -3,6 +3,7 @@ import { displayGlyphs } from "../src/api/media/pdf-glyphs";
 import { expect, test } from "bun:test";
 import { chosenFont, fontName, fontSources, fontStack, pdfFontReference, resolvedFont, setDocumentFonts } from "../src/api/media/document-fonts";
 import { defaultText, defaultType } from "../src/api/style";
+import { runFont } from "../src/components/text-metrics";
 import { emptyAnimation } from "../src/api/animation";
 
 const src = "assets/chart.pdf";
@@ -19,6 +20,10 @@ test("resolve legacy labels by page and operator, prioritizing the original subs
     expect(fontName(font)).toBe(run.font);
     expect(fontStack(font, "Second")).toBe("Second, First, ElucidateMissing");
     expect(fontStack(font)).toBe("First, Second, ElucidateMissing");
+    const type = { ...defaultType, font };
+    expect(runFont(type, { italic: true }).fontFamily).toBe("inherit");
+    expect(runFont(type, { font: "Courier New" }).fontFamily).toBe(fontStack("Courier New"));
+    expect(runFont(defaultType, { font }).fontFamily).toBe(fontStack(font));
   } finally {
     setDocumentFonts(new Map());
   }

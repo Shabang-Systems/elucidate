@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { AlignCenter, AlignCenterHorizontal, AlignEndHorizontal, AlignLeft, AlignRight,
   AlignStartHorizontal, ArrowLeftRight, ArrowUpDown, Type } from "lucide-react";
 import { listRows } from "../../api/list";
+import { mixedKeys } from "../../api/selection-style";
+import { hasFormat } from "../../api/text-format";
+import { runType } from "../../api/text-runs";
 import { textTracking, type Bullet, type Typography } from "../../api/style";
 import { STRINGS } from "../../assets/strings.js";
 import { NumberField } from "../ui/number-field";
@@ -17,34 +20,51 @@ type Props = { children: ReactNode; mixed: ReadonlySet<keyof Typography>; clearP
 
 export function TypographyFields({ children, mixed, value, update, clearPreview }: Props) {
   const { selected, apply, cancel } = useInlineRange();
-  const spacing = selected?.parts.map(part => part.letterSpacing ?? textTracking(value));
+  const runs = selected?.parts.map(part => runType(value, part));
+  const current = runs?.[0] ?? value;
+  const varying = runs ? mixedKeys(runs) : mixed;
+  const dismiss = selected ? cancel : clearPreview;
+  const change = (patch: Partial<Pick<Typography, "font" | "size" | "face" | "letterSpacing">>, preview = false) => {
+    if (!selected) return update(patch, preview);
+    const { face, ...fields } = patch;
+    if (face) {
+      const type = { ...value, face };
+      const bold = hasFormat(type, "bold"), italic = hasFormat(type, "italic");
+      return apply({
+        bold: bold === hasFormat(value, "bold") ? undefined : bold,
+        italic: italic === hasFormat(value, "italic") ? undefined : italic,
+      }, preview);
+    }
+    if (fields.font === value.font) fields.font = undefined;
+    if (fields.size === value.size) fields.size = undefined;
+    apply(fields, preview);
+  };
   return <section aria-label={s.typography} className="grid grid-cols-1 gap-2">
     <h2 className="font-semibold">{s.typography}</h2>
     <div className="min-w-0">
-      <FontMenu mixed={mixed.has("font")} value={value.font} onPreview={font => update({ font }, true)} onCancel={clearPreview} onChange={font => update({ font })} />
+      <FontMenu mixed={varying.has("font")} value={current.font} onPreview={font => change({ font }, true)} onCancel={dismiss} onChange={font => change({ font })} />
     </div>
     <div className="grid grid-cols-2 gap-2">
       <div className="min-w-0">
-        <Select label={s.face} options={Object.keys(s.faces) as Typography["face"][]} mixed={mixed.has("face")} value={value.face}
-          name={face => s.faces[face]} onPreview={face => update({ face }, true)} onCancel={clearPreview}
-          onChange={face => update({ face })} render={face => <>
-            <span style={fontFace({ font: value.font, face })}>{s.faces[face]}</span>
-            <span className="ml-auto text-base" style={fontFace({ font: value.font, face })}>{s.cases.normal}</span>
+        <Select label={s.face} options={Object.keys(s.faces) as Typography["face"][]} mixed={varying.has("face")} value={current.face}
+          name={face => s.faces[face]} onPreview={face => change({ face }, true)} onCancel={dismiss}
+          onChange={face => change({ face })} render={face => <>
+            <span style={fontFace({ font: current.font, face })}>{s.faces[face]}</span>
+            <span className="ml-auto text-base" style={fontFace({ font: current.font, face })}>{s.cases.normal}</span>
           </>} />
       </div>
       <div className="min-w-0">
-        <NumberField onCancel={clearPreview} icon={<Type size={14} />} label={s.size} unit={s.pixels} min={1} max={1024}
-          mixed={mixed.has("size")} value={value.size} onChange={(size, preview) => update({ size }, preview)} />
+        <NumberField onCancel={dismiss} icon={<Type size={14} />} label={s.size} unit={s.pixels} min={1} max={1024}
+          mixed={varying.has("size")} value={current.size} onChange={(size, preview) => change({ size }, preview)} />
       </div>
       <div className="min-w-0">
         <NumberField onCancel={clearPreview} icon={<ArrowUpDown size={14} />} label={s.lineHeight} unit={s.percent} min={50} max={500}
           mixed={mixed.has("lineHeight")} value={value.lineHeight} onChange={(lineHeight, preview) => update({ lineHeight }, preview)} />
       </div>
       <div className="min-w-0">
-        <NumberField onCancel={selected ? cancel : clearPreview} icon={<ArrowLeftRight size={14} />} label={s.letterSpacing} unit={s.pixels}
-          min={-1024} max={1024} mixed={spacing ? spacing.some(n => n !== spacing[0]) : mixed.has("letterSpacing")}
-          value={spacing?.[0] ?? textTracking(value)}
-          onChange={(letterSpacing, preview) => selected ? apply({ letterSpacing }, preview) : update({ letterSpacing }, preview)} />
+        <NumberField onCancel={dismiss} icon={<ArrowLeftRight size={14} />} label={s.letterSpacing} unit={s.pixels}
+          min={-1024} max={1024} mixed={runs ? runs.some(run => textTracking(run) !== textTracking(current)) : mixed.has("letterSpacing")}
+          value={textTracking(current)} onChange={(letterSpacing, preview) => change({ letterSpacing }, preview)} />
       </div>
       <div className="col-span-2 grid grid-cols-2 gap-2">
         {children}

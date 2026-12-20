@@ -5,9 +5,10 @@ import type { TextRun, Typography } from "../api/style";
 import { renderRuns } from "./text-metrics";
 
 export type TextPaint = Pick<Marks, "fill" | "stroke" | "strokeWidth" | "letterSpacing">;
+export type InlineStyle = TextPaint & Pick<Marks, "font" | "size" | "bold" | "italic">;
 export type PaintRange = { id: string; start: number; end: number; parts: TextRun[] };
 export type InlineFormat = TextFormat | { casing: Typography["casing"] } |
-  { range: PaintRange; paint: TextPaint; preview: boolean };
+  { range: PaintRange; paint: InlineStyle; preview: boolean };
 
 export function formatSelection(id: string, format: InlineFormat) {
   const field = document.querySelector<HTMLElement>(`[contenteditable=true][data-object="${CSS.escape(id)}"]`);

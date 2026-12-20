@@ -19,6 +19,10 @@ import { STRINGS } from "../assets/strings.js";
 
 type TextBoxProps = { pdf?: string; pdfPage?: number; pdfIndex?: number; ghost?: boolean; paragraphs?: number[]; appearance: ObjectStyle; id: string; box: Box; text: string; interactive?: boolean };
 
+// A subset already contains the original weight and slant. Only synthesize
+// the axes that an edit could add to the imported face.
+const synthesis = { regular: "weight style", bold: "style", italic: "weight", boldItalic: "none" } as const;
+
 export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, appearance, id, box, text, interactive }: TextBoxProps) {
   const editing = useAppSelector(state => !ghost && state.slides.viewport.selection.editing === id);
   const fieldSource = useAppSelector(state => {
@@ -111,7 +115,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
     ...textLayout(type),
     ...(embedded && {
       fontFamily: fontStack(resolved, embedded),
-      fontSynthesis: "none",
+      fontSynthesis: synthesis[run.face],
       letterSpacing: type.letterSpacing == null ? "normal" : type.letterSpacing + "px",
     }),
     ...(run?.vertical && { writingMode: "vertical-rl" as const, textOrientation: "upright" as const }),
@@ -134,7 +138,7 @@ export default function TextBox({ pdf, pdfPage, pdfIndex, ghost, paragraphs, app
       {outlines}
     </g>}
     <foreignObject overflow={pdf ? "visible" : undefined} opacity={glyphs ? 0 : undefined} x={box.x} y={box.y + (alignBaseline ? baselineShift : 0)} width={box.width} height={Math.max(box.height, measured)} className={`${textStyle} text-text-box`}>
-      <div ref={grid} className={`grid size-full grid-cols-1 grid-rows-1 ${embedded ? "[&_span]:[font-family:inherit]!" : ""}`}>
+      <div ref={grid} className="grid size-full grid-cols-1 grid-rows-1">
         {bullet && <ListMarkers appearance={appearance} paragraphs={paragraphs} text={editing ? draft : visible} bullet={bullet} style={style} />}
         {editing && !draft && (
           <div aria-hidden="true" style={{ ...style, color: "var(--color-text-placeholder)", WebkitTextStroke: "none" }} className="pointer-events-none select-none" data-placeholder="">

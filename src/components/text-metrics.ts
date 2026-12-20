@@ -11,11 +11,11 @@ import { textTracking, type ObjectStyle, type TextRun, type Typography } from ".
 export const textStyle = "whitespace-pre-wrap wrap-anywhere";
 let probe: HTMLDivElement | undefined;
 
-export function fontFace(t: Pick<Typography, "font" | "face" | "kerning"> & Partial<Pick<Typography, "casing">>): CSSProperties {
+export function fontFace(t: Pick<Typography, "font" | "face" | "kerning"> & Partial<Pick<Typography, "casing">>, family = fontStack(t.font)): CSSProperties {
   return {
     textTransform: t.casing === "uppercase" || t.casing === "lowercase" ? t.casing : "none",
     fontVariantCaps: t.casing === "small-caps" ? "small-caps" : "normal",
-    fontFamily: fontStack(t.font),
+    fontFamily: family,
     fontKerning: t.kerning === false ? "none" : "normal",
     fontStyle: t.face === "italic" || t.face === "boldItalic" ? "italic" : "normal",
     fontWeight: t.face === "bold" || t.face === "boldItalic" ? 700 : 400,
@@ -117,7 +117,10 @@ export function layoutRuns(text: string, type: Typography, offset = 0, depth = 0
 
 export function runFont(type: Typography, marks: Marks & VisualMarks): CSSProperties {
   const face = runType(type, marks);
-  return { ...fontFace(face),
+  // The box can prefer a particular embedded subset. Keep that order until
+  // a selection explicitly chooses its own family.
+  return { ...fontFace(face, marks.font ? fontStack(marks.font) : "inherit"),
+    ...(marks.font && { fontSynthesis: "initial" }),
     ...(marks.emoji && { verticalAlign: ".12em" }),
     ...(marks.letterSpacing !== undefined && { letterSpacing: marks.letterSpacing + "px" }),
     ...(marks.indent && { marginLeft: marks.indent + "px" }),

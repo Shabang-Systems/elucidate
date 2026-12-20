@@ -23,7 +23,9 @@ In a list, Enter starts another item. Shift+Enter adds a line aligned with the c
 | Bullet gap | Horizontal space between the marker column and text. |
 | Fill · Stroke · Box | Letter interiors · outlines · text box background |
 
-Selected words accept bold, italic, underline and strikethrough. You can combine underline and strikethrough. The lines follow the word’s color and fade with the paragraph. Bullets and numbers follow the color of the first character after indentation. They keep their marker font and stay undecorated.
+Select a word to change its font, style or size. Hover over a font to preview it on the selection. Press Escape to dismiss the preview or click the font to apply it. With no text highlighted, choosing a font changes the whole box. Line height always applies to the box.
+
+Selected words also accept bold, italic, underline and strikethrough. You can combine underline and strikethrough. The lines follow the word’s color and fade with the paragraph. Bullets and numbers follow the color of the first character after indentation. They keep their marker font and stay undecorated.
 
 Select a word and adjust **Letter spacing** to tighten or spread out just those letters. A value of zero restores the font’s spacing. Select the box and change **Letter spacing** to replace all individual spacing values.
 
