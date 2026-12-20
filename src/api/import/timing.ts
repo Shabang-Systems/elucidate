@@ -105,7 +105,7 @@ export function builds(data: Animation, page: Page, root: Element) {
       }));
       return [{node, action:node, type, clock:effectClocks(node)[0]}];
     })
-    .map(({node, action, type, clock}) => {
+    .flatMap(({node, action, type, clock}) => {
       const wait = num(first(child(node,"stCondLst"),"cond"),"delay")
         + num(first(child(clock,"stCondLst"),"cond"),"delay") / clockSpeed(node);
       const target = first(action,"spTgt");
@@ -138,7 +138,25 @@ export function builds(data: Animation, page: Page, root: Element) {
           if (from < to && !(startsRow && endsRow)) inline.set(layer, []);
         }
       }
-      return {node, action, clock, type, wait, target, shape, targets:layers, range, background, kind};
+      const command = {node, action, clock, type, wait, target, shape, targets:layers, range, background, kind};
+      const phases: (typeof command & { split?: boolean; restore?: Layer[] })[] = [];
+      // A filled shape fading by letter or word builds its backing first.
+      // The label starts after the entire preceding group, so subsequent
+      // simultaneous effects count their delays from the label's trigger.
+      const label = layers?.[layers.length - 1];
+      const filledLabel = visibility && !background && layers && layers.length > 1 && label?.content.kind === "text" &&
+        page.drawing.labels.get(layers[0].id) === label.content.text &&
+        layers.every(layer => equivalent(layer.groups, label.groups));
+      const fade = filledLabel && first(node, "animEffect")?.getAttribute("filter") === "fade";
+      const span = fade ? effectSpan(command, true) : undefined;
+      if (filledLabel && span?.stagger) {
+        const backing = layers.slice(0, -1);
+        // After a reversed entrance the background reappears with the text.
+        const restore = span.reverse && kind === "entr" && Number.isInteger(span.repeat) ? backing : undefined;
+        phases.push({ ...command, targets: backing, split: true },
+          { ...command, targets: [label], type: "afterEffect", split: true, restore });
+      } else phases.push(command);
+      return phases;
     });
   const tracks = [];
   const movingHere = new Set<string>();
@@ -191,7 +209,11 @@ export function builds(data: Animation, page: Page, root: Element) {
       ? timeline.styleKey(frame, layers.map(layer => layer.id), movingHere) : frame.id;
     if (key !== frame.id) merged.add(frame.id);
     const step = entrance(data, key);
-    const source = !track.pass && node.getAttribute("id");
+    if (track.restore && !track.continuation) {
+      for (const layer of track.restore) timeline.restart(frame, layer.id, { show: true });
+    }
+    // Independently editable phases cannot both overwrite one source clock.
+    const source = !track.pass && !track.split && node.getAttribute("id");
     // A click on a transparent background still starts its simultaneous effects.
     if (!targets && !hold) throw new Error("missing_animation_target");
     const spin = effectCommand(action, "animRot");

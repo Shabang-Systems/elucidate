@@ -5309,6 +5309,74 @@ test.each([
   expect(final.show !== false).toBe(mode.includes("partial") || (kind === "entr") !== reverse);
 });
 
+test.each(["letters","words","exit","repeat","return","together","background","paragraph","group"])(
+  "a filled label builds after its backing only for whole-shape staggered fades (%s)", mode => {
+    const slide = page("s", ["box","label"]);
+    const [box,label] = slide.sheet.items;
+    const text = mode === "words" ? "a b c d" : "ABCD";
+    label.content = {kind:"text",text};
+    slide.drawing.targets.set("box",[box,label]);
+    if (mode !== "group") slide.drawing.labels.set(box.id,text);
+    const target = mode === "background" ? [node("bg")] : mode === "paragraph"
+      ? [node("txEl",{},node("pRg",{st:"0",end:"0"}))] : [];
+    const exit = mode === "exit", reverse = mode === "return", repeat = mode === "repeat";
+    const fade = node("cTn",{id:"1",nodeType:"clickEffect",presetClass:exit?"exit":"entr",presetID:"10",
+      ...(reverse && {autoRev:"1"}), ...(repeat && {repeatCount:"2000"})},
+      ...(mode === "together" ? [] : [node("iterate",{type:mode==="words"?"wd":"lt"},node("tmAbs",{val:"200"}))]),
+      node("animEffect",{filter:"fade",transition:exit?"out":"in"},node("cBhvr",{},
+        node("cTn",{dur:"400"}),node("spTgt",{spid:"box"},...target))));
+    const animation = structuredClone(emptyAnimation);
+    builds(animation,slide,node("timing",{},fade));
+    const frames = animation.sequences.s;
+    const steps = frames.map(frame => animation.transitions[frame.id]);
+    const first = steps[0].changes;
+    if (["together","background","paragraph","group"].includes(mode)) {
+      expect(frames).toHaveLength(1);
+      expect(!!first.box).toBe(mode !== "paragraph");
+      expect(!!first.label).toBe(mode !== "background");
+      return;
+    }
+    expect(frames.map(frame => frame.automatic)).toEqual(reverse ? [false,true,true] : [false,true]);
+    expect(Object.keys(first)).toEqual(["box"]);
+    expect(first.box.show).toBe(!exit);
+    expect(first.box.timing?.textSteps).toBeUndefined();
+    expect(playbackDuration(steps[0])).toBe(reverse || repeat ? .8 : .4);
+    if (reverse) expect(steps[1].changes.box).toMatchObject({show:true,timing:{ease:"cut"}});
+    const last = steps[steps.length-1];
+    expect(Object.keys(last.changes)).toEqual(["label"]);
+    expect(last.changes.label.show).toBe(!exit);
+    expect(last.changes.label.timing?.textSteps?.unit).toBe(mode === "words" ? "word" : "character");
+    expect(playbackDuration(last)).toBe(reverse || repeat ? 2 : 1);
+  });
+
+test("the label waits for concurrent motion and its style switches keep their relative times", () => {
+  const slide = page("s", ["other","box","label"]);
+  const [,box,label] = slide.sheet.items;
+  label.content = {kind:"text",text:"ABCD"};
+  slide.drawing.labels.set(box.id,label.content.text);
+  slide.drawing.targets.set(box.id,[box,label]);
+  const motions = ["other","box"].map((spid,i) => node("cTn",{
+    id:spid,nodeType:i?"withEffect":"clickEffect",presetClass:"entr",presetID:"10"},
+    ...(i ? [node("iterate",{type:"lt"},node("tmAbs",{val:"200"}))] : []),
+    node("animEffect",{filter:"fade",transition:"in"},node("cBhvr",{},
+      node("cTn",{dur:i?"400":"700"}),node("spTgt",{spid})))));
+  const bold = node("cTn",{id:"3",nodeType:"withEffect",presetClass:"emph"},
+    node("stCondLst",{},node("cond",{delay:"250"})),node("set",{},node("cBhvr",{},
+      node("cTn",{dur:"1"}),node("spTgt",{spid:"box"}),
+      Object.assign(node("attrName"),{textContent:"style.fontWeight"})),
+      node("to",{},node("strVal",{val:"bold"}))));
+  const animation = structuredClone(emptyAnimation);
+  builds(animation,slide,node("timing",{},...motions,bold));
+  const frames = animation.sequences.s;
+  const steps = frames.map(frame => animation.transitions[frame.id]);
+  expect(frames.map(frame => frame.automatic)).toEqual([false,true,true,true]);
+  expect(steps.map(playbackDuration)).toEqual([.7,.25,0,.75]);
+  expect(steps[0].changes.box.timing?.duration).toBe(.4);
+  expect(steps[1].changes.label.timing?.textSteps?.fadeRange).toEqual([0,.25]);
+  expect(steps[2].changes.label.style).toBeDefined();
+  expect(steps[3].changes.label.timing?.textSteps?.fadeRange).toEqual([.25,1]);
+});
+
 test.each(["together","letters","exit","return","partial","character range"])(
   "a style switch interrupts only the selected paragraph’s fade (%s)", mode => {
     const slide = page("s", ["a"]);

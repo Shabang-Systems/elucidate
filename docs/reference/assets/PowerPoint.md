@@ -210,6 +210,8 @@ When a text box fades in or out by word or letter, a formatting change can land 
 
 For a single text box, each pass includes every delay between letters or words. For example, four letters fading for 0.4 seconds each, starting 0.2 seconds apart, finish in one second. Two passes take two seconds. A return pass starts with the last letter. A formatting switch during either pass keeps its original time.
 
+When a filled shape fades by word or letter, its background fades first. The text starts on an automatic keyframe after the preceding effects finish. One click plays both. You can edit the two durations separately. A fade without a word or letter interval changes the background and text together.
+
 A whole-object text build fades the full label, even when the effect names a paragraph. For a paragraph build, only the selected lines count toward the duration. If the middle line of a three-line text box fades in, the first and last lines stay in place. A formatting change at 0.25 seconds takes effect then, even if the middle line is still fading.
 
 A fade shared by several layers or limited to part of a line can still delay a switch until the effect ends. Repeats that would expand to more than 4,096 segments stay on their original clock.

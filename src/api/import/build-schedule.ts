@@ -37,7 +37,8 @@ export function effectSpan({ node, action, clock, targets, range, rowBounds, kin
   const speed = clockSpeed(node);
   const legMs = num(node, "dur", span);
   const leg = legMs / (1000 * speed);
-  const iterate = child(node, "iterate") ?? child(clock, "iterate");
+  const iterate = targets?.some(layer => layer.content.kind === "text")
+    ? child(node, "iterate") ?? child(clock, "iterate") : undefined;
   const unit = iterate?.getAttribute("type");
   const gap = child(iterate, "tmAbs")
     ? num(child(iterate, "tmAbs"), "val") / (1000 * speed)
