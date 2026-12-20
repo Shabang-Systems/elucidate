@@ -1,6 +1,7 @@
 import { eased } from "../../api/cels/timing";
 import { constrainArm } from "./arm";
-import { useRef, useState } from "react";
+import { EdgeStroke } from "../../components/cels/edge-stroke";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Point } from "../../api/scene";
 import { WidgetGlyph } from "../../components/cels/widget-point";
 import { STRINGS } from "../../assets/strings.js";
@@ -59,6 +60,18 @@ export function Slide({
   const point = playing || progress > 0
     ? { x: start.x + (end.x - start.x) * phase, y: start.y + (end.y - start.y) * phase }
     : ["animation", "frame", "compare", "advance"].includes(step) ? start : end;
+  const shadow = step === "shadows" || (step === "move" && (point.x !== start.x || point.y !== start.y));
+  const overlay = useRef<SVGSVGElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useLayoutEffect(() => {
+    const svg = overlay.current;
+    if (!svg) return;
+    const resize = () => setZoom(svg.getBoundingClientRect().width / 640);
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [shadow]);
   const blank = ["slide", "place"].includes(step);
   const label = STRINGS.tutorial[step];
 
@@ -88,7 +101,7 @@ export function Slide({
         <button className="absolute inset-0 z-10 cursor-pointer" aria-label={label} disabled={playing} onClick={next} />
       )}
       {placing && <Placement key={step} step={step} place={place} cursor={cursor.current} />}
-      {(step === "shadows" || (step === "move" && (point.x !== start.x || point.y !== start.y))) && (
+      {shadow && (
         <span className={disc + " bg-slide-label/20"} style={position(start)} />
       )}
       {!blank && !placing && step !== "circle" && (
@@ -131,6 +144,12 @@ export function Slide({
           }}
         />
       )}
+      {shadow && <svg ref={overlay} aria-hidden viewBox="0 0 640 360"
+        className="pointer-events-none absolute inset-0 w-full text-tool-active opacity-35">
+        {Math.hypot(point.x-start.x, point.y-start.y) * zoom > 8 &&
+          <EdgeStroke start={start} end={point} zoom={zoom} motion="circle"
+            path={`M${start.x} ${start.y} L${point.x} ${point.y}`} />}
+      </svg>}
       {step === "move" && guides?.snap && (
         <svg className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 1920 1080">
           <AlignmentGuides snap={guides.snap} box={guides.box} zoom={guides.zoom} />

@@ -7,6 +7,7 @@ import { STRINGS } from "../../assets/strings.js";
 import type { Point } from "../../api/scene";
 import { useAppDispatch, useAppSelector } from "../../api/store";
 import { setSelection } from "../../api/slides";
+import { EdgeStroke } from "./edge-stroke";
 import { setDesk } from "../../api/cels/studio";
 
 type Props = {
@@ -32,32 +33,15 @@ export function Edge({ attachment, start, end, zoom, offset = 0, curved = false,
 }
 
 type StrokeProps = Omit<Props, "offset" | "curved"> & {
-  path: string; removeLabel?: string; orientMarker?: boolean; transform?: string; fields?: ReactNode; controls?: ReactNode;
+  path: string; removeLabel?: string; motion?: string; transform?: string; fields?: ReactNode; controls?: ReactNode;
 };
 
-export function SelectableEdge({ attachment, label, remove, removeLabel, path, transform, fields, controls, children, start, end, zoom, orientMarker }: StrokeProps) {
+export function SelectableEdge({ attachment, label, remove, removeLabel, path, transform, fields, controls, children, start, end, zoom, motion }: StrokeProps) {
   const dispatch = useAppDispatch();
   const tool = useAppSelector(state => state.studio.tool);
   const panel = useRef<HTMLDivElement>(null);
-  const stroke = useRef<SVGPathElement>(null);
   const handles = useRef<SVGGElement>(null);
-  const marker = useRef<SVGGElement>(null);
   const [open, setOpen] = useState(false);
-  const hasMarker = !!children && !(open && controls);
-  useLayoutEffect(() => {
-    if (!marker.current || !stroke.current) return;
-    // Half the arc length keeps the icon centered even on a steep curve.
-    const line = stroke.current;
-    const half = path ? line.getTotalLength() / 2 : 0;
-    const mid = half ? line.getPointAtLength(half) : end;
-    let angle = 0;
-    if (half && orientMarker) {
-      const a = line.getPointAtLength(half - 0.5/zoom);
-      const b = line.getPointAtLength(half + 0.5/zoom);
-      angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-    }
-    marker.current.setAttribute("transform", `translate(${mid.x} ${mid.y}) rotate(${angle}) scale(${1/zoom})`);
-  }, [path, end.x, end.y, zoom, orientMarker, hasMarker]);
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     const element = panel.current;
@@ -105,15 +89,10 @@ export function SelectableEdge({ attachment, label, remove, removeLabel, path, t
       popover.style.top = Math.max(8, Math.min(e.clientY + 10, innerHeight - popover.offsetHeight - 8)) + "px";
     }}>
     <title>{label}</title>
-    <path ref={stroke} d={path} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke"
-      strokeWidth={open ? 2 : 1} strokeDasharray={open ? undefined : "3 3"} pointerEvents="none" />
-    <path d={path} fill="none" stroke="transparent" strokeWidth={12} vectorEffect="non-scaling-stroke"
-      pointerEvents={tool ? "none" : "stroke"} />
-    {path && <g fill="currentColor" pointerEvents="none">
-      <circle cx={start.x} cy={start.y} r={2.5/zoom} />
-      <circle cx={end.x} cy={end.y} r={2.5/zoom} />
-    </g>}
-    {hasMarker && <g ref={marker}>{children}</g>}
+    <EdgeStroke path={path} start={start} end={end} zoom={zoom} open={open} interactive={!tool}
+      motion={open && controls ? undefined : motion}>
+      {open && controls ? null : children}
+    </EdgeStroke>
     {open && controls && <g ref={handles}>{controls}</g>}
     {createPortal(<div ref={panel} popover="auto" data-animation="true" data-properties="" data-cel-control=""
       onToggle={e => setOpen(e.newState === "open")} onClick={e => e.stopPropagation()}

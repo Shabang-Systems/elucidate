@@ -10,7 +10,7 @@ The interactive tutorial opens on first launch. Restart it with **View → Tutor
 
 The tour uses a temporary slide. With the pointer over the canvas, press **S** to see the dashed slide preview. Its top left corner follows the pointer. Click to place it. Press **C** for Circle. Its center follows the pointer. Click to place the default circle or drag out its radius. Watch the guides as the circle snaps to the slide’s center or edges. Hold **Option** or **Alt** while placing it to bypass snapping.
 
-In Animate, look for the timeline beside the toolbar or below it in a narrow window. Add a keyframe and move the circle. Hold **Shift** to move horizontally or vertically. The gray shadow shows where it started. Click **Show shadows** to hide it. To compare poses, click **0** on the timeline, then **1** to return to the same exercise. Choosing a keyframe stops playback.
+In Animate, look for the timeline beside the toolbar or below it in a narrow window. Add a keyframe and move the circle. Hold **Shift** to move horizontally or vertically. The gray shadow shows where it started. A dashed arrow points to the new position. Click **Show shadows** to hide both. To compare poses, click **0** on the timeline, then **1** to return to the same exercise. Choosing a keyframe stops playback.
 
 In the distance exercise, drag from the mark to the center of the circle. Watch the distance and angle change. Release when the ring thickens to create two handles. Click the highlighted ring and lock **X**, then **Y**. Click the midpoint and lock **Distance**. The moving handle now follows a circle around the fixed one.
 

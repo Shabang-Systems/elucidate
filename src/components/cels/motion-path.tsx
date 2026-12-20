@@ -54,7 +54,7 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
       }} />
     {controls}
   </g>;
-  return <SelectableEdge orientMarker path={path} start={start} end={end} zoom={zoom} controls={controls}
+  return <SelectableEdge motion={item.id} path={path} start={start} end={end} zoom={zoom} controls={controls}
     label={STRINGS.animation.motion} fields={<><LinkTiming id={item.id} before={previous} after={item} /><AppearanceFields id={item.id} /></>}
     remove={() => modify((_, step) => {
       const patch = step.changes[item.id] ??= {};
@@ -63,8 +63,5 @@ export function MotionPath({ item, previous, zoom }: { item: Item; previous: Ite
       delete patch.timing;
       delete patch.rotationTiming;
       delete patch.emphasisTiming;
-    })}>
-    <path data-motion={item.id} pointerEvents="none" stroke="currentColor" fill="none"
-      d="M-4 -4 L1 0 L-4 4" strokeWidth={1.5} strokeLinejoin="round" />
-  </SelectableEdge>;
+    })} />;
 }

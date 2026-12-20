@@ -45,13 +45,24 @@ try {
   await page.mouse.up();
   const end = await circle.boundingBox();
   assert(end.x > start.x + 200);
+  const arrow = lesson.locator("[data-motion]");
+  const marker = await arrow.evaluate(el => {
+    const { a, b, e, f } = el.getScreenCTM();
+    return { x: e, y: f, scale: Math.hypot(a, b), angle: Math.atan2(b, a) };
+  });
+  assert(Math.abs(marker.scale - 1) < .01);
+  assert(Math.abs(marker.x - (start.x + end.x + end.width) / 2) < 1);
+  assert(Math.abs(marker.y - (start.y + end.y + end.height) / 2) < 1);
+  assert(Math.abs(marker.angle - Math.atan2(end.y-start.y, end.x-start.x)) < .01);
   for (const hide of [false, true]) {
     if (hide) await click("Show shadows");
     await click("Keyframe 0");
     assert.deepEqual(await circle.boundingBox(), start);
+    assert.equal(await arrow.count(), 0);
     assert.equal(await lesson.locator('[aria-current="step"]').innerText(), "0");
     await click("Keyframe 1");
     assert.deepEqual(await circle.boundingBox(), end);
+    assert.equal(await arrow.count(), hide ? 0 : 1);
     assert.equal(await lesson.locator('[aria-current="step"]').innerText(), "1");
     assert.equal(await lesson.getByRole("button", { name: "Show shadows" }).getAttribute("aria-pressed"), String(!hide));
   }
