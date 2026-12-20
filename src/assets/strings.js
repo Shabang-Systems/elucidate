@@ -1,4 +1,5 @@
 export const STRINGS = {
+  installer: "Drag Elucidate into Applications",
   missingFonts: { title: "Missing fonts", keep: "Keep original", skip: "Skip", replace: "Replace" },
   website: {
     tagline: "Stunning", words: ["presentations", "animations", "visualizations"],

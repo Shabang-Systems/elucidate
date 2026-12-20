@@ -36,6 +36,14 @@
       "../src/assets/fonts/FFL.txt": "licenses/Switzer.txt"
     },
     "targets": "all",
+    "macOS": {
+      "dmg": {
+        "background": "icons/installer.png",
+        "windowSize": { "width": 660, "height": 370 },
+        "appPosition": { "x": 154, "y": 200 },
+        "applicationFolderPosition": { "x": 506, "y": 200 }
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
