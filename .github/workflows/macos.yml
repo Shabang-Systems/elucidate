@@ -1,0 +1,120 @@
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          enable-cache: false
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(plutil -extract version raw package.json)
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$version" = "$(plutil -extract version raw src-tauri/tauri.conf.json)"
+          grep -Fx "version = \"$version\"" src-tauri/Cargo.toml
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/reference.mjs --check
+      - run: bun test tests
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+      - run: bun run tauri build --bundles app --no-sign
+      - name: Archive tested app
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        run: ditto -c -k --keepParent src-tauri/target/release/bundle/macos/Elucidate.app app.zip
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        with:
+          name: unsigned-macos
+          path: app.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    environment: macos-release
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      APPLE_TEAM_ID: 9TEPY3US76
+      APPLE_SIGNING_IDENTITY: 'Developer ID Application: Shabang Systems, LLC (9TEPY3US76)'
+      APP: src-tauri/target/release/bundle/macos/Elucidate.app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: unsigned-macos
+      - name: Prepare disk image tools
+        run: |
+          ditto -x -k app.zip "$(dirname "$APP")"
+          test "$(plutil -extract CFBundleIdentifier raw "$APP/Contents/Info.plist")" = io.shabang.elucidate
+          version=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")
+          test "$version" = "$(plutil -extract version raw package.json)"
+          echo "DMG=Elucidate_${version}_aarch64.dmg" >> "$GITHUB_ENV"
+          uvx dmgbuild==2.0.0 --version
+      - name: Import Developer ID and sign app and volume
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/elucidate.keychain-db"
+          certificate="$RUNNER_TEMP/elucidate.p12"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          trap 'rm -f "$certificate"; security delete-keychain "$keychain"' EXIT
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "${APPLE_CERTIFICATE:?}" | base64 -D > "$certificate"
+          security import "$certificate" -k "$keychain" -P "${APPLE_CERTIFICATE_PASSWORD:?}" -T /usr/bin/codesign
+          rm "$certificate"
+          unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security find-identity -v -p codesigning "$keychain" | grep -F "\"$APPLE_SIGNING_IDENTITY\""
+          codesign --keychain "$keychain" --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$APP"
+          codesign --verify --deep --strict --verbose "$APP"
+          uvx --offline dmgbuild==2.0.0 -s scripts/dmg.py Elucidate "$DMG"
+          codesign --keychain "$keychain" --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$DMG"
+      - name: Notarize disk image
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+        run: |
+          xcrun notarytool submit "$DMG" --wait --team-id "$APPLE_TEAM_ID" \
+            --apple-id "${APPLE_ID:?}" --password "${APPLE_PASSWORD:?}"
+      - name: Staple and verify
+        run: |
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          codesign --verify --strict --verbose "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose "$DMG"
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Elucidate-macOS
+          path: |
+            ${{ env.DMG }}
+            ${{ env.DMG }}.sha256
+          if-no-files-found: error
