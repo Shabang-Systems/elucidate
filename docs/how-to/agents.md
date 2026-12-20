@@ -2,9 +2,16 @@
 
 An agent can edit your slides directly. This example uses Codex. You can choose any other agent harness you like. Elucidate doesn’t rely on any harness-specific technology :)
 
-## Open your presentation in Terminal
+## Open your presentation in Elucidate
 
-Start with a [new or existing presentation](../usage/editor.md#new-open-and-recent). Your `.elucidation` file is also a folder.
+1. [Create or open a presentation](../usage/editor.md#new-open-and-recent) in Elucidate.
+2. Leave it open while the agent edits.
+
+Elucidate updates links between files as the agent saves changes.
+
+## Start Codex in the presentation folder
+
+Your `.elucidation` file is also a folder.
 
 1. Open Terminal.
 2. Type `cd` followed by a space.

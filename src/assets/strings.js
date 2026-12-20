@@ -1,4 +1,19 @@
 export const STRINGS = {
+  website: {
+    tagline: "Design, animate, simulate, and present.",
+    docs: "Read the docs", download: "Download for macOS", platform: "macOS", source: "View source",
+    design: "Design", designHint: "Drag a shape. Pick a color.", poster: ["Form in", "motion."],
+    colors: ["Blue", "Mint", "Crimson", "Ink"], reset: "Reset", shapes: ["Circle", "Arch", "Steps", "Star"],
+    animate: "Animate", onion: "See where you’ve been.",
+    animation: "Drag the circle to set a keyframe. Onion skins show earlier positions as you work.",
+    simulate: "Simulate", pulley: "Pull one. Lift the other.",
+    constraint: "Drag either weight. A constraint keeps the rope the same length.",
+    weights: ["Left weight", "Right weight"], circle: "Move the circle", path: "Motion path",
+    present: "Present", show: "Play your slides", ready: "Ready when you are.",
+    playback: "Try the three slides you just made. In Elucidate, export a single HTML file that plays offline.",
+    freedom: "Oh, did we mention?", free: "Free as in freedom.",
+    license: "GNU AGPL v3", company: "Shabang Systems",
+  },
   help: {
     title: "Help", manual: "Elucidate Manual", shortcuts: "Keyboard Shortcuts",
     unavailable: "Couldn’t open the offline manual.",

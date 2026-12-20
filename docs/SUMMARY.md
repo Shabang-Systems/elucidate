@@ -1,4 +1,4 @@
-- [Home](index.md)
+- [Manual](manual.md)
 - Tutorials
     - [Your first presentation](tutorials/editor.md)
     - [Edit a deck programmatically](tutorials/programming.md)

@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run build && uvx zensical@0.1.7 build --clean --strict",
+    "beforeBuildCommand": "bun run build && bun run build:site",
     "frontendDist": "../dist"
   },
   "app": {

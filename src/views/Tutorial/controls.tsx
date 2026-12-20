@@ -5,7 +5,7 @@ import { designTools } from "../Editor";
 import { animationTools } from "../../components/cels/desk";
 import { SHORTCUTS } from "../../shotcuts.js";
 import { modeIcons, ToolStrip } from "../../components/bottom";
-import { FrameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline";
+import { FrameButton, ShadowsIcon, timelineButton } from "../../components/cels/timeline-buttons";
 import { STRINGS } from "../../assets/strings.js";
 import { addSteps, type Step } from "./steps";
 

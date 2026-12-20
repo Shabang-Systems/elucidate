@@ -24,3 +24,4 @@ dist-ssr
 *.sw?
 /site/
 /.cache/
+/docs/assets/landing/

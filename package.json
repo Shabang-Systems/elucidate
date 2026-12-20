@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:site": "bun scripts/website.mjs && uvx zensical@0.1.7 build --clean --strict",
+    "dev:site": "bun scripts/website.mjs --serve",
     "preview": "vite preview",
     "tauri": "tauri"
   },

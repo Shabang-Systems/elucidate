@@ -7,11 +7,10 @@
   --md-default-fg-color--light: #48596d;
   --md-typeset-color: #0d1821;
   --md-typeset-a-color: #276496;
-  --md-accent-fg-color: #b9314f;
+  --md-accent-fg-color: #14548b;
   --md-code-bg-color: #f1f5f9;
   --edge: #cbd5e1;
   --blue: #3e7cb1;
-  --crimson: #b9314f;
   --paper: #f8fafc;
 }
 /* Keep the pale header surface separate from the theme's link color. */
@@ -34,7 +33,7 @@
   font-size: .8rem;
 }
 .md-typeset a:any-link { color: var(--md-typeset-a-color); }
-.md-typeset a:is(:hover, :focus, :active) { color: var(--crimson); }
+.md-typeset a:is(:hover, :focus, :active) { color: var(--md-accent-fg-color); }
 .md-typeset :is(h1, h2, h3) { color: var(--md-typeset-color); font-weight: 620; letter-spacing: -.035em; }
 .md-typeset h1 { line-height: 1.1; margin-bottom: .7em; }
 .md-typeset h2 { font-size: 1.36em; margin-top: 1.8em; }
@@ -64,7 +63,7 @@
 }
 .guide-grid a:hover { border-color: var(--blue); }
 .guide-grid strong { display: block; margin-bottom: .25rem; font-size: .88rem; color: var(--md-typeset-a-color); }
-.guide-grid p:nth-child(2) a strong { color: var(--crimson); }
+.guide-grid a:is(:hover, :focus, :active) strong { color: var(--md-accent-fg-color); }
 
 .md-grid { max-width: 65rem; }
 .md-typeset .first-presentation {

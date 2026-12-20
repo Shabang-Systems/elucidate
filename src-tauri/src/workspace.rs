@@ -99,7 +99,7 @@ pub fn open_manual(app: AppHandle, shortcuts: bool) -> Result<(), String> {
     let page = if shortcuts {
         "usage/shortcuts.html"
     } else {
-        "index.html"
+        "manual.html"
     };
     let root = app.path().resource_dir().map_err(|e| e.to_string())?;
     let path = root.join("manual").join(page);
