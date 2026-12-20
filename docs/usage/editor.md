@@ -4,6 +4,8 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ## Workspace
 
+**Help → Elucidate Manual** opens this guide offline in your browser. **Help → Keyboard Shortcuts** goes directly to the [key list](shortcuts.md).
+
 ### Tutorial
 
 The tutorial opens on first launch. **View → Tutorial** reopens it. The example runs separately from your presentation. Its templates, notes and slides disappear when you leave.
@@ -26,7 +28,11 @@ See [Your first presentation](../tutorials/editor.md) to make a presentation you
 
 ### New, Open and Recent
 
-**New** chooses a location for a deck. **Open…** loads an existing `.elucidation` package. **Recent** shows the folder below each deck name. Hover over a row to see the full path. **View → New Window** opens a fresh workspace at the file picker. Opening another deck from Finder or **Open…** keeps your current deck open in its own window. If the deck is already open, Elucidate brings its window forward. Each window has its own selection and camera. Changes save to the open deck as you edit.
+Choose **New** to create a presentation or **Open…** to open one or more `.elucidation` files. Changes save as you edit.
+
+**Recent** shows the folder below each name. Hover for the full path. Click a row to open it, or use **↑** and **↓** followed by **Enter**.
+
+**View → New Window** opens the home screen. Each presentation has its own window. Opening the same file again brings its window forward.
 
 ### Import and export
 

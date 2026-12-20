@@ -67,6 +67,14 @@
 .guide-grid p:nth-child(2) a strong { color: var(--crimson); }
 
 .md-grid { max-width: 65rem; }
+.md-typeset .first-presentation {
+  display: block;
+  width: min(100%, 560px);
+  height: auto;
+  aspect-ratio: 560 / 363;
+  min-height: 230px;
+  border: 0;
+}
 /* Preserve the editor's own corners and one CSS pixel per two capture pixels. */
 .md-typeset p:has(> img[src*="assets/controls/"]:only-child) { overflow-x: auto; }
 .md-typeset img[src*="assets/controls/"][width] {
@@ -74,3 +82,23 @@
   max-width: none;
   border-radius: 0;
 }
+
+.agent-prompt {
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: .55rem;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.md-typeset .agent-prompt p { margin-top: 0; }
+.agent-prompt button {
+  background: var(--md-typeset-a-color);
+  color: white;
+  cursor: pointer;
+  padding: .35rem .7rem;
+  font-size: .72rem;
+  font-weight: 600;
+  border-radius: .35rem;
+}
+.agent-prompt button:hover { background: #204f76; }
+.agent-prompt [role="status"] { margin-left: .4rem; font-size: .7rem; }

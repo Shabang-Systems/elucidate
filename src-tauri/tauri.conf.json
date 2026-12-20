@@ -1,18 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "elucidate",
+  "productName": "Elucidate",
   "version": "0.1.0",
   "identifier": "io.shabang.elucidate",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run build",
+    "beforeBuildCommand": "bun run build && uvx zensical@0.1.7 build --clean --strict",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "elucidate",
+        "title": "Elucidate",
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "theme": "Light",
@@ -31,6 +31,7 @@
     "copyright": "Copyright © 2027 Shabang Systems, LLC.",
     "licenseFile": "../LICENSE",
     "resources": {
+      "../site/": "manual/",
       "../LICENSE": "LICENSE",
       "../src/assets/fonts/FFL.txt": "licenses/Switzer.txt"
     },

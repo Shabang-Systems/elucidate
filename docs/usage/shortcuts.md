@@ -15,6 +15,7 @@ In the tutorial’s **Practice** screen, the arrows control playback. **Escape**
 | Keys | Action |
 | --- | --- |
 | Mod+N · Mod+O | New deck · Open |
+| ↓ · ↑ on the home screen | Move through **Recent**. **Enter** opens the focused presentation |
 | Mod+Shift+N | New window |
 | Mod+Alt+E | Export HTML |
 | Arrow keys · Shift+Arrow keys | Nudge the selection by 1 · 10 slide units in Design or Animate |

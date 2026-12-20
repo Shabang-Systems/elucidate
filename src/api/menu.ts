@@ -36,6 +36,13 @@ if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
       const title = await item.text();
       if (title === STRINGS.files.file) file = item;
       if (title === STRINGS.menu.view) view = item;
+      if (title === STRINGS.help.title) {
+        await item.insert((["manual", "shortcuts"] as const).map(topic => ({
+          text: STRINGS.help[topic],
+          action: () => void invoke("open_manual", { shortcuts: topic === "shortcuts" })
+            .catch(() => window.alert(STRINGS.help.unavailable)),
+        })), 0);
+      }
       if (title !== STRINGS.menu.edit) continue;
       viewIndex = index + 1;
 

@@ -1,4 +1,4 @@
-# Edit a slide
+# Basic interactions
 
 **Design** is where you draw and arrange things. Press <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch between **Design** and **Animate**.
 
@@ -11,6 +11,26 @@
 3. Click to place the slide.
 
 Select its border to change the background or enable **Page number**. The name above the slide is for you. To show a title to the audience, add text inside the slide.
+
+## Connect two slides
+
+In **Design**, the arrow between slides shows which slide plays next.
+
+![Connection dot halfway down the slide’s right edge](../assets/controls/slide-dot.png){ width="195" }
+
+1. Point halfway down the first slide’s right edge.
+2. Drag the dot to the second slide’s left edge.
+
+![The arrow points from the first slide to the second](../assets/controls/slide-route.png){ width="825" }
+
+Hover over either slide to see the arrow again. Click it to [change the transition](animation.md#change-the-transition-between-slides) or choose **Disconnect slides**.
+
+## Choose where playback starts and ends
+
+1. Hover above the first slide’s upper-left corner.
+2. Click the triangle to set **Start**.
+3. Hover above the last slide’s upper-left corner.
+4. Click the square to set **End**.
 
 ## Add text
 

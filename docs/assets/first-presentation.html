@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your first presentation</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: #0d1821; font: 500 12px system-ui, sans-serif; background: #f8fafc }
+  button { display: grid; place-items: center; padding: 0; color: inherit; cursor: pointer; border: 0; background: none }
+  button:focus-visible { outline: 2px solid #3e7cb1; outline-offset: -3px }
+  #slide { width: 100%; height: calc(100dvh - 48px); background: white; border: 1px solid #cbd5e1 }
+  #slide svg { width: 100%; height: 100%; min-height: 0 }
+  footer, nav { display: flex; align-items: center }
+  footer { height: 48px; padding: 0 8px 0 12px; justify-content: space-between }
+  nav { gap: 4px }
+  nav button { width: 32px; height: 32px; border-radius: 6px }
+  nav button:enabled:hover { background: rgb(13 24 33 / 5%) }
+  button:disabled { opacity: .3; cursor: default }
+  nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+  #count { padding: 0 8px; font-variant-numeric: tabular-nums }
+  #prompt { color: #48596d }
+  @media (max-width: 330px) { #count { display: none } }
+</style>
+<button id="slide" aria-describedby="prompt" aria-label="Next">
+  <svg viewBox="0 0 1920 1080" aria-hidden="true">
+    <circle cx="320" cy="540" r="90" fill="#3e7cb1"/>
+    <text x="960" y="540" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="48" fill="currentColor" visibility="hidden">Thank you</text>
+  </svg>
+</button>
+<footer>
+  <span id="prompt" role="status">Click to move the circle</span>
+  <!-- Practice controls from Lucide. See vendor/lucide/LICENSE.txt. -->
+  <nav aria-label="Playback">
+    <button title="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432zM3 20V4"/></svg></button>
+    <button title="Previous" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button>
+    <span id="count">1 / 2</span>
+    <button title="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+  </nav>
+</footer>
+<script>
+  const slide = document.querySelector("#slide");
+  const circle = slide.querySelector("circle");
+  const thanks = slide.querySelector("text");
+  const [restart, previous, next] = document.querySelectorAll("nav button");
+  const promptText = document.querySelector("#prompt");
+  const prompts = [promptText.textContent, "Click for the next slide", "Click to replay"];
+  let step = 0;
+  function show(target) {
+    const animate = step === 0 && target === 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    step = target;
+    for (const animation of circle.getAnimations()) animation.cancel();
+    circle.style.transform = step ? "translateX(1280px)" : "none";
+    if (animate) circle.animate({ transform: ["translateX(0px)", "translateX(1280px)"] }, { duration: 800, easing: "ease-in-out" });
+    circle.style.visibility = step === 2 ? "hidden" : "visible";
+    thanks.style.visibility = step === 2 ? "visible" : "hidden";
+    slide.ariaLabel = step === 2 ? "Thank you. Restart" : "Next";
+    previous.disabled = step === 0;
+    next.disabled = step === 2;
+    document.querySelector("#count").textContent = step === 2 ? "2 / 2" : "1 / 2";
+    promptText.textContent = prompts[step];
+  }
+  restart.onclick = () => show(0);
+  previous.onclick = () => show(step - 1);
+  next.onclick = () => show(step + 1);
+  slide.onclick = () => show((step + 1) % 3);
+  document.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+    if (event.key === "ArrowRight") next.click();
+    else if (event.key === "ArrowLeft") previous.click();
+    else if (event.key === "Home") restart.click();
+    else return;
+    event.preventDefault();
+  });
+</script>
+</html>

@@ -109,22 +109,44 @@ An **emphasis** is a temporary effect on an existing object.
 
 The effect starts with that keyframe.
 
-## Connect two slides
+## Change the transition between slides
 
-In **Design**, an arrow tells the player which slide comes next.
+A **transition** is the effect you see when slides change. Start with [two connected slides](editing.md#connect-two-slides) in **Design**.
 
-![Connection point beside a slide](../assets/controls/slide-dot.png){ width="195" }
+1. Hover over either slide to reveal the connector.
+2. Click the arrow between the slides.
 
-1. Point halfway down the first slide’s right edge.
-2. Drag the dot to the next slide.
-3. Click the arrow to choose a transition.
+![The connector opens with Transition set to Cut](../assets/controls/connector.png){ width="238" }
 
-![Connector with On click and Cut selected](../assets/controls/connector.png){ width="238" }
+1. Change **Transition** from **Cut** to **Push**.
+2. Set **Direction** to **Left**.
+3. Set **Duration** in seconds.
+4. Click outside the panel.
 
-**Cut** switches immediately. **Push** moves both slides together. **Disconnect slides** removes the arrow.
+![Push moves both slides left over 0.6 seconds](../assets/controls/slide-push.png){ width="238" }
 
-![The triangle starts playback and the square stops it](../assets/controls/slide-route.png){ width="825" }
+1. Press <kbd>F5</kbd> for **Practice**.
+2. Select the first slide in the sidebar.
+3. Press <kbd>→</kbd> until the next slide appears.
 
-To change where playback starts or ends, hover above a slide’s upper-left corner. Choose the triangle for **Start** or the square for **End**.
+The next slide pushes the first one to the left.
 
-See [Playback](../usage/playback.md) for timing, text effects and slide order.
+### Match objects across slides
+
+In **Design**, start with an object on each connected slide.
+
+1. Click the arrow between the slides.
+2. Choose **Morph** under **Transition**.
+3. Click the sparkles button beside **Disconnect slides**.
+
+![The two slides appear as A and B](../assets/controls/slide-endpoints.png){ width="181" }
+
+**A** shows the first slide’s ending. **B** shows the next slide’s beginning. On **B**, a shadow marks each object from **A**. If the shadows are missing, click the overlapping dots.
+
+![Connect is the chain icon](../assets/controls/slide-connect.png){ width="298" }
+
+1. Press <kbd>C</kbd> for **Connect**.
+2. Drag from an object’s shadow to its replacement.
+3. Click the chain between them to customize the effect.
+
+See [Playback](../usage/playback.md#connector) for more transition settings.

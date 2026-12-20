@@ -8,7 +8,7 @@
 2. Open a `.pdf` or `.pptx` file.
 3. Name your new presentation and click **Save**.
 
-Each page or slide becomes an editable slide. PowerPoint animations play in Elucidate.
+Each page or slide becomes a slide in Elucidate. Check the [PDF](../usage/formats.md#pdf) and [PowerPoint](../usage/formats.md#powerpoint) limits before editing.
 
 To add slides to an existing presentation, choose **File → Import…** in **Design**. For artwork on one slide, use [PDF](../usage/tools/pdf.md), [Image](../usage/tools/image.md) or [HTML](../usage/tools/html.md).
 
@@ -19,7 +19,7 @@ To add slides to an existing presentation, choose **File → Import…** in **De
 3. Press <kbd>→</kbd> to advance through each change.
 4. Press <kbd>Esc</kbd> to return to editing.
 
-Missing a slide? Check the [connections](animation.md#connect-two-slides) between the start triangle and end square.
+Missing a slide? Check the [connections](editing.md#connect-two-slides) between the start triangle and end square.
 
 ## Export an HTML file
 

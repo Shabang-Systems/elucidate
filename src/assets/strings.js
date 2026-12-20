@@ -1,4 +1,8 @@
 export const STRINGS = {
+  help: {
+    title: "Help", manual: "Elucidate Manual", shortcuts: "Keyboard Shortcuts",
+    unavailable: "Couldn’t open the offline manual.",
+  },
   tutorial: {
     title: "Tutorial", skip: "Skip", finish: "Get Started", start: "Start tutorial", begin: "Start",
     shortcut: "or press",

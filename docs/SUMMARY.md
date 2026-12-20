@@ -7,6 +7,7 @@
     - [Animation](how-to/animation.md)
     - [Simulations](how-to/simulations.md)
     - [Import and export](how-to/import-export.md)
+    - [Working with agents](how-to/agents.md)
 - Reference
     - Using Elucidate
         - [Editor](usage/editor.md)

@@ -12,10 +12,11 @@ Give a talk from a canvas of connected slides. Draw the starting scene, change i
 
 ## How-to guides
 
-- [Select, arrange and reuse objects](how-to/editing.md)
-- [Animate a slide and connect it to the next](how-to/animation.md)
+- [Connect slides and arrange objects](how-to/editing.md)
+- [Animate objects and customize slide transitions](how-to/animation.md)
 - [Build a simulation with constraints](how-to/simulations.md)
 - [Import a presentation or export your work](how-to/import-export.md)
+- [Working with agents](how-to/agents.md)
 
 ## Reference
 

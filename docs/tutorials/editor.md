@@ -1,6 +1,8 @@
 # Your first presentation
 
-Move a circle on your first click. Show **Thank you** on your next click.
+Let's build a simple presentation that makes a circle move and then display the text "Thank you", like so:
+
+<iframe class="first-presentation" src="../assets/first-presentation.html" title="Try the two-slide presentation"></iframe>
 
 ## Start a presentation
 

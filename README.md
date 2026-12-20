@@ -2,8 +2,8 @@
 
 An offline presentation editor for arranging slides on a canvas, animating objects and presenting connected slides.
 
-- [Animate a signal](docs/tutorials/editor.md) walks through a first presentation.
-- [Edit a deck by hand](docs/tutorials/programming.md) introduces Org, layout and transitions.
+- [Your first presentation](docs/tutorials/editor.md) moves a circle and connects two slides.
+- [Edit a deck programmatically](docs/tutorials/programming.md) introduces Org, layout and transitions.
 - [Browse the manual](docs/index.md) or jump to the [deck format](docs/reference/storage.md).
 
 ## Run the desktop app
@@ -15,7 +15,13 @@ bun install --frozen-lockfile
 bun run tauri dev
 ```
 
-Choose **New** and save a deck, or choose **Open…** to load an existing `.elucidation` package.
+Choose **New** to create a presentation or **Open…** to continue editing. Use **View → Tutorial** to try the editor without creating a file.
+
+## Build the desktop app
+
+Install [uv](https://docs.astral.sh/uv/) for the offline manual. Run `bun run tauri build` from the repository root. Find the app and installer in `src-tauri/target/release/bundle/`.
+
+The desktop build generates the manual before packaging it. For **Help** in development, build the manual before starting the app.
 
 ## Build the manual
 

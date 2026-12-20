@@ -49,6 +49,7 @@ pub fn run() {
             export::write_export,
             player::presenter_window,
             workspace::new_window,
+            workspace::open_manual,
             workspace::deck_path,
             workspace::recent_decks,
             workspace::choose_decks,

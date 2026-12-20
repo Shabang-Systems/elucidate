@@ -95,6 +95,21 @@ pub fn deck_path(window: WebviewWindow) -> Option<PathBuf> {
 }
 
 #[tauri::command(async)]
+pub fn open_manual(app: AppHandle, shortcuts: bool) -> Result<(), String> {
+    let page = if shortcuts {
+        "usage/shortcuts.html"
+    } else {
+        "index.html"
+    };
+    let root = app.path().resource_dir().map_err(|e| e.to_string())?;
+    let path = root.join("manual").join(page);
+    if !path.is_file() {
+        return Err("missing_manual".into());
+    }
+    tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
 pub fn new_window(app: AppHandle) -> Result<(), String> {
     build_window(&app, Uuid::new_v4().to_string(), None).map(|_| ())
 }
