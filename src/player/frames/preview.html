@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+  body { margin:0; height:100dvh; display:grid; grid-template-rows:minmax(0,1fr) auto; background:#0D1821; color:white; font:14px system-ui }
+  img { width:100%; height:100%; object-fit:contain }
+  footer { display:flex; gap:1rem; align-items:center; padding:1rem }
+  button { background:none; color:inherit; border:0; font-size:1rem; cursor:pointer; width:2rem }
+  input { flex:1; min-width:0; accent-color:#A0EEC0 }
+  output { font-variant-numeric:tabular-nums }
+</style>
+<img src="000000.png" alt="">
+<footer><button aria-label="{{play}}">▶</button><input type="range" min="0" value="0" aria-label="{{frame}}"><output></output></footer>
+<script>
+  const image = document.querySelector("img"), play = document.querySelector("button");
+  const scrub = document.querySelector("input"), count = document.querySelector("output");
+  const last = {{count}} - 1, fps = {{fps}};
+  scrub.max = last;
+  let timer, start, first;
+  const url = index => String(index).padStart(6, "0") + ".png";
+  const next = new Image();
+  function pause() {
+    cancelAnimationFrame(timer);
+    timer = undefined;
+    play.textContent = "▶";
+  }
+  function show(index) {
+    image.src = url(index);
+    scrub.value = index;
+    count.textContent = index + " / " + last;
+    if (index === last) pause();
+    else next.src = url(index + 1);
+  }
+  function tick(now) {
+    const current = scrub.valueAsNumber;
+    if (first + (now - start) * fps / 1000 >= current + 1 && next.complete) {
+      show(current + 1);
+    }
+    if (timer !== undefined) timer = requestAnimationFrame(tick);
+  }
+  scrub.oninput = () => { pause(); show(scrub.valueAsNumber); };
+  play.onclick = () => {
+    if (timer !== undefined) return pause();
+    if (scrub.valueAsNumber === last) show(0);
+    first = scrub.valueAsNumber;
+    start = performance.now();
+    play.textContent = "Ⅱ";
+    timer = requestAnimationFrame(tick);
+  };
+  play.disabled = !last;
+  show(0);
+</script>

@@ -1,6 +1,8 @@
+mod agents;
 pub(crate) mod assets;
 pub(crate) mod powerpoint;
 pub(crate) use assets::valid_asset;
+pub(crate) mod cli;
 pub(crate) mod clipboard;
 mod comments;
 mod constraints;
@@ -37,9 +39,9 @@ pub(crate) struct Session {
 }
 
 impl Session {
-    pub fn open(root: PathBuf, width: f64) -> Self {
+    fn new(root: PathBuf, width: f64) -> Self {
         let initial = Document::new(width);
-        let mut session = Self {
+        Self {
             positions: fs::read(root.join("playheads.json"))
                 .ok()
                 .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -51,7 +53,11 @@ impl Session {
             saved: initial,
             issue: None,
             preamble: outline::HEADER.into(),
-        };
+        }
+    }
+
+    pub fn open(root: PathBuf, width: f64) -> Self {
+        let mut session = Self::new(root, width);
         session.refresh();
         session.history = History::new(session.history.current().clone());
         session
@@ -84,15 +90,15 @@ impl Session {
         }
         self.stamp = stamp;
         let before = self.history.current().clone();
-        let issue = self.sync().err();
+        let issue = self.sync(true).err();
         let changed = self.issue != issue || before != *self.history.current();
         self.issue = issue;
         changed
     }
 
-    fn sync(&mut self) -> Result<(), String> {
+    fn sync(&mut self, persist: bool) -> Result<(), String> {
         let io = |e: std::io::Error| e.to_string();
-        if self.files.is_none() {
+        if persist && self.files.is_none() {
             fs::create_dir_all(&self.root).map_err(io)?;
             if fs::read_dir(&self.root).map_err(io)?.next().is_none() {
                 let files = Files {
@@ -181,6 +187,11 @@ impl Session {
         } else {
             rewrite = !Arc::ptr_eq(&doc.scene, &self.saved.scene)
                 && doc.scene.outline("") != self.saved.scene.outline("");
+        }
+        // Inspection stops before link repair, migrations and playheads reach disk.
+        if !persist {
+            self.history = History::new(doc);
+            return Ok(());
         }
         if !external && !doc.scene.note_entries().eq(self.saved.scene.note_entries()) {
             notes = doc.scene.notes_source();

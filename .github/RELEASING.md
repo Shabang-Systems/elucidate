@@ -37,13 +37,13 @@ Paste into `APPLE_CERTIFICATE`, then clear the clipboard. Keep the key and passw
 6. Mount the DMG and drag Elucidate into Applications.
 7. Eject the disk image and launch the app.
 
-The signing job imports the certificate into a temporary keychain. It signs the app with hardened runtime, creates the disk image and signs it. Apple notarizes the complete DMG. The workflow staples the ticket and checks Gatekeeper before uploading the artifact. The **unsigned-macos** archive only transfers the build between jobs.
+The signing job imports the certificate into a temporary keychain. It signs `Contents/MacOS/elucidator` before signing the containing app with hardened runtime, creates the disk image and signs it. Apple notarizes the complete DMG. The workflow staples the ticket and checks Gatekeeper before uploading the artifact. The **unsigned-macos** archive only transfers the build between jobs.
 
 ## Publish
 
 Match the versions in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Update the Cargo lockfile with the version change. Push a matching tag, such as `v0.1.0`. Check the tagged build using the steps above.
 
-Create a GitHub Release for that tag. Attach the extracted DMG and checksum unchanged. For example, the landing page links to `v0.1.0/Elucidate_0.1.0_aarch64.dmg`. Publishing is manual.
+Create a GitHub Release for that tag. Attach the extracted DMG and checksum unchanged. For example, the landing page links to `v0.1.0/Elucidate_0.1.0_aarch64.dmg`. Publishing is manual. Once the DMG is available, update `releaseVersion` in `package.json` to point the website at the new download.
 
 ### Elucidate 0.1.0
 

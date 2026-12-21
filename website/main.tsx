@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
-import { version } from "../package.json";
+import { releaseVersion as version } from "../package.json";
 import { STRINGS } from "../src/assets/strings.js";
 import { SHORTCUTS } from "../src/shotcuts.js";
 import { Motion, poses } from "./animate";

@@ -74,17 +74,34 @@ export function* filmCues(deck: Scene) {
 export const fps = 60;
 
 // Ignore sub-nanosecond rounding noise when adding and subtracting cue times.
-export function frameAtOrAfter(milliseconds: number) {
-  return Math.ceil((milliseconds - 1e-6) * fps / 1000);
+export function frameAtOrAfter(milliseconds: number, rate = fps) {
+  return Math.ceil((milliseconds - 1e-6) * rate / 1000);
 }
 
-export function motionFrames(cue: Cue) {
-  return frameAtOrAfter(cue.duration * 1000);
+export function motionFrames(cue: Cue, rate = fps) {
+  return frameAtOrAfter(cue.duration * 1000, rate);
 }
 
-export function* samples(cue: Cue) {
-  const count = motionFrames(cue);
+export function* samples(cue: Cue, rate = fps) {
+  const count = motionFrames(cue, rate);
   if (cue.delay && !count) yield 0;
   for (let i = 0; i < count; i++) yield i / count;
   yield 1;
+}
+
+// The first build is already settled. Each later interval starts on the
+// previous PNG, so only explicit delays repeat the starting pose.
+export function* buildCues(deck: Scene, owner: string, index: number, end: number) {
+  let cue = { ...beginning(deck), owner, index };
+  yield cue;
+  while (cue.index < end) {
+    cue = successors(deck, cue)[0];
+    yield cue;
+  }
+}
+
+export function* buildSamples(cue: Cue, rate: number) {
+  const hold = frameAtOrAfter(cue.delay * 1000, rate);
+  for (let i = 0; i < hold; i++) yield 0;
+  for (const t of samples(cue, rate)) if (t > 0) yield t;
 }

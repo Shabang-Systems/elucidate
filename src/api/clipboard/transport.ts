@@ -7,7 +7,10 @@ const mime = "application/vnd.elucidate+json";
 const custom = "web " + mime;
 let pending = Promise.resolve();
 
-export async function writeClipboard(payload: Promise<Selection>): Promise<void> {
+export async function writeClipboard(value: Promise<Selection> | string): Promise<void> {
+  if (typeof value === "string" && !native) return navigator.clipboard.writeText(value);
+  const payload: Promise<Selection> = typeof value === "string"
+    ? Promise.resolve({ json: "", png: new Blob(), text: value }) : value;
   if (native) {
     // PNG rendering may finish out of order. Publish in copy order and let an
     // immediate paste wait for its selection, even if an earlier copy failed.

@@ -11,6 +11,7 @@ A `.elucidation` package is a directory. The files below are UTF-8 unless binary
 | [constraints.lisp](constraints.lisp/index.md) | Version 1 handles, measurements and lock intervals |
 | [template.lisp](template.lisp/index.md) | Per-document templates and swatches |
 | [playheads.json](playheads.json/index.md) | Object mapping timeline UUIDs to last viewed keyframe UUIDs. Missing entries start at zero. |
+| [AGENTS.md](agents/index.md) | Optional one-line instructions with local paths to the manual and [elucidator](elucidator.md) |
 | [assets](assets/index.md) | Original media, optional equation artwork and import sources |
 
 Missing optional Lisp files imply empty data. A present file with zero bytes is invalid. External edits to the Org and Lisp files are detected while the deck is open. A playhead change stays outside the undo history. Each committed document edit can update several files. Files are saved individually, so an interruption can leave them out of sync. Keep a backup when changing structure externally.

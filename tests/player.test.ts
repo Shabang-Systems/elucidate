@@ -3,7 +3,7 @@ import { prepareImages } from "../src/player/frames/pictures";
 import { timeline } from "../src/player/frames/take";
 import { imageSources } from "../src/api/media/assets";
 import { expect, test } from "bun:test";
-import { clipKey, filmCues, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
+import { buildCues, buildSamples, clipKey, filmCues, frameIndex, nextFrame, samples, type Film } from "../src/player/frames/film";
 import { beginning, buildsLeft, previewHistory, recordedDeck, samePose, successors } from "../src/player/sequence";
 import type { Scene } from "../src/api/scene";
 
@@ -670,4 +670,14 @@ test("presenter time survives gaps between displays and retains fractional secon
   expect(clock.seconds(20000)).toBe(0);
   clock.toggle(20100);
   expect(clock.seconds(21100)).toBe(1);
+});
+
+test("CLI frames include the selected pose, holds and each endpoint exactly once", () => {
+  const [start, move] = buildCues(deck, "b", 0, 1);
+  expect([...buildSamples(start, 5)]).toEqual([1]);
+  expect([...buildSamples(move, 5)]).toEqual([...Array(10).fill(0), 1/6, 2/6, 3/6, 4/6, 5/6, 1]);
+  expect([...buildSamples({...move, delay:0}, 60)]).toEqual([...samples(move)].slice(1));
+  const [still] = buildCues(deck, "b", 1, 1);
+  expect([...buildSamples(still, 60)]).toEqual([1]);
+  expect([...buildCues(deck, "b", 0, 1)].map(clipKey)).toEqual(["b/0", "b/1"]);
 });

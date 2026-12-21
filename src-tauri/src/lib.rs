@@ -14,6 +14,14 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--elucidator")) {
+        if let Err(error) = document::cli::run(context) {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     // Finder can send documents before Tauri creates the first window.
     #[cfg(target_os = "macos")]
     let mut pending = Vec::new();
@@ -89,7 +97,7 @@ pub fn run() {
             haptics::alignment_feedback
         ])
         .plugin(tauri_plugin_opener::init())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(move |_app, _event| {
             #[cfg(target_os = "macos")]

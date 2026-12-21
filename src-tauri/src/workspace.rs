@@ -200,6 +200,10 @@ pub fn open_decks(
         if let Some(error) = deck.issue {
             return Err(error);
         }
+        // Read-only presentations can still be opened without the optional guide.
+        if let (Ok(resources), Ok(editor)) = (app.path().resource_dir(), std::env::current_exe()) {
+            let _ = deck.guide_agents(&resources, &editor);
+        }
         windows.insert(id.clone(), (path.clone(), Arc::new(Mutex::new(deck))));
         drop(windows);
         if picker {

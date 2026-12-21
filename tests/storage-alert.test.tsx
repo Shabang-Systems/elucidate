@@ -9,14 +9,16 @@ test("the paused editor identifies the source token and suggests a correction", 
   expect(html).toContain("layout.lisp:2:3");
   expect(html).toContain(STRINGS.storage.messages["missing opening parenthesis"]);
   expect(html).toContain(">:version</mark> 2");
-  expect(html).not.toContain("<button");
+  expect(html).toContain(STRINGS.storage.copy);
+  expect(html).not.toContain(STRINGS.sourceDialog.close);
 });
 
 test("opening a deck highlights by Unicode scalar and offers dismissal", () => {
   const issue = 'template.lisp:1:9: invalid or repeated key\n(:a "🥬" :a 2)\n        ^^';
   const html = renderToStaticMarkup(<StorageAlert issue={issue} dismiss={() => {}} />);
   expect(html).toContain(">:a</mark> 2)");
-  expect(html).toContain("<button");
+  expect(html).toContain(STRINGS.storage.copy);
+  expect(html).toContain(STRINGS.sourceDialog.close);
 });
 
 test("missing delimiter has an insertion mark, other failures don't invent a line", () => {

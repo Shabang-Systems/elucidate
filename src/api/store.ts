@@ -16,7 +16,9 @@ export const store = configureStore({
   reducer: reducers,
 });
 
-if (isTauri()) {
+export const renderingPreview = isTauri() && getCurrentWebviewWindow().label === "elucidator";
+
+if (isTauri() && !renderingPreview) {
   const reload = () => { store.dispatch(navigate("read")); };
   const window = getCurrentWebviewWindow();
   const ready = (path: string | null) => {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Elucidate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "io.shabang.elucidate",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -30,8 +30,18 @@
     "publisher": "Shabang Systems, LLC",
     "copyright": "Copyright © 2027 Shabang Systems, LLC.",
     "licenseFile": "../LICENSE",
+    "externalBin": ["target/sidecars/elucidator"],
     "resources": {
       "../site/": "manual/",
+      "../docs/assets/controls/": "docs/assets/controls/",
+      "../docs/assets/first-presentation.html": "docs/assets/first-presentation.html",
+      "../docs/reference/": "docs/reference/",
+      "../docs/usage/": "docs/usage/",
+      "../docs/how-to/": "docs/how-to/",
+      "../docs/tutorials/": "docs/tutorials/",
+      "../docs/explanation/": "docs/explanation/",
+      "../docs/manual.md": "docs/manual.md",
+      "../docs/SUMMARY.md": "docs/SUMMARY.md",
       "../LICENSE": "LICENSE",
       "../src/assets/fonts/FFL.txt": "licenses/Switzer.txt"
     },

@@ -1,9 +1,18 @@
-import { AlertCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, Check, Copy, X } from "lucide-react";
+import { writeClipboard } from "../api/clipboard/transport";
 import { STRINGS } from "../assets/strings.js";
 
 const messages = new Map(Object.entries(STRINGS.storage.messages));
 
 export function StorageAlert({ issue, dismiss }: { issue: string; dismiss?: () => void }) {
+  const [feedback, setFeedback] = useState<"copied" | "copyFailed" | null>(null);
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 1800);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+  const label = STRINGS.storage[feedback ?? "copy"];
   const [header, code, underline] = issue.split("\n", 3);
   const match = /^([\w-]+\.(?:org|lisp|json))(?::(\d+):(\d+))?: (.*)$/.exec(header);
   const [, file, line, column, message] = match ?? [];
@@ -23,9 +32,21 @@ export function StorageAlert({ issue, dismiss }: { issue: string; dismiss?: () =
           <AlertCircle size={15} className="shrink-0 text-crimson" aria-hidden />
           <strong className="font-semibold">{dismiss ? STRINGS.storage.openFailed : STRINGS.storage.paused}</strong>
           {file && <span className="ml-auto pl-3 font-mono text-control-muted">{line ? [file, line, column].join(":") : file}</span>}
+          <button className="rounded p-0.5 hover:bg-tool-hover" title={label} aria-label={label}
+            onClick={async () => {
+              try {
+                await writeClipboard(issue);
+                setFeedback("copied");
+              } catch {
+                setFeedback("copyFailed");
+              }
+            }}>
+            {feedback === "copied" ? <Check size={14}/> : <Copy size={14}/>}
+          </button>
           {dismiss && <button className="rounded p-0.5 hover:bg-tool-hover" aria-label={STRINGS.sourceDialog.close} onClick={dismiss}><X size={14}/></button>}
         </div>
         <p className="max-w-lg px-3 pt-1.5 pb-2.5 wrap-anywhere">{summary}</p>
+        {feedback === "copyFailed" && <p role="status" className="px-3 pb-2 text-crimson">{label}</p>}
         {span && <div dir="ltr" className="flex items-start gap-3 border-t border-tray-edge/60 bg-canvas px-3 py-2 font-mono leading-6">
           <span aria-hidden className="select-none border-r border-tray-edge pr-3 text-control-muted">{line}</span>
           <code className="min-w-0 whitespace-pre-wrap wrap-anywhere [tab-size:2]">

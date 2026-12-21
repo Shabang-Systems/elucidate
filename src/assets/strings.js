@@ -54,6 +54,7 @@ export const STRINGS = {
     },
   },
   player: {
+    playPause: "Play or pause",
     loadFailed: "Couldn’t unpack the presentation. Try opening the original HTML file in an up-to-date browser.",
     record: "Record", stopRecording: "Stop recording", recordHint: "Silent MP4 · 1080p60",
     encoding: "Creating MP4", downloadVideo: "Save MP4", cancelVideo: "Cancel",
@@ -109,6 +110,9 @@ export const STRINGS = {
 <main>Hello</main>`,
   },
   storage: {
+    copy: "Copy error",
+    copied: "Copied",
+    copyFailed: "Couldn’t copy the error.",
     paused: "Editing paused",
     openFailed: "Couldn’t open deck",
     messages: {

@@ -12,7 +12,7 @@ import { navigate } from "./history";
 import { canJoin, joinPaths } from "./join";
 import { editScene, showMinimap } from "./slides";
 import { showTree } from "./tree";
-import { store } from "./store";
+import { renderingPreview, store } from "./store";
 
 export function joinSelection() {
   const { slides, focus, studio } = store.getState();
@@ -25,7 +25,7 @@ export function joinSelection() {
   if (edit) store.dispatch(editScene(edit));
 }
 
-if (isTauri() && !getCurrentWindow().label.startsWith("presenter-")) {
+if (isTauri() && !renderingPreview && !getCurrentWindow().label.startsWith("presenter-")) {
   Menu.default().then(async menu => {
     const items = await menu.items();
     let file: Submenu | undefined;

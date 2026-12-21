@@ -21,16 +21,16 @@ Your `.elucidation` file is also a folder.
 
 ## Tell Codex what to make
 
+1. Describe the slides you want.
+2. Check the result in Elucidate.
+
+Elucidate 0.1.1 adds [AGENTS.md](../reference/agents/index.md) with offline instructions. If your agent skips them, paste this prompt.
+
 <div class="agent-prompt">
 <p id="agent-instructions">You’re inside an Elucidate presentation. Read <a href="../reference/storage.html">the deck format</a> before editing. Inspect the files here. Ask me what I want to make. Then edit this presentation in place. Preserve unrelated content, IDs and links.</p>
 <button type="button" aria-describedby="agent-instructions">Copy prompt</button>
 <span role="status"></span>
 </div>
-
-1. Paste the prompt into Codex.
-2. Press <kbd>Enter</kbd>.
-3. Describe the slides you want.
-4. Check the result in Elucidate.
 
 <script>
   document.querySelector(".agent-prompt button").onclick = async event => {

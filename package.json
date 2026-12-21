@@ -3,7 +3,8 @@
   "private": true,
   "author": "Shabang Systems, LLC",
   "license": "AGPL-3.0-only",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "releaseVersion": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -34,6 +34,10 @@ Choose **New** to create a presentation or **Open…** to open one or more `.elu
 
 **View → New Window** opens the home screen. Each presentation has its own window. Opening the same file again brings its window forward. Closing the last presentation returns you to Home. Close the last Home window to quit.
 
+### Storage errors
+
+**Copy error** beside the file location copies the diagnostic, including any source line and underline. Fix the indicated file and save it. An open presentation resumes editing when the files are valid. You can also [validate the presentation in Terminal](../reference/elucidator.md#validate).
+
 ### Import and export
 
 **File → Import…** reads a PDF or PPTX as slides. Choose **File → Export → HTML…** for the standalone player. PDF makes a handout. PPTX creates a best-effort copy for PowerPoint. See [Import and export](../how-to/import-export.md) for instructions and [File formats](formats.md) for compatibility.

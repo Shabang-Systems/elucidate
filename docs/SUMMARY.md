@@ -17,6 +17,7 @@
         - [Tools](usage/tools/)
     - Programming
         - [Deck format](reference/storage.md)
+        - [elucidator](reference/elucidator.md)
         - [Animation format](reference/animation.md)
         - [Data types](reference/types.md)
         - [Data exchange](reference/api.md)
@@ -27,6 +28,7 @@
         - [constraints.lisp](reference/constraints.lisp/)
         - [template.lisp](reference/template.lisp/)
         - [playheads.json](reference/playheads.json/)
+        - [AGENTS.md](reference/agents/)
         - [assets](reference/assets/)
         - [Types](reference/types/)
 - Explanation
