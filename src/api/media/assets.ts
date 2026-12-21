@@ -29,14 +29,18 @@ export async function saveAsset(blob: Blob) {
   return src;
 }
 
+export function assetType(src: string) {
+  const ext = src.split(".").pop()?.toLowerCase();
+  if (ext === "fntdata") return "application/x-fontdata";
+  if (ext === "pdf") return "application/pdf";
+  return "image/" + (ext === "jpg" ? "jpeg" : ext);
+}
+
 export async function readAsset(src: string) {
   const file = preview.get(src);
   if (file) return file;
   const bytes = await invoke<ArrayBuffer>("read_asset", { src });
-  const ext = src.split(".").pop()?.toLowerCase();
-  return new Blob([bytes], {
-    type: ext === "fntdata" ? "application/x-fontdata" : ext === "pdf" ? "application/pdf" : "image/" + (ext === "jpg" ? "jpeg" : ext),
-  });
+  return new Blob([bytes], { type: assetType(src) });
 }
 
 export function dataUrl(blob: Blob) {

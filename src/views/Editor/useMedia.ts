@@ -1,4 +1,7 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { assetType } from "../../api/media/assets";
 import { store, useAppDispatch } from "../../api/store";
 import { editScene, setSelection, setTool } from "../../api/slides";
 import type { Point } from "../../api/scene";
@@ -8,6 +11,8 @@ import { STRINGS } from "../../assets/strings.js";
 
 type Source = { kind: "html" | "math"; id?: string; source?: string };
 type Format = Source["kind"] | "image" | "pdf";
+type DroppedFile = [id: string, name: string];
+type MediaDrop = Point & { files: DroppedFile[] };
 
 function canvasPoint(x = window.innerWidth / 2, y = window.innerHeight / 2): Point {
   const view = store.getState().slides.viewport;
@@ -40,13 +45,16 @@ export function useMedia() {
     }
   };
 
-  const importFiles = async (files: File[], point = canvasPoint()) => {
+  const importFiles = useCallback(async (files: File[] | DroppedFile[], point = canvasPoint()) => {
     if (!files.length || store.getState().studio.enabled) return;
     dispatch(setTool("select"));
     setStatus(STRINGS.media.loading);
     try {
       const ids: string[] = [];
-      for (const file of files) {
+      for (const item of files) {
+        const file = Array.isArray(item)
+          ? new File([await invoke<ArrayBuffer>("read_drop", { id: item[0] })], item[1], { type: assetType(item[1]) })
+          : item;
         const edit = await importFile(file, point);
         if (store.getState().studio.enabled) throw new Error("mode_changed");
         dispatch(editScene(edit));
@@ -60,7 +68,20 @@ export function useMedia() {
       console.error(error);
       setStatus(STRINGS.media.failed);
     }
-  };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
+    const listener = getCurrentWebviewWindow().listen<MediaDrop>("media-dropped", ({ payload }) => {
+      if (disposed || document.querySelector("dialog:modal")) return;
+      void importFiles(payload.files, canvasPoint(payload.x, payload.y));
+    });
+    return () => {
+      disposed = true;
+      void listener.then(unlisten => unlisten());
+    };
+  }, [importFiles]);
 
   const save = (source: string) => {
     if (!editor) return;

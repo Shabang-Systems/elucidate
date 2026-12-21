@@ -15,6 +15,7 @@ const workspace = createSlice({
     showTemplates(state, action: PayloadAction<string | null>) { state.templateTarget = action.payload; },
     opened(state, action: PayloadAction<string | null>) {
       state.path = action.payload ?? "";
+      if (action.payload) state.failed = null;
     },
     choosing(state, action: PayloadAction<boolean>) {
       state.busy = action.payload;

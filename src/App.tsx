@@ -23,7 +23,7 @@ function App() {
   const deck = useAppSelector(state => presenting ? state.studio.base : undefined);
   const exit = useCallback(() => { dispatch(present(null)); }, [dispatch]);
   const navigate = useNavigate();
-  const { pathname, key } = useLocation();
+  const { pathname, key, state } = useLocation();
   const [launch] = useState(() => {
     try {
       return { key, first: !localStorage.getItem(seen) };
@@ -36,17 +36,18 @@ function App() {
   useEffect(() => {
     if (!workspace) return;
     const open = (event: Event) => {
-      if (!(event instanceof CustomEvent)) void navigate(tour, { replace: true });
+      if (!(event instanceof CustomEvent)) void navigate(tour, { replace: true, state: { inDeck: !!path } });
     };
     window.addEventListener(tutorialCommand, open);
     return () => window.removeEventListener(tutorialCommand, open);
-  }, [navigate, tour, workspace]);
+  }, [navigate, tour, workspace, path]);
   if (path === undefined) return null;
   // A restored tutorial URL belongs to the previous session. Only a new
   // navigation from View should reopen it after the first launch.
   const initial = key === launch.key;
-  if (initial && workspace && launch.first) return <Navigate replace to={tour} />;
-  const tutorial = <Route path="tutorial" element={initial && !launch.first
+  if (initial && workspace && launch.first && !path) return <Navigate replace to={tour} />;
+  // Opening a presentation from Home takes precedence over the tutorial.
+  const tutorial = <Route path="tutorial" element={(initial && !launch.first) || (path && !state?.inDeck)
     ? <Navigate replace to=".." />
     : <Suspense fallback={<div className="fixed inset-0 z-50 bg-canvas" />}><Tutorial seen={seen} /></Suspense>} />;
   return (

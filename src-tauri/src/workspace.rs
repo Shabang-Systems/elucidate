@@ -1,3 +1,4 @@
+pub mod drops;
 use crate::document::Session;
 use std::{
     collections::HashMap,
@@ -13,6 +14,7 @@ type Deck = Arc<Mutex<Session>>;
 #[derive(Default)]
 pub struct Workspace {
     windows: Mutex<HashMap<String, (PathBuf, Deck)>>,
+    drops: Mutex<drops::Drops>,
 }
 
 pub fn session(window: &WebviewWindow) -> Result<Deck, &'static str> {
@@ -35,6 +37,37 @@ impl Workspace {
     pub fn close(&self, label: &str) {
         if let Ok(mut windows) = self.windows.lock() {
             windows.remove(label);
+        }
+        if let Ok(mut drops) = self.drops.lock() {
+            drops.clear(label);
+        }
+    }
+
+    pub fn drop_files(
+        &self,
+        window: WebviewWindow,
+        paths: &[PathBuf],
+        position: tauri::PhysicalPosition<f64>,
+    ) {
+        let decks = drops::presentations(paths);
+        if !decks.is_empty() {
+            open_documents(window, decks);
+        } else if !paths.is_empty() && session(&window).is_ok() {
+            // Wry supplies Cocoa points and GTK widget coordinates. Windows
+            // reports physical pixels relative to the webview.
+            #[cfg(target_os = "windows")]
+            let position = position.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
+            let Ok(mut drops) = self.drops.lock() else {
+                return;
+            };
+            let files = drops.register(window.label(), paths);
+            drop(drops);
+            let event = drops::MediaDrop {
+                files,
+                x: position.x,
+                y: position.y,
+            };
+            let _ = window.emit_to(window.label(), "media-dropped", event);
         }
     }
 
@@ -162,11 +195,15 @@ pub fn choose_decks(
     open_decks(&window, selection, create)
 }
 
-pub fn open_decks(
-    window: &WebviewWindow,
-    selection: Vec<PathBuf>,
-    create: bool,
-) -> Result<(), String> {
+pub fn open_documents(window: WebviewWindow, paths: Vec<PathBuf>) {
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(error) = open_decks(&window, paths, false) {
+            let _ = window.emit_to(window.label(), "deck-open-failed", error);
+        }
+    });
+}
+
+fn open_decks(window: &WebviewWindow, selection: Vec<PathBuf>, create: bool) -> Result<(), String> {
     let app = window.app_handle();
     let mut paths = recent_decks(app.clone());
     let width = window

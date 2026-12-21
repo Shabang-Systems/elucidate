@@ -115,16 +115,21 @@ pub(super) fn read_bytes(dir: PathBuf, src: &str) -> Result<Vec<u8>, &'static st
         return Err("invalid_asset");
     }
     let path = dir.join(&src["assets/".len()..]);
-    let info = fs::symlink_metadata(&path).map_err(|_| "asset_missing")?;
+    let (bytes, kind) = read_media(&path)?;
+    if (kind == "pdf") != pdf || (kind == "fntdata") != font {
+        return Err("invalid_asset");
+    }
+    Ok(bytes)
+}
+
+pub(crate) fn read_media(path: &std::path::Path) -> Result<(Vec<u8>, &'static str), &'static str> {
+    let info = fs::symlink_metadata(path).map_err(|_| "asset_missing")?;
     if !info.is_file() || info.len() > MAX_BYTES as u64 {
         return Err("invalid_asset");
     }
     let bytes = fs::read(path).map_err(|_| "asset_read")?;
     let kind = extension(&bytes)?;
-    if (kind == "pdf") != pdf || (kind == "fntdata") != font {
-        return Err("invalid_asset");
-    }
-    Ok(bytes)
+    Ok((bytes, kind))
 }
 
 #[test]

@@ -29,6 +29,15 @@ pub fn run() {
         .manage(export::Exports::default())
         .manage(workspace::Workspace::default())
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, position }) =
+                event
+                && !window.label().starts_with("presenter-")
+                && let Some(view) = window.app_handle().get_webview_window(window.label())
+            {
+                window
+                    .state::<workspace::Workspace>()
+                    .drop_files(view, paths, *position);
+            }
             // Create Home before Tauri sees the last window disappear. A
             // presenter belongs to its deck and closes with it below.
             if matches!(event, tauri::WindowEvent::CloseRequested { .. })
@@ -82,6 +91,7 @@ pub fn run() {
             workspace::recent_decks,
             workspace::choose_decks,
             workspace::choose_import,
+            workspace::drops::read_drop,
             document::powerpoint::archive_presentation,
             document::powerpoint::presentation_source,
             document::assets::save_asset,
@@ -124,13 +134,7 @@ pub fn run() {
                 else {
                     return;
                 };
-                let paths = std::mem::take(&mut pending);
-                tauri::async_runtime::spawn_blocking(move || {
-                    if let Err(error) = workspace::open_decks(&window, paths, false) {
-                        use tauri::Emitter;
-                        let _ = window.emit("deck-open-failed", error);
-                    }
-                });
+                workspace::open_documents(window, std::mem::take(&mut pending));
             }
         });
 }

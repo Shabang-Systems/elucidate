@@ -16,7 +16,7 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "theme": "Light",
-        "dragDropEnabled": false,
+        "dragDropEnabled": true,
         "width": 800,
         "height": 600
       }

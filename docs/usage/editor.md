@@ -8,7 +8,7 @@ Choose an entry from the page contents or search for the tool name. For a guided
 
 ### Tutorial
 
-The tutorial opens on first launch. **View → Tutorial** reopens it. The example runs separately from your presentation. Its templates, notes and slides disappear when you leave.
+The tutorial opens the first time you visit Home. Opening a presentation from Home closes the tutorial. **View → Tutorial** reopens it. The example runs separately from your presentation. Its templates, notes and slides disappear when you leave.
 
 | Control | What it does |
 | --- | --- |
@@ -30,9 +30,11 @@ See [Your first presentation](../tutorials/editor.md) to make a presentation you
 
 Choose **New** to create a presentation or **Open…** to open one or more `.elucidation` files. Changes save as you edit.
 
+You can also drop presentations onto Home or any editor window. Each opens in its own window. If you drop presentations and media together, Elucidate opens only the presentations.
+
 **Recent** shows the folder below each name. Hover for the full path. Click a row to open it, or use **↑** and **↓** followed by **Enter**.
 
-**View → New Window** opens the home screen. Each presentation has its own window. Opening the same file again brings its window forward. Closing the last presentation returns you to Home. Close the last Home window to quit.
+**View → New Window** opens the home screen. Opening the same file again brings its window forward. Closing the last presentation returns you to Home. Close the last Home window to quit.
 
 ### Storage errors
 
