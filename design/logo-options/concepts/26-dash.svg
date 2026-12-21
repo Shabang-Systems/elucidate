@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="dash-bg" x2=".26" y2="1">
+    <stop stop-color="#ecff54"/>
+    <stop offset="1" stop-color="#a6f400"/>
+  </linearGradient>
+  <path fill="url(#dash-bg)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <path stroke="#0a1944" fill="none" stroke-width="11" stroke-linejoin="round" d="M56 67 30 93 13 76M57 67 87 97H108"/>
+  <path fill="#0a1944" d="M39 23H114L98 70H23Z"/>
+  <path stroke="white" stroke-width="7" d="M80 37 75 52M95 37 90 52"/>
+</svg>

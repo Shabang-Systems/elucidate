@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="fan-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <circle cx="85" cy="48" r="20" fill="url(#fan-lime)"/>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <g id="tile">
+  <linearGradient id="fan-blue" gradientUnits="userSpaceOnUse" x2="30" y2="128">
+    <stop stop-color="#1486ff"/>
+    <stop offset="1" stop-color="#0046d7"/>
+  </linearGradient>
+  <path fill="url(#fan-blue)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  </g>
+  <g id="back">
+  <rect x="22" y="36" width="68" height="46" rx="6" transform="rotate(-45 56 59)" fill="#39bdff"/>
+  </g>
+  <g id="middle">
+  <rect x="32" y="44" width="68" height="46" rx="6" transform="rotate(-22.5 66 67)" fill="#88eaff"/>
+  </g>
+  <g id="front">
+  <rect x="38" y="55" width="68" height="46" rx="6" fill="#fff"/>
+  </g>
+  <g id="shadow">
+  <radialGradient id="fan-shadow">
+    <stop offset=".48" stop-color="#0049b9" stop-opacity=".29"/>
+    <stop offset="1" stop-color="#0049b9" stop-opacity="0"/>
+  </radialGradient>
+  <circle cx="85" cy="52" r="26" fill="url(#fan-shadow)"/>
+  </g>
+  <g id="disc">
+  <linearGradient id="fan-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <circle cx="85" cy="48" r="20" fill="url(#fan-lime)"/>
+  </g>
+</svg>

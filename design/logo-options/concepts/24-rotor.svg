@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="rotor-bg" x2=".26" y2="1">
+    <stop stop-color="#ffffff"/>
+    <stop offset="1" stop-color="#eef1fa"/>
+  </linearGradient>
+  <linearGradient id="rotor-water" x2=".26" y2="1">
+    <stop stop-color="#0094ff"/>
+    <stop offset="1" stop-color="#153ce2"/>
+  </linearGradient>
+  <linearGradient id="rotor-blue" x2=".26" y2="1">
+    <stop stop-color="#0ff0e3"/>
+    <stop offset="1" stop-color="#02a5e9"/>
+  </linearGradient>
+  <linearGradient id="rotor-leaf" x2=".26" y2="1">
+    <stop stop-color="#b2eb13"/>
+    <stop offset="1" stop-color="#27bc58"/>
+  </linearGradient>
+  <path fill="url(#rotor-bg)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <path d="M47 45.48V15.48L82 35.69V65.69Z" fill="url(#rotor-water)"/>
+  <path transform="rotate(120 60 68)" d="M47 45.48V15.48L82 35.69V65.69Z" fill="url(#rotor-blue)"/>
+  <path transform="rotate(240 60 68)" d="M47 45.48V15.48L82 35.69V65.69Z" fill="url(#rotor-leaf)"/>
+</svg>

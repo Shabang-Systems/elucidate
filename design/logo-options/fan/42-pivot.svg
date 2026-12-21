@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="pivot-tile" x2=".25" y2="1">
+    <stop stop-color="#1279f6"/>
+    <stop offset="1" stop-color="#153bbb"/>
+  </linearGradient>
+  <linearGradient id="pivot-layer0" x2=".25" y2="1">
+    <stop stop-color="#57b2ff"/>
+    <stop offset="1" stop-color="#1880ec"/>
+  </linearGradient>
+  <linearGradient id="pivot-layer1" x2=".25" y2="1">
+    <stop stop-color="#a2f4ff"/>
+    <stop offset="1" stop-color="#5dbeff"/>
+  </linearGradient>
+  <path fill="url(#pivot-tile)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <rect x="38" y="53" width="72" height="44" rx="5" transform="rotate(-60 48 87)" fill="url(#pivot-layer0)"/>
+  <rect x="38" y="56" width="72" height="44" rx="5" transform="rotate(-30 48 87)" fill="#001333" opacity=".19"/>
+  <rect x="38" y="53" width="72" height="44" rx="5" transform="rotate(-30 48 87)" fill="url(#pivot-layer1)"/>
+  <rect x="38" y="56" width="72" height="44" rx="5" fill="#001333" opacity=".19"/>
+  <rect x="38" y="53" width="72" height="44" rx="5" fill="#fff"/>
+  <circle cx="48" cy="87" r="5" fill="#1951cf"/>
+</svg>

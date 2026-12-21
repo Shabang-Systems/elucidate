@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="zoom-blue" x2="0.23" y2="1">
+    <stop stop-color="#1682ff"/>
+    <stop offset="1" stop-color="#0048dc"/>
+  </linearGradient>
+  <path fill="url(#zoom-blue)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <linearGradient id="zoom-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <path fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" d="M23 27H90Q101 27 101 38V105M23 52H65Q76 52 76 63V105M23 77H40Q51 77 51 88V105"/>
+  <circle cx="71" cy="57" r="18" fill="url(#zoom-lime)"/>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="track-blue" gradientUnits="userSpaceOnUse" x2="30" y2="128">
+    <stop stop-color="#1486ff"/>
+    <stop offset="1" stop-color="#0046d7"/>
+  </linearGradient>
+  <path fill="url(#track-blue)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <linearGradient id="track-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <rect x="42" y="24" width="68" height="48" rx="8" fill="#33b3ff"/>
+  <rect x="30" y="40" width="68" height="48" rx="8" fill="#87edff"/>
+  <rect x="18" y="56" width="68" height="48" rx="8" fill="#fff"/>
+  <path fill="none" stroke="url(#track-blue)" stroke-width="5"
+    d="M16 94H40A42 42 0 0 0 82 52
+       M16 84H40A32 32 0 0 0 72 52
+       M16 74H40A22 22 0 0 0 62 52"/>
+  <circle cx="72" cy="48" r="20" fill="url(#track-lime)"/>
+</svg>

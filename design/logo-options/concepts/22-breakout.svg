@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="breakout-bg" x2=".26" y2="1">
+    <stop stop-color="#108cff"/>
+    <stop offset="1" stop-color="#0535d7"/>
+  </linearGradient>
+  <linearGradient id="breakout-sun" x2=".26" y2="1">
+    <stop stop-color="#ecff54"/>
+    <stop offset="1" stop-color="#a6f400"/>
+  </linearGradient>
+  <path fill="url(#breakout-bg)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <path fill="none" stroke="#83edff" stroke-width="8" d="M46 95H21V32H61M107 62V95H93"/>
+  <path fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"
+    d="M32 64L49 47H73L89 63 110 42M73 47 53 67 79 75V105M53 67 40 80H11"/>
+  <circle cx="86" cy="29" r="11" fill="url(#breakout-sun)"/>
+</svg>

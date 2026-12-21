@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <radialGradient id="fan-shadow">
+    <stop offset=".48" stop-color="#0049b9" stop-opacity=".29"/>
+    <stop offset="1" stop-color="#0049b9" stop-opacity="0"/>
+  </radialGradient>
+  <circle cx="85" cy="52" r="26" fill="url(#fan-shadow)"/>
+</svg>

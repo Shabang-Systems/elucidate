@@ -34,7 +34,7 @@ export const STRINGS = {
     practiceDone: "That’s it! Press Done when you are ready.",
     welcome: "Welcome to", glad: "We are glad you are here.",
     enjoy: "We hope you enjoy making stunning elucidations.",
-    copyright: "© 2027 Shabang Systems, LLC.", license: "Licensed under GNU AGPL v3",
+    copyright: "© 2027 Shabang Systems, LLC.", license: "Licensed under GNU AGPL v3.",
   },
   clipboardFailed: "Couldn’t transfer the selection.",
   playerSource: {

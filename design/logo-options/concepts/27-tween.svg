@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="tween-bg" x2=".26" y2="1">
+    <stop stop-color="#108cff"/>
+    <stop offset="1" stop-color="#0535d7"/>
+  </linearGradient>
+  <linearGradient id="tween-link" x2=".26" y2="1">
+    <stop stop-color="#37dfff"/>
+    <stop offset="1" stop-color="#fff"/>
+  </linearGradient>
+  <linearGradient id="tween-orb" x2=".26" y2="1">
+    <stop stop-color="#ecff54"/>
+    <stop offset="1" stop-color="#a6f400"/>
+  </linearGradient>
+  <path fill="url(#tween-bg)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <path fill="url(#tween-link)" d="M17 66Q17 56 27 56H44Q59 56 64 35L94 65Q76 70 76 86V95Q76 105 66 105H27Q17 105 17 95Z"/>
+  <circle cx="87" cy="42" r="24" fill="url(#tween-orb)"/>
+</svg>

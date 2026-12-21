@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="loop-bg" x2=".26" y2="1">
+    <stop stop-color="#193d78"/>
+    <stop offset="1" stop-color="#0b1432"/>
+  </linearGradient>
+  <linearGradient id="loop-mint" x2=".26" y2="1">
+    <stop stop-color="#47d8ff"/>
+    <stop offset="1" stop-color="#33f8bd"/>
+  </linearGradient>
+  <path fill="url(#loop-bg)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <path stroke="url(#loop-mint)" fill="none" stroke-width="13" d="M15 84C62 84 89 26 61 26S32 101 72 101Q94 101 100 76"/>
+  <path fill="#deff24" d="M100 31 118 49 100 67 82 49Z"/>
+</svg>

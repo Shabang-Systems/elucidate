@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="sprint-blue" gradientUnits="userSpaceOnUse" x2="30" y2="128">
+    <stop stop-color="#1486ff"/>
+    <stop offset="1" stop-color="#0046d7"/>
+  </linearGradient>
+  <path fill="url(#sprint-blue)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <linearGradient id="sprint-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <linearGradient id="sprint-rear" x2="0" y2="1">
+    <stop stop-color="#68daff"/>
+    <stop offset="1" stop-color="#209bf0"/>
+  </linearGradient>
+  <linearGradient id="sprint-center" x2="0" y2="1">
+    <stop stop-color="#b6f6ff"/>
+    <stop offset="1" stop-color="#60c5ff"/>
+  </linearGradient>
+  <path fill="url(#sprint-rear)" d="M48 25h68l-12 48H36z"/>
+  <path fill="url(#sprint-center)" d="M36 40h68L92 88H24z"/>
+  <path fill="#fff" d="M24 55h68l-12 48H12z"/>
+  <radialGradient id="sprint-shadow">
+    <stop offset=".48" stop-color="#0049b9" stop-opacity=".29"/>
+    <stop offset="1" stop-color="#0049b9" stop-opacity="0"/>
+  </radialGradient>
+  <circle cx="78" cy="54" r="26" fill="url(#sprint-shadow)"/>
+  <circle cx="78" cy="50" r="20" fill="url(#sprint-lime)"/>
+</svg>

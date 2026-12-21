@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="relay-blue" gradientUnits="userSpaceOnUse" x2="30" y2="128">
+    <stop stop-color="#1486ff"/>
+    <stop offset="1" stop-color="#0046d7"/>
+  </linearGradient>
+  <path fill="url(#relay-blue)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <linearGradient id="relay-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <rect x="41" y="24" width="70" height="48" rx="8" fill="#33b3ff"/>
+  <rect x="29" y="40" width="70" height="48" rx="8" fill="#87edff"/>
+  <rect x="17" y="56" width="70" height="48" rx="8" fill="#fff"/>
+  <circle cx="31" cy="90" r="4.5" fill="#075ee5"/>
+  <circle cx="50" cy="73" r="8.5" fill="#075ee5"/>
+  <radialGradient id="relay-shadow">
+    <stop offset=".48" stop-color="#0049b9" stop-opacity=".29"/>
+    <stop offset="1" stop-color="#0049b9" stop-opacity="0"/>
+  </radialGradient>
+  <circle cx="78" cy="52" r="25" fill="url(#relay-shadow)"/>
+  <circle cx="78" cy="48" r="19" fill="url(#relay-lime)"/>
+</svg>

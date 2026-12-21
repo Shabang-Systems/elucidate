@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="paper-tile" x2=".25" y2="1">
+    <stop stop-color="#faf9f3"/>
+    <stop offset="1" stop-color="#d8dce2"/>
+  </linearGradient>
+  <linearGradient id="paper-layer0" x2=".25" y2="1">
+    <stop stop-color="#4dc8fa"/>
+    <stop offset="1" stop-color="#1782dd"/>
+  </linearGradient>
+  <linearGradient id="paper-layer1" x2=".25" y2="1">
+    <stop stop-color="#4288fb"/>
+    <stop offset="1" stop-color="#1748b4"/>
+  </linearGradient>
+  <linearGradient id="paper-layer2" x2=".25" y2="1">
+    <stop stop-color="#254ed2"/>
+    <stop offset="1" stop-color="#102780"/>
+  </linearGradient>
+  <path fill="url(#paper-tile)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <rect x="17" y="37" width="72" height="44" rx="4" transform="rotate(-45 53 59)" fill="url(#paper-layer0)"/>
+  <rect x="28" y="47" width="72" height="44" rx="4" transform="rotate(-22.5 64 66)" fill="#001333" opacity=".19"/>
+  <rect x="28" y="44" width="72" height="44" rx="4" transform="rotate(-22.5 64 66)" fill="url(#paper-layer1)"/>
+  <rect x="37" y="59" width="72" height="44" rx="4" fill="#001333" opacity=".19"/>
+  <rect x="37" y="56" width="72" height="44" rx="4" fill="url(#paper-layer2)"/>
+</svg>

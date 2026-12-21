@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="tangent-bg" x2=".26" y2="1">
+    <stop stop-color="#108cff"/>
+    <stop offset="1" stop-color="#0535d7"/>
+  </linearGradient>
+  <linearGradient id="tangent-link" x2=".26" y2="1">
+    <stop stop-color="#37dfff"/>
+    <stop offset="1" stop-color="#fff"/>
+  </linearGradient>
+  <linearGradient id="tangent-orb" x2=".26" y2="1">
+    <stop stop-color="#ecff54"/>
+    <stop offset="1" stop-color="#a6f400"/>
+  </linearGradient>
+  <path fill="url(#tangent-bg)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <path fill="url(#tangent-link)" d="M18 56H38.06L69.03 25.03L102.97 58.97L72 89.94V104H18Z"/>
+  <circle cx="86" cy="42" r="24" fill="url(#tangent-orb)"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <mask id="fan-white-0" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+    <rect width="128" height="128" fill="white"/>
+    <rect x="32" y="44" width="68" height="46" rx="6" transform="rotate(-22.5 66 67)" fill="black" stroke="black" stroke-width="7"/>
+    <rect x="34" y="51" width="76" height="54" rx="10" fill="black"/>
+    <circle cx="85" cy="48" r="24" fill="black"/>
+  </mask>
+  <g mask="url(#fan-white-0)">
+  <rect x="22" y="36" width="68" height="46" rx="6" transform="rotate(-45 56 59)" fill="#fff"/>
+  </g>
+  <mask id="fan-white-1" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+    <rect width="128" height="128" fill="white"/>
+    <rect x="38" y="55" width="68" height="46" rx="6" fill="black" stroke="black" stroke-width="7"/>
+    
+    <circle cx="85" cy="48" r="24" fill="black"/>
+  </mask>
+  <g mask="url(#fan-white-1)">
+  <rect x="32" y="44" width="68" height="46" rx="6" transform="rotate(-22.5 66 67)" fill="#fff"/>
+  </g>
+  <mask id="fan-white-2" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+    <rect width="128" height="128" fill="white"/>
+    
+    
+    <circle cx="85" cy="48" r="24" fill="black"/>
+  </mask>
+  <g mask="url(#fan-white-2)">
+  <rect x="38" y="55" width="68" height="46" rx="6" fill="#fff"/>
+  </g>
+  <circle cx="85" cy="48" r="20" fill="#fff"/>
+</svg>

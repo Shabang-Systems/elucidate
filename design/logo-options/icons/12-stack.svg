@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <linearGradient id="stack-blue" x2="0.23" y2="1">
+    <stop stop-color="#1682ff"/>
+    <stop offset="1" stop-color="#0048dc"/>
+  </linearGradient>
+  <path fill="url(#stack-blue)" d="M64 0
+    C92 0 105 0 116.5 11.5S128 36 128 64
+    S128 105 116.5 116.5 92 128 64 128
+    S23 128 11.5 116.5 0 92 0 64
+    S0 23 11.5 11.5 36 0 64 0Z"/>
+  <linearGradient id="stack-lime" x2=".25" y2="1">
+    <stop stop-color="#edff66"/>
+    <stop offset="1" stop-color="#c0ff03"/>
+  </linearGradient>
+  <linearGradient id="stack-back" x2="0" y2="1">
+    <stop stop-color="#62caff"/>
+    <stop offset="1" stop-color="#2180f2"/>
+  </linearGradient>
+  <linearGradient id="stack-middle" x2="0" y2="1">
+    <stop stop-color="#a0ebff"/>
+    <stop offset="1" stop-color="#50aaff"/>
+  </linearGradient>
+  <rect x="40" y="24" width="70" height="48" rx="9" fill="url(#stack-back)"/>
+  <rect x="29" y="40" width="70" height="48" rx="9" fill="url(#stack-middle)"/>
+  <rect x="18" y="56" width="70" height="48" rx="9" fill="#fff"/>
+  <radialGradient id="stack-shadow">
+    <stop offset=".48" stop-color="#0049b9" stop-opacity=".35"/>
+    <stop offset="1" stop-color="#0049b9" stop-opacity="0"/>
+  </radialGradient>
+  <circle cx="79" cy="54" r="27" fill="url(#stack-shadow)"/>
+  <circle cx="79" cy="50" r="21" fill="url(#stack-lime)"/>
+</svg>

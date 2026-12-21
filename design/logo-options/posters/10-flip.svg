@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" overflow="hidden">
+  <path fill="#00b571" d="M0 0h120v120H0z"/>
+  <path transform="rotate(-81 19 100)" fill="#101315" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-72 19 100)" fill="#fffef2" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-63 19 100)" fill="#101315" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-54 19 100)" fill="#fffef2" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-45 19 100)" fill="#101315" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-36 19 100)" fill="#fffef2" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-27 19 100)" fill="#101315" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-18 19 100)" fill="#fffef2" d="M19 100V42h92v58z"/>
+  <path transform="rotate(-9 19 100)" fill="#101315" d="M19 100V42h92v58z"/>
+  <path transform="rotate(0 19 100)" fill="#fffef2" d="M19 100V42h92v58z"/>
+</svg>
