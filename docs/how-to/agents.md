@@ -1,6 +1,8 @@
 # Working with agents
 
-This example uses Codex. You can use any agent.
+Elucidate uses only the [AGENTS.md framework](https://agents.md/) to coordinate your agents. It’s built into the `.elucidation` file format.
+
+This example uses Codex. Any agent that reads `AGENTS.md` works.
 
 1. [Open your presentation](../usage/editor.md#new-open-and-recent) in Elucidate. Leave it open.
 2. Open Terminal.
