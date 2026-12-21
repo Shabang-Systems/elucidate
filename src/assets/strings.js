@@ -85,7 +85,7 @@ export const STRINGS = {
   files: {
     import: "Import…", importError: "Couldn’t import this presentation.", name: "Elucidate", file: "File", create: "New", open: "Open…", window: "New Window", recent: "Recent", error: "Choose an Elucidate deck folder or a new location." },
   media: {
-    title: "Multimedia", html: "HTML", pdf: "PDF", pptx: "PPTX", image: "Image", loading: "Importing…",
+    title: "Multimedia", html: "HTML", svg: "SVG", pdf: "PDF", pptx: "PPTX", image: "Image", loading: "Importing…",
     failed: "Couldn’t import this file. Choose a supported image or an unencrypted PDF up to 64 MB.",
   },
   sourceDialog: { close: "Close", ok: "OK", open: "Import", error: "Couldn’t read this file." },
@@ -93,6 +93,15 @@ export const STRINGS = {
     tools: "Text and math", label: "Math", title: "Math · LaTeX", source: "LaTeX source",
     error: "Check the LaTeX expression.",
     example: "E = {\\color{#B9314F}m}c^2",
+  },
+  svg: {
+    title: "SVG", source: "SVG source", preview: "SVG preview",
+    error: "Check the SVG markup.",
+    example: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#A0EEC0"/>
+  <circle cx="160" cy="100" r="72" fill="#3E7CB1"/>
+  <path d="M120 100h80m-40-40v80" stroke="#F1FFFA" stroke-width="16"/>
+</svg>`,
   },
   html: {
     title: "HTML", source: "Source", preview: "HTML preview",

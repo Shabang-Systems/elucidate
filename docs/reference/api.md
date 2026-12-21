@@ -26,7 +26,7 @@ A scene is the set of slides and artwork before any animation plays. The outline
 | `text` | `:text`, optional `:auto-size` |
 | `path` | `:tool` (`line`, `pen` or `sketch`), `:nodes`, `:closed` |
 | `image` | `:src`, optional `:crop`, [`:path-crop`](slides.org/Image.md#layout-entry), `:tile`, `:shear`, `:mirror`, `:transpose` |
-| `html` | `:source` |
+| `html`, `svg` | `:source` |
 | `math` | `:source`, optional `:artwork` |
 
 In an ordinary deck, use [Org headings](slides.org/index.md) for the object's identity and body. Write only [layer fields](layout.lisp/Entries.md) in its layout entry. In a keyframe, a content patch can change a subset of the content record.

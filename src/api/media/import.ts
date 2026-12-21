@@ -1,3 +1,4 @@
+import { parseSvg } from "./svg";
 import { scaledTile } from "./tile";
 import type { Box, Content, Point } from "../scene";
 import type { ObjectStyle } from "../style";
@@ -21,8 +22,21 @@ export type PdfImport = {
   }[];
 };
 
+function placeArtwork(center: Point, width: number, height: number, content: Extract<Content, {kind: "image" | "svg"}>) {
+  return {
+    type: "addObject" as const, id: crypto.randomUUID(), width, height, pointer: center,
+    origin: { x: center.x - width / 2, y: center.y - height / 2 }, content,
+  };
+}
+
 export async function importFile(file: File, center: Point) {
   if (!file.size || file.size > 64 * 1024 * 1024) throw new Error("asset_size");
+  if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
+    const svg = parseSvg(await file.text());
+    if (!svg) throw new Error("invalid_svg");
+    const { width, height, source } = svg;
+    return placeArtwork(center, width, height, { kind: "svg", source });
+  }
   if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
     const { decodePdf } = await import("./pdf");
     const { src, layouts } = await decodePdf(file);
@@ -72,15 +86,7 @@ export async function importFile(file: File, center: Point) {
     const scale = Math.min(1, 1440 / image.naturalWidth, 864 / image.naturalHeight);
     const width = image.naturalWidth * scale,
       height = image.naturalHeight * scale;
-    return {
-      type: "addObject" as const,
-      id: crypto.randomUUID(),
-      width,
-      height,
-      pointer: center,
-      origin: { x: center.x - width / 2, y: center.y - height / 2 },
-      content: { kind: "image" as const, src: await saveAsset(file) },
-    };
+    return placeArtwork(center, width, height, { kind: "image", src: await saveAsset(file) });
   } finally {
     URL.revokeObjectURL(url);
   }

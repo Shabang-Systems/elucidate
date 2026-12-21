@@ -5,6 +5,7 @@ pub(super) enum Kind {
     Text,
     Image,
     Html,
+    Svg,
     Math,
     Frame,
     Rectangle,
@@ -17,6 +18,7 @@ impl Kind {
         match self {
             Self::Image => "Image",
             Self::Html => "HTML",
+            Self::Svg => "SVG",
             Self::Math => "Math",
             Self::Text => "Text",
             Self::Frame => "Frame",
@@ -34,6 +36,7 @@ impl From<&Content> for Kind {
         match content {
             Content::Image { .. } => Self::Image,
             Content::Html { .. } => Self::Html,
+            Content::Svg { .. } => Self::Svg,
             Content::Math { .. } => Self::Math,
             Content::Text { .. } => Self::Text,
             Content::Frame { .. } => Self::Frame,
@@ -50,6 +53,7 @@ impl std::str::FromStr for Kind {
         [
             Self::Image,
             Self::Html,
+            Self::Svg,
             Self::Math,
             Self::Text,
             Self::Frame,

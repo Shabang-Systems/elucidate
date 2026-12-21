@@ -20,7 +20,7 @@ type Props = {
 
 export function EffectFields({ joins, values, kinds, update, cancel }: Props) {
   const glass = kinds.every(kind => kind === "rectangle" || kind === "frame" || kind === "circle");
-  const corners = kinds.every(kind => ["rectangle", "text", "image", "html"].includes(kind));
+  const corners = kinds.every(kind => ["rectangle", "text", "image", "html", "svg"].includes(kind));
   const { blend = "normal", effect = "none" } = values[0];
   const join = values[0].strokeJoin ?? defaultJoin(kinds[0]);
   const mixedJoin = values.some((v, i) => (v.strokeJoin ?? defaultJoin(kinds[i])) !== join);

@@ -21,7 +21,7 @@ export const SHORTCUTS = /** @type {const} */ ({
       slide: "s", frame: "f",
       rectangle: "r", circle: "c",
       pen: "p", bend: "u", sketch: "b", line: "l",
-      text: "t", math: "m", html: "e", image: "i", pdf: "d",
+      text: "t", math: "m", html: "e", svg: "g", image: "i", pdf: "d",
       cancelPlacement: "escape", parentFrame: "escape",
       select: "v", resize: "k",
       pan: "h",

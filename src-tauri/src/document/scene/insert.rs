@@ -86,7 +86,10 @@ impl Scene {
                 artwork: Some(image),
                 ..
             } if !image.valid() => return Err("invalid_asset"),
-            Content::Html { .. } | Content::Math { .. } | Content::Rectangle => Change::AddObject,
+            Content::Html { .. }
+            | Content::Svg { .. }
+            | Content::Math { .. }
+            | Content::Rectangle => Change::AddObject,
             Content::Frame { .. } => Change::AddFrame,
             _ => return Err("invalid_scene_edit"),
         };

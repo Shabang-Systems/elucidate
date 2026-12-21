@@ -30,11 +30,13 @@ fn image_effects_keep_the_shared_asset_and_interpolate_after_reopen() {
 #[test]
 fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
     let mut f = Fixture::new();
-    f.replace("slides.org","* Media\n** Image\n[[file:assets/still.png]]\n** HTML\n#+BEGIN_SRC html\n<p>Hello</p>\n#+END_SRC\n** Math\n#+begin_src latex\nx^2\n#+end_src\n");
+    f.replace("slides.org","* Media\n** Image\n[[file:assets/still.png]]\n** HTML\n#+BEGIN_SRC html\n<p>Hello</p>\n#+END_SRC\n** Math\n#+begin_src latex\nx^2\n#+end_src\n** SVG\n#+BEGIN_SRC svg\n<svg/>\n#+END_SRC\n");
     assert_eq!(f.0.issue, None);
     let ids = f.0.history.current().scene.object_order.clone();
     let html = "<style>\n* { color: red }\n</style>\n#+end_src\n,#+hello\n<p>Test</p>\n";
     f.edit(json!({"type":"setHtml","id":ids[1],"source":html}));
+    let svg = "<svg viewBox='0 0 20 10'>\n<style>\n* {fill: blue}\n</style>\n<circle r='5'/>\n</svg>";
+    f.edit(json!({"type":"setSvg","id":ids[3],"source":svg}));
     let math = "\\begin{aligned}\nA &= \\pi r^2 \\\\\nB &= \\dv{x}{t}\n\\end{aligned}";
     f.edit(json!({"type":"setMath","id":ids[2],"source":math}));
     let raw = Files::read(&f.0.root).unwrap();
@@ -44,6 +46,8 @@ fn media_sources_live_in_org_and_reopen_without_changing_the_source() {
         raw.org
             .contains(&format!("\\begin{{equation*}}\n{math}\n\\end{{equation*}}"))
     );
+    assert!(raw.org.contains("** SVG"));
+    assert!(raw.org.contains("#+begin_src svg\n<svg"));
     assert!(!raw.lisp.contains("<style>"));
     let loaded = Session::open(f.0.root.clone(), 800.);
     assert_eq!(loaded.issue, None);
@@ -512,5 +516,23 @@ fn named_font_in_a_keyframe_survives_reopen_and_clipboard() {
             assets::read_bytes(dir.clone(), invalid),
             Err("invalid_asset")
         );
+    }
+}
+
+#[test]
+fn svg_source_edits_on_a_build_preserve_the_original_drawing() {
+    let mut f = Fixture::new();
+    f.replace("slides.org", "* Slide\n** SVG\n#+begin_src svg\n<svg/>\n#+end_src\n** Keyframe\n");
+    let base = &f.0.history.current().scene;
+    let owner = base.order[0].clone();
+    let id = base.object_order[0].clone();
+    let changed = "<svg><circle r='5'/></svg>";
+    f.edit(json!({"type":"pose","owner":owner,"index":1,
+        "edit":{"type":"setSvg","id":id,"source":changed}}));
+    let loaded = Session::open(f.0.root.clone(), 800.);
+    assert_eq!(loaded.issue, None);
+    for (index, source) in [(0, "<svg/>"), (1, changed)] {
+        let pose = loaded.history.current().scene.evaluate_at(&owner, index, 1., &loaded.positions).unwrap();
+        assert_eq!(json!(pose.objects[&id].content), json!({"kind":"svg","source":source}));
     }
 }

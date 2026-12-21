@@ -9,7 +9,7 @@ import { importFile } from "../../api/media/import";
 import { mathSize } from "../../api/media/math";
 import { STRINGS } from "../../assets/strings.js";
 
-type Source = { kind: "html" | "math"; id?: string; source?: string };
+type Source = { kind: "html" | "svg" | "math"; id?: string; source?: string };
 type Format = Source["kind"] | "image" | "pdf";
 type DroppedFile = [id: string, name: string];
 type MediaDrop = Point & { files: DroppedFile[] };
@@ -36,7 +36,7 @@ export function useMedia() {
       field.accept =
         format === "pdf"
           ? "application/pdf,.pdf"
-          : "image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp";
+          : "image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,.svg";
       field.value = "";
       field.click();
     } else {
@@ -83,17 +83,17 @@ export function useMedia() {
     };
   }, [importFiles]);
 
-  const save = (source: string) => {
+  const save = (source: string, size?: { width: number; height: number }) => {
     if (!editor) return;
     const { id, kind } = editor;
     if (id) {
-      if (kind === "html") dispatch(editScene({ type: "setHtml", id, source }));
+      if (source === editor.source) {
+        open(undefined);
+        return;
+      }
+      if (kind !== "math") dispatch(editScene({ type: kind === "html" ? "setHtml" : "setSvg", id, source }));
       else {
         const box = store.getState().slides.objects[id];
-        if (source === editor.source) {
-          open(undefined);
-          return;
-        }
         const natural = mathSize(source);
         let scale = 1;
         if (editor.source) {
@@ -108,7 +108,7 @@ export function useMedia() {
         );
       }
     } else {
-      const { width, height } = kind === "math" ? mathSize(source) : { width: 640, height: 360 };
+      const { width, height } = kind === "math" ? mathSize(source) : size ?? { width: 640, height: 360 };
       const pointer = canvasPoint(),
         key = crypto.randomUUID();
       dispatch(

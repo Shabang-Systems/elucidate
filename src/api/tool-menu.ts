@@ -15,7 +15,7 @@ export async function insertMenu() {
     ...tools.map(tool => ({ text: STRINGS.editor[tool], action: () => {
       if (!store.getState().studio.enabled) store.dispatch(setTool(tool));
     } })),
-    ...(["math", "html", "image", "pdf"] as const).map(tool => ({
+    ...(["math", "html", "svg", "image", "pdf"] as const).map(tool => ({
       text: tool === "math" ? STRINGS.equation.label : STRINGS.media[tool],
       action: () => window.dispatchEvent(new CustomEvent(editorCommand, { detail: tool })),
     })),

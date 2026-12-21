@@ -1,7 +1,7 @@
 import type { Item } from "../scene";
 import { STRINGS } from "../../assets/strings.js";
 
-const labels = { ...STRINGS.editor, image: STRINGS.media.image, html: STRINGS.media.html,
+const labels = { ...STRINGS.editor, image: STRINGS.media.image, html: STRINGS.media.html, svg: STRINGS.media.svg,
   math: STRINGS.equation.label, path: STRINGS.animation.path };
 
 export function objectHierarchy(items: Map<string, Item>, id: string) {

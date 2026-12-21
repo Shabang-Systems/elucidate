@@ -96,6 +96,7 @@ A corner triangle means the button has alternatives. Right-click it, or drag int
 | [Text](tools/text.md) | <kbd>T</kbd> | Insert editable text. |
 | [Math](tools/math.md) | <kbd>M</kbd> | Typeset an equation. |
 | [HTML](tools/html.md) | <kbd>E</kbd> | Place a responsive HTML object. |
+| [SVG](tools/svg.md) | <kbd>G</kbd> | Import or edit a vector drawing. |
 | [Image](tools/image.md) | <kbd>I</kbd> | Place a raster image. |
 | [PDF](tools/pdf.md) | <kbd>D</kbd> | Place imported document artwork. |
 
@@ -165,7 +166,7 @@ Choose **Shadow** and read each pair of fields as X on the left and Y on the rig
 | Center X, Center Y | Repeat center as percentages of the selection width and height, measured from the top left. Defaults to 50%, 100% |
 | Blur | 0–100 px for Blur, Glass, Shadow or Glow, initially 12 px |
 | Refraction | 0–100 px for Glass, initially 18 px. Place glass over detailed artwork to see it |
-| Radius | 0–10000 px for rectangles, text, images and HTML. Frames have a separate radius in layout |
+| Radius | 0–10000 px for rectangles, text, images, HTML and SVG. Frames have a separate radius in layout |
 
 ### Templates
 

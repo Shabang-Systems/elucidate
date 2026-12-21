@@ -99,6 +99,7 @@ impl Scene {
             }
             Edit::SetStyle { .. }
             | Edit::SetHtml { .. }
+            | Edit::SetSvg { .. }
             | Edit::SetMath { .. }
             | Edit::SetText { .. }
             | Edit::SetLayout { .. }

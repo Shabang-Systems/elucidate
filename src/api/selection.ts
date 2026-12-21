@@ -8,7 +8,7 @@ export const directions = {
 export type Handle = keyof typeof directions;
 const full = Object.keys(directions) as Handle[];
 export const handles: Record<Content["kind"], Handle[]> = {
-  image: full, html: full, math: full, frame: full, circle: full, path: full, rectangle: full, text: full,
+  image: full, html: full, svg: full, math: full, frame: full, circle: full, path: full, rectangle: full, text: full,
 };
 
 export type Selection = { ids: string[]; editing: string | null; draftSize?: [number, number] };

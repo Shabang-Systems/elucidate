@@ -13,7 +13,7 @@ export function PinMenu({ id }: { id: string }) {
   const { content } = item;
   const paths = ["x", "y", "width", "height", "rotation", "opacity", "style.fill", "style.stroke", "style.strokeWidth"];
   if (hasJoins(item)) paths.push("style.strokeJoin", "style.miterLimit");
-  if (["rectangle", "text", "image", "html"].includes(content.kind)) paths.push("style.radius");
+  if (["rectangle", "text", "image", "html", "svg"].includes(content.kind)) paths.push("style.radius");
   const effect = item.style?.effect;
   if (effect === "repeat") paths.push("style.repeatCount", "style.repeatX", "style.repeatY");
   else if (effect && effect !== "none") paths.push("style.blur");

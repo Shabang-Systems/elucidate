@@ -128,7 +128,16 @@ pub(crate) fn read_media(path: &std::path::Path) -> Result<(Vec<u8>, &'static st
         return Err("invalid_asset");
     }
     let bytes = fs::read(path).map_err(|_| "asset_read")?;
-    let kind = extension(&bytes)?;
+    let kind = if path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("svg"))
+    {
+        // The source editor and dropped files share the same XML parser.
+        std::str::from_utf8(&bytes).map_err(|_| "invalid_asset")?;
+        "svg"
+    } else {
+        extension(&bytes)?
+    };
     Ok((bytes, kind))
 }
 

@@ -5,6 +5,7 @@ import { runPresentation } from "../../api/presentation";
 import { showTemplates } from "../../api/workspace";
 import { Templates } from "../../components/templates";
 import { useMedia } from "./useMedia";
+import { SvgEditor } from "../../components/media/svg-editor";
 import { HtmlEditor } from "../../components/media/html-editor";
 import { MathEditor } from "../../components/media/math-editor";
 import { useEffect, useState } from "react";
@@ -200,6 +201,8 @@ export default function Editor() {
       <Canvas pan={active === "pan"} editSource={media.open} />
       <input hidden ref={media.input} type="file" multiple aria-label={STRINGS.media.title}
         onChange={event => void media.importFiles(Array.from(event.currentTarget.files ?? []))} />
+      {media.editor?.kind === "svg" && <SvgEditor source={media.editor.source} width={original?.width} height={original?.height}
+        onSave={media.save} onClose={() => media.open(undefined)} />}
       {media.editor?.kind === "html" && <HtmlEditor source={media.editor.source} width={original?.width} height={original?.height}
         onSave={media.save} onClose={() => media.open(undefined)} />}
       {media.editor?.kind === "math" && <MathEditor source={media.editor.source} fill={original?.style?.fill}
@@ -214,7 +217,7 @@ export default function Editor() {
         active={active}
         recent={[pointerTool, shape, penTool, media.recent, media.format]}
         onSelect={id => {
-          if (id === "math" || id === "html" || id === "image" || id === "pdf") return media.choose(id);
+          if (id === "math" || id === "html" || id === "svg" || id === "image" || id === "pdf") return media.choose(id);
           if (id === "text") media.setRecent(id);
           dispatch(setTool(id));
         }}

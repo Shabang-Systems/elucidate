@@ -17,6 +17,7 @@ use uuid::Uuid;
 pub(super) const HEADER: &str = include_str!("org-header.org");
 
 const EQUATION: (&str, &str) = (r"\begin{equation*}", r"\end{equation*}");
+const SVG: (&str, &str) = ("#+begin_src svg", "#+end_src");
 const HTML: (&str, &str) = ("#+begin_src html", "#+end_src");
 
 #[derive(Default)]
@@ -348,7 +349,7 @@ impl Outline {
                 }
                 let text = match kind {
                     Kind::Image => asset_link(&body.join("\n"), false)?,
-                    Kind::Html | Kind::Math => {
+                    Kind::Html | Kind::Svg | Kind::Math => {
                         while body.last().is_some_and(|l| l.trim().is_empty()) {
                             body.pop();
                         }
@@ -364,10 +365,10 @@ impl Outline {
                             lines.join("\n")
                         } else {
                             // Read older LaTeX source blocks with Org's comma escaping.
-                            let begin = if kind == Kind::Html {
-                                HTML.0
-                            } else {
-                                "#+begin_src latex"
+                            let begin = match kind {
+                                Kind::Html => HTML.0,
+                                Kind::Svg => SVG.0,
+                                _ => "#+begin_src latex",
                             };
                             if !start.trim().eq_ignore_ascii_case(begin)
                                 || !end.trim().eq_ignore_ascii_case("#+end_src")
@@ -678,12 +679,18 @@ impl Scene {
                 if let Content::Image { src, .. } = content {
                     writeln!(out, "[[file:{src}]]").unwrap();
                 }
-                if let Content::Html { source } | Content::Math { source, .. } = content {
-                    let html = matches!(content, Content::Html { .. });
-                    let (begin, end) = if html { HTML } else { EQUATION };
+                let block = match content {
+                    Content::Html { source } => Some((source, HTML)),
+                    Content::Svg { source } => Some((source, SVG)),
+                    Content::Math { source, .. } => Some((source, EQUATION)),
+                    _ => None,
+                };
+                if let Some((source, (begin, end))) = block {
                     writeln!(out, "{begin}").unwrap();
                     for line in source.split('\n') {
-                        if special(line) || (html && line.trim_start_matches(',').starts_with("#+"))
+                        if special(line)
+                            || (end == "#+end_src"
+                                && line.trim_start_matches(',').starts_with("#+"))
                         {
                             out.push(',');
                         }

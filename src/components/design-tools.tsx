@@ -1,4 +1,4 @@
-import { CodeXml, Image, FileText, Sigma, Frame, PenTool, Spline, SquarePlus, Type } from "lucide-react";
+import { CodeXml, VectorPolygon, Image, FileText, Sigma, Frame, PenTool, Spline, SquarePlus, Type } from "lucide-react";
 import { selectionTools } from "./selection-tools";
 import { RectangleHorizontal, Circle, Slash, Pencil } from "lucide-react";
 import { STRINGS } from "../assets/strings.js";
@@ -12,6 +12,7 @@ const shapes = [
 
 export const formats = [
   { id: "html", label: STRINGS.media.html, icon: <CodeXml size={20} aria-hidden /> },
+  { id: "svg", label: STRINGS.media.svg, icon: <VectorPolygon size={20} aria-hidden /> },
   { id: "image", label: STRINGS.media.image, icon: <Image size={20} aria-hidden /> },
   { id: "pdf", label: STRINGS.media.pdf, icon: <FileText size={20} aria-hidden /> },
 ] as const;

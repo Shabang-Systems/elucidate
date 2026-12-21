@@ -96,6 +96,9 @@ impl Field {
                 mirror: l.mirror,
                 transpose: l.transpose.unwrap_or_default(),
             },
+            Kind::Svg => Content::Svg {
+                source: self.text.clone(),
+            },
             Kind::Html => Content::Html {
                 source: self.text.clone(),
             },

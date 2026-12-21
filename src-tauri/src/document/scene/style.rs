@@ -388,6 +388,7 @@ impl Object {
                 Content::Circle { .. }
                 | Content::Math { .. }
                 | Content::Html { .. }
+                | Content::Svg { .. }
                 | Content::Image { .. }
                 | Content::Rectangle
                 | Content::Frame { .. }
@@ -436,7 +437,10 @@ impl From<&Content> for Style {
             end_cap_size: None,
             fill: if matches!(content, Content::Frame { .. }) {
                 "#FFFFFF"
-            } else if matches!(content, Content::Html { .. } | Content::Image { .. }) {
+            } else if matches!(
+                content,
+                Content::Html { .. } | Content::Svg { .. } | Content::Image { .. }
+            ) {
                 "#00000000"
             } else if text || matches!(content, Content::Math { .. }) {
                 "#0D1821"

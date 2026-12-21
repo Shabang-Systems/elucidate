@@ -10,7 +10,7 @@
 
 Each page or slide becomes a slide in Elucidate. Check the [PDF](../usage/formats.md#pdf) and [PowerPoint](../usage/formats.md#powerpoint) limits before editing.
 
-To add slides to an existing presentation, choose **File → Import…** in **Design**. For artwork on one slide, use [PDF](../usage/tools/pdf.md), [Image](../usage/tools/image.md) or [HTML](../usage/tools/html.md).
+To add slides to an existing presentation, choose **File → Import…** in **Design**. For artwork on one slide, use [PDF](../usage/tools/pdf.md), [Image](../usage/tools/image.md), [SVG](../usage/tools/svg.md) or [HTML](../usage/tools/html.md).
 
 ## Check which slides will play
 

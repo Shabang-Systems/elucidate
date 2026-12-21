@@ -18,7 +18,7 @@ Missing optional Lisp files imply empty data. A present file with zero bytes is 
 
 ## Org headings
 
-[Slide](slides.org/Slide.md) · [Canvas](slides.org/Canvas.md) · [Keyframe](slides.org/Keyframe.md) · [Text](slides.org/Text.md) · [Circle](slides.org/Circle.md) · [Rectangle](slides.org/Rectangle.md) · [Frame](slides.org/Frame.md) · [Line](slides.org/Line.md) · [Sketch](slides.org/Sketch.md) · [Path](slides.org/Path.md) · [Image](slides.org/Image.md) · [HTML](slides.org/HTML.md) · [Math](slides.org/Math.md)
+[Slide](slides.org/Slide.md) · [Canvas](slides.org/Canvas.md) · [Keyframe](slides.org/Keyframe.md) · [Text](slides.org/Text.md) · [Circle](slides.org/Circle.md) · [Rectangle](slides.org/Rectangle.md) · [Frame](slides.org/Frame.md) · [Line](slides.org/Line.md) · [Sketch](slides.org/Sketch.md) · [Path](slides.org/Path.md) · [Image](slides.org/Image.md) · [HTML](slides.org/HTML.md) · [SVG](slides.org/SVG.md) · [Math](slides.org/Math.md)
 
 ## Identity and ordering
 
@@ -40,7 +40,7 @@ Destination
 | --- | --- |
 | `* Title` | A slide in document order. Slide names can repeat. |
 | `:ELUCIDATE: canvas` on a top-level heading | Container for objects outside slides. Has an ID and no layout entry. |
-| `** Text`, `Rectangle`, `Circle`, `Frame`, `Line`, `Path`, `Sketch`, `Image`, `HTML`, `Math` | Case-sensitive object types. Siblings paint back to front. A Frame accepts nested objects with one more star. |
+| `** Text`, `Rectangle`, `Circle`, `Frame`, `Line`, `Path`, `Sketch`, `Image`, `HTML`, `SVG`, `Math` | Case-sensitive object types. Siblings paint back to front. A Frame accepts nested objects with one more star. |
 | `:GROUPS:` | Space-separated group UUIDs from outermost to innermost. Members share a slide and immediate frame. Group membership preserves paint order. |
 | `:PDF:` | A file link to the source PDF for an extracted object. |
 | `** Keyframe: Name :click:` | Destination in timeline order. See [Keyframe](slides.org/Keyframe.md) and [object drawers](slides.org/Drawers.md) for `:auto:`, `:DELAY:`, `:APPEAR:` and `:OWNER:`. |
@@ -84,6 +84,7 @@ Keywords are lowercased before hyphen conversion. String values retain case, inc
 ```
 
 - **Image** uses a direct child of `assets/`. Names allow letters, digits, spaces, hyphens, underscores and periods with a nonempty stem and no leading period. Extensions include PNG, JPG, JPEG, WebP, GIF, AVIF and BMP. Elucidate accepts up to 64 MiB per asset. `:crop` lists left, top, right and bottom fractions.
+- **SVG** stores one vector drawing in a `#+begin_src svg` block. Double-click it to edit the source.
 - **HTML** stores the source in Org. Rendering uses sanitized HTML and CSS. Keep stable DOM IDs for matching during transitions.
 - **Math** stores the formula in Org. Optional `:artwork` has `:src :x :y :width :height :stamp` and can include [`:ink` margins](slides.org/Math.md#moving-an-equation). The box is relative to the equation. The unsigned stamp is FNV-1a over the UTF-16 source units, one zero and the fill string's units. Omit cached artwork when generating a new equation.
 - **PDF** objects store `:PDF: [[file:assets/chart.pdf]]` in their drawer. Preserve the one-based `:pdf-page` and zero-based `:pdf-index` even when restacking. The original supplies intact-page rendering and embedded fonts such as `pdf:assets/chart.pdf#FaceName`. A subset may lack new characters. Edits render through individual objects, which can differ in clipping or transparency.

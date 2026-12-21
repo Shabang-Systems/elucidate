@@ -121,6 +121,9 @@ pub(crate) enum Content {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         transpose: bool,
     },
+    Svg {
+        source: String,
+    },
     Html {
         source: String,
     },
@@ -215,6 +218,10 @@ pub(crate) enum Edit {
     },
     Swatches {
         colors: Vec<String>,
+    },
+    SetSvg {
+        id: String,
+        source: String,
     },
     SetHtml {
         id: String,
@@ -724,6 +731,7 @@ impl Scene {
                 }
                 Ok(Change::EditText)
             }
+            Edit::SetSvg { id, source } => self.set_source(&id, Content::Svg { source }, None),
             Edit::SetHtml { id, source } => self.set_source(&id, Content::Html { source }, None),
             Edit::SetMath { id, source, size } => {
                 let artwork = match &self.objects.get(&id).ok_or("unknown_object")?.content {

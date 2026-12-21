@@ -5,7 +5,7 @@ A template is a complete record inside `:templates`. The editor uses the pair of
 | Field | Meaning |
 | --- | --- |
 | `:name` | Nonblank single-line string |
-| `:kind` | `slide text rectangle circle frame image html math line sketch pen`. Use the drawing tool for a path. |
+| `:kind` | `slide text rectangle circle frame image html svg math line sketch pen`. Use the drawing tool for a path. |
 | `:root` | Original target UUID |
 | `:objects` | Ordered pairs of object UUID and full [scene object](../api.md#scene) |
 | `:slide` | Optional slide with geometry, name, children, background, opacity and gradient |

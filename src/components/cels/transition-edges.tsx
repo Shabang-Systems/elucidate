@@ -17,7 +17,7 @@ const s = STRINGS.animation;
 
 function label(item: Item) {
   const content = item.content;
-  if (content?.kind === "html" || content?.kind === "image") return STRINGS.media[content.kind];
+  if (content?.kind === "html" || content?.kind === "svg" || content?.kind === "image") return STRINGS.media[content.kind];
   if (content?.kind === "math") return STRINGS.equation.label;
   return STRINGS.editor[content?.kind === "path" ? content.tool : content?.kind ?? "slide"];
 }

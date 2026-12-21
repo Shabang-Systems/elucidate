@@ -5,6 +5,7 @@ import { GradientPaint } from "./gradient";
 import { fontStack, resolvedFont } from "../api/media/document-fonts";
 import { imageColorMatrix } from "../api/media/image-color";
 import { ImageObject } from "./media/image";
+import { SvgObject } from "./media/svg";
 import { HtmlObject } from "./media/html";
 import { MathObject } from "./media/math";
 import { arcData } from "../api/arc";
@@ -59,7 +60,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
   const content = preview?.content ?? item.content;
   const { x, y, width, height } = preview?.box ?? item;
   const events = interactive ? "all" : "none";
-  if (content?.kind === "image" || content?.kind === "html" || content?.kind === "math") {
+  if (content?.kind === "image" || content?.kind === "html" || content?.kind === "svg" || content?.kind === "math") {
     const oval = content.kind === "image" ? Math.min(1, Math.max(0, (style?.oval ?? 0) / 100)) : 0;
     const matrix = content.kind === "image" && imageColorMatrix(style);
     const radius = style?.radius ?? 0;
@@ -77,6 +78,7 @@ function Artwork({ item, interactive, zoom, ghost, style }: SceneObjectProps & {
       <g pointerEvents="none" clipPath={clipped ? `url(#${clip})` : undefined}
         filter={matrix ? `url(#${clip}-color)` : undefined}>
         {content.kind === "image" ? <ImageObject {...content} shear={draftShear ?? content.shear} tile={draftTile ?? content.tile} crop={draftCrop ?? content.crop} width={width} height={height} />
+          : content.kind === "svg" ? <SvgObject source={content.source} width={width} height={height} />
           : content.kind === "html" ? <HtmlObject source={content.source} width={width} height={height} />
           : <MathObject artwork={content.artwork} source={content.source} fill={style?.fill ?? defaultText.fill} width={width} height={height} />}
       </g>

@@ -29,7 +29,7 @@ export const slideSize = { width: 1920, height: 1080 };
 export type MathArtwork = Box & { src: string; stamp: number; ink?: ImageCrop };
 export type ImageTile = Box & { enabled: boolean; flipX: boolean; flipY: boolean };
 export type ImageCrop = [left: number, top: number, right: number, bottom: number];
-export type Content = {kind:"image";src:string;crop?:ImageCrop;pathCrop?:boolean;shear?:number;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
+export type Content = {kind:"image";src:string;crop?:ImageCrop;pathCrop?:boolean;shear?:number;tile?:ImageTile;mirror?:[boolean,boolean];transpose?:boolean} | {kind:"html";source:string} | {kind:"svg";source:string} | {kind:"math";source:string;artwork?:MathArtwork} | { kind: "frame"; layout: Layout } | PathContent | { kind: "rectangle" } | { kind: "circle"; arc?: CircularArc } | { kind: "text"; text: string; autoSize?: boolean };
 // Evaluated appearance only. Authored effects live on the visibility track.
 export type Reveal = { effect: string; progress: number; exiting: boolean; textSteps?: TextSteps; rows?: [number[], number[]] };
 
@@ -46,7 +46,7 @@ export type Scene = {
 
 export const emptyScene: Scene = { alignment: undefined, slides: {}, order: [], objects: {}, objectOrder: [] };
 export type Placement = "x" | "y" | "width" | "height" | "rotation" | "opacity";
-export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
+export type SceneEdit = {type:"paste"; fragment: Scene} | SlideImport | LibraryEdit | { type: "setGradient"; id: string; gradient: Gradient } | PdfImport | { type: "setHtml"; id: string; source: string } | { type: "setSvg"; id: string; source: string } | { type: "setMath"; id: string; source: string; size?: [number,number] } | SelectionTransform | GroupResize | GroupEdit | LayoutEdit | { type: "equalizeChildren"; id: string } | { type: "setBackground"; id: string; color: string } | Duplicate | { type: "moveObjects"; ids: string[]; delta: Point }
   | { type: "setPath"; id: string; origin: Point; width: number; height: number; content: PathContent }
   | { type: "setTiles"; tiles: Record<string, ImageTile> }
   | { type: "setImageShear"; ids: string[]; value: number }
@@ -114,11 +114,11 @@ export function editScene(state: Scene, { payload }: PayloadAction<SceneEdit>) {
     }
     return;
   }
-  if (payload.type === "setHtml" || payload.type === "setMath") {
+  if (payload.type === "setHtml" || payload.type === "setSvg" || payload.type === "setMath") {
     if (payload.type === "setMath" && payload.size && state.objects[payload.id])
       [state.objects[payload.id].width,state.objects[payload.id].height] = payload.size;
     const content = state.objects[payload.id]?.content;
-    if (content?.kind === "html" || content?.kind === "math") content.source = payload.source;
+    if (content?.kind === "html" || content?.kind === "svg" || content?.kind === "math") content.source = payload.source;
     return;
   }
   if (payload.type === "resizeGroup" || payload.type === "transformSelection") return transformSelection(state, payload);

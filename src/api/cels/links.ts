@@ -19,7 +19,7 @@ export function snapLink(items: Iterable<Item>, pointer: Point, radius: number, 
 
 export function objectLink(a: Item, b: Item): Morph {
   const text = a.content?.kind === "text", target = b.content?.kind === "text";
-  const media = !(a.content?.kind === "html" && b.content?.kind === "html") && [a, b].some(item => item.content?.kind === "image" || item.content?.kind === "html");
+  const media = !(a.content?.kind === "html" && b.content?.kind === "html") && [a, b].some(item => item.content?.kind === "image" || item.content?.kind === "svg" || item.content?.kind === "html");
   return { from: a.id, to: b.id, mode: media || text !== target ? "crossfade" : text ? "move" : "morph",
     unit: text && target ? "word" : "textbox", matching: text && target ? "content" : "position" };
 }

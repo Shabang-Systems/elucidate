@@ -29,7 +29,7 @@ export function applyMeasuredStyle(object: Scene["objects"][string], style: Obje
 export function savedStyle(object: Pick<Scene["objects"][string], "content" | "style">) {
   if (object.style) return object.style;
   if (object.content.kind === "math") return { ...defaultCircle, fill: defaultText.fill };
-  if (object.content.kind === "image" || object.content.kind === "html") return { ...defaultCircle, fill: "#00000000" };
+  if (object.content.kind === "image" || object.content.kind === "html" || object.content.kind === "svg") return { ...defaultCircle, fill: "#00000000" };
   if (object.content.kind === "frame") return defaultFrame;
   if (object.content.kind === "path") return defaultPath;
   return object.content.kind === "text" ? defaultText : defaultCircle;

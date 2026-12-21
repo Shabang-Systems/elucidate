@@ -44,9 +44,9 @@ export function ScenePose({ from, to, transition, morph, page, flightBox, groupM
         to.content?.kind === "text" && from.content.text !== to.content.text) {
       morph = { from: id, to: id, mode: "move", matching: "content", unit: "word" };
     }
-    if (!morph && (from.content?.kind === "math" || from.content?.kind === "html") &&
+    if (!morph && (from.content?.kind === "math" || from.content?.kind === "html" || from.content?.kind === "svg") &&
         to.content?.kind === from.content.kind && from.content.source !== to.content.source) {
-      morph = { from: id, to: id, mode: "morph", matching: "content", unit: "textbox" };
+      morph = { from: id, to: id, mode: from.content.kind === "svg" ? "crossfade" : "morph", matching: "content", unit: "textbox" };
     }
     const change = transition.changes[id];
     // A reversing entrance or exit settles back at its starting visibility.

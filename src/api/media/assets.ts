@@ -32,6 +32,7 @@ export async function saveAsset(blob: Blob) {
 export function assetType(src: string) {
   const ext = src.split(".").pop()?.toLowerCase();
   if (ext === "fntdata") return "application/x-fontdata";
+  if (ext === "svg") return "image/svg+xml";
   if (ext === "pdf") return "application/pdf";
   return "image/" + (ext === "jpg" ? "jpeg" : ext);
 }

@@ -3,7 +3,7 @@ import { FileUp, X } from "lucide-react";
 import { STRINGS } from "../../assets/strings.js";
 
 type Props = {
-  language: "math" | "html";
+  language: "math" | "html" | "svg";
   source?: string;
   onChange: (source: string) => void;
   children: ReactNode;
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function SourceDialog({ language, source, onChange, children, error, disabled, onClose, onSave }: Props) {
-  const labels = language === "math" ? STRINGS.equation : STRINGS.html;
+  const labels = language === "math" ? STRINGS.equation : STRINGS[language];
   const host = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const view = useRef<ReturnType<typeof import("../../../vendor/codemirror/editor.js").mount>>(null);
@@ -29,7 +29,7 @@ export function SourceDialog({ language, source, onChange, children, error, disa
       view.current = mount(host.current!, source ?? labels.example, (value) => {
         setFailed(false);
         onChange(value);
-      }, language, labels.source, language === "math" && source === undefined);
+      }, language === "math" ? "math" : "html", labels.source, language === "math" && source === undefined);
       view.current.focus();
     });
     return () => {
@@ -67,7 +67,7 @@ export function SourceDialog({ language, source, onChange, children, error, disa
           ref={file}
           type="file"
           hidden
-          accept={language === "math" ? ".tex,.latex,text/x-tex" : ".html,.htm,text/html"}
+          accept={language === "math" ? ".tex,.latex,text/x-tex" : language === "svg" ? ".svg,image/svg+xml" : ".html,.htm,text/html"}
           onChange={async (event) => {
             const selected = event.currentTarget.files?.[0];
             if (!selected) return;
