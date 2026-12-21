@@ -1,6 +1,6 @@
 # elucidator
 
-Elucidate 0.1.1 includes a command-line tool for checking presentations and previewing builds. It reads saved files without changing them. You can use it with the editor closed.
+`elucidator` checks presentations and previews builds from the command line. It reads saved files without changing them, even when Elucidate is closed.
 
 On macOS, the tool lives at `/Applications/Elucidate.app/Contents/MacOS/elucidator`. [AGENTS.md](agents/index.md) lists the path for your installation.
 
