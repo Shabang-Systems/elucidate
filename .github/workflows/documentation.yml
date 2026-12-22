@@ -38,6 +38,13 @@ jobs:
           grep -Fx "$dmg" "$RUNNER_TEMP/assets"
           grep -Fx "$dmg.sha256" "$RUNNER_TEMP/assets"
           grep -Fq "$version" site/assets/landing/page.js
+      - name: Refresh cached landing assets when their contents change
+        run: |
+          for asset in assets/landing/page.js assets/landing/page.css; do
+            hash=$(sha256sum "site/$asset" | cut -c1-16)
+            sed -i "s|./$asset\"|./$asset?v=$hash\"|g" site/index.html
+            grep -Fq "./$asset?v=$hash\"" site/index.html
+          done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site
