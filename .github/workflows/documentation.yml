@@ -26,7 +26,18 @@ jobs:
         with:
           enable-cache: false
       - run: bun install --frozen-lockfile
+      - run: bun scripts/reference.mjs --check
       - run: bun run build:site
+      - name: Check the advertised release before deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bun -p 'require("./package.json").releaseVersion')
+          dmg="Elucidate_${version}_aarch64.dmg"
+          gh release view "v$version" --json assets,isDraft --jq 'select(.isDraft == false) | .assets[].name' > "$RUNNER_TEMP/assets"
+          grep -Fx "$dmg" "$RUNNER_TEMP/assets"
+          grep -Fx "$dmg.sha256" "$RUNNER_TEMP/assets"
+          grep -Fq "$version" site/assets/landing/page.js
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site

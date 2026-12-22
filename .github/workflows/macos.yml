@@ -4,14 +4,21 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign with the macos-release environment's Developer ID certificate
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'release'
     runs-on: macos-26
     timeout-minutes: 55
     steps:
@@ -25,10 +32,8 @@ jobs:
         with:
           enable-cache: false
       - name: Check release version
-        if: startsWith(github.ref, 'refs/tags/')
         run: |
           version=$(plutil -extract version raw package.json)
-          test "$GITHUB_REF_NAME" = "v$version"
           test "$version" = "$(plutil -extract version raw src-tauri/tauri.conf.json)"
           grep -Fx "version = \"$version\"" src-tauri/Cargo.toml
       - run: bun install --frozen-lockfile
@@ -37,24 +42,12 @@ jobs:
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
       - run: bun run tauri build --bundles app --no-sign
       - name: Check the packaged command-line tool
-        run: |
-          app=src-tauri/target/release/bundle/macos/Elucidate.app/Contents
-          tool="$app/MacOS/elucidator"
-          deck=examples/mechanics.elucidation
-          test -s "$app/Resources/docs/reference/elucidator.md"
-          "$tool" validate "$deck"
-          "$tool" status "$deck" "Fixed pulley" 1 > "$RUNNER_TEMP/pose.json"
-          test "$(plutil -extract build raw "$RUNNER_TEMP/pose.json")" = 1
-          "$tool" render "$deck" 1 1 > "$RUNNER_TEMP/lift.png"
-          "$tool" render "$deck" 1 0..last --fps 6 -o "$RUNNER_TEMP/motion"
-          test -s "$RUNNER_TEMP/motion/index.html"
-          cmp "$RUNNER_TEMP/lift.png" "$RUNNER_TEMP/motion/000010.png"
-          cmp "$RUNNER_TEMP/motion/000000.png" "$RUNNER_TEMP/motion/000020.png"
+        run: bash scripts/check-macos.sh src-tauri/target/release/bundle/macos/Elucidate.app unsigned
       - name: Archive tested app
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign
         run: ditto -c -k --keepParent src-tauri/target/release/bundle/macos/Elucidate.app app.zip
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign
         with:
           name: unsigned-macos
           path: app.zip
@@ -63,7 +56,7 @@ jobs:
 
   sign:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign
     environment: macos-release
     runs-on: macos-26
     timeout-minutes: 180
@@ -107,7 +100,7 @@ jobs:
           unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
           security find-identity -v -p codesigning "$keychain" | grep -F "\"$APPLE_SIGNING_IDENTITY\""
-          codesign --keychain "$keychain" --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$APP/Contents/MacOS/elucidator"
+          codesign --keychain "$keychain" --force --options runtime --timestamp --identifier io.shabang.elucidate.elucidator --sign "$APPLE_SIGNING_IDENTITY" "$APP/Contents/MacOS/elucidator"
           codesign --keychain "$keychain" --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$APP"
           codesign --verify --deep --strict --verbose "$APP"
           uvx --offline dmgbuild==2.0.0 -s scripts/dmg.py Elucidate "$DMG"
@@ -122,13 +115,7 @@ jobs:
       - name: Staple and verify
         run: |
           xcrun stapler staple "$DMG"
-          xcrun stapler validate "$DMG"
-          codesign --verify --strict --verbose "$DMG"
-          spctl --assess --type open --context context:primary-signature --verbose "$DMG"
-          mount_dir=$(mktemp -d)
-          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$DMG"
-          trap 'hdiutil detach "$mount_dir"' EXIT
-          codesign --verify --deep --strict --verbose "$mount_dir/Elucidate.app"
+          bash scripts/check-dmg.sh "$DMG"
           shasum -a 256 "$DMG" > "$DMG.sha256"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -137,3 +124,24 @@ jobs:
             ${{ env.DMG }}
             ${{ env.DMG }}.sha256
           if-no-files-found: error
+
+  verify-release:
+    if: github.event_name == 'release'
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify published installer and both executables
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          version=$(plutil -extract version raw package.json)
+          test "$RELEASE_TAG" = "v$version"
+          dmg="Elucidate_${version}_aarch64.dmg"
+          gh release download "$RELEASE_TAG" -p "$dmg" -p "$dmg.sha256"
+          test "$(shasum -a 256 "$dmg")" = "$(cat "$dmg.sha256")"
+          bash scripts/check-dmg.sh "$dmg"

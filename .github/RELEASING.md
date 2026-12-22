@@ -1,8 +1,55 @@
 # Release Elucidate for macOS
 
-[macOS](workflows/macos.yml) runs the tests and builds the app on Apple silicon. Pull requests and pushes to `main` need no credentials. A version tag or manual run also requests signing.
+Run these commands from the repository root on Apple silicon. Match the version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and the Cargo lockfile. Set `releaseVersion` in `package.json` for the landing page. Keep that change local until the assets are ready.
 
-## Set up signing once
+## Sign with Xcode
+
+Sign in to Xcode with access to cloud-managed Developer ID signing for Shabang Systems, LLC (`9TEPY3US76`). The initial archive identifies the embedded `elucidator` executable. Check that Xcode replaced both temporary signatures before submitting the archive.
+
+```sh
+bun install --frozen-lockfile
+bun scripts/reference.mjs --check
+bun test tests
+cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+bun run tauri build --bundles app --no-sign
+bash scripts/check-macos.sh src-tauri/target/release/bundle/macos/Elucidate.app unsigned
+work=$(mktemp -d)
+bash scripts/cloud-archive.sh "$work"
+archive="$work/Elucidate.xcarchive"
+xcodebuild -exportArchive -allowProvisioningUpdates -archivePath "$archive" \
+  -exportPath "$work/signed" -exportOptionsPlist "$work/export.plist"
+bash scripts/check-macos.sh "$work/signed/Elucidate.app" signed
+```
+
+Upload the archive to Apple for notarization. After processing, export the stapled copy. If Xcode reports that processing is pending, retry only the last command.
+
+```sh
+xcodebuild -exportArchive -allowProvisioningUpdates -archivePath "$archive" \
+  -exportPath "$work/upload" -exportOptionsPlist "$work/upload.plist"
+xcodebuild -exportNotarizedApp -archivePath "$archive" -exportPath "$work/accepted"
+```
+
+## Package and verify
+
+The Xcode path ships the stapled app inside an unsigned disk image. The checks verify the Developer ID, timestamp and hardened runtime for the app and sidecar, then run Gatekeeper and exercise the bundled CLI from the mounted volume.
+
+```sh
+version=$(plutil -extract version raw package.json)
+dmg="Elucidate_${version}_aarch64.dmg"
+app="$work/accepted/Elucidate.app"
+bash scripts/check-macos.sh "$app"
+ELUCIDATE_SIGNED_APP="$app" uvx dmgbuild==2.0.0 -s scripts/dmg.py Elucidate "$work/$dmg"
+bash scripts/check-dmg.sh "$work/$dmg"
+(cd "$work" && shasum -a 256 "$dmg" > "$dmg.sha256")
+```
+
+## Publish
+
+Commit the tested changes. Tag the commit as `v$version`. Upload the verified DMG and its checksum to a draft GitHub release for that tag. Push the commit to `main` and publish the draft. [macOS](workflows/macos.yml) checks the published download. [Documentation](workflows/documentation.yml) checks that both assets are public before deploying the site. If the site check ran before publication, rerun it. Test both download buttons at [elucidate.shabang.io](https://elucidate.shabang.io/).
+
+## Optional signing on GitHub Actions
+
+Pull requests and pushes to `main` run the tests and an unsigned build. To sign the disk image itself on GitHub Actions, use a local Developer ID certificate with a private key. This workflow uses these environment settings.
 
 1. Open [Settings → Environments](https://github.com/Shabang-Systems/elucidate/settings/environments).
 2. Create **macos-release**.
@@ -30,7 +77,7 @@ Paste into `APPLE_CERTIFICATE`, then clear the clipboard. Keep the key and passw
 ## Check a build
 
 1. Open [Actions → macOS](https://github.com/Shabang-Systems/elucidate/actions/workflows/macos.yml).
-2. Choose **Run workflow** on `main`.
+2. Choose **Run workflow** on `main` and enable **Sign**.
 3. Review the commit before approving the signing job.
 4. Download **Elucidate-macOS** and unzip it.
 5. Run `shasum -a 256 -c *.dmg.sha256` in that folder.
@@ -38,12 +85,6 @@ Paste into `APPLE_CERTIFICATE`, then clear the clipboard. Keep the key and passw
 7. Eject the disk image and launch the app.
 
 The signing job imports the certificate into a temporary keychain. It signs `Contents/MacOS/elucidator` before signing the containing app with hardened runtime, creates the disk image and signs it. Apple notarizes the complete DMG. The workflow staples the ticket and checks Gatekeeper before uploading the artifact. The **unsigned-macos** archive only transfers the build between jobs.
-
-## Publish
-
-Match the versions in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Update the Cargo lockfile with the version change. Push a matching tag, such as `v0.1.0`. Check the tagged build using the steps above.
-
-Create a GitHub Release for that tag. Attach the extracted DMG and checksum unchanged. For example, the landing page links to `v0.1.0/Elucidate_0.1.0_aarch64.dmg`. Publishing is manual. Once the DMG is available, update `releaseVersion` in `package.json` to point the website at the new download.
 
 ### Elucidate 0.1.0
 
